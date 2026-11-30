@@ -102,39 +102,47 @@ export async function walk(game) {
 
   for (const size of sizes) {
     const rows = [];
-    const ctx = await game.browser.newContext({
-      viewport: { width: size.width, height: size.height },
-      deviceScaleFactor: size.dpr,
-      hasTouch: size.phone,
-      isMobile: false,
-    });
-    const page = await ctx.newPage();
+    let ctx;
+    let page;
+    let tools;
     const pageErrors = [];
-    page.on('pageerror', (e) => pageErrors.push(e.message));
-    await page.route('**/api/**', game.answer);
     const waitFor = (locator, state = 'visible') =>
       locator.first().waitFor({ state, timeout: 10000 });
-    /** What a state's `reach` gets: the page's usual handles, so the catalogue reads as a list of clicks. */
-    const tools = {
-      page,
-      size,
-      wide: size.width >= 960,
-      phone: size.phone,
-      waitFor,
-      place: (id) => page.locator(`button[data-place="${id}"]`),
-      heading: (text) => page.locator('h1.hud-title', { hasText: text }),
-      sceneTarget: (name) =>
-        page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true'),
-      rightPanel: page.locator('.pc-side.pc-right, .pc-page[data-side="right"]'),
-      leftPanel: page.locator('.pc-side.pc-left, .pc-page[data-side="left"]'),
-      /** Opens a place from the map and waits for its title. */
-      open: async (id, title) => {
-        await waitFor(page.locator('ul[aria-label="The valley"]'), 'attached');
-        await page.locator(`button[data-place="${id}"]`).evaluate((el) => el.click());
-        if (title !== undefined) await waitFor(page.locator('h1.hud-title', { hasText: title }));
-      },
-      pause: (ms) => page.waitForTimeout(ms),
+    /** A fresh window (the first, and again after a page crash). */
+    const openWindow = async () => {
+      if (ctx !== undefined) await ctx.close().catch(() => undefined);
+      ctx = await game.browser.newContext({
+        viewport: { width: size.width, height: size.height },
+        deviceScaleFactor: size.dpr,
+        hasTouch: size.phone,
+        isMobile: false,
+      });
+      page = await ctx.newPage();
+      page.on('pageerror', (e) => pageErrors.push(e.message));
+      await page.route('**/api/**', game.answer);
+      /** What a state's `reach` gets: the page's usual handles, so the catalogue reads as a list of clicks. */
+      tools = {
+        page,
+        size,
+        wide: size.width >= 960,
+        phone: size.phone,
+        waitFor,
+        place: (id) => page.locator(`button[data-place="${id}"]`),
+        heading: (text) => page.locator('h1.hud-title', { hasText: text }),
+        sceneTarget: (name) =>
+          page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true'),
+        rightPanel: page.locator('.pc-side.pc-right, .pc-page[data-side="right"]'),
+        leftPanel: page.locator('.pc-side.pc-left, .pc-page[data-side="left"]'),
+        /** Opens a place from the map and waits for its title. */
+        open: async (id, title) => {
+          await waitFor(page.locator('ul[aria-label="The valley"]'), 'attached');
+          await page.locator(`button[data-place="${id}"]`).evaluate((el) => el.click());
+          if (title !== undefined) await waitFor(page.locator('h1.hud-title', { hasText: title }));
+        },
+        pause: (ms) => page.waitForTimeout(ms),
+      };
     };
+    await openWindow();
 
     // A cold server builds the page on the first load: do that before the first state, with time to spare.
     await page.goto(`${base}?frame_id=e2e`, { timeout: 180000 }).catch(() => undefined);
@@ -198,6 +206,7 @@ export async function walk(game) {
           row.error = (error instanceof Error ? error.message : String(error)).split('\n')[0];
         }
         if (row.reached) break;
+        await openWindow();
       }
       if (!row.reached) broken += 1;
       try {

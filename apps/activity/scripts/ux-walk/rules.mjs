@@ -161,10 +161,29 @@ export function measure(opts) {
   const clickables = [...document.querySelectorAll(CLICKABLE)].filter(visible);
   const PANEL = '.pc-side, .pc-page, .side-panel, .sheet-layer, .drawer-layer';
   const inScene = (el) => sceneShown && sceneEl.contains(el) && el.closest(PANEL) === null;
+  // A layer over the whole scene (the crate's reveal, a dialog): the scene under it is covered on purpose and is not judged.
+  const layer =
+    [
+      ...document.querySelectorAll(
+        '.cr-reveal, .pc-overlay > *, [role="dialog"], .sheet-layer .sheet, .drawer-layer .drawer-panel',
+      ),
+    ].find(
+      (el) => visible(el) && (!sceneShown || !sceneEl.contains(el) || el.matches('.cr-reveal')),
+    ) ?? null;
+  const underLayer = (el) => layer !== null && !layer.contains(el);
   const sceneTargets =
-    opts.targets !== undefined
-      ? [...document.querySelectorAll(opts.targets)].filter(visible)
-      : clickables.filter(inScene);
+    layer !== null
+      ? []
+      : opts.targets !== undefined
+        ? [...document.querySelectorAll(opts.targets)].filter(visible)
+        : clickables.filter(inScene);
+  // A scene that scrolls on its own (the expedition map, the valley map on a short window) is centred and filled by its own rules.
+  const pans =
+    opts.pans === true ||
+    (sceneShown &&
+      sceneTargets.some((el) =>
+        clippers(el).some((c) => c.scrolls && (sceneEl.contains(c.el) || c.el.contains(sceneEl))),
+      ));
   // The outermost plate of each (a canvas plate wraps a name plate).
   const plates = [...document.querySelectorAll(PLATE)]
     .filter(visible)
@@ -201,6 +220,7 @@ export function measure(opts) {
   }
 
   // 2. Nothing clickable is clipped or covered; every name plate is fully visible.
+  let underDrawer = 0;
   {
     const bad = [];
     for (const el of clickables) {
@@ -210,10 +230,14 @@ export function measure(opts) {
         continue;
       }
       if (cut !== null) continue;
+      if (underLayer(el)) continue;
       const over = coveredBy(el);
-      if (over !== null) bad.push(offender(el, `covered by ${nameOf(over)}`));
+      // A drawer lies over the scene's edge by design; what it covers there is counted as a fact, not a fault.
+      if (over !== null && inScene(el) && over.closest('.pc-side') !== null) underDrawer += 1;
+      else if (over !== null) bad.push(offender(el, `covered by ${nameOf(over)}`));
     }
     for (const el of plates) {
+      if (underLayer(el)) continue;
       const cut = cutBy(el);
       if (cut !== null && cut.scrolled !== true)
         bad.push(
@@ -228,8 +252,10 @@ export function measure(opts) {
         const top = document.elementFromPoint(r.x + r.w / 2, r.y + r.h / 2);
         el.style.pointerEvents = was;
         const owner = el.closest(CLICKABLE) ?? el;
-        if (top !== null && top !== el && !el.contains(top) && !owner.contains(top))
-          bad.push(offender(el, `plate covered by ${nameOf(top)}`));
+        if (top !== null && top !== el && !el.contains(top) && !owner.contains(top)) {
+          if (top.closest('.pc-side') !== null) underDrawer += 1;
+          else bad.push(offender(el, `plate covered by ${nameOf(top)}`));
+        }
       }
     }
     rules.push(result('not-clipped', bad));
@@ -277,11 +303,12 @@ export function measure(opts) {
             `answers ${String(Math.round(size.w))}x${String(Math.round(size.h))} px, wants ${String(want)}`,
           ),
           least,
-          frame: el.closest('header.hud') !== null,
+          frame: el.closest('header.hud') !== null || el.matches('.gtag'),
         });
     }
     bad.sort((a, b) => a.least - b.least);
-    // The HUD's buttons are on every screen: alone they are one finding of the frame (a warning here), not one per state.
+    // The HUD's buttons and the glossary tags are on every screen: alone they are one finding of the frame (a warning here), not
+    // one per state.
     const own = bad.filter((o) => !o.frame);
     rules.push(
       result('tap-size', own.length > 0 ? own : bad, {
@@ -297,6 +324,8 @@ export function measure(opts) {
     for (const el of sceneTargets) {
       // A dashed slot is its own cue (an empty or buyable spot).
       if (el.matches('.cv-slot, [data-empty="true"]')) continue;
+      // A map marker's cue is its own logo and pin; a corner tool is a labelled flag.
+      if (el.matches('.wm-marker, .sg-map-tool, .pc-tool')) continue;
       const own = el.matches(PLATE) || [...el.querySelectorAll(PLATE)].some(visible);
       // A plate drawn beside the button (a sibling inside the same spot) counts too.
       const beside =
@@ -379,10 +408,19 @@ export function measure(opts) {
   {
     const bad = [];
     let covers = null;
-    if (art !== null && sceneShown) {
-      const w = Math.max(0, Math.min(art.r, room.r) - Math.max(art.x, room.x));
+    if (art !== null && sceneShown && !pans && layer === null) {
+      // The room no drawer lies over: a scene panned aside for a drawer still fills what shows.
+      const left = Math.max(
+        room.x,
+        ...sides.filter((s) => s.matches('.pc-left')).map((s) => rectOf(s).r),
+      );
+      const right = Math.min(
+        room.r,
+        ...sides.filter((s) => s.matches('.pc-right')).map((s) => rectOf(s).x),
+      );
+      const w = Math.max(0, Math.min(art.r, right) - Math.max(art.x, left));
       const h = Math.max(0, Math.min(art.b, room.b) - Math.max(art.y, room.y));
-      covers = (w * h) / Math.max(1, room.w * room.h);
+      covers = (w * h) / Math.max(1, (right - left) * room.h);
       if (covers < 0.97)
         bad.push({
           what: 'the scene',
@@ -390,19 +428,16 @@ export function measure(opts) {
           rect: round(art),
         });
     }
-    rules.push({ ...result('scene-fill', bad, { na: art === null || !sceneShown }), covers });
+    rules.push({
+      ...result('scene-fill', bad, { na: art === null || !sceneShown || pans || layer !== null }),
+      covers,
+    });
   }
 
   {
     const bad = [];
     const drawerOpen = sides.length > 0;
-    if (
-      cluster !== null &&
-      stage !== null &&
-      !drawerOpen &&
-      sceneTargets.length >= 2 &&
-      opts.pans !== true
-    ) {
+    if (cluster !== null && stage !== null && !drawerOpen && sceneTargets.length >= 2 && !pans) {
       const off = cluster.x + cluster.w / 2 - (stage.x + stage.w / 2);
       if (Math.abs(off) > Math.max(16, stage.w * 0.06))
         bad.push({
@@ -626,6 +661,9 @@ export function measure(opts) {
         share: Number((rectOf(el).w / vw).toFixed(3)),
       })),
       phonePage: pages.length > 0,
+      underDrawer,
+      pans,
+      layer: layer === null ? null : nameOf(layer),
       sheets: sheets.length,
       lowContrast,
       title: (document.querySelector('h1.hud-title')?.textContent ?? '').trim(),
