@@ -112,8 +112,8 @@ export function DepthPicker({
   /** The preview of a lower depth: loading or failed shows its line under the picker. */
   status?: PreviewStatusName;
   /**
-   * A canvas drawer's host: a tap on the trigger calls this (the drawer opens the list as a step, `DepthList`), and no `DropList` is
-   * drawn here. Without it the trigger opens the dropdown, as on the page.
+   * Called when the trigger is tapped, instead of opening the dropdown (the caller shows the list its own way, `DepthList`). Without
+   * it the trigger opens the dropdown.
    */
   onOpen?: () => void;
 }) {

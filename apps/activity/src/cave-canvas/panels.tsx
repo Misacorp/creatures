@@ -2,7 +2,7 @@
  * What the Cave canvas's two drawers hold (`docs/design/dungeon-canvas.md`). The right drawer is the one thing tapped: a room (what is
  * there, Go pinned), the cave mouth (depth, treats, Enter pinned), one of your creatures, a mystery room's choices, the camp, the way
  * down, the result, or the reason a run cannot start. The left drawer holds the overviews that belong to no one spot: the Pack, the
- * Route, the fight Log. Every body is the page's own component (`DungeonCamp`, `DungeonDescend`, `DungeonEvent`, `DungeonResults`,
+ * Route, the fight Log. Every body is the page's own component (`DungeonCampSteps` in `CampPanel`, `DungeonDescend`, `DungeonEvent`, `DungeonResults`,
  * `DungeonRunStrip`, `DepthPicker`, the room sheet of `DungeonNodeDrawer`), drawn in a `PanelBody` with its action pinned.
  * Nothing here changes the run: every choice is a callback to the screen above, which sends it to the server.
  */
@@ -12,7 +12,6 @@ import { BagFullNote } from '../ui/BagFullNote';
 import { CreatureConfigurator, type ConfiguratorParts } from '../CreatureConfigurator';
 import { DepthList, DepthPicker } from '../DepthPicker';
 import { DepthProgress } from '../DepthProgress';
-import { DungeonCamp } from '../DungeonCamp';
 import { DungeonDescend } from '../DungeonDescend';
 import { DungeonEvent } from '../DungeonEvent';
 import { nodeSheet } from '../DungeonNodeDrawer';
@@ -37,6 +36,7 @@ import { StreakTrack } from '../ui/StreakTrack';
 import { useWizard, type WizardStep } from '../ui/use-wizard';
 import { WizardView } from '../ui/Wizard';
 import { PanelBody } from '../valley/PlaceCanvas';
+import { CampPanel } from './CampPanel';
 import type { CaveView } from './hold';
 import { routeRows } from './route';
 import { allNodes, roomContext, type SceneMap } from './scene-model';
@@ -200,8 +200,7 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       if (ctx.run === null || pending?.kind !== 'camp') return <Gone />;
       return (
         <PanelBody>
-          <DungeonCamp
-            host="canvas"
+          <CampPanel
             onExit={ctx.closeRight}
             key={ctx.run.step}
             team={ctx.run.team}

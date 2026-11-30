@@ -185,7 +185,7 @@ describe('the Pack drawer', () => {
     expect(byClass(p.root, 'run-keepsake')).toHaveLength(1);
   });
 
-  it('the page keeps its drawer; a host takes the tap itself', async () => {
+  it('the page keeps its drawer; a caller that passes onOpen takes the tap itself', async () => {
     const keepsake = { id: 'k', name: 'Lucky Coin', description: 'x' } as DungeonKeepsakeView;
     const opened: string[] = [];
     const p = createPage();

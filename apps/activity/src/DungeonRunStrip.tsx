@@ -172,7 +172,7 @@ export function RunKeepsakes({
   onOpen,
 }: {
   keepsakes: readonly DungeonKeepsakeView[];
-  /** A canvas drawer's host: a tap hands the keepsake over (it opens as a step of the drawer), and no `Drawer` is drawn here. */
+  /** Called with the keepsake tapped, instead of opening its detail here (the caller shows it its own way). */
   onOpen?: (keepsake: DungeonKeepsakeView) => void;
 }) {
   const [shown, setShown] = useState<DungeonKeepsakeView | null>(null);
@@ -230,7 +230,7 @@ export function DungeonRunStrip({
   onOpenKeepsake,
 }: {
   state: DungeonRunState;
-  /** A canvas drawer's host: a keepsake opens as a step of the drawer, not a `Drawer` (see `RunKeepsakes`). */
+  /** Called with the keepsake tapped, instead of opening its detail here (see `RunKeepsakes`). */
   onOpenKeepsake?: (keepsake: DungeonKeepsakeView) => void;
 }) {
   const event =
