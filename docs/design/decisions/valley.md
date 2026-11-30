@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Places share one look for work-site ground, empty spots and creature shadows
+
+ID: `2026-12-01-places-share-one-look-for-work` · Status: current
+
+**Decision.** Every valley place draws the same three things from one art set, `valley-shared-marks`: a work site's ground (`worksite-ground-s/m/l`, an organic dithered dirt patch under the builders' corner), an empty spot a creature can take (`spot-creature`, `spot-seat`, `spot-anvil`, a chalk ring with a faint ghost, gold on hover), and a creature's ground shadow (`shadow-s/m/l`, one row below the feet). Dashed CSS boxes stay only as a fallback when a piece is missing. Decoration that is not clickable is dimmed by palette (each colour blended about 25% toward the room's shadow colour, one constant), never by opacity, so the pixels stay crisp and clickable things keep full contrast.
+
+**Reasoning.** The overnight art consistency pass (2026-11-30) found the builders' corner on a hard-edged rectangle while every other ground patch is dithered, five places using dashed browser boxes for empty spots, creatures with no ground contact, and the Forge's dressing at the same weight as its clickable props. One shared set fixes all places at once; opacity would blur pixel art and show the floor through props.
+
 ## 2026-11-23: The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
 
 ID: `2026-11-24-the-fairground-fits-a-phone-lower` · Status: current
