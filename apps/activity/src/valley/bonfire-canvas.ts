@@ -13,20 +13,27 @@
  * - under the ring (`'below'`, a phone), else
  * - nowhere (`'none'`: no project, the fire's area uses the whole height).
  */
-import type { SpriteDef } from '../sprites/sprite-data';
-import { WORLD_MAP_SPRITE_DATA } from '../sprites/data/world-map-sprites';
 import type { SceneGeometry } from './SceneFrame';
 import { FIRE_BOX, GRAND_BOX, GROUND_MARGIN, MORE_CSS } from './bonfire-cast';
 import { CORNER, cornerPlacements, type Pile } from './builders-corner';
 import { CREATURE_PX } from './place-cast';
 import { PLATE_ROW_PX, crowded, plateGap, standBounds } from './place-plates';
-import { SKY_BELOW_ART_TOP, grassTo, skyBackdrop, treesAround, type ArtBox } from './place-scene';
+import {
+  CLUSTER_PAD,
+  SKY_BELOW_ART_TOP,
+  blocksOf,
+  edgeDressing,
+  grassTo,
+  skyBackdrop,
+  treesAround,
+  type ArtBox,
+} from './place-scene';
 import { scaffoldFor } from './scaffold';
 import { glowSprite, type MapName } from './valley-places';
 import type { Placement, Rect } from './valley-art';
 
-/** Scene pixels each side of the working area that stay free of dressing, so nothing quiet crowds a seat or the corner. */
-export const CLUSTER_PAD = 14;
+/** The edge dressing and the ground's blocks are the place scene's now (`place-scene.ts`); kept here for their importers. */
+export { CLUSTER_PAD, edgeDressing };
 
 /** Scene pixels from the clear zone's top to the fire's art (the seats behind the fire stand 2 above it). */
 export const ART_Y = 10;
@@ -175,66 +182,6 @@ function treesRound(box: ArtBox, grand: boolean): Placement[] {
   });
 }
 
-type Dressing = 'smallPine' | 'smallTree' | 'bush' | 'flowers' | 'rock';
-
-/**
- * Rows of dressing, back to front: where each stands (`from`: scene pixels under the grass line, or under the art's bottom edge), how far
- * apart its pieces are, where the first stands past the working area, and what comes in turn. Trees stand on the grass line or just in
- * front of it, never on the hills; low pieces fill the meadow down to the bottom edge.
- */
-const ROWS: readonly {
-  at: 'grass' | 'art';
-  from: number;
-  step: number;
-  phase: number;
-  kinds: readonly Dressing[];
-}[] = [
-  { at: 'grass', from: 6, step: 34, phase: 0, kinds: ['smallPine', 'smallTree', 'smallPine'] },
-  { at: 'grass', from: 26, step: 44, phase: 15, kinds: ['smallTree', 'smallPine'] },
-  { at: 'art', from: 8, step: 30, phase: 9, kinds: ['bush', 'flowers', 'rock', 'flowers'] },
-  { at: 'art', from: 42, step: 38, phase: 22, kinds: ['flowers', 'rock', 'bush'] },
-  { at: 'art', from: 76, step: 50, phase: 4, kinds: ['smallTree', 'bush', 'flowers'] },
-];
-
-/** One sprite's width in its own pixels. */
-function widthOf(sprite: SpriteDef): number {
-  return sprite.rows[0]?.length ?? 0;
-}
-
-/**
- * The quiet pieces at the edges of a scene `g.W` wide, past the working area's `extent` (and `CLUSTER_PAD` more) each side, back to
- * front (drawn in this order). The right side starts one piece along so the two sides do not mirror. Nothing here is clickable.
- */
-export function edgeDressing(
-  g: Pick<SceneGeometry, 'W' | 'H'>,
-  box: ArtBox,
-  extent: { left: number; right: number },
-): Placement[] {
-  const wm = WORLD_MAP_SPRITE_DATA;
-  const grass = box.y + SKY_BELOW_ART_TOP;
-  const out: (Placement & { base: number })[] = [];
-  for (const row of ROWS) {
-    const base = row.at === 'grass' ? grass + row.from : box.y + box.height + row.from;
-    // A piece's feet are on `base`; one that would stand below the scene is left out.
-    if (!(base < g.H)) continue;
-    for (const side of [-1, 1] as const) {
-      for (let k = 0; ; k += 1) {
-        const kind = row.kinds[(k + (side === 1 ? 1 : 0)) % row.kinds.length] ?? 'bush';
-        const sprite = wm[kind];
-        const reach = CLUSTER_PAD + row.phase + k * row.step;
-        const x =
-          side === -1
-            ? Math.round(extent.left - reach - widthOf(sprite))
-            : Math.round(extent.right + reach);
-        // Written so a scene with no size (NaN) ends the row instead of looping.
-        if (!(x + widthOf(sprite) > 0 && x < g.W)) break;
-        out.push({ sprite, x, y: base - sprite.rows.length, base });
-      }
-    }
-  }
-  return out.sort((a, b) => a.base - b.base).map(({ sprite, x, y }) => ({ sprite, x, y }));
-}
-
 /**
  * The scene: grass and sky to every edge, the edges dressed, the trees round the place, the fire (`art`: the fire or the grand hearth at
  * the place's level) with the scaffolding rising round it as its project fills (`steps`, V-COM-6; 0 for none), and the builders' corner
@@ -285,7 +232,7 @@ export function groundArea(g: Pick<SceneGeometry, 'W' | 'H' | 's' | 'top'>, box:
 
 /**
  * What a creature may not stand over: every tree, pine, bush, rock and flower of the scene's dressing, the fire's flames and stones,
- * and the builders' corner (with its helper spot). Boxes in scene pixels.
+ * and the builders' corner (with its helper spot). Boxes in scene pixels. (The blocks are the place scene's, `place-scene.ts`.)
  */
 export function groundBlocks(
   g: Pick<SceneGeometry, 'W' | 'H'>,
@@ -293,19 +240,10 @@ export function groundBlocks(
   grand: boolean,
 ): Rect[] {
   const { box } = lay;
-  const pieces = [...treesRound(box, grand), ...edgeDressing(g, box, lay.extent)];
-  const out: Rect[] = pieces.map((p) => ({
-    x: p.x,
-    y: p.y,
-    width: widthOf(p.sprite),
-    height: p.sprite.rows.length,
-  }));
   const fire = fireTarget(grand);
-  out.push({ x: box.x + fire.x, y: box.y + fire.y, width: fire.w, height: fire.h });
-  if (lay.corner !== null) {
-    out.push({ x: lay.corner.x, y: lay.corner.y, width: CORNER.w, height: CORNER.h });
-  }
-  return out;
+  return blocksOf([...treesRound(box, grand), ...edgeDressing(g, box, lay.extent)], lay.corner, [
+    { x: box.x + fire.x, y: box.y + fire.y, width: fire.w, height: fire.h },
+  ]);
 }
 
 /** Whether a creature with its top-left at `at` would overlap a box. */

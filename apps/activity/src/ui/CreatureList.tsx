@@ -1,16 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { EFFECT_PREFIX, RECOMMENDED_TAG, type PickerOption, type WornItem } from '../roster-picker';
 import { ElementChip } from '../sprites/ElementChip';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { gearName, itemLabel } from '../gear-view';
 import { getSpecies } from '../game';
 import { ItemThumb } from '../GearArt';
-import { wornSprite } from '../worn-gear';
 import { FoldRow } from './FoldRow';
 import { useRovingList } from './use-roving-list';
 import { Tag } from './Tag';
 import { XpTrack } from './XpTrack';
+import { CreatureFigure } from './CreatureFigure';
 
 /** How the list is chosen from; see `CreatureList`. */
 export type Selection =
@@ -132,10 +130,7 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
   return (
     <>
       {o.action !== true && (
-        <Sprite
-          sprite={wornSprite(o.species, o.outfit ?? []) ?? creatureSpriteOrFallback(o.species)}
-          scale={2}
-        />
+        <CreatureFigure creature={{ species: o.species, gear: o.outfit }} scale={2} />
       )}
       <span class="ro-text">
         <span class="ro-line">

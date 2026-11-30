@@ -1,13 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { shinyPalette } from '../art';
 import { getSpecies, speciesName } from '../game';
 import { ElementChip } from '../sprites/ElementChip';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import type { TalentView } from '../talent-types';
 import { TalentChip } from '../TalentChip';
 import { CountBadge, type CountItem } from './CountBadge';
 import { Tag } from './Tag';
+import { CreatureFigure } from './CreatureFigure';
 
 /** What a found creature's card shows. `FindCard` (a trip's find) builds it from a `Find`; a Festival creature builds it too. */
 export interface FoundCreature {
@@ -38,16 +36,14 @@ export function FindCreature({
   children?: ComponentChildren;
 }) {
   const def = getSpecies(creature.species);
-  const palette = creature.shiny ? shinyPalette(creature.species) : undefined;
   return (
     <li class={`find-card${duplicate ? ' dup' : ''}`}>
       <div class="find-head">
-        <Sprite
-          sprite={creatureSpriteOrFallback(creature.species)}
+        <CreatureFigure
+          creature={creature}
           scale={3}
           bob
-          life={{ seed: `${creature.species}:${creature.talent?.id ?? ''}`, shiny: creature.shiny }}
-          {...(palette === undefined ? {} : { palette })}
+          life={`${creature.species}:${creature.talent?.id ?? ''}`}
         />
         <div class="find-name">
           <strong class={`pix rarity-name rarity-${def?.rarity ?? 'common'}`}>

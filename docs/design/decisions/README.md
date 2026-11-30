@@ -613,6 +613,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-01 One place layout solver and ground for every place canvas
 - 2026-11-23 The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
 - 2026-11-20 Fairground: medals behind corner buttons, the Prize Stall and Rules are things in the scene \[Misa\]
 - 2026-11-20 Fairground: entering by tap and by drag, the same server action \[Misa\]

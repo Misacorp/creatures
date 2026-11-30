@@ -21,11 +21,11 @@ import { glyphOrUnknown } from './glyphs';
 import { SmallCreature } from './SmallCreature';
 import { LOCKET_ART, PACK_ART } from './sprites/pack-art';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Bar } from './ui/Bar';
 import { CountBadgeList } from './ui/CountBadge';
 import { Drawer } from './ui/Drawer';
 import { LandmarkChip, Tag } from './ui/Tag';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /**
  * A creature's face in a team row: its sprite (a skull over it when it is knocked out) and its name, in a
@@ -50,7 +50,7 @@ export function TeamFace({
   return (
     <SmallCreature id={id} info={info} class="tm-face" label={label}>
       <span class="tm-art">
-        <Sprite sprite={creatureSpriteOrFallback(speciesId)} scale={4} />
+        <CreatureFigure creature={{ species: speciesId }} scale={4} />
         {ko && (
           <span class="ko-mark">
             <Sprite sprite={glyphOrUnknown('skull')} scale={2} />

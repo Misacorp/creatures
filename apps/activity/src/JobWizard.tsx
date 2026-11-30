@@ -11,8 +11,6 @@ import type { GearState } from './gear-types';
 import { durationCountItem, oddsPercent, oddsText, qualityText, reachName } from './gear-view';
 import { GlossaryTag } from './Glossary';
 import type { JobWho } from './job-who';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { formatDuration } from './time-format';
 import { TreatBox } from './TreatBox';
 import { Accordion } from './ui/Accordion';
@@ -23,6 +21,7 @@ import { Drawer } from './ui/Drawer';
 import { RecipeCard, type RecipeInput } from './ui/RecipeCard';
 import { WizardFooter, WizardView } from './ui/Wizard';
 import { useJobWizard, type JobSpec, type JobStep, type JobWizard } from './use-job-wizard';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The recipe shown once at the top of the drawer (not a step): what goes in, what comes out, how long it takes. */
 export interface JobRecipe {
@@ -210,7 +209,7 @@ export function JobReadyStep({ job, busy }: { job: JobWizard; busy: boolean }) {
   return (
     <div class="job-ready dr-stack">
       <div class="pick on job-ready-who">
-        <Sprite sprite={creatureSpriteOrFallback(creature.species)} scale={2} />
+        <CreatureFigure creature={creature} scale={2} />
         <span class="pick-text">
           <span class="pick-name pix">{creatureName(creature)}</span>
           <span class="pick-meta">Crafting level {level}</span>

@@ -13,25 +13,19 @@ import { baseOption } from '../roster-picker';
 import { CreatureSummary } from './CreatureSummary';
 import type { Creature, GameState } from '../api';
 import { CreatureList } from '../ui/CreatureList';
-import { useWizard } from '../ui/use-wizard';
-import { WizardFooter, WizardView } from '../ui/Wizard';
-import { REMOVE_ID, seatOptions, type CommonsActions } from './CommonsBoard';
+import { WizardFooter } from '../ui/Wizard';
 import type { Resting } from './bonfire-cast';
-import { commonsOf } from './commons-view';
 import { PanelBody } from './PlaceCanvas';
-import type { ValleyVisit } from '../api';
+import { HelperPanel, type HelperPost } from './place-panels';
+
+/** The helper's seat and its post now live with the other shared drawers (`place-panels.tsx`); the Bonfire's imports still find them here. */
+export { HelperPanel };
+export type { HelperPost };
 
 /** One creature's line in the list of everyone resting: its XP this visit, and that it is warming up while it catches up. */
 export function restingNote(gained: number, warm: boolean): string {
   const xp = gained > 0 ? `+${String(gained)} XP this visit` : 'Resting';
   return warm ? `${xp}, warming up` : xp;
-}
-
-/** The hearth's helper post: where it is, who holds it, and the game's action that moves a creature there. */
-export interface HelperPost {
-  /** The creature that helps now, or null. */
-  creatureId: string | null;
-  actions: CommonsActions;
 }
 
 export function RestingPanel({
@@ -81,53 +75,6 @@ export function RestingPanel({
           <p class="sp-note">A creature here helps build, a little each day.</p>
         )}
       </CreatureSummary>
-    </PanelBody>
-  );
-}
-
-export function HelperPanel({
-  visit,
-  creatures,
-  helper,
-  onClose,
-  place = 'bonfire',
-  title = 'Who helps build the hearth?',
-  backLabel = 'to the fire',
-}: {
-  visit: ValleyVisit;
-  creatures: readonly Creature[];
-  helper: HelperPost;
-  onClose: () => void;
-  /** The place whose communal seat this is (the Bonfire's by default; the Paddock's builders' corner uses the same panel). */
-  place?: string;
-  title?: string;
-  backLabel?: string;
-}) {
-  const wizard = useWizard([{ id: 'who', title, backLabel }], { onExit: onClose });
-  const seat = commonsOf(visit)?.communal.find((c) => c.place === place);
-  return (
-    <PanelBody>
-      <WizardView wizard={wizard}>
-        <div class="dr-stack">
-          <p class="sp-note">A creature at another post swaps places with this one.</p>
-          <CreatureList
-            options={seatOptions(creatures, visit, seat?.seatId ?? null, helper.creatureId)}
-            selection={{
-              mode: 'pick',
-              label: title,
-              onPick: (id) => {
-                void helper.actions.post(place, id === REMOVE_ID ? null : id).then(() => {
-                  onClose();
-                });
-              },
-            }}
-            placedNote="Posted · swaps here"
-            showEffects={false}
-            reasonSide
-            class="flat"
-          />
-        </div>
-      </WizardView>
     </PanelBody>
   );
 }
