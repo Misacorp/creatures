@@ -12,6 +12,14 @@ ID: `2026-12-01-places-share-one-look-for-work` · Status: current
 
 **Reasoning.** The overnight art consistency pass (2026-11-30) found the builders' corner on a hard-edged rectangle while every other ground patch is dithered, five places using dashed browser boxes for empty spots, creatures with no ground contact, and the Forge's dressing at the same weight as its clickable props. One shared set fixes all places at once; opacity would blur pixel art and show the floor through props.
 
+## 2026-12-01: One place layout solver and ground for every place canvas
+
+ID: `2026-12-01-one-place-layout-solver-and-ground` · Status: current
+
+**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules still reserve the old 96 (`PLATE_RESERVE_CSS`): reserving 120 fails the seat-count tests of the Bonfire and the Paddock (fewer creatures fit round the fire), so that switch waits for the lead.
+
+**Reasoning.** The copies had drifted without anyone choosing it (the Market's 12, the Visitor's top, trees behind the table, horizons that jumped between places on a phone). One solver is one edit for a layout change, and the unit tests prove each place's numbers equal today's apart from the listed changes.
+
 ## 2026-11-23: The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
 
 ID: `2026-11-24-the-fairground-fits-a-phone-lower` · Status: current

@@ -9,8 +9,10 @@ import { WORLD_MAP_SPRITE_DATA } from '../sprites/data/world-map-sprites';
 import { swapPalette, type SpriteDef } from '../sprites/sprite-data';
 import { tileFrame } from '../games/art/tiles';
 import { TOP_CLEAR, type SceneGeometry } from './SceneFrame';
+import { CORNER } from './builders-corner';
+import type { PlaceLayout } from './place-layout';
 import { sceneScale } from './scale';
-import { TILE, type Placement } from './valley-art';
+import { TILE, type Placement, type Rect } from './valley-art';
 import { glowSprite, type MapName } from './valley-places';
 
 /** The `valley-sky` strip's size in its own pixels: it tiles sideways every `SKY_WIDTH`. */
@@ -211,4 +213,137 @@ export function bandSceneDraw(name: MapName, extra?: (box: ArtBox) => Placement[
       ...(extra?.(box) ?? []),
     ];
   };
+}
+
+// --- The ground of a place with a builders' corner ---
+
+/** Scene pixels each side of the working area that stay free of dressing, so nothing quiet crowds a seat or the corner. */
+export const CLUSTER_PAD = 14;
+
+type Dressing = 'smallPine' | 'smallTree' | 'bush' | 'flowers' | 'rock';
+
+/**
+ * Rows of dressing, back to front: where each stands (`from`: scene pixels under the grass line, or under the art's bottom edge), how far
+ * apart its pieces are, where the first stands past the working area, and what comes in turn. Trees stand on the grass line or just in
+ * front of it, never on the hills; low pieces fill the meadow down to the bottom edge.
+ */
+const ROWS: readonly {
+  at: 'grass' | 'art';
+  from: number;
+  step: number;
+  phase: number;
+  kinds: readonly Dressing[];
+}[] = [
+  { at: 'grass', from: 6, step: 34, phase: 0, kinds: ['smallPine', 'smallTree', 'smallPine'] },
+  { at: 'grass', from: 26, step: 44, phase: 15, kinds: ['smallTree', 'smallPine'] },
+  { at: 'art', from: 8, step: 30, phase: 9, kinds: ['bush', 'flowers', 'rock', 'flowers'] },
+  { at: 'art', from: 42, step: 38, phase: 22, kinds: ['flowers', 'rock', 'bush'] },
+  { at: 'art', from: 76, step: 50, phase: 4, kinds: ['smallTree', 'bush', 'flowers'] },
+];
+
+/** One sprite's width in its own pixels. */
+function widthOf(sprite: SpriteDef): number {
+  return sprite.rows[0]?.length ?? 0;
+}
+
+/**
+ * The quiet pieces at the edges of a scene `g.W` wide, past the working area's `extent` (and `CLUSTER_PAD` more) each side, back to
+ * front (drawn in this order). The right side starts one piece along so the two sides do not mirror. Nothing here is clickable.
+ */
+export function edgeDressing(
+  g: Pick<SceneGeometry, 'W' | 'H'>,
+  box: ArtBox,
+  extent: { left: number; right: number },
+): Placement[] {
+  const wm = WORLD_MAP_SPRITE_DATA;
+  const grass = box.y + SKY_BELOW_ART_TOP;
+  const out: (Placement & { base: number })[] = [];
+  for (const row of ROWS) {
+    const base = row.at === 'grass' ? grass + row.from : box.y + box.height + row.from;
+    // A piece's feet are on `base`; one that would stand below the scene is left out.
+    if (!(base < g.H)) continue;
+    for (const side of [-1, 1] as const) {
+      for (let k = 0; ; k += 1) {
+        const kind = row.kinds[(k + (side === 1 ? 1 : 0)) % row.kinds.length] ?? 'bush';
+        const sprite = wm[kind];
+        const reach = CLUSTER_PAD + row.phase + k * row.step;
+        const x =
+          side === -1
+            ? Math.round(extent.left - reach - widthOf(sprite))
+            : Math.round(extent.right + reach);
+        // Written so a scene with no size (NaN) ends the row instead of looping.
+        if (!(x + widthOf(sprite) > 0 && x < g.W)) break;
+        out.push({ sprite, x, y: base - sprite.rows.length, base });
+      }
+    }
+  }
+  return out.sort((a, b) => a.base - b.base).map(({ sprite, x, y }) => ({ sprite, x, y }));
+}
+
+/**
+ * The trees round a place's art (`treesAround`), left off the builders' corner's side while the corner stands beside the art (a tree
+ * behind the table would hide it). `'art'` stands them round the art's own box; `'ring'` round the working area's ring (`lay.ring`),
+ * for a place whose creatures reach past its art (the grand hearth's outer seats reach 26 pixels past it).
+ */
+export function groundTrees(lay: PlaceLayout, trees: 'art' | 'ring'): Placement[] {
+  const { box, ring } = lay;
+  const all =
+    trees === 'art'
+      ? treesAround(box.x, box.y, box)
+      : treesAround(ring.left + 4, box.y, {
+          width: ring.right - ring.left - 4,
+          height: box.height,
+        });
+  return lay.mode === 'beside' ? all.filter((p) => p.x < box.x + box.width) : all;
+}
+
+/**
+ * The ground of a place's scene, back to front: grass to every edge, the sky above it, the quiet dressing at the edges of a wide window
+ * (past the working area and the corner), and the trees round the place (`groundTrees`). The place's art, its corner and what stands
+ * on them are drawn over it.
+ */
+export function placeGround(
+  g: SceneGeometry,
+  lay: PlaceLayout,
+  opts: { trees: 'art' | 'ring' },
+): Placement[] {
+  return [
+    ...grassTo(g),
+    ...skyBackdrop(g, lay.box.y - g.top),
+    ...edgeDressing(g, lay.box, lay.extent),
+    ...groundTrees(lay, opts.trees),
+  ];
+}
+
+/**
+ * What a creature may not stand over, in scene pixels: the `pieces` placed (trees, dressing), the builders' corner `at` (with its
+ * helper spot) while there is one, and the place's own `solids` (the fire's flames and stones, say).
+ */
+export function blocksOf(
+  pieces: readonly Placement[],
+  at: { x: number; y: number } | null,
+  solids: readonly Rect[] = [],
+): Rect[] {
+  const out: Rect[] = pieces.map((p) => ({
+    x: p.x,
+    y: p.y,
+    width: widthOf(p.sprite),
+    height: p.sprite.rows.length,
+  }));
+  out.push(...solids);
+  if (at !== null) out.push({ x: at.x, y: at.y, width: CORNER.w, height: CORNER.h });
+  return out;
+}
+
+/** What a creature may not stand over in a place's ground (`placeGround`'s trees and dressing, the corner, the `solids`). */
+export function groundBlocks(
+  g: Pick<SceneGeometry, 'W' | 'H'>,
+  lay: PlaceLayout,
+  opts: { trees: 'art' | 'ring'; solids?: readonly Rect[] },
+): Rect[] {
+  return blocksOf(
+    [...groundTrees(lay, opts.trees), ...edgeDressing(g, lay.box, lay.extent)],
+    lay.corner,
+    opts.solids,
+  );
 }
