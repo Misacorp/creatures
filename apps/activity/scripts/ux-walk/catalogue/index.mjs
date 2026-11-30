@@ -18,5 +18,6 @@
  * combat, housing). One file per area.
  */
 import { VALLEY } from './valley.mjs';
+import { VALLEY_WORK } from './valley-work.mjs';
 
-export const CATALOGUE = [...VALLEY];
+export const CATALOGUE = [...VALLEY, ...VALLEY_WORK];

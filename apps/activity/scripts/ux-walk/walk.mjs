@@ -136,6 +136,10 @@ export async function walk(game) {
       pause: (ms) => page.waitForTimeout(ms),
     };
 
+    // A cold server builds the page on the first load: do that before the first state, with time to spare.
+    await page.goto(`${base}?frame_id=e2e`, { timeout: 180000 }).catch(() => undefined);
+    await page.goto(`${base}workbench.html?frame=1`, { timeout: 180000 }).catch(() => undefined);
+
     for (const entry of entries) {
       if (entry.sizes !== undefined && !entry.sizes.includes(size.id)) continue;
       const id = `${entry.screen}/${entry.state}`;
@@ -168,28 +172,34 @@ export async function walk(game) {
       pageErrors.length = 0;
       const flags = { ...SHIP_FLAGS, ...(entry.flags ?? {}) };
       game.answerOverride.set('/api/config', () => ({ ...baseConfig(), ...flags }));
-      try {
-        if (entry.workbench !== undefined) {
-          const { entry: name, props = {}, query = 'frame=1' } = entry.workbench;
-          const hash = `c=${encodeURIComponent(name)}&p=${encodeURIComponent(JSON.stringify(props))}&w=full&bg=dusk`;
-          await page.goto('about:blank');
-          await page.goto(`${base}workbench.html?${query}#${hash}`);
-          await page.waitForSelector('.wb-frame-stage, main.card', { timeout: 15000 });
-        } else {
-          if (entry.server !== undefined) entry.server(game);
-          await page.goto('about:blank');
-          await page.goto(
-            `${base}?frame_id=e2e${entry.query === undefined ? '' : `&${entry.query}`}`,
-          );
+      // A slow machine can miss a 10 s wait: a state gets a second go before it counts as lost.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        row.reached = true;
+        row.error = null;
+        try {
+          if (entry.workbench !== undefined) {
+            const { entry: name, props = {}, query = 'frame=1' } = entry.workbench;
+            const hash = `c=${encodeURIComponent(name)}&p=${encodeURIComponent(JSON.stringify(props))}&w=full&bg=dusk`;
+            await page.goto('about:blank');
+            await page.goto(`${base}workbench.html?${query}#${hash}`);
+            await page.waitForSelector('.wb-frame-stage, main.card', { timeout: 15000 });
+          } else {
+            if (entry.server !== undefined) entry.server(game);
+            await page.goto('about:blank');
+            await page.goto(
+              `${base}?frame_id=e2e${entry.query === undefined ? '' : `&${entry.query}`}`,
+            );
+          }
+          await page.evaluate(() => document.fonts.ready);
+          if (entry.reach !== undefined) await entry.reach(tools, game);
+          await page.waitForTimeout(entry.settle ?? 500);
+        } catch (error) {
+          row.reached = false;
+          row.error = (error instanceof Error ? error.message : String(error)).split('\n')[0];
         }
-        await page.evaluate(() => document.fonts.ready);
-        if (entry.reach !== undefined) await entry.reach(tools, game);
-        await page.waitForTimeout(entry.settle ?? 500);
-      } catch (error) {
-        row.reached = false;
-        row.error = (error instanceof Error ? error.message : String(error)).split('\n')[0];
-        broken += 1;
+        if (row.reached) break;
       }
+      if (!row.reached) broken += 1;
       try {
         // The pointer rests away from the scene, so no hover look is in the picture.
         await page.mouse.move(0, 0).catch(() => undefined);
