@@ -4,6 +4,14 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The raid canvas fits a phone without scrolling or panning
+
+ID: `2026-12-01-the-raid-canvas-fits-a-phone` · Status: current
+
+**Decision.** The raid canvas's scene never scrolls and, on a phone, never pans. `raid-canvas/fit.ts` sizes the seats to the room (narrower to 44 px, then shorter to 74 px, then the boss's picture to scale 2); the tray is one row; the now line is `PlaceCanvas`'s `caption`. Only a board with more than 7 lanes at 360 px (a party holds up to 15) pans, as a last fallback. The tray's `board`, `out` and `away` marks, `valley/tray-drop` and `ui/BossHead` are shared, and the Players drawer is a `CreatureList`.
+
+**Reasoning.** The scene scrolled by up to 84 px at 360x740 (two tray rows, fixed 108 px seats), which broke the canvas rule. Measuring after layout and giving way in a fixed order keeps the touch targets and whole-pixel sprites while any boss (2 to 4 rows) fits. One look per state (tokens, marks, boss head) replaces the raid's own copies.
+
 ## 2026-11-24: The raid board is centred; a board too wide for the screen opens centred unless your column would be off screen
 
 ID: `2026-11-24-the-raid-board-is-centred-a` · Status: current

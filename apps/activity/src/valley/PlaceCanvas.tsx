@@ -299,7 +299,13 @@ export function PlaceCanvas({
   label,
   pan: panEnabled = true,
   overlay,
+  caption,
 }: {
+  /**
+   * The caption: one Nameplate (or a button around one) at the top centre of the scene, in a polite live region, laid over the stage like
+   * `overlay` (a pan never moves it). The scene leaves its top row free for it. Absent: none.
+   */
+  caption?: ComponentChildren;
   /** The scene (a `SceneFrame` with its `CanvasTarget`s). Always mounted: a phone's page only hides it. */
   scene: ComponentChildren;
   /** What sits under the scene, in the view and never scrolled away (the shelf, the creature tray). */
@@ -356,6 +362,11 @@ export function PlaceCanvas({
             {scene}
           </div>
           {overlay !== undefined && overlay !== null && <div class="pc-overlay">{overlay}</div>}
+          {caption !== undefined && (
+            <div class="pc-caption" role="status" aria-live="polite">
+              {caption}
+            </div>
+          )}
           {wide && left !== null && <Drawer panel={left} side="left" />}
           {wide && right !== null && <Drawer panel={right} side="right" />}
         </div>

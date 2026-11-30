@@ -7,13 +7,8 @@ import { defaultConfig, resolveConfig } from './config';
 import { balanceMayMove, heldView } from './hold';
 import { nowInput, nowLine, type NowInput } from './now-line';
 import { isHeld, nextFetchIn, playingOf, roundAt, type Playing } from './playing';
-import {
-  TRAY_TARGET,
-  foreignLaneOwner,
-  resolveCanvasDrop,
-  tapOutcome,
-  type DropContext,
-} from './taps';
+import { TRAY_TARGET } from '../valley/tray-drop';
+import { foreignLaneOwner, resolveCanvasDrop, tapOutcome, type DropContext } from './taps';
 
 const NOTHING: NowInput = {
   incoming: null,

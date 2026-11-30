@@ -12,7 +12,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature } from '../api';
-import { PACK_ART } from '../sprites/pack-art';
 import { TOUCH_HOLD_MS } from '../dnd-core';
 import { hitTest } from '../dnd-core';
 import { FinaleInputV2 } from '../FinaleInputV2';
@@ -42,8 +41,6 @@ import type { DropTarget } from '../slot-outcome';
 import { creatureInfoOf } from '../creature-info';
 import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
-import { glyphOrUnknown } from '../glyphs';
-import { Sprite } from '../sprites/Sprite';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { DragGhost } from '../ui/DragGhost';
 import { LiveRegion } from '../ui/LiveRegion';
@@ -53,6 +50,7 @@ import { useWide } from '../ui/wide-layout';
 import { useDragDrop } from '../use-drag-drop';
 import { PlaceCanvas, openerOf, type CanvasPanel, type Opener } from '../valley/PlaceCanvas';
 import { Tray, type TrayMark } from '../valley/Tray';
+import { TRAY_SLOT, TRAY_TARGET } from '../valley/tray-drop';
 import type { TrayInput } from '../valley/tray-state';
 import { resolveConfig, type RaidCanvasConfig } from './config';
 import { heldView } from './hold';
@@ -68,10 +66,8 @@ import {
   useWatchedStage,
   type PlayData,
 } from './play';
-import { RaidScene, type ScenePlate } from './RaidScene';
+import { NowText, RaidScene, type ScenePlate } from './RaidScene';
 import {
-  TRAY_SLOT,
-  TRAY_TARGET,
   firstFreeSeat,
   foreignLaneOwner,
   resolveCanvasDrop,
@@ -126,42 +122,12 @@ export interface RaidCanvasProps {
 
 const TRAY_ID = 'raid-tray';
 
-/** Whether the creature is away (a trip or a job), for the tray's mark. */
-const isAway = (c: Creature): boolean => c.busy != null;
-
-/** The mark of a tray creature: on the board, out this weekend, away, or none. */
+/** The mark of a tray creature: out this weekend, on the board, away (a trip or a job), or none. The tray draws the three itself. */
 function trayMark(c: Creature, onBoard: ReadonlySet<string>, out: ReadonlySet<string>): TrayMark {
-  const name = creatureName(c);
-  const base = `${name}, level ${String(c.level)}.`;
-  if (out.has(c.id)) {
-    return {
-      state: 'raid-out',
-      label: `${base} Out this weekend. Opens it.`,
-      mark: (
-        <span class="rc-tray-mark" aria-hidden="true">
-          <Sprite sprite={glyphOrUnknown('skull')} scale={2} />
-        </span>
-      ),
-    };
-  }
-  if (onBoard.has(c.id)) {
-    return {
-      state: 'raid-board',
-      label: `${base} On the board. Opens it.`,
-      mark: (
-        <span class="rc-tray-mark" aria-hidden="true">
-          <Sprite sprite={glyphOrUnknown('check')} scale={2} />
-        </span>
-      ),
-    };
-  }
-  if (isAway(c)) {
-    return {
-      state: 'raid-away',
-      label: `${base} Away. Opens it.`,
-      mark: <Sprite sprite={PACK_ART} scale={2} />,
-    };
-  }
+  const base = `${creatureName(c)}, level ${String(c.level)}.`;
+  if (out.has(c.id)) return { state: 'out', label: `${base} Out this weekend. Opens it.` };
+  if (onBoard.has(c.id)) return { state: 'board', label: `${base} On the board. Opens it.` };
+  if (c.busy != null) return { state: 'away', label: `${base} Away. Opens it.` };
   return { state: 'free', label: `${base} Opens it. Drag it to a seat.`, mark: null };
 }
 
@@ -631,6 +597,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         input={props.trayInput}
         label="Your creatures. Drag one to a seat, or onto this tray to take it off the board."
         dropId={TRAY_ID}
+        oneRow
         drag={dragDrop}
         marks={(c) => trayMark(c, onBoardIds, outIds)}
         partner={{ paint: partners.paint, touch: partners.touch }}
@@ -734,15 +701,23 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   return (
     <PlaceCanvas
       label="Raid"
+      caption={
+        <div class="rc-now" data-now={now.id}>
+          <NowText now={now} onNow={onNow} />
+        </div>
+      }
       left={leftPanel}
       right={rightPanel}
       scene={
         <RaidScene
           state={state}
-          now={now}
-          onNow={onNow}
           plates={plates}
-          boss={{ id: view.boss.id, name: view.boss.name }}
+          boss={{
+            id: view.boss.id,
+            name: view.boss.name,
+            element: view.boss.element,
+            armour: v2.card.armour,
+          }}
           hp={party?.bossHp ?? null}
           fallen={fell}
           {...(wide ? {} : { bossScale: 3 })}

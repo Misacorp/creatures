@@ -283,6 +283,8 @@ interface StageV2Props {
   canvas?: boolean;
   /** Seats of other players' creatures print no name, level or Knack (the raid canvas's `seatPlates: 'mine'`). */
   bareOthers?: boolean;
+  /** The boss's picture scale; absent: the boss's own (4). The raid canvas gives the scale its placing scene draws, so the two match. */
+  bossScale?: number;
 }
 
 /** The slot of a creature of the fight on the boss's grid (a slot is `col * rows + row`). */
@@ -312,6 +314,7 @@ export function StageV2({
   overlay,
   canvas = false,
   bareOthers = false,
+  bossScale,
 }: StageV2Props) {
   const popovers = usePopoverHost();
   const reduced = usePrefersReducedMotion();
@@ -614,7 +617,7 @@ export function StageV2({
             ref={bossRef}
             class={`stage-boss-art${hit.has(null) ? ' hit' : ''}${landed?.kind === 'boss' ? ' windup' : ''}`}
           >
-            <Sprite sprite={art.sprite} scale={art.scale} alt={boss.name} />
+            <Sprite sprite={art.sprite} scale={bossScale ?? art.scale} alt={boss.name} />
             <FloatsV2 fx={fx} target={null} />
           </div>
         </div>

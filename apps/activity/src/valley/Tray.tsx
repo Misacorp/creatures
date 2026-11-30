@@ -99,9 +99,25 @@ function Mark({ badge }: { badge: TrayBadge }) {
  * weekend". `state` is the CSS class suffix (`vy-mon-<state>`), `label` is said to assistive technology, `mark` is the small picture.
  */
 export interface TrayMark {
+  /**
+   * The CSS class suffix. Three values are the tray's own and draw their picture when `mark` is left out: `board` (a check: already on
+   * the screen's board), `out` (a skull, and the creature dims and greys: out of play) and `away` (a dark silhouette with a pack).
+   */
   state: string;
   label: string;
-  mark: ComponentChildren;
+  mark?: ComponentChildren;
+}
+
+/** The picture of a built-in mark state (`board`, `out`), or null for any other. */
+function builtInMark(state: string): ComponentChildren {
+  switch (state) {
+    case 'board':
+      return <Sprite sprite={glyphOrUnknown('check')} scale={2} />;
+    case 'out':
+      return <Sprite sprite={glyphOrUnknown('skull')} scale={2} />;
+    default:
+      return null;
+  }
 }
 
 export function TrayCreature({
@@ -132,7 +148,8 @@ export function TrayCreature({
   const cue = paint?.partner;
   const label = mark === undefined ? `${badge.label} ${tapLabel}` : mark.label;
   const sprite = creatureSpriteOrFallback(creature.species);
-  const away = mark === undefined && badge.state === 'trip';
+  const away = mark === undefined ? badge.state === 'trip' : mark.state === 'away';
+  const picture = mark === undefined ? null : (mark.mark ?? builtInMark(mark.state));
   return (
     <button
       type="button"
@@ -165,7 +182,7 @@ export function TrayCreature({
         {mark === undefined ? (
           <Mark badge={badge} />
         ) : (
-          mark.mark !== null && <span class="vy-mark vy-mark-say">{mark.mark}</span>
+          picture !== null && <span class="vy-mark vy-mark-say">{picture}</span>
         )}
       </span>
       <span class="vy-mon-body">
