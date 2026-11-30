@@ -1211,6 +1211,55 @@ const backToValley = async () => {
   await waitFor(page.locator(VALLEY), 'attached');
 };
 
+// The UX walker (`scripts/ux-walk.mjs`, `docs/design/dev-tools.md`) borrows this script's game instead of the checklist: the same
+// server, answers and scenario state, driven by its own catalogue of screens and states.
+if (process.env.UX_WALK !== undefined) {
+  const { walk } = await import('./ux-walk/walk.mjs');
+  let code;
+  try {
+    code = await walk({
+      browser,
+      port,
+      answer,
+      fixture,
+      baseState,
+      ROUTES,
+      answerOverride,
+      delays,
+      /** Test-only changes to `/api/state` for one state of the catalogue. */
+      setState: (change) => {
+        stateOverride = change;
+      },
+      setAway: (dismissed) => {
+        awayDismissed = dismissed;
+      },
+      valleyBlock,
+      syncValley,
+      paperOf,
+      houseSamples,
+      /** The scenario state the valley's routes answer from; the walker puts each back before a state. */
+      stores: {
+        scouts,
+        bonfire,
+        gazette,
+        forgeState,
+        marketState,
+        commonsState,
+        visitorState,
+        schoolState,
+        trialsState,
+      },
+    });
+  } catch (error) {
+    console.log(error instanceof Error ? error.message : String(error));
+    code = 1;
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  process.exit(code);
+}
+
 try {
   await page.goto(`http://localhost:${String(port)}/?frame_id=e2e${extraQuery}`);
   await page.evaluate(() => document.fonts.ready);
