@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The House room is filled by the house around it; the cutaway fits by scale and pans only sideways
+
+ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
+
+**Decision.** In the House canvas a focused room is drawn at the largest whole scale that fits the stage beside a drawer (never under 1), with the real house drawn dimmed around it (neighbouring rooms, sky above, lawn below) so the stage is always full. The cutaway is drawn at the largest whole scale at which the building fits the stage both ways, else at 1; a house too wide for the stage at 1 (a mid-size house on a 390 px phone, the estate everywhere under 1,900 px) pans sideways only, with the pan hint. The old 2x close-up stays as a dev-only switch. A catalogue tile's card is a step of the drawer, not a popover.
+
+**Reasoning.** A room is 112 x 64 scene px, so it cannot fill a tall phone by scaling; extending the real house keeps the pixel scale of the other interiors and reads as the room's own place (a wall-and-floor extension looked like a box in wallpaper). The estate is about 1,800 scene px wide: at readable scales no whole or fractional scale fits a phone, and rooms would be 18 px tall, under any tap target. Scale 1 shows the whole floor stack and one and a half rooms across instead of 0.75 of a room at 2. A room is sized beside a drawer so the drawer never hides half of it. The shared pattern bans a sheet over a drawer, so the card is a step.
+
 ## 2026-11-27: [Misa] Reaction partners: dim the rest, partners wear v1's reaction ring
 
 ID: `2026-11-27-reaction-partners-dim-the-rest-partners` · Status: current · Amends: `2026-11-26-touching-a-creature-lights-its-reaction`

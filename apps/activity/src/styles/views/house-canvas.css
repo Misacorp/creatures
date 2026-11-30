@@ -166,8 +166,8 @@
 */
 .hc-root .pc-tools {
   display: grid;
-  grid-template-columns: repeat(3, max-content);
-  gap: 1.5rem 0.75rem;
+  grid-template-columns: repeat(3, 3rem);
+  gap: 1.5rem 3rem;
 }
 
 @media (width >= 960px) {
@@ -185,6 +185,11 @@
   margin: 0;
 }
 
+/* A phone's page over a visit: the visit's own Back is hidden behind it, so there is one Back on screen (the page's). */
+.hc-root:has(.pc-page) > .drill-head {
+  display: none;
+}
+
 /* The house's three looks in one row on a phone too (the names are short; a name too long ends in an ellipsis). */
 .hc-chips.house-chips[data-chips='3'] {
   --chips: 3;
@@ -198,7 +203,7 @@
 /*
   A target is at least 32 px each way (a tap target inside a picture, "A tap target inside another tap target" in `ux-patterns.md`;
   the 44 px rule is for a control that stands on its own): a small spot or fixture grows around its centre, so the art stays put.
-  The workbench's plate stands above it, so it never meets the mailbox's beside it.
+  The mailbox's plate stands one plate lower, so it never meets the workbench's beside it.
 */
 .house-focus[data-canvas] .house-spot,
 .house-scene[data-canvas] .house-fixture {
@@ -207,9 +212,8 @@
   translate: calc(max(0px, 32px - var(--w)) / -2) calc(max(0px, 32px - var(--h)) / -2);
 }
 
-.house-scene[data-canvas] .house-fixture[data-kind='workbench'] .cv-plate {
-  top: auto;
-  bottom: 100%;
+.house-scene[data-canvas] .house-fixture[data-kind='mailbox'] .cv-plate {
+  top: calc(100% + 1.25rem);
 }
 
 /*

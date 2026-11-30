@@ -335,9 +335,7 @@ function HouseAround({
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
-    at === undefined
-      ? { planeLeft: 0, planeTop: 0 }
-      : aroundPlace(at, around, scale, stage);
+    at === undefined ? { planeLeft: 0, planeTop: 0 } : aroundPlace(at, around, scale, stage);
   return (
     <div
       class="house-around"
@@ -414,7 +412,15 @@ export function RoomFocus({
             minHeight: sceneMinWidth(stage.height, canvasScale),
           })
         : null,
-    [house, phase, canvas, canvasScale, stage.width > 0 && stage.height > 0, sceneMinWidth(stage.width, canvasScale), sceneMinWidth(stage.height, canvasScale)],
+    [
+      house,
+      phase,
+      canvas,
+      canvasScale,
+      stage.width > 0 && stage.height > 0,
+      sceneMinWidth(stage.width, canvasScale),
+      sceneMinWidth(stage.height, canvasScale),
+    ],
   );
   // How lit each sleeper's bed is, so the creature is tinted like the room around it.
   const levels = useMemo(
@@ -453,9 +459,7 @@ export function RoomFocus({
           ref={cssVars({
             '--hw': `${String(model.width * scale)}px`,
             '--hh': `${String(model.height * scale)}px`,
-            ...(around === null
-              ? {}
-              : aroundAt(around, roomId, scale, stage, model))
+            ...(around === null ? {} : aroundAt(around, roomId, scale, stage, model)),
           })}
         >
           <SceneLayer

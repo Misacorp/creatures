@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_STATE } from '../creature-card-sample';
 import { byClass, byName, createPage, visibleText, type FakeElement, type Page } from '../test-dom';
-import {
-  SAMPLE_NOW,
-  sampleCatalogue,
-  sampleHouse,
-  sampleList,
-  sampleOwn,
-} from './house-sample';
+import { SAMPLE_NOW, sampleCatalogue, sampleHouse, sampleList, sampleOwn } from './house-sample';
 
 /**
  * The valley's House with housing on, drawn as a place's canvas (`HousePlace` with `canvas`, "A place is a canvas"): the house is the

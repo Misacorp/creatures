@@ -632,7 +632,11 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
           title: DRILL_TITLES.catalogue,
           ...(wide || card === null
             ? { children: list }
-            : { wizard: true, backLabel: 'to the catalogue', children: <StepHold list={list} step={card} /> }),
+            : {
+                wizard: true,
+                backLabel: 'to the catalogue',
+                children: <StepHold list={list} step={card} />,
+              }),
         };
       } else if (left.kind === 'visits') {
         leftPanel = {
