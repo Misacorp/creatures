@@ -6,11 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byClass, byName, createPage, visibleText, FakeElement, type Page } from '../test-dom';
 import {
   CanvasTarget,
+  CanvasTools,
   PanelBody,
   PlaceCanvas,
+  SeatTarget,
   panFor,
   panWith,
   type CanvasPanel,
+  type CanvasToolSpec,
 } from './PlaceCanvas';
 import { sceneGeometry } from './SceneFrame';
 
@@ -206,5 +209,219 @@ describe('CanvasTarget', () => {
     p.click(bag);
     expect(opened).toHaveLength(1);
     expect(byName(p.root, 'button', /A new anvil/)[0]?.getAttribute('class')).toMatch(/cv-slot/);
+  });
+});
+
+describe('the error line', () => {
+  const withError = (error: string | null | undefined, onDismissError?: () => void): Page => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const p = createPage();
+    page = p;
+    p.draw(
+      <PlaceCanvas
+        label="Test"
+        scene={<p>the scene</p>}
+        left={null}
+        right={null}
+        below={<p>the tray</p>}
+        {...(error === undefined ? {} : { error })}
+        {...(onDismissError === undefined ? {} : { onDismissError })}
+      />,
+    );
+    return p;
+  };
+
+  it('is a line in the flow just above the tray, text only', () => {
+    const p = withError('Not enough Acorns.');
+    const view = byClass(p.root, 'pc-view')[0];
+    const kids = (view?.childNodes ?? []).map((c) =>
+      c instanceof FakeElement ? (c.getAttribute('class') ?? '') : '',
+    );
+    expect(kids.slice(-2)).toEqual(['pc-error', 'pc-below']);
+    expect(byClass(p.root, 'pc-error')[0]?.textContent).toMatch(/Not enough Acorns/);
+  });
+
+  it('is absent without an error, and has an X only when the place can clear it', () => {
+    expect(byClass(withError(null).root, 'pc-error')).toHaveLength(0);
+    page?.unmount();
+    expect(byClass(withError(undefined).root, 'pc-error')).toHaveLength(0);
+    page?.unmount();
+    expect(byName(withError('No.').root, 'button', /Dismiss/)).toHaveLength(0);
+    page?.unmount();
+    expect(byName(withError('No.', () => undefined).root, 'button', /Dismiss/)).toHaveLength(1);
+  });
+});
+
+describe('SeatTarget', () => {
+  const g = sceneGeometry(390, 640, 3);
+  const labels = { free: 'A seat: nobody. Choose', taken: 'Ember, level 4, sits. Show' };
+  const draw1 = (
+    occupied: boolean,
+    over: string | null,
+    onClick: (o: unknown) => void = () => undefined,
+  ) => {
+    const p = createPage();
+    page = p;
+    p.draw(
+      <SeatTarget
+        g={g}
+        box={{ x: 10, y: 20, w: 16, h: 16 }}
+        occupant={occupied ? { name: 'Ember', level: 4 } : undefined}
+        emptyPlate="Seat"
+        seat="seat-1"
+        over={over}
+        labels={labels}
+        busy={false}
+        onClick={onClick}
+      />,
+    );
+    return p;
+  };
+
+  it('free: a dashed outline named for a free seat, with its plate, found by its seat id', () => {
+    const p = draw1(false, null);
+    const seat = byName(p.root, 'button', /^A seat: nobody/)[0];
+    expect(seat?.getAttribute('class')).toMatch(/cv-slot/);
+    expect(seat?.getAttribute('data-seat')).toBe('seat-1');
+    expect(byClass(p.root, 'cv-plate')[0]?.textContent).toBe('Seat');
+  });
+
+  it('taken: the creature, its name and level on the plate, and not a slot', () => {
+    const p = draw1(true, 'seat-1');
+    const seat = byName(p.root, 'button', /^Ember, level 4/)[0];
+    expect(seat?.getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(seat?.getAttribute('class')).toMatch(/cv-over/);
+    expect(byClass(p.root, 'cv-plate')[0]?.textContent).toMatch(/Ember/);
+  });
+
+  it('is over only when the hand is over this seat, and clicks with its opener', () => {
+    const clicks: unknown[] = [];
+    const p = draw1(false, 'another', (o) => clicks.push(o));
+    const seat = byName(p.root, 'button', /^A seat/)[0];
+    expect(seat?.getAttribute('class')).not.toMatch(/cv-over/);
+    if (seat === undefined) throw new Error('no seat');
+    p.click(seat);
+    expect(clicks).toHaveLength(1);
+  });
+});
+
+describe('SeatTarget ground pieces', () => {
+  const g = sceneGeometry(390, 640, 3);
+  const labels = { free: 'A seat: nobody', taken: 'Ember, level 4' };
+  const seat = (extra: { occupied?: boolean; marker?: 'seat'; shadow?: boolean }): Page => {
+    const p = createPage();
+    page = p;
+    p.draw(
+      <SeatTarget
+        g={g}
+        box={{ x: 10, y: 20, w: 16, h: 16 }}
+        occupant={extra.occupied === true ? { name: 'Ember', level: 4 } : undefined}
+        emptyPlate="Seat"
+        labels={labels}
+        onClick={() => undefined}
+        {...(extra.marker === undefined ? {} : { marker: extra.marker })}
+        {...(extra.shadow === undefined ? {} : { shadow: extra.shadow })}
+      />,
+    );
+    return p;
+  };
+
+  it('a free seat with a marker lies on the ground as that marker, not as a dashed box, and keeps its plate', () => {
+    const p = seat({ marker: 'seat' });
+    expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(1);
+    expect(byName(p.root, 'button', /^A seat/)[0]?.getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(byClass(p.root, 'cv-plate')[0]?.textContent).toBe('Seat');
+  });
+
+  it('a free seat with no marker stays a dashed box with no marker art', () => {
+    const p = seat({});
+    expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(0);
+    expect(byName(p.root, 'button', /^A seat/)[0]?.getAttribute('class')).toMatch(/cv-slot/);
+  });
+
+  it('a creature in the seat stands on a shadow, unless the seat says it draws its own', () => {
+    expect(byClass(seat({ occupied: true }).root, 'vy-shadow')).toHaveLength(1);
+    page?.unmount();
+    expect(byClass(seat({ occupied: true, shadow: false }).root, 'vy-shadow')).toHaveLength(0);
+    page?.unmount();
+    expect(byClass(seat({}).root, 'vy-shadow')).toHaveLength(0);
+  });
+});
+
+describe('CanvasTools placement', () => {
+  it('sits in the left corner by default and in the right one when asked', () => {
+    const tool: CanvasToolSpec = {
+      id: 'a',
+      name: 'Last show. Open',
+      picture: <span>pic</span>,
+      label: 'Last show',
+      expanded: false,
+      onOpen: () => undefined,
+    };
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={[tool]} layout="row" />);
+    expect(byClass(p.root, 'pc-tools')[0]?.getAttribute('data-at')).toBeNull();
+    p.unmount();
+    const q = createPage();
+    page = q;
+    q.draw(<CanvasTools tools={[tool]} layout="column" at="end" />);
+    expect(byClass(q.root, 'pc-tools')[0]?.getAttribute('data-at')).toBe('end');
+  });
+});
+
+describe('CanvasTools', () => {
+  const tools = (log: string[]): CanvasToolSpec[] => [
+    {
+      id: 'a',
+      name: 'The packs: 2 full. Open',
+      picture: <span>pic</span>,
+      label: 'Packs',
+      expanded: true,
+      count: 2,
+      onOpen: () => log.push('a'),
+    },
+    {
+      id: 'b',
+      name: 'The project board. Open',
+      picture: <span>pic</span>,
+      label: 'Board',
+      expanded: false,
+      onOpen: () => log.push('b'),
+    },
+  ];
+
+  it('draws a hatch button with its cue for each tool, always data-no-pan, in a column or a row', () => {
+    const log: string[] = [];
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={tools(log)} layout="column" label="The map" />);
+    const group = byClass(p.root, 'pc-tools')[0];
+    expect(group?.getAttribute('data-no-pan')).toBe('yes');
+    expect(group?.getAttribute('class')).not.toMatch(/pc-tools-row/);
+    expect(byClass(p.root, 'vy-hatch')).toHaveLength(2);
+    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['Packs', 'Board']);
+    expect(byName(p.root, 'button', /packs/)[0]?.getAttribute('aria-expanded')).toBe('true');
+    expect(byClass(p.root, 'vy-hatch-count').map((x) => x.textContent)).toEqual(['2']);
+    p.unmount();
+    const q = createPage();
+    page = q;
+    q.draw(<CanvasTools tools={tools(log)} layout="row" />);
+    expect(byClass(q.root, 'pc-tools')[0]?.getAttribute('class')).toMatch(/pc-tools-row/);
+  });
+
+  it('a tap calls the tool with its opener', () => {
+    const log: string[] = [];
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={tools(log)} layout="column" />);
+    const board = byName(p.root, 'button', /project board/)[0];
+    if (board === undefined) throw new Error('no board');
+    p.click(board);
+    expect(log).toEqual(['b']);
   });
 });

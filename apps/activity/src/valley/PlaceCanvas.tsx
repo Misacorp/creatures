@@ -22,13 +22,17 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
+import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
 import { SidePanel } from '../ui/SidePanel';
 import { useWide } from '../ui/wide-layout';
+import { PLATES_Z } from './PlaceScene';
 import type { SceneGeometry } from './SceneFrame';
 import { At } from './parts';
+import { GroundShadow, SpotMarkerArt, type SpotMarker } from './place-markers';
+import { depthOf } from './valley-logic';
 
 export type CanvasSide = 'left' | 'right';
 
@@ -299,6 +303,8 @@ export function PlaceCanvas({
   label,
   pan: panEnabled = true,
   overlay,
+  error,
+  onDismissError,
 }: {
   /** The scene (a `SceneFrame` with its `CanvasTarget`s). Always mounted: a phone's page only hides it. */
   scene: ComponentChildren;
@@ -317,6 +323,13 @@ export function PlaceCanvas({
    * and they pan nothing. A drawer lies over them. Give the container `data-no-pan` on any button that opens a panel.
    */
   overlay?: ComponentChildren;
+  /**
+   * The server's last error, a line in the flow just above `below` (`.pc-error`): errors show in the flow under the scene or inside
+   * the drawer (decision 2026-11-20), never behind a drawer. Null or absent: no line.
+   */
+  error?: string | null;
+  /** Given: the error line has an X that calls this (the place clears its error). */
+  onDismissError?: () => void;
 }) {
   const wide = useWide();
   const stage = useRef<HTMLDivElement | null>(null);
@@ -359,6 +372,17 @@ export function PlaceCanvas({
           {wide && left !== null && <Drawer panel={left} side="left" />}
           {wide && right !== null && <Drawer panel={right} side="right" />}
         </div>
+        {error !== undefined && error !== null && (
+          <div class="pc-error">
+            <Alert
+              key={error}
+              level="alert"
+              {...(onDismissError === undefined ? {} : { onDismiss: onDismissError })}
+            >
+              {error}
+            </Alert>
+          </div>
+        )}
         <div class="pc-below">{below}</div>
       </div>
       {page !== null && <Page panel={page.panel} side={page.side} />}
@@ -462,5 +486,163 @@ export function CanvasTarget({
         )}
       </button>
     </At>
+  );
+}
+
+/** A creature at a seat, as its plate needs it. */
+export interface SeatOccupant {
+  name: string;
+  level: number;
+}
+
+/**
+ * A seat in a scene where a creature stands or can be put (a School seat, the Market's broker, a builders' helper spot, the Forge's next
+ * anvil): a `CanvasTarget` that is the creature's own box when `occupant` is given (its name plate with its level), else the dashed
+ * outline of a free seat with `emptyPlate` under it. `box` is where it is in scene pixels; `depthBox` (default `box`) is where the
+ * creature's feet are for the draw order, when the outline is smaller than the creature. `seat` is the id a hand's drop finds it by.
+ * `children` sit inside the outline (a price).
+ */
+export function SeatTarget({
+  g,
+  box,
+  depthBox,
+  occupant,
+  emptyPlate,
+  seat,
+  over,
+  labels,
+  busy,
+  onClick,
+  expanded,
+  group,
+  plateAt,
+  marker,
+  shadow = true,
+  children,
+}: {
+  g: SceneGeometry;
+  box: { x: number; y: number; w: number; h: number };
+  depthBox?: { x: number; y: number };
+  /** Who sits here; absent: the seat is free. */
+  occupant?: SeatOccupant | undefined;
+  /** The plate of a free seat ("Seat", "Helper"). */
+  emptyPlate: string;
+  /** The id a drop finds the seat by (`data-seat`). */
+  seat?: string;
+  /** The id of the seat a hand carrying a creature is over, if any. */
+  over?: string | null;
+  /** The spoken name: one for a free seat, one for a taken one. */
+  labels: { free: string; taken: string };
+  busy?: boolean;
+  onClick: (opener: Opener) => void;
+  expanded?: boolean;
+  group?: string;
+  /** Where the plate sits, scene pixels down from the top (default: just under the box). */
+  plateAt?: number;
+  /**
+   * The in-world mark of a free seat, a sprite by name drawn on the ground at the seat (`place-markers.ts`). Given: the free seat is
+   * no dashed box (the marker is its look, the plate stays). Absent: the dashed box, as before.
+   */
+  marker?: SpotMarker;
+  /** A shadow under a creature that sits here (default); false for a seat whose creature draws its own. */
+  shadow?: boolean;
+  children?: ComponentChildren;
+}) {
+  const at = depthBox ?? box;
+  const free = occupant === undefined;
+  return (
+    <>
+      {free && marker !== undefined && <SpotMarkerArt g={g} name={marker} box={box} />}
+      {!free && shadow && <GroundShadow g={g} feetX={box.x + box.w / 2} feetY={box.y + box.h} />}
+      <CanvasTarget
+        g={g}
+        x={box.x}
+        y={box.y}
+        w={box.w}
+        h={box.h}
+        z={PLATES_Z + depthOf(at.x, at.y)}
+        slot={free && marker === undefined}
+        {...(seat === undefined ? {} : { seat, over: over === seat })}
+        {...(group === undefined ? {} : { group })}
+        {...(expanded === undefined ? {} : { expanded })}
+        label={occupant === undefined ? labels.free : labels.taken}
+        plate={occupant === undefined ? emptyPlate : occupant.name}
+        {...(occupant === undefined ? {} : { plateMeta: { level: occupant.level } })}
+        plateAt={plateAt ?? box.h + 1}
+        disabled={busy === true}
+        onClick={onClick}
+      >
+        {children}
+      </CanvasTarget>
+    </>
+  );
+}
+
+/** One of a canvas's own tool buttons: a hatch in a corner with its plate. */
+export interface CanvasToolSpec {
+  id: string;
+  /** The spoken name ("Standings. Open"). */
+  name: string;
+  /** The button's picture (a `Glyph` or a `Pic`). */
+  picture: ComponentChildren;
+  /** The plate's short name, always shown under it. */
+  label: string;
+  /** What it opened is open. */
+  expanded: boolean;
+  /** A small count on the hatch (full packs); zero or absent: none. */
+  count?: number;
+  onOpen: (opener: Opener) => void;
+}
+
+/**
+ * A canvas's own buttons in a corner of the stage (for `PlaceCanvas`'s `overlay`): `vy-hatch` buttons, each with its `ToolCue`, one
+ * under another down the left edge (`column`) or side by side (`row`). Always `data-no-pan`: a tool is no thing in the scene, so
+ * opening a drawer from it pans nothing.
+ */
+export function CanvasTools({
+  tools,
+  layout,
+  at = 'start',
+  label = 'Tools',
+}: {
+  tools: readonly CanvasToolSpec[];
+  layout: 'column' | 'row';
+  /**
+   * Which top corner: `start` (left, default) or `end` (right). The tools lie over the scene, so a place whose scene is busy there
+   * reserves a clear stretch of it (its layout leaves the corner empty) and puts the tools on that side.
+   */
+  at?: 'start' | 'end';
+  /** The group's spoken name. */
+  label?: string;
+}) {
+  return (
+    <div
+      class={`pc-tools${layout === 'row' ? ' pc-tools-row' : ''}`}
+      role="group"
+      aria-label={label}
+      data-no-pan="yes"
+      data-at={at === 'end' ? 'end' : undefined}
+    >
+      {tools.map((tool) => (
+        <button
+          key={tool.id}
+          type="button"
+          class="vy-hatch pc-tool"
+          aria-label={tool.name}
+          aria-expanded={tool.expanded}
+          onClick={(event) => {
+            tool.onOpen(openerOf(event.currentTarget));
+          }}
+        >
+          {tool.picture}
+          <ToolCue name={tool.label} />
+          {tool.count !== undefined && tool.count > 0 && (
+            <span class="vy-hatch-count pix" aria-hidden="true">
+              {tool.count}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
   );
 }
