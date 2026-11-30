@@ -31,7 +31,7 @@ import { useWide } from '../ui/wide-layout';
 import { PLATES_Z } from './PlaceScene';
 import type { SceneGeometry } from './SceneFrame';
 import { At } from './parts';
-import { GroundShadow, SpotMarkerArt, type SpotMarker } from './place-markers';
+import { SpotMarkerArt, type SpotMarker } from './place-markers';
 import { depthOf } from './valley-logic';
 
 export type CanvasSide = 'left' | 'right';
@@ -517,7 +517,6 @@ export function SeatTarget({
   group,
   plateAt,
   marker,
-  shadow = true,
   children,
 }: {
   g: SceneGeometry;
@@ -544,8 +543,6 @@ export function SeatTarget({
    * no dashed box (the marker is its look, the plate stays). Absent: the dashed box, as before.
    */
   marker?: SpotMarker;
-  /** A shadow under a creature that sits here (default); false for a seat whose creature draws its own. */
-  shadow?: boolean;
   children?: ComponentChildren;
 }) {
   const at = depthBox ?? box;
@@ -553,7 +550,6 @@ export function SeatTarget({
   return (
     <>
       {free && marker !== undefined && <SpotMarkerArt g={g} name={marker} box={box} />}
-      {!free && shadow && <GroundShadow g={g} feetX={box.x + box.w / 2} feetY={box.y + box.h} />}
       <CanvasTarget
         g={g}
         x={box.x}

@@ -101,6 +101,14 @@ export function CornerGround({ g, at }: { g: SceneGeometry; at: { x: number; y: 
   );
 }
 
+/**
+ * How the helper at the table is drawn: the one place the corner draws a creature, so the shared creature figure (shiny colours, its
+ * ground shadow) swaps in here alone. Facing the table, hammering: the Forge's hammer-fall.
+ */
+function HelperFigure({ creature, scale }: { creature: Creature; scale: number }) {
+  return <CreatureSprite creature={creature} scale={scale} flip class="fi-hammer fi-d1" />;
+}
+
 /** How the project stands, for the table's spoken name. */
 export type CornerPhase = 'building' | 'open' | 'adding';
 
@@ -156,7 +164,7 @@ export function BuildersCorner({
       {/* The helper works at the table, facing it: the Forge's hammer-fall. */}
       {helper !== undefined && (
         <At x={g.X(seat.x)} y={g.Y(seat.y)} class="vy-stand" z={depthOf(seat.x, seat.y)}>
-          <CreatureSprite creature={helper} scale={g.s} flip class="fi-hammer fi-d1" />
+          <HelperFigure creature={helper} scale={g.s} />
         </At>
       )}
       {/* The empty spot's flag: a piece of the scene's art, no tap of its own (the dashed outline over it is the target). */}

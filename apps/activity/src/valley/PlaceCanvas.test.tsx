@@ -312,7 +312,7 @@ describe('SeatTarget', () => {
 describe('SeatTarget ground pieces', () => {
   const g = sceneGeometry(390, 640, 3);
   const labels = { free: 'A seat: nobody', taken: 'Ember, level 4' };
-  const seat = (extra: { occupied?: boolean; marker?: 'seat'; shadow?: boolean }): Page => {
+  const seat = (extra: { occupied?: boolean; marker?: 'seat' }): Page => {
     const p = createPage();
     page = p;
     p.draw(
@@ -324,7 +324,6 @@ describe('SeatTarget ground pieces', () => {
         labels={labels}
         onClick={() => undefined}
         {...(extra.marker === undefined ? {} : { marker: extra.marker })}
-        {...(extra.shadow === undefined ? {} : { shadow: extra.shadow })}
       />,
     );
     return p;
@@ -341,14 +340,6 @@ describe('SeatTarget ground pieces', () => {
     const p = seat({});
     expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(0);
     expect(byName(p.root, 'button', /^A seat/)[0]?.getAttribute('class')).toMatch(/cv-slot/);
-  });
-
-  it('a creature in the seat stands on a shadow, unless the seat says it draws its own', () => {
-    expect(byClass(seat({ occupied: true }).root, 'vy-shadow')).toHaveLength(1);
-    page?.unmount();
-    expect(byClass(seat({ occupied: true, shadow: false }).root, 'vy-shadow')).toHaveLength(0);
-    page?.unmount();
-    expect(byClass(seat({}).root, 'vy-shadow')).toHaveLength(0);
   });
 });
 

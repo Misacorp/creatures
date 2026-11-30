@@ -128,12 +128,7 @@
   right: 0;
 }
 
-/* The ground pieces every place's creatures and seats share (`place-markers.tsx`): a soft shadow, a faint ring. */
-.vy-shadow {
-  opacity: 0.28;
-  pointer-events: none;
-}
-
+/* The ground pieces every place's seats share (`place-markers.tsx`): a faint ring. */
 .vy-spot-marker {
   opacity: 0.85;
   pointer-events: none;

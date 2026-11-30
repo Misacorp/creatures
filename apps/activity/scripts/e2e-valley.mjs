@@ -1190,19 +1190,6 @@ const bonfireCanvasChecks = async () => {
   if ((await page.locator('.vy-soon .vy-page').count()) > 0)
     throw new Error('the Bonfire has a page under its scene');
 };
-/** The Market opens straight on its scene as a canvas (no page under it): the stall and the builders' corner are inside the canvas shell. */
-const marketCanvasChecks = async () => {
-  await waitFor(page.locator('.pc-root .vy-in-market'), 'attached');
-  if ((await page.locator('.vy-soon .vy-page').count()) > 0)
-    throw new Error('the Market has a page under its scene');
-};
-/** The Paddock opens straight on its yard as a canvas (no page under it): the scene is inside the canvas shell, with no board on it. */
-const paddockCanvasChecks = async () => {
-  await waitFor(page.locator('.pc-root .vy-in-paddock'));
-  if ((await page.locator('.vy-page section[aria-label="Paddock project"]').count()) > 0)
-    throw new Error('the Paddock has its project board on the yard');
-  if ((await page.locator('.vy-band').count()) > 0) throw new Error('the Paddock has a band scene');
-};
 /**
  * A place opens straight on its scene as a canvas (no page under it): the scene `vy-in-<id>` is inside the canvas shell. One check for
  * every place (the per-place ones above become this one as the places move onto the shared parts).
@@ -1211,6 +1198,17 @@ const canvasOpens = async (id) => {
   await waitFor(page.locator(`.pc-root .vy-in-${id}`), 'attached');
   if ((await page.locator('.vy-soon .vy-page').count()) > 0)
     throw new Error(`the ${id} has a page under its scene`);
+};
+/** The Market opens straight on its scene as a canvas (no page under it): the stall and the builders' corner are inside the canvas shell. */
+const marketCanvasChecks = async () => {
+  await canvasOpens('market');
+};
+/** The Paddock opens straight on its yard as a canvas (no page under it): the scene is inside the canvas shell, with no board on it. */
+const paddockCanvasChecks = async () => {
+  await waitFor(page.locator('.pc-root .vy-in-paddock'));
+  if ((await page.locator('.vy-page section[aria-label="Paddock project"]').count()) > 0)
+    throw new Error('the Paddock has its project board on the yard');
+  if ((await page.locator('.vy-band').count()) > 0) throw new Error('the Paddock has a band scene');
 };
 /** The Paddock's "Creatures" button (or "+N more" when not all fit): the way into the Creatures page, the left drawer. */
 const creaturesButton = () =>

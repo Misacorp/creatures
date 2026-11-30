@@ -113,9 +113,7 @@ describe('BuildersCorner', () => {
 });
 
 describe('the corner’s ground pieces', () => {
-  it('a hammering helper stands on a shadow; a free seat with a marker is no dashed box', () => {
-    expect(byClass(draw('market', helper).root, 'vy-shadow')).toHaveLength(1);
-    page?.unmount();
+  it('a free seat with a marker is no dashed box', () => {
     const p = createPage();
     page = p;
     p.draw(
