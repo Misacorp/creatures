@@ -133,6 +133,7 @@ export function DungeonCamp({
               team={team}
               order={swap.order}
               comesIn={comesIn}
+              chosen={swap.incoming !== null}
               busy={busy}
               rules={rules}
               onPick={(id) => {

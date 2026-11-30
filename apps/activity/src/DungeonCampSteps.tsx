@@ -280,14 +280,17 @@ export function CampOut({
   team,
   order,
   comesIn,
+  chosen,
   busy,
   rules,
   onPick,
 }: {
   team: readonly DungeonRunCreature[];
   order: readonly string[];
-  /** The creature that comes in (undefined: not chosen yet). */
+  /** The creature that comes in, to name it (undefined: not among those owned). */
   comesIn: Creature | undefined;
+  /** Someone has been picked to come in: without one nobody can be sent home. */
+  chosen: boolean;
   busy: boolean;
   rules?: 2 | undefined;
   onPick: (id: string) => void;
@@ -305,7 +308,7 @@ export function CampOut({
             class={`camp-out${creature.hp <= 0 ? ' ko' : ''}`}
             label={creature.name}
             line={`Level ${String(creature.level)} · ${runHpText(creature, rules)}`}
-            disabled={busy || comesIn === undefined}
+            disabled={busy || !chosen}
             onClick={() => {
               onPick(creature.id);
             }}

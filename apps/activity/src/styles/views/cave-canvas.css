@@ -316,8 +316,14 @@
   margin-top: 0.25rem;
 }
 
-.cave-mouth[data-over] {
+.cave-mouth[data-over]::after {
+  /* The tray's drop look (an inset gold ring), drawn above the art, which would cover a shadow on the box itself. */
+  content: '';
+  position: absolute;
+  inset: 0;
   box-shadow: inset 0 0 0 var(--px) var(--gold);
+  pointer-events: none;
+  z-index: 3;
 }
 
 .cave-mouth-art {
@@ -343,13 +349,20 @@
 }
 
 .cave-place {
+  position: relative;
   display: flex;
   justify-content: center;
   min-width: calc(14px * var(--mouth-s));
 }
 
-.cave-place[data-over] {
+.cave-place[data-over]::after {
+  /* The tray's drop look (an inset gold ring), drawn above the art, which would cover a shadow on the box itself. */
+  content: '';
+  position: absolute;
+  inset: 0;
   box-shadow: inset 0 0 0 var(--px) var(--gold);
+  pointer-events: none;
+  z-index: 3;
 }
 
 /* An empty place: a faint ring on the ground, for a creature to be dropped on. */

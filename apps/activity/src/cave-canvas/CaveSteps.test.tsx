@@ -12,7 +12,9 @@ import { sampleStateCamp } from '../dungeon-path-samples';
 import type { DungeonKeepsakeView } from '../dungeon-types';
 import { byClass, byName, createPage, FakeElement, visibleText, type Page } from '../test-dom';
 import { caveSample, type CaveSample, type CaveState } from '../workbench/cave-canvas-sample';
+import { CampPanel } from './CampPanel';
 import { CaveCanvas } from './CaveCanvas';
+import type { DungeonAct } from '../dungeon-types';
 
 let page: Page | null = null;
 const noop = (): void => undefined;
@@ -227,5 +229,100 @@ describe('the depth pick', () => {
     p.draw(<DepthPicker own={4} picked={4} onPick={noop} />);
     await click(p, first(p.root, 'depth-trigger'));
     expect(byClass(p.root, 'depth-list')).toHaveLength(1);
+  });
+});
+
+describe('the camp drawer sends the same acts as the page', () => {
+  const run = sampleStateCamp();
+  const camp = run.pending;
+  if (camp?.kind !== 'camp') throw new Error('no camp');
+  const creatures = caveSample('camp').creatures;
+
+  const drawDrawer = (acts: DungeonAct[], onExit: () => void = noop): Page => {
+    const p = createPage();
+    page = p;
+    p.draw(
+      <CampPanel
+        team={run.team}
+        pack={run.pack}
+        camp={camp}
+        creatures={creatures}
+        busy={false}
+        onAct={(a) => acts.push(a)}
+        onExit={onExit}
+      />,
+    );
+    return p;
+  };
+  const drawPage = (acts: DungeonAct[]): Page => {
+    const p = createPage();
+    page = p;
+    p.draw(
+      <DungeonCamp
+        team={run.team}
+        pack={run.pack}
+        camp={camp}
+        creatures={creatures}
+        busy={false}
+        onAct={(a) => acts.push(a)}
+      />,
+    );
+    return p;
+  };
+
+  it("Rest and heading home are the page's acts", async () => {
+    const fromDrawer: DungeonAct[] = [];
+    const fromPage: DungeonAct[] = [];
+    for (const [acts, draw] of [
+      [fromDrawer, drawDrawer],
+      [fromPage, drawPage],
+    ] as const) {
+      const p = draw(acts);
+      await click(p, button(p.root, /Rest/));
+      await click(p, button(p.root, /Head home/));
+      await click(p, button(p.root, /Yes, head home/));
+      p.unmount();
+    }
+    expect(fromDrawer).toHaveLength(2);
+    expect(fromDrawer).toEqual(fromPage);
+    expect(fromDrawer[1]).toEqual({ type: 'home' });
+  });
+
+  it('the final Swap sends who goes home, who comes in and the arranged row', async () => {
+    const acts: DungeonAct[] = [];
+    const p = drawDrawer(acts);
+    await click(p, button(p.root, /Swap/));
+    await click(p, first(p.root, 'roster-option'));
+    await click(p, first(p.root, 'camp-out'));
+    expect(visibleText(p.root)).toMatch(/Arrange your row/);
+    await click(p, button(p.root, /Swap and push on/));
+    expect(acts).toHaveLength(1);
+    const act = acts[0];
+    if (act?.type !== 'camp' || act.choice !== 'swap') throw new Error('not a swap');
+    const out = run.team[0]?.id;
+    expect(act.out).toBe(out);
+    expect(run.team.some((c) => c.id === act.in)).toBe(false);
+    expect(creatures.some((c) => c.id === act.in)).toBe(true);
+    expect(act.order).toContain(act.in);
+    expect(act.order).not.toContain(out);
+  });
+
+  it('Back: the first step calls onExit, out goes to who, arrange to out', async () => {
+    let exits = 0;
+    const p = drawDrawer([], () => {
+      exits += 1;
+    });
+    await click(p, button(p.root, /^‹ Back/));
+    expect(exits).toBe(1);
+    await click(p, button(p.root, /Swap/));
+    await click(p, first(p.root, 'roster-option'));
+    expect(visibleText(p.root)).toMatch(/Who goes home/);
+    await click(p, button(p.root, /^‹ Back/));
+    expect(visibleText(p.root)).toMatch(/Choose who comes in/);
+    await click(p, first(p.root, 'roster-option'));
+    await click(p, first(p.root, 'camp-out'));
+    expect(visibleText(p.root)).toMatch(/Arrange your row/);
+    await click(p, button(p.root, /^‹ Back/));
+    expect(visibleText(p.root)).toMatch(/Who goes home/);
   });
 });
