@@ -162,7 +162,11 @@ export function HouseScene({
     natural.box.h + GROUND_MARGIN,
     boxHeight,
   );
-  const scale = Math.max(1, Math.floor(scaleFor === undefined ? fit.scale : scaleFor(boxWidth)));
+  // A canvas never zooms in past what shows the building: when it fits at no whole scale it is drawn at 1 (not the phone's 2), so
+  // the stage shows the most of it and the floors stand whole in the stage's height (a pan is only sideways).
+  const widthFits = natural.box.w + 2 * SIDE <= boxWidth;
+  const canvasScale = canvas && !widthFits ? 1 : fit.scale;
+  const scale = Math.max(1, Math.floor(scaleFor === undefined ? canvasScale : scaleFor(boxWidth)));
   // A canvas is a map you pan, never a page with a postcard above it.
   const wholeInView = canvas || (scaleFor === undefined ? fit.fits : true);
   // Stepped, so a resize tick of a few pixels (a scrollbar, a phone's toolbar) neither re-composes the house nor resizes the canvas.

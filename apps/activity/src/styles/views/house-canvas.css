@@ -68,9 +68,10 @@
   flex: 1;
   min-height: 0;
   margin-inline: 0;
-  overflow-y: hidden;
+  overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .house-focus[data-canvas] .house-stage {
@@ -157,4 +158,72 @@
 /* A room's plate that does not fit the part of the room in view is left out (the room's name is still its button's). */
 .house-scene[data-canvas] .cv-plate[data-clipped] {
   visibility: hidden;
+}
+
+/*
+  A phone: the six collection buttons are a grid of three by two in the stage's top left (a column of six would be as tall as the stage
+  and hide the house); the finds ("since you last looked") are two small badges in its top right corner, not a band under the scene.
+*/
+.hc-root .pc-tools {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 1.5rem 0.75rem;
+}
+
+@media (width >= 960px) {
+  .hc-root .pc-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+}
+
+.hc-finds.house-finds {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  margin: 0;
+}
+
+/* The house's three looks in one row on a phone too (the names are short; a name too long ends in an ellipsis). */
+.hc-chips.house-chips[data-chips='3'] {
+  --chips: 3;
+}
+
+.hc-chips .hp-skin-trigger {
+  gap: 0.25rem;
+  padding-inline: 0.375rem;
+}
+
+/*
+  A room in a canvas: the rest of the house goes on around it, dimmed (`RoomFocus` `HouseAround`: the real rooms next to it, the sky above
+  and the lawn under), so the stage is full. The room stands out of it, in the middle of the stage (clamped inside the house's edges).
+*/
+.house-focus[data-around] .house-focus-view {
+  position: relative;
+}
+
+.house-around {
+  position: absolute;
+  left: var(--pl, 0);
+  top: var(--pt, 0);
+  width: var(--hw);
+  height: var(--hh);
+  pointer-events: none;
+}
+
+.house-around-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--ink);
+  opacity: 0.5;
+}
+
+.house-focus[data-around] .house-stage {
+  position: absolute;
+  left: var(--rl, 0);
+  top: var(--rt, 0);
+  margin: 0;
+  z-index: 4;
 }

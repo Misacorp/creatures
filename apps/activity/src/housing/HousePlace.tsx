@@ -33,7 +33,9 @@ import {
   type CanvasPanel,
   type Opener,
 } from '../valley/PlaceCanvas';
-import { StepBody } from '../valley/PanelStep';
+import { StepBody, StepHold } from '../valley/PanelStep';
+import type { CatalogueTile } from './catalogue-view';
+import { TileCard } from './CataloguePanel';
 import {
   BuildPanel,
   CataloguePanel,
@@ -56,6 +58,9 @@ import { currentLook, skinBody, type SkinKind } from './spot-view';
 import { SkinTrigger } from './SkinTrigger';
 import { freshFinds, hasFresh, useHouse, type OwnHouse } from './use-house';
 import { VisitHouse } from './VisitHouse';
+
+/** A drawer on a wide window is 22 rem wide (`valley/PlaceCanvas`): a room is sized to fit beside one. */
+const DRAWER_PX = 352;
 
 type View =
   | { kind: 'home' }
@@ -138,10 +143,23 @@ type SidePanelState = {
 };
 
 /** The catalogue page loads its own view when it opens (about 300 rows, never on the page itself). */
-function CatalogueScreen() {
+function CatalogueScreen({
+  onTile,
+  selectedTile,
+}: {
+  onTile?: (tile: CatalogueTile | null) => void;
+  selectedTile?: string | null;
+}) {
   const api = useHouseApi();
   const loaded = useLoaded(api.fetchCatalogue, []);
-  return <CataloguePanel catalogue={loaded.value} failed={loaded.failed} onRetry={loaded.reload} />;
+  return (
+    <CataloguePanel
+      catalogue={loaded.value}
+      failed={loaded.failed}
+      onRetry={loaded.reload}
+      {...(onTile === undefined ? {} : { onTile, selectedTile: selectedTile ?? null })}
+    />
+  );
 }
 
 export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps) {
@@ -154,6 +172,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
   const [left, setLeft] = useState<LeftPanel | null>(null);
   const [side, setSide] = useState<SidePanelState | null>(null);
   const [pickerFrom, setPickerFrom] = useState<Opener | null>(null);
+  // The catalogue tile whose card is open (a step of the catalogue, never a popover over its drawer).
+  const [tileCard, setTileCard] = useState<CatalogueTile | null>(null);
   const memory = useRef<ScrollMemory['current']>(null) as ScrollMemory;
   const api = useHouseApi();
   const list = useLoaded(api.fetchHouses, []);
@@ -547,11 +567,13 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
     };
     const openLeft = (kind: LeftPanel['kind'], opener: Opener): void => {
       setMoment(null);
+      setTileCard(null);
       if (kind === 'visits') list.reload();
       setLeft({ kind, from: opener });
     };
     const closeLeft = (): void => {
       setLeft(null);
+      setTileCard(null);
     };
 
     // The left drawer: the house's collections and overviews, which belong to no one spot.
@@ -583,7 +605,34 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
                 ),
               }),
         };
-      } else if (left.kind === 'catalogue' || left.kind === 'visits') {
+      } else if (left.kind === 'catalogue') {
+        const list = (
+          <PanelBody>
+            <CatalogueScreen onTile={setTileCard} selectedTile={tileCard?.id ?? null} />
+          </PanelBody>
+        );
+        const card =
+          tileCard === null ? null : (
+            <StepBody
+              title={tileCard.name}
+              backLabel="to the catalogue"
+              onBack={() => {
+                setTileCard(null);
+              }}
+              focusBack
+            >
+              <TileCard tile={tileCard} />
+            </StepBody>
+          );
+        // A phone shows one page: the card takes the list's place. A wide window keeps the list and draws the card in the other drawer.
+        leftPanel = {
+          ...base,
+          title: DRILL_TITLES.catalogue,
+          ...(wide || card === null
+            ? { children: list }
+            : { wizard: true, backLabel: 'to the catalogue', children: <StepHold list={list} step={card} /> }),
+        };
+      } else if (left.kind === 'visits') {
         leftPanel = {
           ...base,
           title: DRILL_TITLES[left.kind],
@@ -651,6 +700,19 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               }),
         };
       }
+    } else if (wide && left?.kind === 'catalogue' && tileCard !== null && pickerPage === null) {
+      // The tile's card in the other drawer, the list staying on the left.
+      rightPanel = {
+        title: tileCard.name,
+        onClose: () => {
+          setTileCard(null);
+        },
+        children: (
+          <PanelBody>
+            <TileCard tile={tileCard} />
+          </PanelBody>
+        ),
+      };
     } else if (pickerPage !== null) {
       rightPanel = {
         title: pickerPage.title,
@@ -684,7 +746,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
     // cutaway only.
     const showMoment = moment !== null && !inRoom;
     const showFinds = finds !== null && !inRoom;
-    const notes = (showMoment || showFinds || showError) && (
+    const notes = (showMoment || showError) && (
       <div class="hc-notes">
         {showMoment && (
           <Alert
@@ -701,18 +763,19 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             {house.error}
           </Alert>
         )}
-        {showFinds && (
-          <CountBadgeList
-            class="house-finds"
-            label="Since you last looked"
-            items={finds.map((f) => ({
-              ...resourceCount(f.id, f.n),
-              amount: `+${String(f.n)}`,
-              spokenAmount: `${String(f.n)} new`,
-            }))}
-          />
-        )}
       </div>
+    );
+    // What grew since the last look: two small badges in the stage's top right corner (never a band under the scene).
+    const findsCorner = showFinds && (
+      <CountBadgeList
+        class="house-finds hc-finds"
+        label="Since you last looked"
+        items={finds.map((f) => ({
+          ...resourceCount(f.id, f.n),
+          amount: `+${String(f.n)}`,
+          spokenAmount: `${String(f.n)} new`,
+        }))}
+      />
     );
     const toolsOverlay = (
       <div class="pc-tools" role="group" aria-label="The house" data-no-pan="yes">
@@ -743,6 +806,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               roomId={roomId}
               mode="own"
               canvas
+              reserve={wide ? DRAWER_PX : 0}
               selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
               onSpot={(spotId, opener) => {
                 askPicker({ kind: 'spot', roomId, spotId }, opener);
@@ -809,7 +873,14 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               )}
             </>
           }
-          overlay={inRoom ? null : toolsOverlay}
+          overlay={
+            inRoom ? null : (
+              <>
+                {toolsOverlay}
+                {findsCorner}
+              </>
+            )
+          }
           left={leftPanel}
           right={rightPanel}
         />

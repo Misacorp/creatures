@@ -27,7 +27,14 @@ import { openerOf, ToolCue, type Opener } from '../valley/PlaceCanvas';
 import { Tag } from '../ui/Tag';
 import { useDragScroll } from '../ui/use-drag-scroll';
 import { pieceArt, shellArt } from './house-art';
-import { composeRoom, type SceneCreature, type SceneSpot } from './house-scene';
+import {
+  composeHouse,
+  composeRoom,
+  sceneMinWidth,
+  type SceneCreature,
+  type SceneModel,
+  type SceneSpot,
+} from './house-scene';
 import { levelMap, tintSprite } from './house-light';
 import { useHousePhase } from './house-phase';
 import { swapPalette } from '../sprites/sprite-data';
@@ -54,20 +61,26 @@ export function focusScale(boxWidth: number, roomWidth: number): number {
 /** A room in a canvas fills at most this many times its size. */
 export const CANVAS_FOCUS_MAX_SCALE = 10;
 
-/** The integer scale of a room `roomWidth` x `roomHeight` scene px in a stage `boxWidth` x `boxHeight` CSS px: the largest that fits both ways. */
+/**
+ * The integer scale of a room `roomWidth` x `roomHeight` scene px in a stage `boxWidth` x `boxHeight` CSS px: the largest that fits both
+ * ways, never under 1 (a room never pans: what the room does not fill is the wall and floor going on, `composeRoom` `minWidth`).
+ * `reserve` is the width an open drawer covers (22 rem on a wide window): the room is as big as fits beside it, so a drawer never
+ * covers half of it.
+ */
 export function canvasFocusScale(
   boxWidth: number,
   boxHeight: number,
   roomWidth: number,
   roomHeight: number,
+  reserve = 0,
 ): number {
   const fit = Math.floor(
     Math.min(
-      (boxWidth + FOCUS_BLEED) / Math.max(1, roomWidth),
+      (boxWidth - reserve + FOCUS_BLEED) / Math.max(1, roomWidth),
       boxHeight / Math.max(1, roomHeight),
     ),
   );
-  return Math.min(CANVAS_FOCUS_MAX_SCALE, Math.max(FOCUS_MIN_SCALE, fit));
+  return Math.min(CANVAS_FOCUS_MAX_SCALE, Math.max(1, fit));
 }
 
 /** Each spot's stacking layer: the biggest box lowest, so what is small (and what hangs in front of something big) is the one that is tapped. */
@@ -260,6 +273,99 @@ export interface RoomFocusProps {
   selectedSpot?: string | null;
   /** The room is in a place's canvas (`valley/PlaceCanvas`): each spot and the housemate wear a name plate, and none shows a ring. */
   canvas?: boolean;
+  /** In a canvas: the width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
+  reserve?: number;
+}
+
+/**
+ * Where the room sits in a canvas that shows the rest of the house around it (CSS px, from the stage's top left): the plane of the
+ * house is moved so the room is in the middle, and never so far that the plane's edge shows inside the stage.
+ */
+export function aroundPlace(
+  at: { x: number; y: number; w: number; h: number },
+  plane: { width: number; height: number },
+  scale: number,
+  stage: { width: number; height: number },
+): { planeLeft: number; planeTop: number; roomLeft: number; roomTop: number } {
+  const clamp = (v: number, full: number, view: number): number =>
+    Math.min(0, Math.max(view - full, v));
+  const planeLeft = clamp(
+    Math.round(stage.width / 2 - (at.x + at.w / 2) * scale),
+    plane.width * scale,
+    stage.width,
+  );
+  const planeTop = clamp(
+    Math.round(stage.height / 2 - (at.y + at.h / 2) * scale),
+    plane.height * scale,
+    stage.height,
+  );
+  return {
+    planeLeft,
+    planeTop,
+    roomLeft: planeLeft + at.x * scale,
+    roomTop: planeTop + at.y * scale,
+  };
+}
+
+function aroundAt(
+  around: SceneModel,
+  roomId: string,
+  scale: number,
+  stage: { width: number; height: number },
+  _room: { width: number; height: number },
+): Record<string, string> {
+  const at = around.rooms.find((r) => r.roomId === roomId);
+  if (at === undefined) return {};
+  const p = aroundPlace(at, around, scale, stage);
+  return { '--rl': `${String(p.roomLeft)}px`, '--rt': `${String(p.roomTop)}px` };
+}
+
+/** The house around the focused room: its back and front pictures at the room's scale, dimmed, with the room standing out of it. */
+function HouseAround({
+  around,
+  roomId,
+  scale,
+  stage,
+}: {
+  around: SceneModel;
+  roomId: string;
+  scale: number;
+  stage: { width: number; height: number };
+  room: { width: number; height: number };
+}) {
+  const at = around.rooms.find((r) => r.roomId === roomId);
+  const p =
+    at === undefined
+      ? { planeLeft: 0, planeTop: 0 }
+      : aroundPlace(at, around, scale, stage);
+  return (
+    <div
+      class="house-around"
+      aria-hidden="true"
+      ref={cssVars({
+        '--hw': `${String(around.width * scale)}px`,
+        '--hh': `${String(around.height * scale)}px`,
+        '--pl': `${String(p.planeLeft)}px`,
+        '--pt': `${String(p.planeTop)}px`,
+      })}
+    >
+      <SceneLayer
+        placements={around.back}
+        width={around.width}
+        height={around.height}
+        layer="back"
+        lighting={around.lighting}
+      />
+      <SceneLayer
+        placements={around.front}
+        width={around.width}
+        height={around.height}
+        layer="front"
+        lighting={around.lighting}
+      />
+      <span class="house-around-dim" />
+    </div>
+  );
 }
 
 export function RoomFocus({
@@ -270,6 +376,7 @@ export function RoomFocus({
   onSkin,
   selectedSpot = null,
   canvas = false,
+  reserve = 0,
 }: RoomFocusProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -278,7 +385,7 @@ export function RoomFocus({
   const unmeasured = useRef<HTMLDivElement>(null);
   const stage = useSize(canvas ? rootRef : unmeasured);
   const phase = useHousePhase();
-  const model = useMemo(
+  const natural = useMemo(
     () =>
       composeRoom(house, roomId, {
         content: housing,
@@ -288,16 +395,34 @@ export function RoomFocus({
       }),
     [house, roomId, phase],
   );
+  // A canvas: the room is as big as fits beside a drawer, and the rest of the house goes on around it (dimmed, the real rooms next to
+  // it, the sky above and the lawn under), so the stage is full. `composeHouse` is drawn a little bigger than the stage (stepped).
+  const canvasScale =
+    canvas && natural !== null
+      ? canvasFocusScale(stage.width, stage.height, natural.width, natural.height, reserve)
+      : 1;
+  const model = natural;
+  const around = useMemo(
+    () =>
+      canvas && stage.width > 0 && stage.height > 0
+        ? composeHouse(house, {
+            content: housing,
+            creatures: 'skip',
+            drawing: HOUSE_DRAWING,
+            phase,
+            minWidth: sceneMinWidth(stage.width, canvasScale),
+            minHeight: sceneMinWidth(stage.height, canvasScale),
+          })
+        : null,
+    [house, phase, canvas, canvasScale, stage.width > 0 && stage.height > 0, sceneMinWidth(stage.width, canvasScale), sceneMinWidth(stage.height, canvasScale)],
+  );
   // How lit each sleeper's bed is, so the creature is tinted like the room around it.
   const levels = useMemo(
     () => (model === null ? null : levelMap(model.lighting.lights, model.width, model.height)),
     [model],
   );
   if (model === null) return <p class="muted">That room is gone.</p>;
-  // A canvas fills its stage: the largest whole scale at which the room fits both ways (never under 2, then it pans sideways).
-  const scale = canvas
-    ? canvasFocusScale(stage.width, stage.height, model.width, model.height)
-    : focusScale(boxWidth + FOCUS_BLEED, model.width);
+  const scale = canvas ? canvasScale : focusScale(boxWidth + FOCUS_BLEED, model.width);
   const layers = spotLayers(model.spots);
   const view = house.rooms.find((r) => r.id === roomId);
   const own = mode === 'own';
@@ -308,9 +433,19 @@ export function RoomFocus({
       data-mode={mode}
       data-scale={scale}
       data-canvas={canvas ? 'yes' : undefined}
+      data-around={around === null ? undefined : 'yes'}
       ref={rootRef}
     >
       <div class="house-focus-view" ref={viewRef} data-audit-clip>
+        {around !== null && (
+          <HouseAround
+            around={around}
+            roomId={roomId}
+            scale={scale}
+            stage={stage}
+            room={{ width: model.width, height: model.height }}
+          />
+        )}
         <div
           class="house-stage"
           role="group"
@@ -318,6 +453,9 @@ export function RoomFocus({
           ref={cssVars({
             '--hw': `${String(model.width * scale)}px`,
             '--hh': `${String(model.height * scale)}px`,
+            ...(around === null
+              ? {}
+              : aroundAt(around, roomId, scale, stage, model))
           })}
         >
           <SceneLayer

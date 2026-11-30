@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_STATE } from '../creature-card-sample';
 import { byClass, byName, createPage, visibleText, type FakeElement, type Page } from '../test-dom';
-import { SAMPLE_NOW, sampleHouse, sampleList, sampleOwn } from './house-sample';
+import {
+  SAMPLE_NOW,
+  sampleCatalogue,
+  sampleHouse,
+  sampleList,
+  sampleOwn,
+} from './house-sample';
 
 /**
  * The valley's House with housing on, drawn as a place's canvas (`HousePlace` with `canvas`, "A place is a canvas"): the house is the
@@ -14,12 +20,12 @@ vi.mock('./housing-api', async (importOriginal) => ({
   fetchOwnHouse: () => Promise.resolve({ house: sampleHouse(), own: sampleOwn('rich') }),
   fetchHouse: () => Promise.resolve({ house: sampleHouse() }),
   fetchHouses: () => Promise.resolve(sampleList()),
-  fetchCatalogue: () => Promise.reject(new Error('not needed here')),
+  fetchCatalogue: () => Promise.resolve(sampleCatalogue()),
   markSeen: () => Promise.resolve(),
 }));
 
 const { HousePlace } = await import('./HousePlace');
-const { canvasFocusScale } = await import('./RoomFocus');
+const { aroundPlace, canvasFocusScale } = await import('./RoomFocus');
 
 let page: Page | null = null;
 
@@ -227,8 +233,25 @@ describe('the House place as a canvas', () => {
   });
 });
 
+describe('the catalogue in a canvas', () => {
+  it('opens a tile’s card as a step of the list (Back returns), never as a popover over the drawer', async () => {
+    const p = await open();
+    p.click(first(byName(p.root, 'button', /^Catalogue, /)));
+    await settle(p);
+    const tile = first(byClass(first(byClass(p.root, 'pc-page')), 'supply-cell'));
+    p.click(tile);
+    await settle(p);
+    expect(byClass(p.root, 'popover')).toHaveLength(0);
+    expect(byClass(p.root, 'ps-step')).toHaveLength(1);
+    p.click(first(byClass(p.root, 'drill-back')));
+    await settle(p);
+    expect(byClass(p.root, 'ps-step')).toHaveLength(0);
+    expect(byClass(first(byClass(p.root, 'pc-page')), 'supply-cell').length).toBeGreaterThan(0);
+  });
+});
+
 describe('a room in a canvas', () => {
-  it('is drawn at the largest whole scale that fits the stage both ways (never under 2, at most 10)', () => {
+  it('is drawn at the largest whole scale that fits the stage both ways (never under 1, at most 10)', () => {
     // A one-cell room (112 x 64) on a phone stage 390 x 560: width allows 3, height allows 8.
     expect(canvasFocusScale(390, 560, 112, 64)).toBe(3);
     // The same room on a wide stage 1100 x 650: width allows 9, height 10: the width is the limit.
@@ -236,7 +259,28 @@ describe('a room in a canvas', () => {
     expect(canvasFocusScale(3000, 3000, 112, 64)).toBe(10);
     // A tall stage is not the limit; a short one is.
     expect(canvasFocusScale(1100, 200, 112, 64)).toBe(3);
-    // Too wide for the phone at 2: it stays 2 and pans.
-    expect(canvasFocusScale(390, 560, 336, 64)).toBe(2);
+    // Too wide for the phone at 2: it is 1 (a room never pans; the house goes on around it).
+    expect(canvasFocusScale(390, 560, 336, 64)).toBe(1);
+  });
+
+  it('leaves room for the drawer on a wide window, so an open drawer never covers half of it', () => {
+    // 1280 wide, a 22 rem drawer: 1280 - 352 = 928 -> a 228 px room is 4x, not the 5x the whole width allows.
+    expect(canvasFocusScale(1280, 700, 228, 128)).toBe(5);
+    expect(canvasFocusScale(1280, 700, 228, 128, 352)).toBe(4);
+  });
+
+  it('puts the house around it: the room in the middle of the stage, the plane never showing its own edge', () => {
+    const plane = { width: 400, height: 400 };
+    const stage = { width: 338, height: 560 };
+    // A room in the middle of the plane is centred.
+    const mid = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage);
+    expect(mid.roomLeft + 100).toBe(stage.width / 2);
+    expect(mid.roomTop + 64).toBe(stage.height / 2);
+    // A room at the plane's far corner is moved in until the plane's edge meets the stage's.
+    const corner = aroundPlace({ x: 300, y: 336, w: 100, h: 64 }, plane, 2, stage);
+    expect(corner.planeLeft).toBe(stage.width - plane.width * 2);
+    expect(corner.planeTop).toBe(stage.height - plane.height * 2);
+    // A room at the near corner: the plane's top left stays at the stage's.
+    expect(aroundPlace({ x: 0, y: 0, w: 100, h: 64 }, plane, 2, stage).planeLeft).toBe(0);
   });
 });
