@@ -29,6 +29,7 @@ import type { RoomPhase, RoomScene } from '../../sprites/room-art';
 import type { Resident } from '../../room-data';
 import { creatureSpriteOrFallback } from '../../sprites/creature-sprites';
 import { TurnStrip } from '../../ui/TurnStrip';
+import { CreatureFigure } from '../../ui/CreatureFigure';
 import { boardTurnSteps } from '../../BossCardV2';
 import { raidV2Sample } from '../raid-v2-sample';
 import {
@@ -839,6 +840,57 @@ const WORN_ELEMENT = {
   charm: 'mossy-charm',
 } as const;
 
+const creatureFigure: Entry = {
+  name: 'CreatureFigure',
+  file: 'apps/activity/src/ui/CreatureFigure.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "The one picture of a creature: its sprite with the gear it wears, its Shiny colours when it is Shiny, and optionally a ground shadow one row below the feet (a placeholder ellipse until the art's shadow-s, shadow-m and shadow-l land), an idle bob, a blink and the honour ribbon. Everything that draws a creature uses it.",
+  controls: {
+    species: { kind: 'select', options: SPECIES_IDS },
+    shiny: { kind: 'toggle' },
+    hat: { kind: 'select', options: HAT_IDS },
+    shadow: { kind: 'toggle' },
+    bob: { kind: 'toggle' },
+    life: { kind: 'toggle' },
+    honour: { kind: 'number', min: 0, max: 3 },
+    scale: { kind: 'number', min: 1, max: 10 },
+  },
+  defaults: {
+    species: 'cindle',
+    shiny: false,
+    hat: NONE,
+    shadow: true,
+    bob: false,
+    life: true,
+    honour: 0,
+    scale: 6,
+  },
+  presets: [
+    { name: 'With a shadow', props: {} },
+    { name: 'No shadow', props: { shadow: false } },
+    { name: 'Shiny', props: { species: 'splashet', shiny: true } },
+    { name: 'Wearing a hat', props: { hat: 'wanderers-hat' } },
+    { name: 'Silver honour', props: { honour: 2 } },
+  ],
+  render: (p) => (
+    <CreatureFigure
+      creature={{
+        id: 'wb-figure',
+        species: str(p, 'species'),
+        shiny: bool(p, 'shiny'),
+        gear: wornFromProps({ ...p, scarf: NONE, charm: NONE }),
+      }}
+      scale={num(p, 'scale')}
+      shadow={bool(p, 'shadow')}
+      bob={bool(p, 'bob')}
+      life={bool(p, 'life')}
+      honour={num(p, 'honour')}
+      alt={str(p, 'species')}
+    />
+  ),
+};
+
 const creatureHead: Entry = {
   name: 'CreatureHead',
   file: 'apps/activity/src/CreatureHead.tsx',
@@ -878,6 +930,7 @@ const creatureHead: Entry = {
 
 export const creatureEntries: readonly Entry[] = [
   creatureHead,
+  creatureFigure,
   livingRoom,
   bossCard,
   raidTimeline,
