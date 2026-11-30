@@ -9,7 +9,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ValleyVisit } from '../api';
 import { useWide } from '../ui/wide-layout';
 import { FireNumbers } from './CommonsFire';
-import { StepHold } from './PanelStep';
+import { CARD_BESIDE, CARD_IN_PLACE, StepHold, type CardChrome } from './PanelStep';
 import type { CanvasPanel } from './PlaceCanvas';
 
 /** The item card, or the dismantle flow, as the bag's owner (the Workshop) builds it: the step's content and how it goes back. */
@@ -27,18 +27,8 @@ export interface ForgeCard {
   dismiss: () => void;
 }
 
-/** What a card draws around its content: plain switches, set by whoever places the card (the caller knows, the card does not). */
-export interface CardChrome {
-  /** The Back head and the title at the top of the card. */
-  showHeader: boolean;
-  /** The Prev / Next row (the flip arrows keep working without it). */
-  showPager: boolean;
-}
-
-/** In the other drawer, whose X, Escape and heading already do what the head does, and whose list stays in view to pick the next item. */
-export const CARD_BESIDE: CardChrome = { showHeader: false, showPager: false };
-/** In place of the list (a phone's page, or the one drawer): the way back and the way to the next item are the card's own. */
-export const CARD_IN_PLACE: CardChrome = { showHeader: true, showPager: true };
+/** Kept here for the callers that import the chrome from the Forge's steps; it lives in `PanelStep`. */
+export { CARD_BESIDE, CARD_IN_PLACE, type CardChrome };
 
 export type StepList = 'bag' | 'board';
 

@@ -8,6 +8,9 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { DrillHead } from '../ui/DrillHead';
 import { onDrillKey } from '../ui/drill-keys';
 import { keyboardHasFocus } from '../ui/focus-return';
+import { FlipLive, FlipNav } from '../ui/Flipper';
+import { handleFlipKey } from '../ui/flip-keys';
+import type { FlipProps } from '../ui/flip-logic';
 import { PanelBody } from './PlaceCanvas';
 
 export function StepHold({
@@ -95,5 +98,69 @@ export function StepBody({
         {children}
       </div>
     </PanelBody>
+  );
+}
+
+/** What a card draws around its content: plain switches, set by whoever places the card (the caller knows, the card does not). */
+export interface CardChrome {
+  /** The Back head and the title at the top of the card. */
+  showHeader: boolean;
+  /** The Prev / Next row (the flip arrows keep working without it). */
+  showPager: boolean;
+}
+
+/** In the other drawer, whose X, Escape and heading already do what the head does, and whose list stays in view to pick the next item. */
+export const CARD_BESIDE: CardChrome = { showHeader: false, showPager: false };
+/** In place of the list (a phone's page, or the one drawer): the way back and the way to the next item are the card's own. */
+export const CARD_IN_PLACE: CardChrome = { showHeader: true, showPager: true };
+
+/** An item's card as a step of the bag's drawer or page: Back, the flip arrows under it (Left and Right flip), the card. */
+export function ItemStep({
+  flip,
+  onBack,
+  showHeader = true,
+  showPager = true,
+  title = 'Item',
+  backLabel = 'to the bag',
+  footer,
+  children,
+}: {
+  flip: FlipProps | undefined;
+  onBack: () => void;
+  /** The Back head and the "Item" title. */
+  showHeader?: boolean;
+  /** The Prev / Next row; the arrow keys flip either way. */
+  showPager?: boolean;
+  /** The Back head's title. */
+  title?: string;
+  /** What Back names ("to the bag"). */
+  backLabel?: string;
+  /** Pinned under the card (a picker's Equip). */
+  footer?: ComponentChildren;
+  children: ComponentChildren;
+}) {
+  const live = flip !== undefined && flip.paused !== true;
+  return (
+    <StepBody
+      title={title}
+      backLabel={backLabel}
+      footer={footer}
+      onBack={onBack}
+      showHeader={showHeader}
+      onKeys={(event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') handleFlipKey(event, flip);
+      }}
+      head={
+        live &&
+        showPager && (
+          <div class="ps-flip">
+            <FlipNav flip={flip} />
+          </div>
+        )
+      }
+    >
+      {children}
+      {live && <FlipLive flip={flip} />}
+    </StepBody>
   );
 }
