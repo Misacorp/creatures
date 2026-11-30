@@ -675,6 +675,11 @@
 .wb-drawer-stage {
   position: relative;
   height: 46rem;
-  max-width: 26rem;
+  width: min(100%, 22rem);
   background: var(--dusk);
+}
+
+.wb-drawer-stage .pc-side {
+  width: 100%;
+  max-width: none;
 }

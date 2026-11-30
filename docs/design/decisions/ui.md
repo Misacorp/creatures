@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Pickers open as drawer steps inside a canvas drawer, as sheets only from a page
+
+ID: `2026-12-01-pickers-open-as-drawer-steps-inside` · Status: current
+
+**Decision.** (UX audit U01, U04, U17, U18, U24.) The creature's pickers (Knack, Talent Book v1 and v2, the item picker) are plain content components (`KnackChoices`, `TalentBookV2Content`, `TalentBookContent`, `ItemPickerContent`) that take what to show and callbacks, and know nothing of where they sit. The screen that places `CreatureConfigurator` passes a `frame` (`creature-page/picker-frame`): `SHEET_FRAME` (a bottom sheet over a page, the default and what `CreaturePage` passes) or `stepFrame()` (a canvas drawer: the picker replaces the card as a step with Back, via `StepHold`/`StepBody`). There is no `host`, `canvas` or `inDrawer` prop on a component. One `TeamCreaturePanel` is the creature drawer of the raid and the Cave (parts, a note, and the buttons are the caller's). `ForeignCreature` is the read-only view of another player's creature. The item picker's tapped item opens as the one item card (`ItemStep`, with its footer of Equip, Take off and Compare), replacing its own detail panel; the grid marks the worn item with `ItemTile`'s "Worn" flag. `CreaturePage` is built from the configurator's parts (`layout="page"`) with `PageHeader`, which also gives the configurator the trial pips. The check mark is the pixel `check` glyph (`ui/CheckMark`), never a text character (guard test). `onKnack` gets the real context (`knackWhere`: `raid` or `page`).
+
+**Reasoning.** A sheet over a canvas drawer broke the "one drawer at a time" rule, and a flag that says where a component sits (`host`) makes every component know its surroundings and grows a combination per place. Content plus a frame the caller chooses keeps one picker for every place and lets the frame own the layout (the step's scroll, focus and Back). Two creature drawers (raid, Cave), two item cards and three hand-built read-only rows were the same thing drawn several ways; each is now one part.
+
 ## 2026-11-27: [Misa] Reaction partners: dim the rest, partners wear v1's reaction ring
 
 ID: `2026-11-27-reaction-partners-dim-the-rest-partners` · Status: current · Amends: `2026-11-26-touching-a-creature-lights-its-reaction`

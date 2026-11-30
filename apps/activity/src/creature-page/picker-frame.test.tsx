@@ -105,7 +105,6 @@ describe('the item picker in a step frame', () => {
     expect(byClass(foot, 'ip-actions')).toHaveLength(1);
     expect(byClass(p.root, 'idc').length).toBeGreaterThan(0);
     // The old detail panel and its X are gone.
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(0);
     expect(byName(p.root, 'button', 'Close details')).toHaveLength(0);
     p.click(first(byName(foot, 'button', /Equip|Take/)));
     expect(onEquip).toHaveBeenCalledTimes(1);

@@ -5,6 +5,8 @@ import type { GearItem, GearSlot } from '../gear-types';
 import { gearName, itemLabel, setPiecesWith, slotName } from '../gear-view';
 import { ItemCard } from '../ItemCard';
 import { ItemTile } from '../ItemTile';
+import { BAG_COLUMNS } from '../InventoryGrid';
+import { cssVars } from '../css-vars';
 import { FlipArea } from '../ui/Flipper';
 import { flipOver } from '../ui/flip-logic';
 import { Switch } from '../ui/Switch';
@@ -13,6 +15,9 @@ import { diffItems } from './compare-diff';
 import { loadCompareOn, saveCompareOn } from './compare-pref';
 import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { compactReason, pickerChoices } from './picker-view';
+
+/** The grid's tiles per row: the bag's number (`BAG_COLUMNS`), so a narrow drawer and a sheet show the same grid. */
+const columns = cssVars({ '--cols': BAG_COLUMNS });
 
 /** What the picker's content takes: the creature, the bag and what to do with an item. Nothing about where it is drawn. */
 export interface ItemPickerContentProps {
@@ -210,7 +215,14 @@ export function ItemPickerContent({
               {choices.length > 0 && (
                 <p class="muted small">{`${String(choices.length)} in the bag`}</p>
               )}
-              <ul ref={grid} class="item-grid" aria-label={`${slotName(slot)}s`}>
+              <ul
+                ref={(el) => {
+                  grid.current = el;
+                  columns(el);
+                }}
+                class="item-grid item-grid-cols"
+                aria-label={`${slotName(slot)}s`}
+              >
                 {cells.map((cell) => (
                   <ItemTile
                     key={cell.item.id}
