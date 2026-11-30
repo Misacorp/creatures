@@ -56,8 +56,8 @@ export interface RaidSceneProps {
   onMove: (move: BossMoveV2, button: HTMLElement) => void;
   /** The board (null: no party to show, as in a Festival week with nobody in). */
   board: SceneBoard | null;
-  /** A stage playing takes the place of the boss and the board. */
-  stage?: ComponentChildren;
+  /** A stage playing takes the place of the boss and the board; it is given the boss's picture scale, so it is as big as while placing. */
+  stage?: ((bossScale: number) => ComponentChildren) | undefined;
   /** The reveal card over the scene (after the finale). */
   reveal?: ComponentChildren;
   /** Hints under the board (a refused drop). */
@@ -78,6 +78,7 @@ export function NowText({
     <button
       type="button"
       class="rc-now-button"
+      title={now.text}
       onClick={(event) => {
         onNow(event.currentTarget);
       }}
@@ -142,14 +143,13 @@ export function RaidScene(p: RaidSceneProps) {
   // The boss's picture: the screen's scale (smaller on a phone), and the smallest whole scale (2) when the seats would not fit otherwise.
   const bigScale = p.bossScale === undefined ? art.scale : Math.min(art.scale, p.bossScale);
   const scale = small ? Math.min(2, bigScale) : bigScale;
-  // A stage draws its own boss (`StageV2`'s `bossScale`, not given yet), so the boss gives way only on the placing scene.
-  const playing = p.stage !== undefined && p.stage !== null;
-  useFitScene(sceneRef, small, setSmall, playing ? 0 : Math.max(0, bigScale - 2) * BOSS_PX);
+  const playing = p.stage !== undefined;
+  useFitScene(sceneRef, small, setSmall, Math.max(0, bigScale - 2) * BOSS_PX, playing);
   return (
     <div class="rc-scene" data-state={p.state} ref={sceneRef}>
       <SceneTop label="Raid overviews" plates={p.plates} />
-      {p.stage !== undefined && p.stage !== null ? (
-        <div class="rc-stage">{p.stage}</div>
+      {p.stage !== undefined ? (
+        <div class="rc-stage">{p.stage(scale)}</div>
       ) : (
         <>
           <div class="rc-boss">

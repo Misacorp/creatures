@@ -8,7 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { BossRunLayer } from './boss-anim/BossAnimLayer';
 import { bossArt } from './art';
-import { ArmourChip, EscalatingMeter, boardTurnSteps, stageTicks } from './BossCardV2';
+import { EscalatingMeter, boardTurnSteps, stageTicks } from './BossCardV2';
 import { combatGlyph, moveGlyphId } from './combat-glyphs';
 import { actionActive, stepId, type BoardState, type StageModel } from './fight-v2';
 import type { FightBossV2, FightCreatureV2, FightNamesV2 } from './fight-v2-api';
@@ -30,10 +30,10 @@ import type { BossStrike } from './stage';
 import { BossFx } from './stage/BossFx';
 import { FloatsV2 } from './stage/FloatsV2';
 import { KoTags, RoundIntro } from './stage/StageFx';
-import { ElementChip } from './sprites/ElementChip';
 import { Sprite } from './sprites/Sprite';
 import { elementIcon } from './sprites/element-icons';
 import type { PlaybackV2 } from './use-playback-v2';
+import { BossHead } from './ui/BossHead';
 import { MarkStrip, type MarkChipModel } from './ui/MarkStrip';
 import { RaidBoard, type BoardRowModel } from './ui/RaidBoard';
 import type { BoostLook, SlotModel, TilePulse } from './ui/SlotButton';
@@ -512,11 +512,7 @@ export function StageV2({
             <FloatsV2 fx={fx} target={null} />
           </div>
         </div>
-        <div class="stage-foe-line">
-          <p class="stage-foe-name pix">{boss.name}</p>
-          <ElementChip element={boss.element} context="boss" />
-          <ArmourChip armour={card.armour} />
-        </div>
+        <BossHead name={boss.name} element={boss.element} armour={card.armour} />
         <p class="stage-move" aria-live="polite">
           {moveLine ?? ' '}
         </p>

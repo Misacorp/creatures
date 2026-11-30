@@ -4,6 +4,11 @@
   drawers hold. The scene keeps its size in every state; a stage playing takes the place of the boss and the board inside it.
 */
 
+/* A floor for a mount that does not flex the canvas to the window (the workbench, a test page): the scene never collapses. In the game the root is as tall as the window leaves it, which is more. */
+.pc-root:has(.rc-scene) {
+  min-height: min(40rem, calc(100dvh - 9rem));
+}
+
 .vy-page > div:not([hidden]):has(> .pc-root .rc-scene) {
   flex: 1;
   min-height: 0;
@@ -37,11 +42,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  /* The top row is the caption's (`PlaceCanvas`'s `caption`, the now line: a 44 px button at most). */
-  padding: 2.875rem 0.5rem 0.25rem;
+  /* The top row is the caption's (`PlaceCanvas`'s `caption`, the now line: one line, a 44 px target at most); the plates sit right under it. */
+  padding: 2.75rem 0.5rem 0.25rem;
   /* A scene never scrolls: `fit.ts` sizes the seats, then the boss, to the room. */
   overflow: hidden;
   background: var(--night);
+}
+
+/* Even the smallest seats and boss do not fit (`fit.ts`, `isTight`): the scene scrolls as a last resort rather than clip a row. */
+.rc-scene[data-tight] {
+  overflow-y: auto;
 }
 
 .rc-top {
@@ -84,6 +94,24 @@
 .rc-now .nameplate {
   max-width: 100%;
   white-space: normal;
+}
+
+/* The raid's now line is one line: a long one ends in an ellipsis (its words are the tap's drawer, and the button's title). */
+.pc-caption .rc-now {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pc-caption .rc-now-button {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pc-caption .rc-now .nameplate {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .rc-boss {

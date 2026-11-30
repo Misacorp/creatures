@@ -4,7 +4,8 @@
  * grid's own variables, `lane-grid.css`) on the placing board and the playing stage alike.
  *
  * The order of giving way: the seats get narrower first (to 44 px, the touch target), then shorter (to 74 px, the stage's own height),
- * then the boss's picture drops to whole scale 2. Only a board with more lanes than fit at 44 px pans sideways (`PanHint`).
+ * then the boss's picture drops to whole scale 2. Only a board with more lanes than fit at 44 px pans sideways (`PanHint`). If even that
+ * does not fit (`isTight`), the scene scrolls as a last resort (`data-tight`): rows are never silently clipped.
  */
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -66,19 +67,30 @@ export function fitTiles(i: FitInput): Fit {
   };
 }
 
+/**
+ * Whether the content still does not fit when the seats are as short as they go and the boss is already as small as it goes (`fit` is
+ * the fit for the excess left once the boss gave what it could). Then the scene scrolls, the last resort, and no row is clipped.
+ */
+export function isTight(fit: Fit): boolean {
+  return fit.short > 0;
+}
+
 const px = (el: Element, name: 'paddingLeft' | 'paddingRight'): number =>
   Number.parseFloat(getComputedStyle(el)[name]) || 0;
 
 /**
  * Sizes the seats of the scene to its room. `small` says whether the boss is drawn at the smallest scale now and `setSmall` changes it;
- * `bossGrow` is how many px taller the boss is at its bigger scale. Measured after every render and whenever the scene or what is in it
- * changes (a stage's lines come and go). Where nothing is measurable (a test without layout) it does nothing.
+ * `bossGrow` is how many px taller the boss is at its bigger scale; `stageOn` says a stage is playing. It measures only when the scene's
+ * size changes, when the lane count, the row count, `stageOn` or `small` changes, or when the boss or stage head changes height (a
+ * stage's status line coming and going): never on the fight's floats and effects. Where nothing is measurable (a test without layout)
+ * it does nothing.
  */
 export function useFitScene(
   scene: RefObject<HTMLElement | null>,
   small: boolean,
   setSmall: (small: boolean) => void,
   bossGrow: number,
+  stageOn: boolean,
 ): void {
   const latest = useRef<() => void>(() => undefined);
   latest.current = () => {
@@ -92,6 +104,7 @@ export function useFitScene(
       grid.style.removeProperty('--tile-w');
       grid.style.removeProperty('--tile-h');
     }
+    el.removeAttribute('data-tight');
     const rowEls = el.querySelectorAll('.board-row');
     const first = rowEls[0]?.firstElementChild;
     if (first === null || first === undefined || !(first instanceof HTMLElement)) return;
@@ -116,37 +129,39 @@ export function useFitScene(
       grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
       grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);
     }
+    if (isTight(used)) el.setAttribute('data-tight', '');
     if (needSmall !== small) setSmall(needSmall);
   };
-  // After every render: what is in the scene may have changed.
-  useLayoutEffect(() => {
-    latest.current();
-  });
-  // And when the scene's size or its content changes by itself (a window turned, a stage's lines coming and going).
+  // After a render: only when the shape of the board, the stage or the boss's scale changed.
+  const last = useRef('');
   useLayoutEffect(() => {
     const el = scene.current;
-    if (
-      el === null ||
-      typeof ResizeObserver === 'undefined' ||
-      typeof MutationObserver === 'undefined'
-    ) {
-      return undefined;
-    }
+    if (el === null) return;
+    const lanes = el.querySelectorAll('.board-lane').length;
+    const shape = `${String(el.querySelectorAll('.board-row').length)}/${String(lanes)}/${String(stageOn)}/${String(small)}`;
+    if (shape === last.current) return;
+    last.current = shape;
+    latest.current();
+  });
+  // When the scene's size changes, or the boss or stage head changes height (the stage's status lines).
+  useLayoutEffect(() => {
+    const el = scene.current;
+    if (el === null || typeof ResizeObserver === 'undefined') return undefined;
     let frame = 0;
     const again = (): void => {
-      cancelAnimationFrame(frame);
+      if (frame !== 0) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         latest.current();
       });
     };
     const resize = new ResizeObserver(again);
     resize.observe(el);
-    const mutations = new MutationObserver(again);
-    mutations.observe(el, { childList: true, subtree: true });
+    for (const head of [el.querySelector('.stage-boss'), el.querySelector('.rc-boss')]) {
+      if (head !== null) resize.observe(head);
+    }
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame !== 0) cancelAnimationFrame(frame);
       resize.disconnect();
-      mutations.disconnect();
     };
-  }, []);
+  }, [stageOn]);
 }

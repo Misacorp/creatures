@@ -6,6 +6,7 @@ import {
   TILE_GAP,
   fitTileWidth,
   fitTiles,
+  isTight,
   lanesThatFit,
 } from './fit';
 
@@ -83,5 +84,13 @@ describe('fitTiles', () => {
       expect(fit.pans).toBe(false);
       expect(fit.tileW).toBe(52);
     }
+  });
+
+  it('is tight when even the shortest seats and the smallest boss do not fit: the scene then scrolls, no row is clipped', () => {
+    // 4 rows at 74 px give 4 * 34 = 136 px; 300 px missing, the boss gave its 48 px: 116 px still short.
+    const tight = fitTiles({ ...base, rows: 4, excess: 300 - 48 });
+    expect(tight.tileH).toBe(MIN_TILE_H);
+    expect(isTight(tight)).toBe(true);
+    expect(isTight(fitTiles({ ...base, rows: 4, excess: 100 }))).toBe(false);
   });
 });

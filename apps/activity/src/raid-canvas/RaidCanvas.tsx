@@ -674,14 +674,17 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         ]),
   ];
   const stage =
-    play === null ? undefined : (
-      <ScenePlayer
-        key={play.id}
-        data={play}
-        onLog={setLog}
-        bareOthers={config.seatPlates === 'mine'}
-      />
-    );
+    play === null
+      ? undefined
+      : (bossScale: number) => (
+          <ScenePlayer
+            key={play.id}
+            data={play}
+            onLog={setLog}
+            bareOthers={config.seatPlates === 'mine'}
+            bossScale={bossScale}
+          />
+        );
   const board =
     party === null
       ? null

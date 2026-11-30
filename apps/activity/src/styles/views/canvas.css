@@ -92,7 +92,7 @@
 .pc-caption {
   position: absolute;
   z-index: 1; /* above the scene, under what lies over it (a reveal card, a drawer) */
-  top: 0.25rem;
+  top: 0;
   left: 0.5rem;
   right: 0.5rem;
   display: flex;
