@@ -9,7 +9,7 @@ import { DepthPicker } from '../DepthPicker';
 import { DungeonCamp } from '../DungeonCamp';
 import { RunKeepsakes } from '../DungeonRunStrip';
 import { sampleStateCamp } from '../dungeon-path-samples';
-import type { DungeonKeepsakeView, DungeonRunState } from '../dungeon-types';
+import type { DungeonKeepsakeView } from '../dungeon-types';
 import { byClass, byName, createPage, FakeElement, visibleText, type Page } from '../test-dom';
 import { caveSample, type CaveSample, type CaveState } from '../workbench/cave-canvas-sample';
 import { CaveCanvas } from './CaveCanvas';
@@ -143,7 +143,7 @@ describe('the camp drawer', () => {
   });
 
   it('the old page keeps its picker sheet and has no wizard head on the choices', async () => {
-    const run = sampleStateCamp() as DungeonRunState;
+    const run = sampleStateCamp();
     if (run.pending?.kind !== 'camp') throw new Error('no camp');
     const p = createPage();
     page = p;
