@@ -16,7 +16,7 @@ import { DungeonMap } from '../DungeonMap';
 import { usePrefersReducedMotion } from '../hooks';
 import { elementName } from '../game';
 import { partnerWords } from '../reaction-partners';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
+import { CreatureFigure } from '../ui/CreatureFigure';
 import { partnerTouchProps } from '../ui/partner-touch';
 import { partnerClasses } from '../ui/slot-cue';
 import type { TrayPartner } from '../valley/Tray';
@@ -40,6 +40,8 @@ export interface SceneCreature {
   name: string;
   level: number;
   speciesId: string;
+  /** Drawn in its Shiny colours. */
+  shiny?: boolean;
   hp?: { current: number; max: number };
 }
 
@@ -108,7 +110,11 @@ function Figure({
   if (paint?.dim === true) classes.push('partner-dim');
   return (
     <span class={classes.join(' ')}>
-      <Sprite sprite={creatureSpriteOrFallback(c.speciesId)} scale={scale} />
+      <CreatureFigure
+        creature={{ species: c.speciesId, shiny: c.shiny === true }}
+        scale={scale}
+        shadow
+      />
       {c.hp !== undefined && (
         // The creature tiles' own HP bar (`slot-hp-bar`, as the run and camp tiles draw it): the one HP look for a creature. A figure is
         // small, so the bar stands alone; the name button's label has the numbers.

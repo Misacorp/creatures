@@ -426,3 +426,8 @@
   padding: 0;
   list-style: none;
 }
+
+/* A creature carried over the tray (the hand marks the place root, `.pc-host`): a gold ring says a drop takes it off the team. */
+.pc-host[data-over='cave-tray'] .cave-tray {
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
+}

@@ -1,0 +1,55 @@
+/**
+ * The Cave stands on the shared parts of a canvas place (UX audit, "unify code and UX patterns"): the valley's tray and hand, its drawers,
+ * and the one creature picture. A source guard, so a second copy of any of them cannot creep back in.
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { MOUTH_SEAT, MOUTH_TARGET, TRAY_SEAT, TRAY_TARGET, seatSlot, seatTarget } from './taps';
+
+const read = (path: string): string => readFileSync(`src/${path}`, 'utf8');
+
+describe('the Cave uses the shared canvas parts', () => {
+  const canvas = read('cave-canvas/CaveCanvas.tsx');
+
+  it('draws the tray and the hand with CanvasTray and useCanvasDrop', () => {
+    expect(canvas).toContain('<CanvasTray');
+    expect(canvas).toContain('useCanvasDrop(');
+    expect(canvas).not.toContain('useDragDrop');
+    expect(canvas).not.toContain('<Tray');
+    expect(canvas).not.toContain('<DragGhost');
+  });
+
+  it('keeps its drawers in usePlaceDrawers and its root in pc-host', () => {
+    expect(canvas).toContain('usePlaceDrawers<');
+    expect(canvas).not.toMatch(/useState<\{ panel: (Right|Left)Panel/);
+    expect(canvas).toContain('class="pc-host"');
+    expect(read('styles/views/cave-canvas.css').replace(/\/\*[^]*?\*\//g, '')).not.toMatch(
+      /\.pc-root|:has\(/,
+    );
+  });
+
+  it('draws every creature with CreatureFigure, never a hand-built sprite', () => {
+    for (const file of ['cave-canvas/CaveScene.tsx', 'stage/StageUnit.tsx']) {
+      const src = read(file);
+      expect(src, file).toContain('<CreatureFigure');
+      expect(src, file).not.toContain('creatureSpriteOrFallback');
+      expect(src, file).not.toContain('wornSprite');
+    }
+  });
+});
+
+describe('the Cave seats', () => {
+  it('reads a seat id as a drop target', () => {
+    expect(seatTarget(TRAY_SEAT)).toEqual(TRAY_TARGET);
+    expect(seatTarget(MOUTH_SEAT)).toEqual(MOUTH_TARGET);
+    expect(seatTarget('slot-2')).toEqual({ kind: 'slot', slot: 2 });
+    expect(seatTarget(null)).toBeNull();
+    expect(seatTarget('elsewhere')).toBeNull();
+  });
+
+  it('names the place of the row, and only that', () => {
+    expect(seatSlot('slot-0')).toBe(0);
+    expect(seatSlot(TRAY_SEAT)).toBeNull();
+    expect(seatSlot(MOUTH_SEAT)).toBeNull();
+  });
+});
