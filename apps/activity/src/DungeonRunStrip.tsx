@@ -167,7 +167,14 @@ export const KEEPSAKE_ONLY_LINE = 'Only for this run. It is gone when the run en
  * the run), then one chip each; a tap opens a sheet with what that one does. Nothing when there
  * are none.
  */
-export function RunKeepsakes({ keepsakes }: { keepsakes: readonly DungeonKeepsakeView[] }) {
+export function RunKeepsakes({
+  keepsakes,
+  onOpen,
+}: {
+  keepsakes: readonly DungeonKeepsakeView[];
+  /** Called with the keepsake tapped, instead of opening its detail here (the caller shows it its own way). */
+  onOpen?: (keepsake: DungeonKeepsakeView) => void;
+}) {
   const [shown, setShown] = useState<DungeonKeepsakeView | null>(null);
   if (keepsakes.length === 0) return null;
   return (
@@ -187,7 +194,8 @@ export function RunKeepsakes({ keepsakes }: { keepsakes: readonly DungeonKeepsak
                 class={k.curse === true ? 'chip run-keepsake run-curse' : 'chip run-keepsake'}
                 aria-label={keepsakeLabel(k)}
                 onClick={() => {
-                  setShown(k);
+                  if (onOpen === undefined) setShown(k);
+                  else onOpen(k);
                 }}
               >
                 <Sprite sprite={glyphOrUnknown(keepsakeGlyph(k))} scale={2} />
@@ -197,16 +205,18 @@ export function RunKeepsakes({ keepsakes }: { keepsakes: readonly DungeonKeepsak
           ))}
         </ul>
       </div>
-      <Drawer
-        open={shown !== null}
-        title={shown?.name ?? ''}
-        onClose={() => {
-          setShown(null);
-        }}
-      >
-        <p>{shown?.description}</p>
-        <p class="muted">{KEEPSAKE_ONLY_LINE}</p>
-      </Drawer>
+      {onOpen === undefined && (
+        <Drawer
+          open={shown !== null}
+          title={shown?.name ?? ''}
+          onClose={() => {
+            setShown(null);
+          }}
+        >
+          <p>{shown?.description}</p>
+          <p class="muted">{KEEPSAKE_ONLY_LINE}</p>
+        </Drawer>
+      )}
     </section>
   );
 }
@@ -215,7 +225,14 @@ export function RunKeepsakes({ keepsakes }: { keepsakes: readonly DungeonKeepsak
  * The strip above the map (and above an event or the camp): where the run is, the row with its HP,
  * the keepsakes, the pack, and what the last mystery room did. It is the state of the run at a glance.
  */
-export function DungeonRunStrip({ state }: { state: DungeonRunState }) {
+export function DungeonRunStrip({
+  state,
+  onOpenKeepsake,
+}: {
+  state: DungeonRunState;
+  /** Called with the keepsake tapped, instead of opening its detail here (see `RunKeepsakes`). */
+  onOpenKeepsake?: (keepsake: DungeonKeepsakeView) => void;
+}) {
   const event =
     state.pending === null && state.lastEvent !== null ? lastEventText(state.lastEvent) : null;
   return (
@@ -242,7 +259,10 @@ export function DungeonRunStrip({ state }: { state: DungeonRunState }) {
       {/* What the run carries: the pack and the keepsakes, side by side when there is room. */}
       <div class="run-ledger">
         <RunPack pack={state.pack} />
-        <RunKeepsakes keepsakes={state.keepsakes} />
+        <RunKeepsakes
+          keepsakes={state.keepsakes}
+          {...(onOpenKeepsake ? { onOpen: onOpenKeepsake } : {})}
+        />
       </div>
       {event !== null && (
         <p class="run-event prose" role="status">

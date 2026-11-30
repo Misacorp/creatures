@@ -36,6 +36,8 @@ import { shownRun, type CaveView } from './hold';
 import { nowLine, playingRoom, type NowLine, type PlayingRoom } from './now-line';
 import {
   LeftPanelBody,
+  leftIsWizard,
+  rightIsWizard,
   RightPanelBody,
   leftTitle,
   rightTitle,
@@ -90,6 +92,7 @@ export interface CaveCanvasProps {
 const TRAY_ID = 'cave-tray';
 
 /** The mark of a tray creature: on the team, away, or none. */
+// TODO(merge): stream B adds built-in `board`/`out` marks to valley/Tray; switch this (and `rc-tray-mark`) to them.
 function trayMark(c: Creature, onTeam: boolean): TrayMark {
   const base = `${creatureName(c)}, level ${String(c.level)}.`;
   if (onTeam) {
@@ -226,6 +229,9 @@ export function CaveCanvas(props: CaveCanvasProps) {
     onSeeLast: props.onSeeLast,
     openPage: setPage,
     closeRight,
+    closeLeft: () => {
+      setLeft(null);
+    },
     openRight: (panel) => {
       openRight(panel, null);
     },
@@ -358,6 +364,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
+          wizard: rightIsWizard(right.panel),
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };
@@ -370,6 +377,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           onClose: () => {
             setLeft(null);
           },
+          wizard: leftIsWizard(left.panel),
           returnFocusTo: left.from,
           backLabel: 'to the cave',
         };

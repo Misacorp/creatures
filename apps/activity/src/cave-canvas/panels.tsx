@@ -2,27 +2,28 @@
  * What the Cave canvas's two drawers hold (`docs/design/dungeon-canvas.md`). The right drawer is the one thing tapped: a room (what is
  * there, Go pinned), the cave mouth (depth, treats, Enter pinned), one of your creatures, a mystery room's choices, the camp, the way
  * down, the result, or the reason a run cannot start. The left drawer holds the overviews that belong to no one spot: the Pack, the
- * Route, the fight Log. Every body is the page's own component (`DungeonCamp`, `DungeonDescend`, `DungeonEvent`, `DungeonResults`,
+ * Route, the fight Log. Every body is the page's own component (`DungeonCampSteps` in `CampPanel`, `DungeonDescend`, `DungeonEvent`, `DungeonResults`,
  * `DungeonRunStrip`, `DepthPicker`, the room sheet of `DungeonNodeDrawer`), drawn in a `PanelBody` with its action pinned.
  * Nothing here changes the run: every choice is a callback to the screen above, which sends it to the server.
  */
+import { useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { BagFullNote } from '../ui/BagFullNote';
 import { CreatureConfigurator, type ConfiguratorParts } from '../CreatureConfigurator';
-import { DepthPicker } from '../DepthPicker';
+import { DepthList, DepthPicker } from '../DepthPicker';
 import { DepthProgress } from '../DepthProgress';
-import { DungeonCamp } from '../DungeonCamp';
 import { DungeonDescend } from '../DungeonDescend';
 import { DungeonEvent } from '../DungeonEvent';
 import { nodeSheet } from '../DungeonNodeDrawer';
 import { DungeonResults } from '../DungeonResults';
-import { DungeonRunStrip, RunTile } from '../DungeonRunStrip';
+import { DungeonRunStrip, KEEPSAKE_ONLY_LINE, RunTile } from '../DungeonRunStrip';
 import { DungeonTreats } from '../DungeonTreats';
 import { GlossaryTag } from '../Glossary';
 import { place, ROW_PLACES, slotIndexOf, unplace, type Slots } from '../dungeon-team';
 import { blockedText, landmarkLine, RETRY_TEXT, streakLabel, streakPips } from '../dungeon-text';
 import type {
   DungeonAct,
+  DungeonKeepsakeView,
   DungeonRunState,
   DungeonRunSummary,
   DungeonToday,
@@ -32,7 +33,10 @@ import type { TeamConfigure } from '../TeamCreaturePage';
 import type { PreviewStatusName } from '../use-job-preview';
 import { Alert } from '../ui/Alert';
 import { StreakTrack } from '../ui/StreakTrack';
+import { useWizard, type WizardStep } from '../ui/use-wizard';
+import { WizardView } from '../ui/Wizard';
 import { PanelBody } from '../valley/PlaceCanvas';
+import { CampPanel } from './CampPanel';
 import type { CaveView } from './hold';
 import { routeRows } from './route';
 import { allNodes, roomContext, type SceneMap } from './scene-model';
@@ -99,6 +103,7 @@ export interface PanelCtx {
   onSeeLast: () => void;
   openPage: (creatureId: string) => void;
   closeRight: () => void;
+  closeLeft: () => void;
   openRight: (panel: RightPanel) => void;
 }
 
@@ -128,6 +133,14 @@ export const rightTitle = (ctx: PanelCtx, panel: RightPanel): string => {
       return 'One more try';
   }
 };
+
+/**
+ * The panels whose body is a wizard (`CanvasPanel.wizard`): the head with Back is the body's own, so the drawer and the phone's page
+ * draw no second one. The camp (who comes in is a step), the cave mouth (the depth list is a step) and the Pack (a keepsake is a step).
+ */
+export const rightIsWizard = (panel: RightPanel): boolean =>
+  panel.kind === 'camp' || panel.kind === 'enter';
+export const leftIsWizard = (panel: LeftPanel): boolean => panel === 'pack';
 
 export const leftTitle = (panel: LeftPanel): string =>
   ({ pack: 'Pack and team', route: 'The route so far', log: 'Fight log' })[panel];
@@ -187,7 +200,8 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       if (ctx.run === null || pending?.kind !== 'camp') return <Gone />;
       return (
         <PanelBody>
-          <DungeonCamp
+          <CampPanel
+            onExit={ctx.closeRight}
             key={ctx.run.step}
             team={ctx.run.team}
             pack={ctx.run.pack}
@@ -283,9 +297,33 @@ function RoomPanel({ ctx, id }: { ctx: PanelCtx; id: string }) {
 }
 
 /** The cave mouth: today in a line, the depth to play, the treats, and Enter pinned. */
+type EnterStep = 'enter' | 'depth';
+const ENTER_STEPS: readonly WizardStep<EnterStep>[] = [
+  { id: 'enter', title: 'Today', backLabel: 'to the cave' },
+  { id: 'depth', title: 'Depth to play', backLabel: 'to the cave mouth', back: 'enter' },
+];
+
 function EnterPanel({ ctx }: { ctx: PanelCtx }) {
   const { setup, today } = ctx;
+  const wizard = useWizard(ENTER_STEPS, { onExit: ctx.closeRight });
   if (setup === null) return <Gone />;
+  if (wizard.step === 'depth') {
+    // The depth list is a step of this drawer (a drill-in), not a dropdown over it; a pick goes back to the cave mouth.
+    return (
+      <PanelBody>
+        <WizardView wizard={wizard} focus>
+          <DepthList
+            own={setup.own}
+            picked={setup.depth}
+            onPick={(picked) => {
+              setup.setPick(picked >= setup.own ? null : picked);
+              wizard.back();
+            }}
+          />
+        </WizardView>
+      </PanelBody>
+    );
+  }
   const shown = setup.shownToday;
   const slots = setup.slots;
   return (
@@ -314,7 +352,7 @@ function EnterPanel({ ctx }: { ctx: PanelCtx }) {
         </div>
       }
     >
-      <div class="dr-stack">
+      <WizardView wizard={wizard}>
         <GlossaryTag
           entry="streak"
           look="chip"
@@ -330,6 +368,9 @@ function EnterPanel({ ctx }: { ctx: PanelCtx }) {
             own={setup.own}
             picked={setup.depth}
             status={setup.previewStatus}
+            onOpen={() => {
+              wizard.goTo('depth');
+            }}
             onPick={(picked) => {
               setup.setPick(picked >= setup.own ? null : picked);
             }}
@@ -346,7 +387,7 @@ function EnterPanel({ ctx }: { ctx: PanelCtx }) {
             onChange={setup.setTreat}
           />
         )}
-      </div>
+      </WizardView>
     </PanelBody>
   );
 }
@@ -440,18 +481,45 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
   );
 }
 
+type PackStep = 'pack' | 'keepsake';
+
+/** The Pack: the run at a glance; a keepsake's detail is a step with Back, not a drawer over this one. */
+function PackPanel({ ctx }: { ctx: PanelCtx }) {
+  const [shown, setShown] = useState<DungeonKeepsakeView | null>(null);
+  const steps: readonly WizardStep<PackStep>[] = [
+    { id: 'pack', title: 'Your run', backLabel: 'to the cave' },
+    { id: 'keepsake', title: shown?.name ?? 'Keepsake', backLabel: 'to the pack', back: 'pack' },
+  ];
+  const wizard = useWizard(steps, { onExit: ctx.closeLeft });
+  const run = ctx.run;
+  return (
+    <PanelBody>
+      <WizardView key={wizard.step} wizard={wizard} focus={wizard.step !== 'pack'}>
+        {run === null ? (
+          <p class="muted">Nothing packed yet.</p>
+        ) : wizard.step === 'keepsake' && shown !== null ? (
+          <>
+            <p>{shown.description}</p>
+            <p class="muted">{KEEPSAKE_ONLY_LINE}</p>
+          </>
+        ) : (
+          <DungeonRunStrip
+            state={run}
+            onOpenKeepsake={(k) => {
+              setShown(k);
+              wizard.goTo('keepsake');
+            }}
+          />
+        )}
+      </WizardView>
+    </PanelBody>
+  );
+}
+
 export function LeftPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: LeftPanel }) {
   switch (panel) {
     case 'pack':
-      return (
-        <PanelBody>
-          {ctx.run === null ? (
-            <p class="muted">Nothing packed yet.</p>
-          ) : (
-            <DungeonRunStrip state={ctx.run} />
-          )}
-        </PanelBody>
-      );
+      return <PackPanel ctx={ctx} />;
     case 'route': {
       const rows = routeRows(ctx.scene.run?.history, allNodes(ctx.scene));
       const done = rows.length;
