@@ -7,8 +7,6 @@ import { ItemCard } from '../ItemCard';
 import { ItemTile } from '../ItemTile';
 import { BAG_COLUMNS } from '../InventoryGrid';
 import { cssVars } from '../css-vars';
-import { FlipArea } from '../ui/Flipper';
-import { flipOver } from '../ui/flip-logic';
 import { Switch } from '../ui/Switch';
 import { CARD_IN_PLACE, ItemStep, StepBody, StepHold } from '../valley/PanelStep';
 import { diffItems } from './compare-diff';
@@ -135,7 +133,7 @@ function PickActions({
 /**
  * The item picker's content: an icon grid (the worn item first, then the bag's wearable items, then the ones this creature cannot wear,
  * each with its short reason under it; the worn one carries the tile's "Worn" flag) and, once an item is tapped, that item as the one
- * item card (`ItemStep`, the arrows flip through the grid's items) with Equip, Take off and Compare pinned under it. The item is a
+ * item card (`ItemStep`; no arrows: the grid is how you move between items, 2026-10-18) with Equip, Take off and Compare pinned under it. The item is a
  * step of the grid with its own Back. While the gear view loads it says "Loading...". The server decides what is accepted; the
  * callbacks only ask. Whoever places it frames it (`picker-frame`): a page in a sheet, a canvas drawer as a step.
  */
@@ -184,16 +182,6 @@ export function ItemPickerContent({
     wasOpen.current = cardOpen;
   }, [cardOpen]);
 
-  const at = selected === undefined ? -1 : cells.indexOf(selected);
-  const flip = flipOver({
-    list: cells,
-    at,
-    noun: 'item',
-    nameOf: (cell) => gearName(cell.item.baseId),
-    pick: (cell) => {
-      setPicked(cell.item.id);
-    },
-  });
   const comparing = selected !== undefined && !selected.worn && compareOn;
 
   return (
@@ -250,7 +238,6 @@ export function ItemPickerContent({
             key={selected.item.id}
             title={gearName(selected.item.baseId)}
             backLabel={`to the ${slotName(slot).toLowerCase()}s`}
-            flip={flip}
             onBack={() => {
               setCardOpen(false);
             }}
@@ -269,17 +256,15 @@ export function ItemPickerContent({
               />
             }
           >
-            <FlipArea flip={flip}>
-              <div class="pix-panel">
-                <ItemCard
-                  item={selected.item}
-                  plainRarity
-                  spriteScale={4}
-                  wornInSet={setPiecesWith(selected.item, creature.gear)}
-                  {...(comparing ? { diff: diffItems(selected.item, worn ?? null) } : {})}
-                />
-              </div>
-            </FlipArea>
+            <div class="pix-panel">
+              <ItemCard
+                item={selected.item}
+                plainRarity
+                spriteScale={4}
+                wornInSet={setPiecesWith(selected.item, creature.gear)}
+                {...(comparing ? { diff: diffItems(selected.item, worn ?? null) } : {})}
+              />
+            </div>
           </ItemStep>
         )
       }

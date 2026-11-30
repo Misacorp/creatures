@@ -49,10 +49,10 @@ function draw(picked: string): Page {
 }
 
 describe('the item picker sheet', () => {
-  it('has the arrows only on the item card, and the count of items in the bag on the grid', () => {
+  it('has no arrows (the grid is how you move between items), and the count of items in the bag on the grid', () => {
     const p = draw('bag-hat-02');
-    // The card's own pager flips through the grid's items; the grid has none.
-    expect(byClass(p.root, 'flip-nav').length).toBeLessThanOrEqual(1);
+    // No Prev / Next row: tapping in the grid is enough (2026-10-18).
+    expect(byClass(p.root, 'flip-nav')).toHaveLength(0);
     expect(visibleText(p.root)).toMatch(/\d+ in the bag/);
   });
 

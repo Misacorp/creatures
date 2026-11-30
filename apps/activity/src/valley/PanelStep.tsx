@@ -125,7 +125,7 @@ export function ItemStep({
   footer,
   children,
 }: {
-  flip: FlipProps | undefined;
+  flip?: FlipProps | undefined;
   onBack: () => void;
   /** The Back head and the "Item" title. */
   showHeader?: boolean;
