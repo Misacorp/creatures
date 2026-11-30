@@ -12,10 +12,8 @@ import {
   type Filters,
   NO_FILTERS,
 } from './creature-find';
-import { shinyPalette } from './art';
 import { GameIcon } from './ui/GameIcon';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The magnifying glass of the search field, as crisp pixels. */
 export function Magnifier() {
@@ -145,7 +143,6 @@ export function CreatureFinder({
         >
           {open &&
             matches.map((hit, index) => {
-              const shiny = hit.creature.shiny ? shinyPalette(hit.creature.species) : undefined;
               return (
                 <li
                   key={hit.creature.id}
@@ -161,11 +158,7 @@ export function CreatureFinder({
                     choose(index);
                   }}
                 >
-                  <Sprite
-                    sprite={creatureSpriteOrFallback(hit.creature.species)}
-                    scale={2}
-                    {...(shiny === undefined ? {} : { palette: shiny })}
-                  />
+                  <CreatureFigure creature={hit.creature} scale={2} />
                   <span class="finder-names">
                     <span class="finder-name pix">{hit.name}</span>
                     {hit.species !== null && <span class="muted">{hit.species}</span>}

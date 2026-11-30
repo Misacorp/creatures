@@ -1,29 +1,21 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Creature } from './api';
-import { shinyPalette } from './art';
 import { essenceCount } from './count-items';
 import { evolveButtonLabel, evolveForms, type EvolveForm } from './evolve-view';
 import { GlossaryTag } from './Glossary';
 import { creatureName } from './game';
 import { busyReason } from './gear-view';
 import { ElementChip } from './sprites/ElementChip';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { CountBadge } from './ui/CountBadge';
 import { Drawer } from './ui/Drawer';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** What is on a form's card: its picture, name, element and role, its ability and the numbers it would have. */
 function FormCard({ form, shiny, bob }: { form: EvolveForm; shiny: boolean; bob: boolean }) {
-  const palette = shiny ? shinyPalette(form.species) : undefined;
   return (
     <>
-      <Sprite
-        sprite={creatureSpriteOrFallback(form.species)}
-        scale={4}
-        bob={bob}
-        {...(palette === undefined ? {} : { palette })}
-      />
+      <CreatureFigure creature={{ species: form.species, shiny }} scale={4} bob={bob} />
       <strong class="pix evolve-name">{form.name}</strong>
       <span class="evolve-tags">
         <ElementChip element={form.element} role={form.role} as="plain" />

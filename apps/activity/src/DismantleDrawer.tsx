@@ -15,8 +15,6 @@ import {
   wornAmong,
 } from './gear-view';
 import { jobWho } from './job-who';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Alert } from './ui/Alert';
 import { CreatureList } from './ui/CreatureList';
 import { baseOption, type PickerOption } from './roster-picker';
@@ -27,6 +25,7 @@ import { type WizardStep, useWizard } from './ui/use-wizard';
 import { WizardFooter, WizardView } from './ui/Wizard';
 import { PanelBody } from './valley/PlaceCanvas';
 import { useJobPreview, usePickedCreature } from './use-job-preview';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The steps of dismantling: the warning about worn items (only when some are worn), who does it, the confirmation. */
 export type DismantleStep = 'worn' | 'who' | 'confirm';
@@ -252,7 +251,7 @@ export function useDismantleFlow(props: DismantleFlowProps): {
             </ul>
             {picked !== undefined && (
               <div class="pick on job-ready-who">
-                <Sprite sprite={creatureSpriteOrFallback(picked.creature.species)} scale={2} />
+                <CreatureFigure creature={picked.creature} scale={2} />
                 <span class="pick-text">
                   <span class="pick-name pix">{creatureName(picked.creature)}</span>
                   <span class="pick-meta">Crafting level {picked.level}</span>

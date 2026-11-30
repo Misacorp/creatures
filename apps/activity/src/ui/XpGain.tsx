@@ -7,7 +7,6 @@ import type { SpriteDef } from '../sprites/sprite-data';
 import { usePrefersReducedMotion } from '../hooks';
 import { usePopoverTrigger } from '../PopoverHost';
 import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import type { XpBoost } from '../experience';
 import { boostLabel, boostLines, multiplierText, showsTimes } from '../xp-boost-view';
 import { countEnd, countStart, countSteps, type CountState } from '../xp-count';
@@ -15,6 +14,7 @@ import { current, leveledUp, numbers, pct, type XpChange } from '../xp-change';
 import { DataTable } from './DataTable';
 import { PopoverCard, popupProps } from './Popover';
 import { Tag } from './Tag';
+import { CreatureFigure } from './CreatureFigure';
 
 /** A stable key of what the count plays, so a new render of the same gain does not start it again. */
 const countKey = (change: XpChange): string =>
@@ -160,9 +160,7 @@ export function XpGain({
   return (
     <li class={`xp-row xp-kind-${gain.kind}`}>
       <div class="xp-head">
-        {who !== undefined && (
-          <Sprite sprite={creatureSpriteOrFallback(who.species)} scale={1} class="xp-who" />
-        )}
+        {who !== undefined && <CreatureFigure creature={who} scale={1} class="xp-who" />}
         <span class="xp-label">{label}</span>
         {up && (
           <span class="xp-up">

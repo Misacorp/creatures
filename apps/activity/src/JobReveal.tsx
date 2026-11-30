@@ -10,7 +10,6 @@ import type { GearItem, JobResult } from './gear-types';
 import { gearName, jobVerb, rarityName, reachName, slotName } from './gear-view';
 import { ItemLines } from './ItemLines';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { supplyKindOf, supplyName } from './trip-view';
 import { CountBadgeList, type CountItem } from './ui/CountBadge';
 import { FindBlueprint } from './ui/FindBlueprint';
@@ -18,6 +17,7 @@ import { FindList } from './ui/FindRow';
 import { RevealLater, RevealShell, RevealStage, useRevealSequence } from './ui/RevealShell';
 import { XpGain, XpList } from './ui/XpGain';
 import { craftingGain, experienceGain } from './xp-gain';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** What a dismantle gave, as count badges: the parts, then Essence (the same look as the dismantle panel's). */
 function gaveItems(result: Extract<JobResult, { kind: 'dismantle' }>): CountItem[] {
@@ -103,7 +103,7 @@ function Worker({ result, creatures }: { result: JobResult; creatures: readonly 
     <div class="jr-worker">
       {creature !== undefined && (
         <figure class="jr-who">
-          <Sprite sprite={creatureSpriteOrFallback(creature.species)} scale={3} />
+          <CreatureFigure creature={creature} scale={3} />
           <figcaption class="pix">{name}</figcaption>
         </figure>
       )}

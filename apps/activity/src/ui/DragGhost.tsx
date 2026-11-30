@@ -1,6 +1,5 @@
 import type { RefObject } from 'preact';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
+import { CreatureFigure } from './CreatureFigure';
 
 /**
  * What follows the pointer while a creature is dragged. `ghostRef` is the drag hook's: it moves the
@@ -16,7 +15,7 @@ export function DragGhost({
   if (creature === undefined) return null;
   return (
     <div ref={ghostRef} class="drag-ghost" aria-hidden="true">
-      <Sprite sprite={creatureSpriteOrFallback(creature.species)} scale={4} />
+      <CreatureFigure creature={creature} scale={4} />
       <span class="drag-ghost-name">{creature.name}</span>
     </div>
   );
