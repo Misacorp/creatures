@@ -216,7 +216,7 @@
 
 .dmap-canvas .dmap-slot[data-status='locked'] .dmap-plate,
 .dmap-canvas .dmap-slot[data-status='unreachable'] .dmap-plate {
-  opacity: 0.55;
+  opacity: var(--fx-recede-opacity);
 }
 
 .dmap-canvas .dmap-slot[data-status='visited'] .dmap-plate {
@@ -295,12 +295,15 @@
   flex: none;
 }
 
-.cave-fig .seg-unit {
+.cave-fig .cave-fig-hp {
   width: 2rem;
+  margin-top: 0;
+  padding: 0;
 }
 
 .cave-fig.ko {
-  filter: grayscale(1) brightness(0.6);
+  opacity: var(--fx-out-opacity);
+  filter: var(--fx-out-filter);
 }
 
 /* --- The cave mouth: the art, the team on its ground strip (rows 38 to 43, feet on 41), Enter under row 44 --- */
@@ -314,7 +317,7 @@
 }
 
 .cave-mouth[data-over] {
-  filter: drop-shadow(0 0 var(--px) var(--gold));
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
 }
 
 .cave-mouth-art {
@@ -346,7 +349,7 @@
 }
 
 .cave-place[data-over] {
-  outline: var(--px) solid var(--gold);
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
 }
 
 /* An empty place: a faint ring on the ground, for a creature to be dropped on. */
@@ -376,22 +379,19 @@
   transform: translateX(-50%);
 }
 
-/* A wide window's drawer lies over the scene's edge: the frame (plates, now line) is centred in what it leaves clear. */
-.pc-stage:has(.pc-right) .cave-scene > .rc-top {
-  padding-right: calc(22rem + 0.5rem);
-}
-
-.pc-stage:has(.pc-left) .cave-scene > .rc-top {
-  padding-left: calc(22rem + 0.5rem);
+/*
+ * A wide window's drawer lies over the scene's edge: the frame (plates, now line) is centred in what it leaves clear. The width is the
+ * canvas's (`--pc-clear-left`/`--pc-clear-right` on `.pc-root`: the open drawer's width, else 0), not a number of ours.
+ */
+.cave-scene > .rc-top {
+  padding-right: var(--pc-clear-right, 0px);
+  padding-left: var(--pc-clear-left, 0px);
 }
 
 /* The map, too, is centred in what the drawers leave clear (its size does not change: it moves, it is not rescaled). */
-.pc-stage:has(.pc-right) .cave-scroll {
-  padding-right: 22rem;
-}
-
-.pc-stage:has(.pc-left) .cave-scroll {
-  padding-left: 22rem;
+.cave-scroll {
+  padding-right: var(--pc-clear-right, 0px);
+  padding-left: var(--pc-clear-left, 0px);
 }
 
 /* A fight sits close under the frame on a phone, and in the middle of a tall desktop scene. */

@@ -108,6 +108,7 @@ export function nowTapPanel(
 // --- The team at the cave mouth ---
 
 /** The two places that are not a slot of the row: the tray (a drop there takes a creature off the team) and the cave mouth (a drop adds it). */
+// TODO(merge): TRAY_SLOT and TRAY_TARGET are copies of raid-canvas/taps.ts; stream B moves them to a valley tray module, import from there.
 export const TRAY_SLOT = -1;
 export const MOUTH_SLOT = -2;
 export const TRAY_TARGET: DropTarget = { kind: 'slot', slot: TRAY_SLOT };

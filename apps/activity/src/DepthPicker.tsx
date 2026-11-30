@@ -42,7 +42,7 @@ function DepthFace({ depth, own }: { depth: number; own: number }) {
  * Enter, Space, a tap picks). It opens with the picked depth in view and focused, so a long range starts where the
  * player is and scrolls from there.
  */
-function DepthList({
+export function DepthList({
   own,
   picked,
   onPick,
@@ -102,6 +102,7 @@ export function DepthPicker({
   picked,
   onPick,
   status = 'idle',
+  onOpen,
 }: {
   /** The player's own depth: the highest one they may pick. */
   own: number;
@@ -110,6 +111,11 @@ export function DepthPicker({
   onPick: (depth: number) => void;
   /** The preview of a lower depth: loading or failed shows its line under the picker. */
   status?: PreviewStatusName;
+  /**
+   * A canvas drawer's host: a tap on the trigger calls this (the drawer opens the list as a step, `DepthList`), and no `DropList` is
+   * drawn here. Without it the trigger opens the dropdown, as on the page.
+   */
+  onOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -124,11 +130,12 @@ export function DepthPicker({
         ref={trigger}
         type="button"
         class="equip-trigger depth-trigger"
-        aria-haspopup="listbox"
-        aria-expanded={open}
+        aria-haspopup={onOpen === undefined ? 'listbox' : undefined}
+        aria-expanded={onOpen === undefined ? open : undefined}
         aria-label={`Depth to play: ${depthSpoken(picked, own)}`}
         onClick={() => {
-          setOpen(!open);
+          if (onOpen === undefined) setOpen(!open);
+          else onOpen();
         }}
       >
         <DepthFace depth={picked} own={own} />
@@ -142,7 +149,7 @@ export function DepthPicker({
         what="that depth's map"
         loading="Loading that depth's map..."
       />
-      {open && (
+      {open && onOpen === undefined && (
         <DropList
           anchor={() => trigger.current}
           onClose={() => {

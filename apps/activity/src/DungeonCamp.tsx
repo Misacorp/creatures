@@ -34,12 +34,13 @@ import { creatureName, getSpecies } from './game';
 import { IN_TEAM_NOTE } from './roster-picker';
 import { ChoiceButton, ChoiceList } from './ui/ChoiceList';
 import { CountBadgeList } from './ui/CountBadge';
+import { CreatureList } from './ui/CreatureList';
 import { RevealShell } from './ui/RevealShell';
 import { RosterPicker } from './ui/RosterPicker';
 import { useWizard, type WizardStep } from './ui/use-wizard';
 import { WizardView } from './ui/Wizard';
 
-type Step = 'menu' | 'keepsake' | 'out' | 'arrange';
+type Step = 'menu' | 'keepsake' | 'who' | 'out' | 'arrange';
 
 /**
  * The camp's steps on the shared wizard (`ui/Wizard`): a branching flow. The menu opens either the keepsake
@@ -52,6 +53,18 @@ const CAMP_STEPS: readonly WizardStep<Step>[] = [
   { id: 'keepsake', title: 'Take a keepsake', backLabel: 'to the camp' },
   { id: 'out', title: 'Who goes home?', backLabel: 'to the camp', back: 'menu' },
   { id: 'arrange', title: 'Arrange your row', backLabel: 'to who goes home' },
+];
+
+/**
+ * The same flow as a canvas drawer's body (`host="canvas"`, the Cave): who comes in is one more step of the wizard (a `CreatureList`),
+ * not a sheet over the drawer (`ux-patterns.md`, "A place is a canvas"), and the first step has its own Back (it leaves the drawer).
+ */
+const CAMP_CANVAS_STEPS: readonly WizardStep<Step>[] = [
+  { id: 'menu', title: 'Pick one', backLabel: 'to the cave' },
+  { id: 'keepsake', title: 'Take a keepsake', backLabel: 'to the camp', back: 'menu' },
+  { id: 'who', title: 'Choose who comes in', backLabel: 'to the camp', back: 'menu' },
+  { id: 'out', title: 'Who goes home?', backLabel: 'to who comes in', back: 'who' },
+  { id: 'arrange', title: 'Arrange your row', backLabel: 'to who goes home', back: 'out' },
 ];
 
 interface Props {
@@ -74,6 +87,13 @@ interface Props {
   initialStep?: Step;
   initialIncoming?: string;
   initialOut?: string;
+  /**
+   * Where the camp is drawn. `page` (default): a card with its own heading; who comes in opens a sheet. `canvas`: the body of a canvas
+   * drawer (the Cave): no card, the head with Back on every step, and who comes in is a step, never a sheet.
+   */
+  host?: 'page' | 'canvas';
+  /** `canvas` host: Back from the first step (close the drawer). */
+  onExit?: () => void;
 }
 
 /**
@@ -99,9 +119,15 @@ export function DungeonCamp({
   initialStep,
   initialIncoming,
   initialOut,
+  host = 'page',
+  onExit,
 }: Props) {
+  const inCanvas = host === 'canvas';
   const [order, setOrder] = useState(() => rowIds(team));
-  const wizard = useWizard(CAMP_STEPS, { initial: initialStep });
+  const wizard = useWizard(inCanvas ? CAMP_CANVAS_STEPS : CAMP_STEPS, {
+    initial: initialStep,
+    onExit,
+  });
   const step = wizard.step;
   const [incoming, setIncoming] = useState<string | null>(initialIncoming ?? null);
   const [picking, setPicking] = useState(false);
@@ -162,6 +188,192 @@ export function DungeonCamp({
     </>
   );
 
+  const pickIncoming = (id: string): void => {
+    setIncoming(id);
+    wizard.goTo('out');
+  };
+  const menuView = (
+    <>
+      <>
+        <p class="muted prose">{CAMP_INTRO}</p>
+        {row(order, setOrder)}
+        <ChoiceList label="Pick one">
+          <ChoiceButton
+            label={lines.rest.label}
+            line={lines.rest.line}
+            disabled={busy}
+            onClick={() => {
+              onAct(restAct(order));
+            }}
+          />
+          <ChoiceButton
+            label={lines.keepsake.label}
+            line={lines.keepsake.line}
+            disabled={busy || camp.offers.length === 0}
+            onClick={() => {
+              wizard.goTo('keepsake');
+            }}
+          />
+          <ChoiceButton
+            buttonRef={swapButton}
+            label={lines.swap.label}
+            line={swappable ? lines.swap.line : NO_SWAP_LINE}
+            disabled={busy || !swappable}
+            onClick={() => {
+              if (inCanvas) wizard.goTo('who');
+              else setPicking(true);
+            }}
+          />
+        </ChoiceList>
+        <div class="camp-home">
+          {confirmHome ? (
+            <div class="confirm" role="group" aria-label="Head home">
+              {isPackEmpty(pack) ? (
+                <p>Head home now? Your pack is empty, but your experience is safe.</p>
+              ) : (
+                <>
+                  <p>Head home now? You keep your whole pack:</p>
+                  <CountBadgeList
+                    items={packBadges(pack)}
+                    label="Your pack"
+                    class="run-pack-items"
+                  />
+                </>
+              )}
+              <p class="button-row">
+                <button
+                  type="button"
+                  class="danger"
+                  disabled={busy}
+                  onClick={() => {
+                    onAct({ type: 'home' });
+                  }}
+                >
+                  Yes, head home
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirmHome(false);
+                  }}
+                >
+                  Not yet
+                </button>
+              </p>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                class="camp-home-button"
+                disabled={busy}
+                onClick={() => {
+                  setConfirmHome(true);
+                }}
+              >
+                {CAMP_HOME_BUTTON}
+              </button>
+            </>
+          )}
+        </div>
+      </>
+    </>
+  );
+  const stepView = (
+    <>
+      {step === 'keepsake' && (
+        <ChoiceList label="Keepsakes on offer">
+          {camp.offers.map((offer) => (
+            <ChoiceButton
+              key={offer.id}
+              label={offer.name}
+              line={offer.description}
+              disabled={busy}
+              onClick={() => {
+                onAct(keepsakeAct(order, offer.id));
+              }}
+            />
+          ))}
+        </ChoiceList>
+      )}
+
+      {step === 'who' && (
+        <CreatureList
+          options={swapOptions(creatures, order)}
+          showEffects={false}
+          placedNote={IN_TEAM_NOTE}
+          class="flat"
+          selection={{
+            mode: 'pick',
+            label: 'Anyone you own that is not in the row',
+            onPick: pickIncoming,
+          }}
+        />
+      )}
+
+      {step === 'out' && (
+        <>
+          <p class="muted prose">
+            {comesIn === undefined ? 'A fresh creature' : creatureName(comesIn)} comes in at full
+            HP.
+          </p>
+          <ChoiceList label="Pick who goes home">
+            {ordered.map((creature) => (
+              <ChoiceButton
+                key={creature.id}
+                class={`camp-out${creature.hp <= 0 ? ' ko' : ''}`}
+                label={creature.name}
+                line={`Level ${String(creature.level)} · ${runHpText(creature, rules)}`}
+                disabled={busy || incoming === null}
+                onClick={() => {
+                  if (incoming === null) return;
+                  setOutId(creature.id);
+                  setArranged(orderAfterSwap(order, creature.id, incoming));
+                  wizard.goTo('arrange');
+                }}
+              />
+            ))}
+          </ChoiceList>
+        </>
+      )}
+
+      {step === 'arrange' && (
+        <>
+          <p class="muted prose">{CAMP_ARRANGE_LINE}</p>
+          {row(arranged, setArranged)}
+          <p class="button-row camp-arrange-actions">
+            <button
+              type="button"
+              class="camp-confirm"
+              disabled={busy || incoming === null || outId === null}
+              onClick={() => {
+                if (incoming !== null && outId !== null) onAct(swapAct(arranged, outId, incoming));
+              }}
+            >
+              Swap and push on
+            </button>
+          </p>
+        </>
+      )}
+    </>
+  );
+
+  if (inCanvas) {
+    // The drawer's body: the wizard's head on every step (Back on the first leaves the drawer), no card, no sheet.
+    return (
+      <WizardView
+        key={step}
+        wizard={wizard}
+        focus={step !== 'menu'}
+        disabled={busy}
+        class="dungeon-camp camp-step"
+      >
+        {step === 'menu' ? menuView : stepView}
+      </WizardView>
+    );
+  }
+
   return (
     <RevealShell
       id="dungeon-camp-heading"
@@ -171,155 +383,11 @@ export function DungeonCamp({
       arrive
       footer={<></>}
     >
-      {step === 'menu' && (
-        <>
-          <p class="muted prose">{CAMP_INTRO}</p>
-          {row(order, setOrder)}
-          <ChoiceList label="Pick one">
-            <ChoiceButton
-              label={lines.rest.label}
-              line={lines.rest.line}
-              disabled={busy}
-              onClick={() => {
-                onAct(restAct(order));
-              }}
-            />
-            <ChoiceButton
-              label={lines.keepsake.label}
-              line={lines.keepsake.line}
-              disabled={busy || camp.offers.length === 0}
-              onClick={() => {
-                wizard.goTo('keepsake');
-              }}
-            />
-            <ChoiceButton
-              buttonRef={swapButton}
-              label={lines.swap.label}
-              line={swappable ? lines.swap.line : NO_SWAP_LINE}
-              disabled={busy || !swappable}
-              onClick={() => {
-                setPicking(true);
-              }}
-            />
-          </ChoiceList>
-          <div class="camp-home">
-            {confirmHome ? (
-              <div class="confirm" role="group" aria-label="Head home">
-                {isPackEmpty(pack) ? (
-                  <p>Head home now? Your pack is empty, but your experience is safe.</p>
-                ) : (
-                  <>
-                    <p>Head home now? You keep your whole pack:</p>
-                    <CountBadgeList
-                      items={packBadges(pack)}
-                      label="Your pack"
-                      class="run-pack-items"
-                    />
-                  </>
-                )}
-                <p class="button-row">
-                  <button
-                    type="button"
-                    class="danger"
-                    disabled={busy}
-                    onClick={() => {
-                      onAct({ type: 'home' });
-                    }}
-                  >
-                    Yes, head home
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setConfirmHome(false);
-                    }}
-                  >
-                    Not yet
-                  </button>
-                </p>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  class="camp-home-button"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmHome(true);
-                  }}
-                >
-                  {CAMP_HOME_BUTTON}
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      )}
+      {step === 'menu' && menuView}
 
       {step !== 'menu' && (
         <WizardView key={step} wizard={wizard} level={4} focus disabled={busy} class="camp-step">
-          {step === 'keepsake' && (
-            <ChoiceList label="Keepsakes on offer">
-              {camp.offers.map((offer) => (
-                <ChoiceButton
-                  key={offer.id}
-                  label={offer.name}
-                  line={offer.description}
-                  disabled={busy}
-                  onClick={() => {
-                    onAct(keepsakeAct(order, offer.id));
-                  }}
-                />
-              ))}
-            </ChoiceList>
-          )}
-
-          {step === 'out' && (
-            <>
-              <p class="muted prose">
-                {comesIn === undefined ? 'A fresh creature' : creatureName(comesIn)} comes in at
-                full HP.
-              </p>
-              <ChoiceList label="Pick who goes home">
-                {ordered.map((creature) => (
-                  <ChoiceButton
-                    key={creature.id}
-                    class={`camp-out${creature.hp <= 0 ? ' ko' : ''}`}
-                    label={creature.name}
-                    line={`Level ${String(creature.level)} · ${runHpText(creature, rules)}`}
-                    disabled={busy || incoming === null}
-                    onClick={() => {
-                      if (incoming === null) return;
-                      setOutId(creature.id);
-                      setArranged(orderAfterSwap(order, creature.id, incoming));
-                      wizard.goTo('arrange');
-                    }}
-                  />
-                ))}
-              </ChoiceList>
-            </>
-          )}
-
-          {step === 'arrange' && (
-            <>
-              <p class="muted prose">{CAMP_ARRANGE_LINE}</p>
-              {row(arranged, setArranged)}
-              <p class="button-row camp-arrange-actions">
-                <button
-                  type="button"
-                  class="camp-confirm"
-                  disabled={busy || incoming === null || outId === null}
-                  onClick={() => {
-                    if (incoming !== null && outId !== null)
-                      onAct(swapAct(arranged, outId, incoming));
-                  }}
-                >
-                  Swap and push on
-                </button>
-              </p>
-            </>
-          )}
+          {stepView}
         </WizardView>
       )}
 
@@ -333,8 +401,7 @@ export function DungeonCamp({
           anchor={() => swapButton.current}
           onPick={(id) => {
             setPicking(false);
-            setIncoming(id);
-            wizard.goTo('out');
+            pickIncoming(id);
           }}
           onClose={() => {
             setPicking(false);
