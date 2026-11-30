@@ -312,7 +312,6 @@ function aroundAt(
   roomId: string,
   scale: number,
   stage: { width: number; height: number },
-  _room: { width: number; height: number },
 ): Record<string, string> {
   const at = around.rooms.find((r) => r.roomId === roomId);
   if (at === undefined) return {};
@@ -331,7 +330,6 @@ function HouseAround({
   roomId: string;
   scale: number;
   stage: { width: number; height: number };
-  room: { width: number; height: number };
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
@@ -444,13 +442,7 @@ export function RoomFocus({
     >
       <div class="house-focus-view" ref={viewRef} data-audit-clip>
         {around !== null && (
-          <HouseAround
-            around={around}
-            roomId={roomId}
-            scale={scale}
-            stage={stage}
-            room={{ width: model.width, height: model.height }}
-          />
+          <HouseAround around={around} roomId={roomId} scale={scale} stage={stage} />
         )}
         <div
           class="house-stage"
@@ -459,7 +451,7 @@ export function RoomFocus({
           ref={cssVars({
             '--hw': `${String(model.width * scale)}px`,
             '--hh': `${String(model.height * scale)}px`,
-            ...(around === null ? {} : aroundAt(around, roomId, scale, stage, model)),
+            ...(around === null ? {} : aroundAt(around, roomId, scale, stage)),
           })}
         >
           <SceneLayer
