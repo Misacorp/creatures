@@ -4,6 +4,7 @@ import { RevealCard } from '../../Reveal';
 import type { RaidView } from '../../raid-api';
 import type { Intent } from '../../raid-slots';
 import { summaryBoss } from '../../raid-summary-view';
+import { BossHead } from '../../ui/BossHead';
 import { RaidCanvas, type RaidCanvasProps } from '../../raid-canvas/RaidCanvas';
 import { isCreatureTap, isSeatPlates } from '../../raid-canvas/config';
 import type { LeftPanel, RightPanel } from '../../raid-canvas/taps';
@@ -257,4 +258,28 @@ const raidCanvas: Entry = {
   render: (p) => <CanvasDemo p={p} />,
 };
 
-export const raidCanvasEntries: readonly Entry[] = [raidCanvas];
+const bossHead: Entry = {
+  name: 'BossHead',
+  file: 'apps/activity/src/ui/BossHead.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "The boss's head line: its name, element chip and armour chip, and its Boss Rank when it has one, on one wrapping row. The one head under the boss on the raid's placing scene and at the top of the Boss drawer (`align: start`).",
+  covers: [],
+  controls: {
+    rank: { kind: 'select', options: ['none', 'Rank 2'] },
+    align: { kind: 'select', options: ['center', 'start'] },
+  },
+  defaults: { rank: 'none', align: 'center' },
+  presets: [{ name: 'With a rank, left-aligned', props: { rank: 'Rank 2', align: 'start' } }],
+  render: (p) => (
+    <BossHead
+      name="Tidal Colossus"
+      element="tide"
+      armour={25}
+      rank={str(p, 'rank') === 'none' ? null : str(p, 'rank')}
+      align={str(p, 'align') === 'start' ? 'start' : 'center'}
+    />
+  ),
+};
+
+export const raidCanvasEntries: readonly Entry[] = [raidCanvas, bossHead];
