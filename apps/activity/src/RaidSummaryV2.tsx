@@ -12,7 +12,7 @@ import { SummaryFrame, type SummaryMode } from './RaidSummaryCard';
 import { phaseName } from './raid-text';
 import { compactPair } from './number-format';
 import { stageTicks } from './BossCardV2';
-import { bossSprite, creatureSpriteOrFallback } from './sprites/creature-sprites';
+import { bossSprite } from './sprites/creature-sprites';
 import { Sprite } from './sprites/Sprite';
 import { Accordion } from './ui/Accordion';
 import { DataTable, type DataRow } from './ui/DataTable';
@@ -20,6 +20,7 @@ import { OutcomeBadge } from './ui/RevealShell';
 import { SegmentBar } from './ui/SegmentBar';
 import { Tag } from './ui/Tag';
 import type { RaidPhaseId } from './raid-api';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The raid view's name of a v2 stage (`phase1` is stage 1, as `parseRaidView` renames it). */
 const PHASE_OF: Record<StatsV2['phase'], RaidPhaseId> = {
@@ -142,7 +143,7 @@ export function RaidSummaryCardV2({
                   .map((c) => ({
                     label: (
                       <span class="rs-creature-name">
-                        <Sprite sprite={creatureSpriteOrFallback(c.species)} scale={2} />
+                        <CreatureFigure creature={c} scale={2} />
                         <span class="rs-stack">
                           <span class="rs-name">{c.name}</span>
                           <span class="rs-share">{c.you ? 'You' : (c.owner ?? 'Guest')}</span>

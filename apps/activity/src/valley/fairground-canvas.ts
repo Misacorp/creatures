@@ -12,7 +12,7 @@
  * - the stall rows: the stalls in lineup order, packed left to right and each row centred, a new row when the next stall does not fit.
  * Every thing you can tap has a plate under it, `plateRows` scene pixels tall, which each row leaves room for.
  */
-import { PLATE_ROW_PX } from './place-plates';
+import { PLATE_ROW_PX, plateWidth } from './place-plates';
 import { grassTo } from './place-scene';
 import type { SceneGeometry } from './SceneFrame';
 import { TILE, type Placement } from './valley-art';
@@ -66,11 +66,6 @@ export const STAND_SHORT = 24;
 /** How many characters the tent's and the Prize Stall's plates can say ("Opens Wed 13:37"), for the room they need. */
 const ASIDE_PLATE_CHARS = 16;
 
-/** The most a plate can be wide (`canvas.css`: 7.5 rem) and how wide a character of it is, in CSS px. */
-const PLATE_MAX_CSS = 120;
-const PLATE_CHAR_CSS = 7;
-const PLATE_PAD_CSS = 10;
-
 /** A creature's box (`CREATURE_PX`) and where it stands at a stall: feet on the counter's ledge, from the stall's top-left. */
 const CREATURE = 16;
 export const COUNTER_FEET = 44;
@@ -99,11 +94,8 @@ export const plateRows = (s: number): number => Math.ceil(PLATE_ROW_PX / s);
 /** The rows of bare grass kept for the corner buttons at scale `s`. */
 export const bandRows = (s: number): number => Math.ceil(TOOLS_PX / s);
 
-/** How wide a plate saying `text` is, in scene pixels at scale `s` (a long name is cut at the plate's greatest width). */
-export function plateWidth(text: string, s: number): number {
-  const css = Math.min(PLATE_MAX_CSS, [...text].length * PLATE_CHAR_CSS + PLATE_PAD_CSS);
-  return Math.ceil(css / s);
-}
+/** `plateWidth` now lives in `place-plates.ts`; kept here for its importers. */
+export { plateWidth };
 
 /** Where the entered creatures of a stall stand: the top-left of each slot's creature, from the stall's top-left. */
 export function slotSpots(event: Pick<StallEvent, 'team'>): { x: number; y: number }[] {

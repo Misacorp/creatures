@@ -1,7 +1,6 @@
 import { getSpecies } from './game';
 import { ElementChip } from './sprites/ElementChip';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 interface Props {
   options: string[];
@@ -21,8 +20,8 @@ export function StarterPicker({ options, busy, onChoose }: Props) {
           return (
             <li key={id} class="card-item">
               <div class="portrait">
-                <Sprite
-                  sprite={creatureSpriteOrFallback(id)}
+                <CreatureFigure
+                  creature={{ species: id }}
                   scale={6}
                   alt={`${species.name} sprite`}
                   bob

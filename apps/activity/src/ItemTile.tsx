@@ -3,10 +3,9 @@ import { useEffect, useRef } from 'preact/hooks';
 import { ItemCorners, ItemSprite } from './GearArt';
 import type { GearItem } from './gear-types';
 import { isFestivalBase } from './gear-view';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import type { ClickKeys } from './ui/multi-select';
 import { SelectCheck } from './ui/SelectCheck';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /**
  * How a bag tile takes part in selecting several items (decisions.md, 2026-10-27, "Bulk selection replaces
@@ -116,7 +115,7 @@ export function ItemTile({
           </span>
         )}
         {wearer !== null && (
-          <Sprite sprite={creatureSpriteOrFallback(wearer)} scale={2} class="item-tile-wearer" />
+          <CreatureFigure creature={{ species: wearer }} scale={2} class="item-tile-wearer" />
         )}
         <ItemCorners level={item.itemLevel} baseId={item.baseId} />
       </button>

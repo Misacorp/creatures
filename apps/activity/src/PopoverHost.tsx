@@ -4,7 +4,7 @@ import { createContext, type ComponentChildren, type RefObject } from 'preact';
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { loungingText } from './creature-card-view';
 import { backLabel, creatureFactRows, shownWornItems, type CreatureInfo } from './creature-info';
-import { bossArt, shinyPalette } from './art';
+import { bossArt } from './art';
 import type { FoeInfo } from './foe-info';
 import { capitalize, getSpecies, speciesName } from './game';
 import { glyphOrUnknown } from './glyphs';
@@ -20,11 +20,11 @@ import {
 import { GearList } from './GearList';
 import { ElementChip } from './sprites/ElementChip';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { ArmchairIcon } from './ui/ArmchairIcon';
 import { DataTable } from './ui/DataTable';
 import { Popover, PopoverBack, PopoverCard } from './ui/Popover';
 import { toggleActive, usePopoverNav } from './ui/popover-nav';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** What the open popover is about: a glossary entry or ability, a small creature, or anything else. */
 type OpenPopover = { key: string; anchor: HTMLElement } & (
@@ -235,15 +235,7 @@ function CreaturePopover({
     >
       {entry === undefined ? (
         <PopoverCard
-          visual={
-            <Sprite
-              sprite={creatureSpriteOrFallback(info.species)}
-              scale={4}
-              {...(info.shiny === true && shinyPalette(info.species) !== undefined
-                ? { palette: shinyPalette(info.species) as Readonly<Record<string, string>> }
-                : {})}
-            />
-          }
+          visual={<CreatureFigure creature={info} scale={4} />}
           title={info.name}
           titleClass={rarity === undefined ? undefined : `rarity-name rarity-${rarity}`}
           beside={

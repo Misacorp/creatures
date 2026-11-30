@@ -58,10 +58,10 @@ import type { SlotModel } from './ui/SlotButton';
 import type { SlotCue } from './ui/slot-cue';
 import { TrackStrip } from './ui/TrackStrip';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { elementIcon } from './sprites/element-icons';
 import { ElementChartGrid } from './ui/ElementChartGrid';
 import { PipRow } from './ui/PipRow';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** One item of each slot (a hat, a scarf and a charm), for the Workshop picture. */
 const GEAR_EXAMPLES = ['trail-cap', 'patch-scarf', 'trail-charm'] as const;
@@ -92,7 +92,7 @@ const titleOf = (id: string): string => entryView(id)?.title ?? id;
 function Figure({ species, scale = 4 }: { species: string; scale?: number }) {
   return (
     <figure class="art-figure">
-      <Sprite sprite={creatureSpriteOrFallback(species)} scale={scale} />
+      <CreatureFigure creature={{ species }} scale={scale} />
       <figcaption class="pix">{speciesName(species)}</figcaption>
     </figure>
   );
@@ -135,7 +135,7 @@ function RolesRow() {
         return (
           <li key={role}>
             {species !== undefined && (
-              <Sprite sprite={creatureSpriteOrFallback(species.id)} scale={4} />
+              <CreatureFigure creature={{ species: species.id }} scale={4} />
             )}
             <RoleChip role={role} />
           </li>
@@ -355,7 +355,7 @@ function FinaleArt() {
         {row.map((s, i) => (
           <li key={s.id} class="finale-unit">
             <span class="finale-unit-art">
-              <Sprite sprite={creatureSpriteOrFallback(s.id)} scale={4} />
+              <CreatureFigure creature={{ species: s.id }} scale={4} />
               {i === 1 && (
                 <Sprite sprite={glyphOrUnknown('ability')} scale={2} class="finale-badge" />
               )}

@@ -4,14 +4,13 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { shinyPalette } from '../art';
 import { cssVars } from '../css-vars';
 import { glyphOrUnknown } from '../glyphs';
 import { fnv1a } from '../room-layout';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Sprite } from '../sprites/Sprite';
 import type { SpriteDef } from '../sprites/sprite-data';
 import type { Creature } from '../api';
+import { CreatureFigure } from '../ui/CreatureFigure';
 
 /** Whether this is a screenshot (`&bare=1`): motion holds still so every shot is the same. */
 export function isStill(): boolean {
@@ -106,18 +105,16 @@ export function CreatureSprite({
   idle?: string | undefined;
   class?: string | undefined;
 }) {
-  const palette = creature.shiny ? shinyPalette(creature.species) : undefined;
   const classes = ['vy-creature'];
   if (flip) classes.push('vy-flip');
   if (idle !== undefined) classes.push('vy-bob', `vy-bd${String(fnv1a(idle) % 6)}`);
   if (extra !== undefined) classes.push(extra);
   return (
-    <Sprite
-      sprite={creatureSpriteOrFallback(creature.species)}
+    <CreatureFigure
+      creature={{ species: creature.species, shiny: creature.shiny }}
       scale={scale}
       class={classes.join(' ')}
-      {...(idle === undefined ? {} : { life: { seed: idle, shiny: creature.shiny } })}
-      {...(palette === undefined ? {} : { palette })}
+      {...(idle === undefined ? {} : { life: idle })}
     />
   );
 }
