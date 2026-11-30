@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The UX walker photographs every state and checks Misa's layout rules
+
+ID: `2026-12-01-the-ux-walker-photographs-every-state` · Status: current
+
+**Decision.** `pnpm ux:walk` (`apps/activity/scripts/ux-walk.mjs`, `docs/design/dev-tools.md`) drives the real game and photographs every screen in every state at five window sizes into a gitignored gallery with an `index.json`, and measures each picture against twelve named rules taken from Misa's complaints of November 2026 (no page scroll on a place, nothing clipped, plates apart, tap size, one cue per clickable, no focus ring, the scene holds still, the scene fills the window, centred, drawer size, no sheet over a drawer, readable text). The states are a catalogue of data (`scripts/ux-walk/catalogue/`); a PR that adds a screen or a state adds its row. The walker borrows the valley e2e's game (one hook in `e2e-valley.mjs`) instead of a second harness. It is not part of `check:changed`: it takes minutes and its rules report findings to look at, they are not a gate.
+
+**Reasoning.** The same layout faults reached Misa's phone several times because each change was looked at in one state at one size. Asked for by Misa on 2026-11-30 ("build eyes first, then audit"). Reusing the e2e's fixture server keeps one set of scenario state to maintain; a failing rule is a prompt to open the picture, so a wrong rule is fixed or told about the screen in the state's `check`, never silenced by dropping the state.
+
 ## 2026-11-27: [Misa] Reaction partners: dim the rest, partners wear v1's reaction ring
 
 ID: `2026-11-27-reaction-partners-dim-the-rest-partners` · Status: current · Amends: `2026-11-26-touching-a-creature-lights-its-reaction`
