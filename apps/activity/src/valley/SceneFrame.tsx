@@ -51,6 +51,12 @@ export function sceneGeometry(width: number, height: number, scale?: number): Sc
   };
 }
 
+/**
+ * The size a scene is laid out at before it is measured (a phone's): a frame whose box has no size yet (the first frame, or a test)
+ * hands its children this geometry, so the targets are there from the first draw. It lives here once; a place does not carry its own.
+ */
+export const UNMEASURED = { width: 390, height: 640 } as const;
+
 export function SceneFrame({
   id,
   label,
@@ -85,7 +91,9 @@ export function SceneFrame({
   const boxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const size = useSize(boxRef);
-  const g = sceneGeometry(size.width, size.height, scaleFor?.(size.width, size.height));
+  const measured = size.width > 0 && size.height > 0;
+  const at = measured ? size : UNMEASURED;
+  const g = sceneGeometry(at.width, at.height, scaleFor?.(at.width, at.height));
   const placements = useMemo(() => draw(g), [draw, g.W, g.H, g.s]);
   const pxW = g.W * g.s;
   const pxH = g.H * g.s;
