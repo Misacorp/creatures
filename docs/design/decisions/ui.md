@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: One look each for receding and out, as shared tokens
+
+ID: `2026-12-01-one-look-each-for-receding-and` · Status: current
+
+**Decision.** A creature or thing that recedes (not part of what is being looked at, such as the non-partners when a creature is touched) and one that is out (knocked out, away or fallen: it cannot act this weekend, run or fight) each have one look everywhere, set as tokens in `styles/base/tokens.css`: `--fx-recede-opacity` (0.4), and `--fx-out-opacity` (0.5) with `--fx-out-filter` (grayscale and darken). The raid board, the tray, the Cave, fights and the boss use these instead of their own values.
+
+**Reasoning.** Five different dims and greys had grown across the raid, the Cave and the fights for two meanings (2026-11-30 overnight audit; Misa asked to unify code and UX patterns wherever possible). Two meanings get two looks, each kept in one place so a change is one edit.
+
 ## 2026-11-27: [Misa] Reaction partners: dim the rest, partners wear v1's reaction ring
 
 ID: `2026-11-27-reaction-partners-dim-the-rest-partners` · Status: current · Amends: `2026-11-26-touching-a-creature-lights-its-reaction`
