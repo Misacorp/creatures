@@ -27,9 +27,8 @@ import { WideLayout } from '../ui/WideLayout';
 import { Glyph } from '../valley/parts';
 import {
   PanelBody,
+  CanvasTools,
   PlaceCanvas,
-  ToolCue,
-  openerOf,
   type CanvasPanel,
   type Opener,
 } from '../valley/PlaceCanvas';
@@ -783,24 +782,22 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
         }))}
       />
     );
+    // The collection buttons: the shared `CanvasTools` (a column; a 3 x 2 grid on a phone by `house-canvas.css`, wanted: `layout: 'grid'`).
     const toolsOverlay = (
-      <div class="pc-tools" role="group" aria-label="The house" data-no-pan="yes">
-        {tools.map((t) => (
-          <button
-            key={t.kind}
-            type="button"
-            class="vy-hatch pc-tool"
-            aria-label={`${t.name}, ${t.line}`}
-            aria-expanded={left?.kind === t.kind}
-            onClick={(event) => {
-              openLeft(t.kind, openerOf(event.currentTarget));
-            }}
-          >
-            <Glyph id={t.glyph} scale={2} />
-            <ToolCue name={t.name} />
-          </button>
-        ))}
-      </div>
+      <CanvasTools
+        label="The house"
+        layout="column"
+        tools={tools.map((t) => ({
+          id: t.kind,
+          name: `${t.name}, ${t.line}`,
+          picture: <Glyph id={t.glyph} scale={2} />,
+          label: t.name,
+          expanded: left?.kind === t.kind,
+          onOpen: (opener: Opener) => {
+            openLeft(t.kind, opener);
+          },
+        }))}
+      />
     );
     // Escape closes the top panel first (a spot tapped with a mouse keeps its focus in the stage, whose keys this is), the room last.
     const escape = (): void => {
