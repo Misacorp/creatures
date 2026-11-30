@@ -44,7 +44,7 @@ Side finding (not luck): the median finale ratio differs by boss (Cinder Wyrm 0.
 2. **Spread:** every hit multiplied by 1 + u, u uniform in plus or minus `spreadBp`. Hit event carries `luckBp`.
 3. **Surge and Slump (Fortune):** each round with chance `surgeChanceBp` a Surge starts (all player damage +`swingBp`), with chance `slumpChanceBp` a Slump (-`swingBp`), lasting `swingRounds` rounds; none can start while one runs. The `round_start` event carries `luck: { kind, bp, rounds }` on the round it starts, and every hit inside carries `luckBp`.
 
-New fields are optional and extra, so the current client keeps working (its event check only needs `t` and `round`); showing "Critical!" and "Surge!" in the live view and replay is client work still to do.
+New fields are optional and extra, so the current client keeps working (its event check only needs `t` and `round`); both are done (checked 2026-11-30): the stage draws a crit as a special number (combat v2: "x2.6!") and a Surge or Slump as "Fortune smiles!" / "Bad omen!" over the numbers (`stage.ts`), in the live view and the replay.
 
 ## Results
 

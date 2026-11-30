@@ -518,19 +518,27 @@ export function StageV2({
     if (f === undefined || popovers === null) return;
     const now = state.creatures[f.key];
     const owner = names.players[f.owner] ?? 'Someone';
-    popovers.openCustom(`stage-unit:${f.key}`, button, {
-      label: f.name,
-      body: (
-        <div class="pop-stack">
-          <strong class="pix">{f.name}</strong>
-          <p>{`${owner} · ${elementName(f.element)} · ${f.role}`}</p>
-          <p>{`${String(now?.hp ?? 0)} / ${String(f.maxHp)} HP${now?.out === true ? ' · out' : ''}`}</p>
-          {f.knackName !== null && (
-            <p>{`${f.knackName}${(now?.silenced ?? 0) > 0 ? ` (silenced, ${String(now?.silenced)} turns left)` : ''}`}</p>
-          )}
-        </div>
-      ),
-    });
+    popovers.openCreature(
+      `stage-unit:${f.key}`,
+      {
+        name: f.name,
+        species: f.species,
+        ...(f.level === null ? {} : { level: f.level }),
+        element: f.element,
+        role: f.role,
+        ownerName: owner,
+        ...(f.shiny === true ? { shiny: true } : {}),
+        lines: [
+          `${String(now?.hp ?? 0)} / ${String(f.maxHp)} HP${now?.out === true ? ' · out' : ''}`,
+          ...(f.knackName === null
+            ? []
+            : [
+                `${f.knackName}${(now?.silenced ?? 0) > 0 ? ` (silenced, ${String(now?.silenced)} turns left)` : ''}`,
+              ]),
+        ],
+      },
+      button,
+    );
   };
 
   // The marks, oldest first; the ones the boss will shed blink, the one just cashed flashes.

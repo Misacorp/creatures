@@ -34,7 +34,7 @@ export function TrackStrip({ order, index, rank }: TrackStripProps) {
                 <Sprite sprite={art.sprite} scale={2} />
                 {state === 'beaten' && (
                   <span class="track-tick">
-                    <Sprite sprite={glyphOrUnknown('tick')} scale={2} />
+                    <Sprite sprite={glyphOrUnknown('check')} scale={2} />
                   </span>
                 )}
               </span>

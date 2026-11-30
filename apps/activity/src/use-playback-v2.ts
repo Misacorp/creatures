@@ -43,7 +43,7 @@ export interface BossAnimSetup {
 /** A boss beat shorter than this (a crowded round squeezed it) does not animate: nothing would be seen. */
 const MIN_ANIM_MS = 500;
 
-interface PlaybackArgs {
+export interface PlaybackArgs {
   model: StageModel;
   events: readonly FightEvent[];
   /** The fight's round limit, for "Round 3 / 8". */

@@ -11,7 +11,8 @@ export interface CreatureInfo {
   name: string;
   /** The species id, for the picture. */
   species: string;
-  level: number;
+  /** Absent when the fight stored none (a replay of an old stage): the popover shows no Level row. */
+  level?: number;
   /** An element id (`tide`...) and a role id (`guard`...). */
   element: string;
   role: string;
@@ -31,16 +32,24 @@ export interface CreatureInfo {
   gear?: readonly WornItem[];
   /** Your own lounger in the living room only: what lounging gave it today (its "Lounging 34 / 60 XP" tag). */
   loungeXp?: number;
+  /** Extra lines under the facts, as text: a fight's HP, "out" and Knack state (the stage's popover). */
+  lines?: readonly string[];
 }
 
 /** The popover info of anything that is a creature on screen (a stage unit, a team member, an explorer). */
 export function creatureInfoOf(c: CreatureInfo): CreatureInfo {
-  return { name: c.name, species: c.species, level: c.level, element: c.element, role: c.role };
+  return {
+    name: c.name,
+    species: c.species,
+    ...(c.level === undefined ? {} : { level: c.level }),
+    element: c.element,
+    role: c.role,
+  };
 }
 
 /** The spoken label of a small creature's button. */
 export function creatureButtonLabel(info: Pick<CreatureInfo, 'name' | 'level'>): string {
-  return `${info.name}, level ${String(info.level)}. Shows its role and element.`;
+  return `${info.name}${info.level === undefined ? '' : `, level ${String(info.level)}`}. Shows its role and element.`;
 }
 
 /** The label of the back control: where it goes. */
@@ -58,7 +67,7 @@ export function creatureFactRows(
   info: CreatureInfo,
   speciesLabel: string,
 ): { label: string; value: string }[] {
-  const rows = [{ label: 'Level', value: String(info.level) }];
+  const rows = info.level === undefined ? [] : [{ label: 'Level', value: String(info.level) }];
   if (info.ownerName !== undefined) {
     rows.push({ label: 'Owner', value: info.ownerName });
     if (info.name !== speciesLabel) rows.push({ label: 'Species', value: speciesLabel });
