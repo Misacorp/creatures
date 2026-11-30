@@ -122,8 +122,8 @@ export interface HousePlaceProps {
   canvas?: {
     book: (page: 'journal' | 'stats') => ComponentChildren;
     keepsakes?: ComponentChildren;
-    /** Dev only (the workbench): the cutaway keeps the phone's 2x close-up instead of the whole-height scale 1. */
-    closeUp?: boolean;
+    /** Dev only (the workbench): the cutaway is drawn at scale 1 whatever the size (the `overview` pick). */
+    overview?: boolean;
   };
 }
 
@@ -802,8 +802,14 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
         ))}
       </div>
     );
+    // Escape closes the top panel first (a spot tapped with a mouse keeps its focus in the stage, whose keys this is), the room last.
+    const escape = (): void => {
+      if (rightPanel !== null) rightPanel.onClose();
+      else if (leftPanel !== null) leftPanel.onClose();
+      else home();
+    };
     const stage = (
-      <div class="hc-stage" {...(inRoom ? { onKeyDown: onDrillKey(home) } : {})}>
+      <div class="hc-stage" {...(inRoom ? { onKeyDown: onDrillKey(escape) } : {})}>
         {inRoom ? (
           <>
             <DrillHead title={roomTitle} backLabel="to your house" onBack={home} scroll focus />
@@ -828,7 +834,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               house={view_}
               mode="own"
               canvas
-              {...(canvas.closeUp === true ? { closeUp: true } : {})}
+              {...(canvas.overview === true ? { overview: true } : {})}
               mailboxLabel={mailLabel}
               mailWaiting={own.mailbox.gifts > 0}
               memory={memory}

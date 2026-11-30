@@ -17,8 +17,8 @@ export const DEMO_HOUSES = [
   'estate',
   'estate at twilight',
   'estate at night',
-  'a few weeks in, close up',
-  'estate, close up',
+  'a few weeks in, overview',
+  'estate, overview',
   'page: a few weeks in',
   'page: estate',
 ] as const;

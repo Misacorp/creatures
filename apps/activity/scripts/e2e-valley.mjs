@@ -4870,6 +4870,25 @@ try {
             throw new Error('a spot has not exactly one plate');
         }
       }
+      // A spot tapped with a mouse keeps its focus in the stage: Escape closes the drawer first, the room only on the next press.
+      {
+        // Spots overlap by design (the biggest lies lowest, a rug under a chair): tap one whose centre is its own.
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
+        await page.locator('.house-focus button.house-spot').nth(index).click();
+        await waitFor(rightPanel);
+        await page.keyboard.press('Escape');
+        await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
+        if ((await page.locator('.house-focus').count()) !== 1)
+          throw new Error('Escape closed the room with its drawer');
+      }
       // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
       await page.locator('.hc-stage .drill-back').first().click();
       await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));

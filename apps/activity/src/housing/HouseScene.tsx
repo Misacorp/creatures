@@ -123,8 +123,8 @@ export interface HouseSceneProps {
    * art scenes' gold arrow, `styles/views/art-focus.css`).
    */
   canvas?: boolean;
-  /** Dev only: a canvas that fits at no scale keeps the phone's 2x close-up (panning) instead of 1. */
-  closeUp?: boolean;
+  /** Dev only (the workbench): the canvas is drawn at scale 1 whatever the size (the other pick for a phone). */
+  overview?: boolean;
 }
 
 /** The cutaway: see the file comment. */
@@ -141,7 +141,7 @@ export function HouseScene({
   focusRoom = null,
   reveal = [],
   canvas = false,
-  closeUp = false,
+  overview = false,
 }: HouseSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -167,15 +167,16 @@ export function HouseScene({
     natural.box.h + GROUND_MARGIN,
     boxHeight,
   );
-  // A canvas never zooms in past what shows the building: the largest whole scale at which it fits both ways (so the floors stand whole
-  // in the stage's height and nothing pans up and down); when it fits at none it is drawn at 1 (not the phone's 2) and pans sideways.
-  const buildingW = natural.box.w + 2 * SIDE;
+  // A canvas takes the largest whole scale (phone 2, wide 3 at most) at which the building's HEIGHT fits the stage, so it never pans up
+  // and down and the sky above is only what is left over; it pans sideways only, opened on the Hearth (`overviewScroll`). A building that
+  // fits both ways at that scale does not pan. Taller than the stage even at 1: drawn at 1. `overview` (dev only, the workbench) is the
+  // other pick: scale 1 whatever the size.
   const buildingH = natural.box.h + GROUND_MARGIN;
   let canvasScale = fit.scale;
-  if (canvas && !closeUp) {
+  if (canvas) {
     canvasScale = 1;
-    for (let s = boxWidth < 700 ? PHONE_SCALE : WIDE_SCALE; s >= 1; s--) {
-      if (buildingW * s <= boxWidth && buildingH * s <= boxHeight) {
+    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : WIDE_SCALE; s >= 1; s--) {
+      if (buildingH * s <= boxHeight) {
         canvasScale = s;
         break;
       }
@@ -288,7 +289,7 @@ export function HouseScene({
       data-mode={mode}
       data-scale={scale}
       data-canvas={canvas ? 'yes' : undefined}
-      data-fit={canvas && !closeUp && buildingH * scale <= boxHeight ? 'height' : undefined}
+      data-fit={canvas && buildingH * scale <= boxHeight ? 'height' : undefined}
       ref={rootRef}
     >
       {!wholeInView && postcard !== false && (
