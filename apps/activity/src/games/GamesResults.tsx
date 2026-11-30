@@ -5,11 +5,10 @@ import { ExperienceGainRow } from '../ExperienceGainRow';
 import { GlossaryTag } from '../Glossary';
 import { creatureXp, gamesXpChange, gamesXpParts, type GamesXpPart } from '../games-view';
 import type { GamesResult, LineupEvent } from '../games-types';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Tag } from '../ui/Tag';
 import { XpList } from '../ui/XpGain';
 import { MEDAL_NAME, MedalSprite, PinSprite } from './GamesParts';
+import { CreatureFigure } from '../ui/CreatureFigure';
 
 /** "1st", "2nd", "3rd", "4th", ... */
 export function placeText(place: number): string {
@@ -72,12 +71,7 @@ function ResultRow({
         {result.creatureIds.map((id) => {
           const c = creatures.get(id);
           return c === undefined ? null : (
-            <Sprite
-              key={id}
-              sprite={creatureSpriteOrFallback(c.species)}
-              scale={2}
-              class="gr-creature"
-            />
+            <CreatureFigure key={id} creature={c} scale={2} class="gr-creature" />
           );
         })}
       </span>

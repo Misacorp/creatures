@@ -16,11 +16,9 @@ import type { ComponentChildren } from 'preact';
 import { gamesEventInfo, gamesEventName } from '@creatures/game';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useSize } from '../valley/parts';
-import { shinyPalette } from '../art';
 import { cssVars } from '../css-vars';
 import { usePrefersReducedMotion } from '../hooks';
 import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Elsewhere } from './Elsewhere';
 import { LiveRegion } from '../ui/LiveRegion';
 import { PixelHeading } from '../ui/PixelHeading';
@@ -60,6 +58,7 @@ import {
   type ShowTimeline,
 } from './show-timeline';
 import { useShowClock } from './use-show-clock';
+import { CreatureFigure, figureLook } from '../ui/CreatureFigure';
 
 export interface GamesShowProps {
   /** The day's events, in show order (the server's stored results). */
@@ -167,7 +166,6 @@ function Stands({
             ) ??
               false);
           const mine = team.playerId === youId;
-          const palette = actor.shiny === true ? shinyPalette(actor.speciesId) : undefined;
           return (
             <div
               key={team.teamId}
@@ -178,8 +176,7 @@ function Stands({
               <GamesActor
                 x={seat.x}
                 y={seat.y}
-                sprite={creatureSpriteOrFallback(actor.speciesId)}
-                palette={palette}
+                {...figureLook({ species: actor.speciesId, shiny: actor.shiny })}
                 flip={i % 2 === 1}
               />
               {mine && (
@@ -346,7 +343,6 @@ function BoardSlot({
   if (gap) classes.push('is-gap');
   if (row.out && live) classes.push('is-out');
   if (medal) classes.push('is-medal');
-  const palette = actor.shiny === true ? shinyPalette(actor.speciesId) : undefined;
   const label = boardLabel(p, row, youId, names);
   return (
     <li
@@ -355,11 +351,10 @@ function BoardSlot({
       ref={cssVars({ '--team': teamColour(row.playerId) })}
     >
       <span class="gs-place">{String(row.place)}</span>
-      <Sprite
-        sprite={creatureSpriteOrFallback(actor.speciesId)}
+      <CreatureFigure
+        creature={{ species: actor.speciesId, shiny: actor.shiny }}
         scale={2}
         class="gs-icon"
-        {...(palette === undefined ? {} : { palette })}
       />
       <span class="gs-who">
         <span class="gs-name">{label.name}</span>
@@ -451,18 +446,16 @@ function Board({
     return (
       <ol class="gs-board is-intro" aria-hidden="true">
         {mine.map((a) => {
-          const palette = a.shiny === true ? shinyPalette(a.speciesId) : undefined;
           return (
             <li
               key={a.a}
               class="gs-slot is-mine is-entrant"
               ref={cssVars({ '--team': teamColour(a.playerId) })}
             >
-              <Sprite
-                sprite={creatureSpriteOrFallback(a.speciesId)}
+              <CreatureFigure
+                creature={{ species: a.speciesId, shiny: a.shiny }}
                 scale={2}
                 class="gs-icon"
-                {...(palette === undefined ? {} : { palette })}
               />
               <span class="gs-entrant-name">{a.name}</span>
               <Sprite sprite={YOU_MARKER} scale={1} class="gs-slot-you" />

@@ -25,13 +25,12 @@ import {
   type ScoreSort,
   type SummaryRewards,
 } from './raid-summary-view';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Accordion } from './ui/Accordion';
 import { ActionButton } from './ui/ActionButton';
 import { DataTable, type DataRow } from './ui/DataTable';
 import { GameIcon } from './ui/GameIcon';
 import { RewardSummary } from './ui/RewardSummary';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 // --- The scoreboard ---
 
@@ -173,7 +172,7 @@ export function HighlightCard({ highlight: h }: { highlight: Highlight }) {
     <li class={h.you ? 'rs-card you' : 'rs-card'}>
       <span class="rs-card-pic" aria-hidden="true">
         {h.icon.kind === 'creature' ? (
-          <Sprite sprite={creatureSpriteOrFallback(h.icon.species)} scale={2} />
+          <CreatureFigure creature={{ species: h.icon.species }} scale={2} />
         ) : (
           <GameIcon icon={h.icon.icon} scale={3} />
         )}
@@ -314,7 +313,7 @@ export function MoreNumbers({
             rows={sortedBy(stats.creatures, creatureSort).map((c) => ({
               label: (
                 <span class="rs-creature-name">
-                  <Sprite sprite={creatureSpriteOrFallback(c.species)} scale={2} />
+                  <CreatureFigure creature={c} scale={2} />
                   <span class="rs-stack">
                     <span class="rs-name">{c.name}</span>
                     <span class="rs-share">{`#${String(c.rank)} · ${whoText(c.owner, c.you)}`}</span>

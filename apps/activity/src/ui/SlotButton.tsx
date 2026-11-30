@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { elementClass, shinyPalette } from '../art';
+import { elementClass } from '../art';
 import { combatGlyph, roleGlyphId } from '../combat-glyphs';
 import { elementName } from '../game';
 import { glyphOrUnknown } from '../glyphs';
@@ -7,11 +7,11 @@ import { partnerWords } from '../reaction-partners';
 import { cssVars } from '../css-vars';
 import { percent } from '../progress-math';
 import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import type { DropStatus } from '../slot-outcome';
 import type { DragDrop } from '../use-drag-drop';
 import { cueClasses, type SlotCue } from './slot-cue';
 import { TinyHp } from './TinyHp';
+import { CreatureFigure } from './CreatureFigure';
 
 /** One slot of the row, ready to draw. */
 export interface SlotModel {
@@ -297,13 +297,7 @@ export function SlotButton(props: SlotButtonProps) {
         <span class="slot-empty">{props.emptyLabel}</span>
       ) : (
         <>
-          <Sprite
-            sprite={creatureSpriteOrFallback(c.species)}
-            scale={scale}
-            {...(c.shiny === true && shinyPalette(c.species) !== undefined
-              ? { palette: shinyPalette(c.species) as Readonly<Record<string, string>> }
-              : {})}
-          />
+          <CreatureFigure creature={c} scale={scale} />
           {slot.bare !== true && <span class="slot-species">{c.name}</span>}
           {slot.bare !== true && c.level !== null && <span class="slot-meta">Lv {c.level}</span>}
           {c.hp !== undefined && (
