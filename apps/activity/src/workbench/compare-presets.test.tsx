@@ -122,7 +122,7 @@ describe('the compare presets', () => {
 
   it('K7, a long Epic, has changed, new and lost lines inside the scrolling card and the actions outside', () => {
     const p = drawn('K7');
-    const scroll = first(byClass(p.root, 'ip-detail-scroll'));
+    const scroll = first(byClass(p.root, 'pc-scroll').filter((e) => byClass(e, 'idc').length > 0));
     expect(byClass(scroll, 'cmp-new').length).toBeGreaterThan(1);
     expect(byClass(scroll, 'cmp-gone').length).toBeGreaterThan(1);
     expect(byClass(scroll, 'cmp-delta').length).toBeGreaterThan(2);

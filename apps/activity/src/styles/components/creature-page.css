@@ -117,10 +117,15 @@ button.lounge-button {
   }
 }
 
-/* The footer of the picker's drawer holds the whole panel (no scroll of its own), so the actions never scroll away. */
-.picker-drawer .drawer-footer {
-  max-height: none;
-  overflow-y: visible;
+/*
+  A picker's content is a step (`valley/PanelStep`): its own body scrolls and its footer stays pinned. In a sheet the drawer's body
+  hands it the whole height instead of scrolling itself.
+*/
+.drawer-body:has(> .ps-list, > .pc-body) {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
 .ip-detail-scroll:focus-visible {
@@ -280,4 +285,33 @@ button.ip-act {
 
 .button-creature {
   flex: none;
+}
+
+/* Another player's creature, read-only (`creature-page/ForeignCreature`): a head, then its Knack, talents and gear in a stack. */
+.fc-stack {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.fc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fc-head-text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  justify-items: start;
+}
+
+.fc-talents {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

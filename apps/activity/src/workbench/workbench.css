@@ -670,3 +670,11 @@
   flex: 1;
   min-height: 0;
 }
+
+/* A canvas drawer on its own (the team creature panel): the drawer is positioned against its parent, so give it a stage of a phone's height. */
+.wb-drawer-stage {
+  position: relative;
+  height: 46rem;
+  max-width: 26rem;
+  background: var(--dusk);
+}

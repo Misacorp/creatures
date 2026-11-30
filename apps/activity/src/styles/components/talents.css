@@ -338,6 +338,12 @@
   opacity: 0.6;
 }
 
+/* The pixel check (`ui/CheckMark`) beside a name: a Knack that is saved, the talent that is in this slot. Level with the words. */
+.check-mark {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 .book-slot-mark {
   flex: none;
   padding: 0.125rem 0.5rem;

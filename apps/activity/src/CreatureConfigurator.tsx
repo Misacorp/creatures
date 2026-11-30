@@ -1,24 +1,25 @@
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { Creature, GameState } from './api';
 import { creatureV2 } from './combat-v2-view';
-import { CreatureHead } from './CreatureHead';
+import type { KnackWhere } from './combat-v2-api';
 import { CreatureIcon } from './CreatureIcon';
-import { statRows, type CardActions } from './CreaturePage';
-import { cardDomId, xpWords } from './creature-card-view';
-import { experienceLabel } from './CreatureProgress';
-import { ItemPickerDrawer } from './creature-page/ItemPicker';
-import { KnackSection } from './creature-page/KnackPicker';
+import { cardDomId } from './creature-card-view';
+import type { CardActions } from './CreaturePage';
+import { itemPickerSlot } from './creature-page/ItemPicker';
+import { KnackSection, knackSlot, type KnackSaved } from './creature-page/KnackPicker';
+import { PageHeader } from './creature-page/PageHeader';
 import { TalentSlots } from './creature-page/PageSlots';
+import { statRows } from './creature-page/stats-rows';
+import { SHEET_FRAME, type PickerFrame, type PickerSlot } from './creature-page/picker-frame';
+import { talentBookSlot } from './creature-page/TalentBookDrawer';
+import { talentBookV2Slot } from './creature-page/TalentBookV2Drawer';
 import { GearList } from './GearList';
 import { wornItemOf } from './gear-view';
-import { TalentBookDrawer } from './creature-page/TalentBookDrawer';
-import { TalentBookV2Drawer } from './creature-page/TalentBookV2Drawer';
 import type { GearItem, GearSlot, GearState } from './gear-types';
 import { GlossaryTag } from './Glossary';
 import { abilityDef } from './live';
-import { DataTable } from './ui/DataTable';
-import { XpTrack } from './ui/XpTrack';
-import { skillRows } from './creature-page/skill-rows';
+import { DataTable, type DataRow } from './ui/DataTable';
 
 /**
  * What the configurator shows, part by part; a part left out is not drawn. The screen that uses it picks
@@ -60,15 +61,26 @@ export interface ConfiguratorButton {
   withCreature?: boolean;
 }
 
-/** Which drawer is up. */
-type Open = { kind: 'gear'; slot: GearSlot } | { kind: 'talent'; slot: number } | null;
+/**
+ * Which picker is up: an item picker for a gear slot, the Talent Book for a talent slot, the Knack picker (combat v2; `note` is what it
+ * opens with, for the workbench), or none.
+ */
+export type PageOpen =
+  | { kind: 'gear'; slot: GearSlot }
+  | { kind: 'talent'; slot: number }
+  | { kind: 'knack'; note?: KnackSaved }
+  | null;
 
 /**
- * A creature, small, to see what it is and get it ready for a task: the card's top (portrait, name, the
- * tags in words), then the parts asked for in `parts`, in the page's order and with the page's own pieces
- * (the experience row, the Stats table, the gear and talent slots and their drawers), then `buttons`. It
- * knows nothing of the task: the screen decides the parts and the buttons. Everything is in the pixel font
- * (`.pix-panel`); the server decides every change.
+ * A creature, small, to see what it is and get it ready for a task: the card's top (`PageHeader`: portrait, name, the tags in words,
+ * the bars), then the parts asked for in `parts`, in the page's order and with the page's own pieces (the Stats table, the Knack, the
+ * gear and talent slots and their pickers), then `buttons`. It knows nothing of the task: the screen decides the parts and the buttons.
+ * Everything is in the pixel font (`.pix-panel`); the server decides every change. The creature page (`CreaturePage`) is built from
+ * the same parts (`layout="page"`) and adds its own blocks around them.
+ *
+ * Where the pickers open is not its business: the screen that places it passes a `frame` (`creature-page/picker-frame`): `SHEET_FRAME`
+ * (the default: a bottom sheet over a page) or `stepFrame()` (a canvas drawer: the picker replaces the card as a step with Back, never a
+ * sheet over the drawer). The configurator builds the open picker's content from its props and hands it to `frame.place`.
  */
 export function CreatureConfigurator({
   creature,
@@ -78,6 +90,15 @@ export function CreatureConfigurator({
   parts,
   actions,
   buttons = [],
+  frame = SHEET_FRAME,
+  knackWhere = 'page',
+  layout = 'card',
+  idBase,
+  initialOpen = null,
+  focusFallback = null,
+  headExtra,
+  statsExtra = [],
+  afterTalents,
 }: {
   creature: Creature;
   state: Pick<
@@ -93,73 +114,156 @@ export function CreatureConfigurator({
     'onEquip' | 'onSlotTalent' | 'onKnack' | 'onLearnTalentV2' | 'onSlotTalentV2'
   >;
   buttons?: readonly ConfiguratorButton[];
+  /** How the open picker is laid out beside the card (`picker-frame`): a sheet over a page (default) or a step of a canvas drawer. */
+  frame?: PickerFrame;
+  /** The screen a Knack is saved from (the server counts it): `raid` for the raid's board, `page` for everything else (default). */
+  knackWhere?: KnackWhere;
+  /**
+   * `card` (default): the parts in a card of their own. `page`: the parts alone, as blocks of the creature page that holds them
+   * (no card around them).
+   */
+  layout?: 'card' | 'page';
+  /** The ids of the name and the section headings are built from this (`-name`, `-knack`, `-gear`, `-talents`). */
+  idBase?: string;
+  /** A picker that is up at the start (the creature page opens on the item picker its card's icon asked for; the workbench). */
+  initialOpen?: PageOpen;
+  /** A sheet gives the focus back to the slot that was tapped, or to this when there is none (the page). */
+  focusFallback?: HTMLElement | null;
+  /** `page` layout: under the head, inside its block (the buttons of what is ready). */
+  headExtra?: ComponentChildren;
+  /** More rows at the end of the Stats table (the page's Expeditions). */
+  statsExtra?: readonly DataRow[];
+  /** `page` layout: a block after the talents (the Valley Games row). */
+  afterTalents?: ComponentChildren;
 }) {
-  const [open, setOpen] = useState<Open>(null);
-  // The slot that was tapped gets the focus back when its drawer closes.
+  const [open, setOpen] = useState<PageOpen>(initialOpen);
+  // The slot that was tapped gets the focus back when its picker closes.
   const opener = useRef<HTMLElement | null>(null);
-  const id = `${cardDomId(creature.id)}-configure`;
+  const id = idBase ?? `${cardDomId(creature.id)}-configure`;
   const v2 = creatureV2(creature);
   const ability =
     creature.ability !== null && creature.ability.unlocked
       ? abilityDef(creature.ability.id)
       : undefined;
+  const close = (): void => {
+    setOpen(null);
+  };
+  const returnFocusTo = opener.current ?? focusFallback;
 
   async function equip(gearId: string, creatureId: string | null): Promise<void> {
     if (await actions.onEquip(gearId, creatureId)) setOpen(null);
   }
 
-  return (
-    <section class="card-item configurator pix-panel" aria-labelledby={`${id}-name`}>
-      <div class="cp-head">
-        <CreatureHead creature={creature} state={state} nameId={`${id}-name`} />
-        {parts.experience === true && (
-          <XpTrack
-            level={creature.level}
-            value={creature.exp}
-            max={creature.expNeeded ?? 1}
-            top={creature.expNeeded === null}
-            label={experienceLabel(creature)}
-            text={xpWords(creature)}
-            levelEntry="level"
+  const picker: PickerSlot | null =
+    open?.kind === 'gear'
+      ? itemPickerSlot({
+          onClose: close,
+          slot: open.slot,
+          creature,
+          creatures: state.creatures,
+          items: gear === null ? null : gear.items,
+          busy,
+          onEquip: (item: GearItem) => {
+            void equip(item.id, creature.id);
+          },
+          onTakeOff: (item: GearItem) => {
+            void equip(item.id, null);
+          },
+          returnFocusTo,
+        })
+      : open?.kind === 'talent' && v2 !== null
+        ? talentBookV2Slot({
+            onClose: close,
+            creature,
+            v2,
+            slot: open.slot,
+            bait: state.balances.bait,
+            busy,
+            onLearn: (c, talentId) => {
+              actions.onLearnTalentV2?.(c, talentId);
+            },
+            onSlot: (c, talentId, slot) => {
+              actions.onSlotTalentV2?.(c, talentId, slot);
+              if (slot !== null) setOpen(null);
+            },
+            returnFocusTo,
+          })
+        : open?.kind === 'talent'
+          ? talentBookSlot({
+              onClose: close,
+              creature,
+              slot: open.slot,
+              bookSlotBait: state.bookSlotBait,
+              bait: state.balances.bait,
+              busy,
+              onSlot: (c, talentId, golden, slot) => {
+                actions.onSlotTalent(c, talentId, golden, slot);
+                setOpen(null);
+              },
+              returnFocusTo,
+            })
+          : open?.kind === 'knack' && v2 !== null && actions.onKnack !== undefined
+            ? knackSlot({
+                onClose: close,
+                creature,
+                v2,
+                busy,
+                onPick: (knack) =>
+                  actions.onKnack?.(creature, knack, knackWhere) ?? Promise.resolve('failed'),
+                returnFocusTo,
+                initialNote: open.note ?? null,
+              })
+            : null;
+
+  const blocks = (
+    <>
+      {layout === 'page' ? (
+        <div class="cp-block">
+          <PageHeader
+            creature={creature}
+            state={state}
+            nameId={`${id}-name`}
+            skills={gear?.skills}
+            parts={parts}
           />
-        )}
-        {/* Into the current rank or level, as on the creature page (not the cumulative XP). */}
-        {skillRows(creature, gear?.skills)
-          .filter((row) => parts[row.kind] === true)
-          .map((row) => (
-            <XpTrack
-              key={row.kind}
-              kind={row.kind}
-              unit={row.unit}
-              level={row.level}
-              value={row.value}
-              max={row.max}
-              top={row.top}
-              label={row.label}
-              text={row.text}
-              levelEntry={row.entry}
-            />
-          ))}
-      </div>
+          {headExtra}
+        </div>
+      ) : (
+        <PageHeader
+          creature={creature}
+          state={state}
+          nameId={`${id}-name`}
+          skills={gear?.skills}
+          parts={parts}
+        />
+      )}
 
       {parts.stats === true && (
         <div class="cp-block">
           <h3 class="cp-title">Stats</h3>
-          <DataTable tabular rows={statRows(creature)} />
+          <DataTable tabular rows={[...statRows(creature), ...statsExtra]} />
         </div>
       )}
 
       {parts.knack === true && v2 !== null && (
         <div class="cp-block creature-knack">
-          <h3 class="cp-title">Knack</h3>
+          <h3 id={`${id}-knack`} class="cp-title">
+            Knack
+          </h3>
           <KnackSection
             creature={creature}
             v2={v2}
             busy={busy}
+            openNow={open?.kind === 'knack'}
+            onOpen={(button) => {
+              opener.current = button;
+              setOpen({ kind: 'knack' });
+            }}
             onPick={
               parts.knackLocked === true || actions.onKnack === undefined
                 ? undefined
-                : (knack) => actions.onKnack?.(creature, knack, 'raid') ?? Promise.resolve('failed')
+                : (knack) =>
+                    actions.onKnack?.(creature, knack, knackWhere) ?? Promise.resolve('failed')
             }
           />
         </div>
@@ -176,7 +280,7 @@ export function CreatureConfigurator({
 
       {parts.gear === true && (
         <div class="cp-block">
-          <h3 class="cp-title">
+          <h3 id={`${id}-gear`} class="cp-title">
             <GlossaryTag entry="gear" look="text">
               Gear
             </GlossaryTag>
@@ -200,7 +304,7 @@ export function CreatureConfigurator({
 
       {parts.talents === true && (
         <div class="cp-block">
-          <h3 class="cp-title">
+          <h3 id={`${id}-talents`} class="cp-title" tabIndex={-1}>
             <GlossaryTag entry="talent" look="text">
               Talents
             </GlossaryTag>
@@ -215,6 +319,8 @@ export function CreatureConfigurator({
           />
         </div>
       )}
+
+      {layout === 'page' && afterTalents}
 
       {buttons.length > 0 && (
         <p class="configurator-buttons">
@@ -232,69 +338,14 @@ export function CreatureConfigurator({
           ))}
         </p>
       )}
+    </>
+  );
 
-      {open?.kind === 'gear' && (
-        <ItemPickerDrawer
-          key={open.slot}
-          open
-          onClose={() => {
-            setOpen(null);
-          }}
-          slot={open.slot}
-          creature={creature}
-          creatures={state.creatures}
-          items={gear === null ? null : gear.items}
-          busy={busy}
-          onEquip={(item: GearItem) => {
-            void equip(item.id, creature.id);
-          }}
-          onTakeOff={(item: GearItem) => {
-            void equip(item.id, null);
-          }}
-          returnFocusTo={opener.current}
-        />
-      )}
-      {open?.kind === 'talent' && v2 !== null && (
-        <TalentBookV2Drawer
-          key={open.slot}
-          open
-          onClose={() => {
-            setOpen(null);
-          }}
-          creature={creature}
-          v2={v2}
-          slot={open.slot}
-          bait={state.balances.bait}
-          busy={busy}
-          onLearn={(c, talentId) => {
-            actions.onLearnTalentV2?.(c, talentId);
-          }}
-          onSlot={(c, talentId, slot) => {
-            actions.onSlotTalentV2?.(c, talentId, slot);
-            if (slot !== null) setOpen(null);
-          }}
-          returnFocusTo={opener.current}
-        />
-      )}
-      {open?.kind === 'talent' && v2 === null && (
-        <TalentBookDrawer
-          key={open.slot}
-          open
-          onClose={() => {
-            setOpen(null);
-          }}
-          creature={creature}
-          slot={open.slot}
-          bookSlotBait={state.bookSlotBait}
-          bait={state.balances.bait}
-          busy={busy}
-          onSlot={(c, talentId, golden, slot) => {
-            actions.onSlotTalent(c, talentId, golden, slot);
-            setOpen(null);
-          }}
-          returnFocusTo={opener.current}
-        />
-      )}
-    </section>
+  if (layout === 'page') return frame.place(blocks, picker);
+  return frame.place(
+    <section class="card-item configurator pix-panel" aria-labelledby={`${id}-name`}>
+      {blocks}
+    </section>,
+    picker,
   );
 }
