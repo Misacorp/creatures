@@ -92,4 +92,12 @@
   --z-howto: 55; /* the How to play page, over an open drawer: the drawer is inert while it is open */
   --z-popover-layer: 60; /* the page popover layer over everything but a drag */
   --z-drag: 100; /* the creature you are dragging */
+  /*
+   * Two states a creature or thing can show, one look each, everywhere (raid, Cave, fights, tray):
+   * recede: not part of what you are looking at now (the non-partners when a creature is touched);
+   * out: knocked out, away or fallen (it cannot act this weekend, this run or this fight).
+   */
+  --fx-recede-opacity: 0.4;
+  --fx-out-opacity: 0.5;
+  --fx-out-filter: grayscale(1) brightness(0.6);
 }
