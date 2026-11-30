@@ -127,7 +127,7 @@ function isHidden(el: FakeElement): boolean {
   let at: FakeElement | null = el;
   while (at !== null) {
     if (at.hasAttribute('hidden')) return true;
-    at = at.parentNode as FakeElement | null;
+    at = at.parentNode;
   }
   return false;
 }
