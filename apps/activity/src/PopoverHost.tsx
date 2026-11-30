@@ -225,7 +225,11 @@ function CreaturePopover({
       key={`${face}:${entry?.title ?? ''}`}
       layer="page"
       anchor={() => open.anchor}
-      label={entry === undefined ? `${info.name}, level ${String(info.level)}` : entry.title}
+      label={
+        entry === undefined
+          ? `${info.name}${info.level === undefined ? '' : `, level ${String(info.level)}`}`
+          : entry.title
+      }
       onClose={onClose}
       nav={nav}
     >

@@ -138,7 +138,7 @@ describe('the pictures of the combat v2 page', () => {
     const real: Record<string, string[]> = {
       'v2-marks': ['mark-strip', 'mark-chip'],
       'v2-board': ['raid-board', 'party-slot', 'move-tile'],
-      'v2-armour': ['boss-armour'],
+      'v2-armour': ['boss-armour', 'party-slot', 'float-blocked', 'float-hurt'],
       'v2-rank': ['track-strip', 'track-boss'],
     };
     const handDrawn = [

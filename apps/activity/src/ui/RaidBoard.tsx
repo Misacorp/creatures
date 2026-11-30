@@ -151,7 +151,7 @@ export function RaidBoard(props: RaidBoardProps) {
     return () => el.removeEventListener('scroll', update);
   }, [desktop, props.single !== undefined, states.length]);
 
-  const dragging = props.drag.drag?.creatureId ?? null;
+  const dragging = props.drag?.drag?.creatureId ?? null;
   if (props.single !== undefined) {
     const large = props.size === 'large';
     // Tiles that carry an HP line (the camp's row) are wider and taller, so the words fit.

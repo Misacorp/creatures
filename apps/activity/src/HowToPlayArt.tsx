@@ -46,6 +46,8 @@ import {
   weekendStrip,
 } from './howto';
 import { ArmourChip } from './BossCardV2';
+import { FloatsV2 } from './stage/FloatsV2';
+import { staticFx } from './stage-fx';
 import { moveGlyphId } from './combat-glyphs';
 import { gridRowsV2, placeOfV2, placeTextV2, rowNameV2 } from './raid-board-v2';
 import { ElementChip } from './sprites/ElementChip';
@@ -611,15 +613,6 @@ function V2KnacksArt() {
   );
 }
 
-/** A board nobody drags on: the raid board's tiles take a drag controller, the picture gives them a still one. */
-const STILL_DRAG = {
-  drag: null,
-  shakeSlot: null,
-  ghostRef: { current: null },
-  startDrag: () => undefined,
-  consumeClick: () => false,
-} as const;
-
 /**
  * The board (combat v2): the game's own `ui/RaidBoard` (rows of slots, the Setter, Payoff, Guard and Support in the first row) and the
  * boss card's own `ui/MoveTile`, with one move's shape lit on both, fed by a small sample (`boardExample`). Nothing in it can be pressed.
@@ -665,7 +658,6 @@ function V2BoardArt() {
         v2
         emptyLabel=""
         disabled
-        drag={STILL_DRAG}
         statuses={null}
         cues={cues}
         onTap={() => undefined}
@@ -675,19 +667,74 @@ function V2BoardArt() {
   );
 }
 
-/** Armour and crits (combat v2): the boss's armour chip, a hit stopped by it (Blocked) and a lucky hit (Crit), as the fight shows them. */
+/**
+ * Armour and crits (combat v2): the armour chip as the boss card draws it, and two tiles of the real board (`ui/RaidBoard`) with the
+ * stage's own floating numbers (`stage/FloatsV2`, held still): a hit stopped by armour ("Blocked", the shield and 0) and a lucky hit
+ * (a crit, the number ending in "!"). The same floats the fight shows, from small sample cues.
+ */
 function V2ArmourArt() {
+  const stripRef = useRef<HTMLDivElement>(null);
+  const cases = [
+    {
+      species: exampleSpecies('guard'),
+      cue: { i: 0, text: '0', tone: 'blocked' as const, crit: false },
+    },
+    {
+      species: exampleSpecies('setter'),
+      cue: { i: 1, text: '84', tone: 'hurt' as const, crit: true },
+    },
+  ];
+  const slots = cases.flatMap(({ species, cue }, index): SlotModel[] => {
+    if (species === undefined) return [];
+    const target = `sample-${String(index)}`;
+    const fx = staticFx([{ kind: 'float', target, drift: 0, ...cue }]);
+    return [
+      {
+        index,
+        hideNumber: true,
+        ariaLabel: `${speciesName(species.id)}, ${cue.tone === 'blocked' ? 'Blocked, 0' : 'Crit'}`,
+        occupant: {
+          species: species.id,
+          name: speciesName(species.id),
+          level: null,
+          ownId: null,
+          mine: false,
+          element: species.element,
+          v2: {
+            role: species.role,
+            knack: null,
+            carried: null,
+            fight: {
+              silenced: 0,
+              out: false,
+              store: 0,
+              hit: false,
+              acting: false,
+              overlay: <FloatsV2 fx={fx} target={target} />,
+            },
+          },
+        },
+      },
+    ];
+  });
   return (
-    <ul class="art-row v2-armour-art" aria-label="Armour and crits">
-      <li>
-        <ArmourChip armour={ARMOUR_EXAMPLE} />
+    <div class="v2-armour-art stage-v2">
+      <ArmourChip armour={ARMOUR_EXAMPLE} />
+      <RaidBoard
+        stripRef={stripRef}
+        rows={[{ zone: 'front', name: 'Hits', label: 'Hits', slots }]}
+        single={{ label: 'A blocked hit and a crit' }}
+        v2
+        emptyLabel=""
+        disabled={false}
+        statuses={null}
+        onTap={() => undefined}
+      />
+      <p class="tags art-tags">
         <Tag entry={GLOSSARY_IDS.keyword('Blocked')}>Blocked</Tag>
-      </li>
-      <li>
-        <Sprite sprite={glyphOrUnknown('sparkle')} scale={4} />
         <Tag entry={GLOSSARY_IDS.keyword('Crit')}>Crit</Tag>
-      </li>
-    </ul>
+      </p>
+    </div>
   );
 }
 
@@ -713,6 +760,7 @@ function V2RankArt() {
   const order = picture.map(({ boss }, i) => ({
     id: boss ?? `hidden-${String(i)}`,
     name: boss === null ? 'Not known yet' : (content.bosses.find((b) => b.id === boss)?.name ?? ''),
+    ...(boss === null ? { hidden: true } : {}),
   }));
   return (
     <TrackStrip

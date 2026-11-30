@@ -94,5 +94,5 @@ export function ownedCreatureLabel(
   info: Pick<CreatureInfo, 'name' | 'level' | 'ownerName'>,
 ): string {
   const who = info.ownerName === undefined ? '' : `${info.ownerName}'s `;
-  return `${who}${info.name}, level ${String(info.level)}`;
+  return `${who}${info.name}${info.level === undefined ? '' : `, level ${String(info.level)}`}`;
 }

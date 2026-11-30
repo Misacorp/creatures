@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { foldSetupOf, stageModelOf } from '../fight-v2';
 import { PopoverHost } from '../PopoverHost';
 import { StageV2 } from '../StageV2';
-import { FakeElement, byClass, createPage, visibleText, type Page } from '../test-dom';
+import { FakeElement, byClass, createPage, find, visibleText, type Page } from '../test-dom';
 import { replaySample } from '../workbench/fight-v2-sample';
 import { REPLAY_PACE } from '../playback-v2';
 import { useStagePlayback, type StagePlayback } from './use-stage-playback';
@@ -110,8 +110,9 @@ describe('the stage’s creature popover', () => {
   });
 
   it('opens the shared creature popover with the fight’s lines (HP, out, Knack)', () => {
+    const noLevel = sample.fighters.map((f) => ({ ...f, level: null }));
     const setup = foldSetupOf({
-      fighters: sample.fighters,
+      fighters: noLevel,
       card: sample.card,
       bossHpStart: sample.bossHpStart,
     });
@@ -122,7 +123,7 @@ describe('the stage’s creature popover', () => {
         <StageV2
           boss={sample.boss}
           card={sample.card}
-          fighters={sample.fighters}
+          fighters={noLevel}
           names={sample.names}
           you={sample.you}
           model={model}
@@ -147,10 +148,16 @@ describe('the stage’s creature popover', () => {
     if (tile === undefined) throw new Error('no creature tile');
     page.click(tile);
     const text = visibleText(page.root);
-    const first = sample.fighters[0];
+    const first = noLevel[0];
     expect(text).toContain(`${String(first?.maxHp ?? 0)} HP`);
+    // A fight does not always keep a level: the popover's label never says "level undefined".
+    expect(text).not.toContain('undefined');
+    expect(
+      find(page.root, (el) => el.getAttribute('aria-label')?.includes('undefined') === true),
+    ).toEqual([]);
     // The shared popover's facts table: the owner row.
     expect(text).toContain('Owner');
+    expect(text).not.toContain('Level');
     expect(byClass(page.root, 'pop-effect').length).toBeGreaterThan(0);
   });
 });

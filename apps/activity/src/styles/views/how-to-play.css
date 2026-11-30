@@ -325,6 +325,14 @@
   gap: 0.5rem;
 }
 
-.v2-armour-art > li {
-  min-width: 6rem;
+.v2-armour-art {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+/* The numbers of the armour picture stand where they spawned instead of floating away (the picture is held still). */
+.v2-armour-art .float,
+.v2-armour-art .float-body {
+  animation: none !important;
 }

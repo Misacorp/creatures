@@ -4,7 +4,11 @@ import { Sprite } from '../sprites/Sprite';
 
 interface TrackStripProps {
   /** The lap's five bosses in track order (id and name). */
-  order: readonly { id: string; name: string }[];
+  order: readonly {
+    id: string;
+    name: string;
+    /** Not announced yet: a "?" stands in for its portrait. */ hidden?: boolean;
+  }[];
   /** Where the week's boss stands among them (from 0): lit; those before it are ticked. */
   index: number;
   /** The server's Boss Rank this week. */
@@ -31,7 +35,11 @@ export function TrackStrip({ order, index, rank }: TrackStripProps) {
               aria-current={state === 'now' ? 'step' : undefined}
             >
               <span class="track-portrait" aria-hidden="true">
-                <Sprite sprite={art.sprite} scale={2} />
+                {boss.hidden === true ? (
+                  <Sprite sprite={glyphOrUnknown('unknown')} scale={2} />
+                ) : (
+                  <Sprite sprite={art.sprite} scale={2} />
+                )}
                 {state === 'beaten' && (
                   <span class="track-tick">
                     <Sprite sprite={glyphOrUnknown('check')} scale={2} />
