@@ -13,7 +13,6 @@ import type { FightEvent } from '@creatures/engine/v2';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { bossAnimSetup } from '../boss-anim/setup';
-import { foldSetupOf, stageModelOf } from '../fight-v2';
 import {
   fetchReplayStateV2,
   fetchReplayV2,
@@ -28,7 +27,7 @@ import {
 import { INTRO_LIVE_MS, REPLAY_PACE, roundBudgetMs } from '../playback-v2';
 import type { BossCardV2 } from '../raid-v2-api';
 import { StageV2 } from '../StageV2';
-import { usePlaybackV2 } from '../use-playback-v2';
+import { useStagePlayback } from '../stage/use-stage-playback';
 import { nextFetchAfter, replayPhaseOfStage, type Playing } from './playing';
 
 /** What the scene needs to play a stage, from whichever place it comes. */
@@ -221,11 +220,6 @@ export function ScenePlayer({
   onLog?: (lines: string[]) => void;
   children?: ComponentChildren;
 }) {
-  const setup = useMemo(
-    () => foldSetupOf({ fighters: data.fighters, card: data.card, bossHpStart: data.hpStart }),
-    [data.fighters, data.card, data.hpStart],
-  );
-  const model = useMemo(() => stageModelOf(setup, data.events), [setup, data.events]);
   const bossAnim = useMemo(
     () => bossAnimSetup(data.boss, data.card, data.fighters),
     [data.boss, data.card, data.fighters],
@@ -234,8 +228,10 @@ export function ScenePlayer({
     data.mode === 'replay'
       ? REPLAY_PACE
       : { introMs: INTRO_LIVE_MS, budgetMs: roundBudgetMs(data.roundMs, INTRO_LIVE_MS) };
-  const playback = usePlaybackV2({
-    model,
+  const { model, playback, shown } = useStagePlayback({
+    fighters: data.fighters,
+    card: data.card,
+    bossHpStart: data.hpStart,
     events: data.events,
     rounds: data.rounds,
     speed: 1,
@@ -243,7 +239,6 @@ export function ScenePlayer({
     mode: data.mode,
     bossAnim,
   });
-  const shown = playback.beat === 0 ? 0 : (model.beats[playback.beat - 1]?.to ?? 0);
   useEffect(() => {
     if (onLog === undefined) return;
     onLog(data.events.slice(0, shown).flatMap((event) => (event.text === '' ? [] : [event.text])));

@@ -225,7 +225,11 @@ function CreaturePopover({
       key={`${face}:${entry?.title ?? ''}`}
       layer="page"
       anchor={() => open.anchor}
-      label={entry === undefined ? `${info.name}, level ${String(info.level)}` : entry.title}
+      label={
+        entry === undefined
+          ? `${info.name}${info.level === undefined ? '' : `, level ${String(info.level)}`}`
+          : entry.title
+      }
       onClose={onClose}
       nav={nav}
     >
@@ -303,7 +307,14 @@ function CreaturePopover({
           {/* The pixel font, as the creature page's tables: the popover's body font is for sentences. */}
           <DataTable class="pix" rows={creatureFactRows(info, speciesName(info.species))} />
           {info.effect !== undefined && <p class="pop-effect">{info.effect}</p>}
-          {worn.length > 0 && <GearList level={info.level} worn={worn} emptySlots={false} />}
+          {info.lines?.map((line) => (
+            <p key={line} class="pop-effect">
+              {line}
+            </p>
+          ))}
+          {worn.length > 0 && info.level !== undefined && (
+            <GearList level={info.level} worn={worn} emptySlots={false} />
+          )}
           {(view !== null || actions.length > 0) && (
             <div class="pop-actions">
               {view !== null && (

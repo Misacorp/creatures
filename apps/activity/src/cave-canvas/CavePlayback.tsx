@@ -17,11 +17,10 @@ import {
 } from '../dungeon-playback';
 import { DUNGEON_OWNER, roomFightV2 } from '../dungeon-room-v2';
 import type { DungeonReplayRoomV2 } from '../dungeon-types';
-import { foldSetupOf, stageModelOf } from '../fight-v2';
 import { INTRO_REPLAY_MS as INTRO_V2_MS } from '../playback-v2';
 import { StageV2 } from '../StageV2';
 import { LiveRegion } from '../ui/LiveRegion';
-import { usePlaybackV2 } from '../use-playback-v2';
+import { useStagePlayback } from '../stage/use-stage-playback';
 import { playingRoom, type PlayingRoom } from './now-line';
 
 export function CavePlayback({
@@ -95,16 +94,10 @@ function CaveRoom({
   onLog: (lines: string[]) => void;
 }) {
   const fight = useMemo(() => roomFightV2(room, row), [room, row]);
-  const model = useMemo(
-    () =>
-      stageModelOf(
-        foldSetupOf({ fighters: fight.fighters, card: fight.card, bossHpStart: fight.hpMax }),
-        room.events,
-      ),
-    [fight, room.events],
-  );
-  const playback = usePlaybackV2({
-    model,
+  const { model, playback, shown } = useStagePlayback({
+    fighters: fight.fighters,
+    card: fight.card,
+    bossHpStart: fight.hpMax,
     events: room.events,
     rounds: fight.rounds,
     speed: 1,
@@ -125,7 +118,6 @@ function CaveRoom({
     onFinished,
     scroll: false,
   });
-  const shown = playback.beat === 0 ? 0 : (model.beats[playback.beat - 1]?.to ?? 0);
   useEffect(() => {
     onLog(room.events.slice(0, shown).flatMap((event) => (event.text === '' ? [] : [event.text])));
   }, [shown, room.events]);

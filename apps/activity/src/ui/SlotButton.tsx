@@ -137,7 +137,8 @@ export interface SlotStripProps {
   /** What an empty slot says. */
   emptyLabel: string;
   disabled: boolean;
-  drag: DragDrop;
+  /** The drag controller of a board things can be dragged on; absent: a board nobody drags on (the stage, How to play's picture). */
+  drag?: DragDrop | undefined;
   /** Drop status of each slot while a creature is dragged, else null. */
   statuses: ReadonlyMap<number, DropStatus> | null;
   /** What to draw on each slot: the reaction pair and the influence shade (`slot-cue.ts`). */

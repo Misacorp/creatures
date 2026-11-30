@@ -4,6 +4,14 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The Cave's camp, pack and depth open as drawer steps
+
+ID: `2026-12-01-the-cave-s-camp-pack-and` · Status: current
+
+**Decision.** The Cave's three second layers are steps of the drawer they start in, each with Back: the camp's "Choose who comes in" (a `ui/CreatureList` pick, `class="flat"`, as the raid's seat panel), a keepsake's detail in the Pack, and the depth list at the cave mouth (`DepthList`). No component takes a prop that names where it sits: the camp is plain pieces (`DungeonCampSteps`) that `DungeonCamp` (the page: card and picker sheet) and `cave-canvas/CampPanel` (wizard steps) each compose; `RunKeepsakes onOpen` and `DepthPicker onOpen` are callbacks for what a tap does, and without them the old page keeps its drawer and dropdown. The three drawer bodies run on `useWizard`/`WizardView` and the panel sets `CanvasPanel.wizard`, so Back works the same everywhere. Also: the Cave's clear area reads `--pc-clear-left/right` (0 fallback), a creature figure's HP is the tiles' `slot-hp-bar`, the knocked-out look and locked rooms use the `--fx-*` tokens, and the drop-over cue is the raid's inset gold.
+
+**Reasoning.** A sheet over a drawer breaks "a place is a canvas" (`ux-patterns.md`) and gave Back three different behaviours. `slot-hp-bar` is the HP look the run and camp tiles already use, and fits a 2 rem figure as a bar alone. Plain pieces composed by each caller keep the page unchanged and avoid a second look-alike component.
+
 ## 2026-11-20: The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
 
 ID: `2026-11-20-the-cave-canvas-native-drag-for` · Status: current

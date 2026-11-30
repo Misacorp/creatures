@@ -168,6 +168,7 @@ Superseded: 1 entry (see the topic file).
 
 [combat.md](combat.md): The shared combat engine, abilities, statuses, elements, the balance simulator, balance passes, and combat v2 in the lab.
 
+- 2026-12-01 One playback path for stages, rooms and replays; How to Play draws the real components
 - 2026-11-16 A playing stage's window is the boss's full length; the lock and the reveal follow it
 - 2026-11-16 Stages 1 and 2 play as they happen: the stored stage is revealed round by round, no new timer \[Misa\]
 - 2026-11-15 Raid replays play at the live finale's pace, fixed \[Misa\]
@@ -343,6 +344,7 @@ Superseded: 1 entry (see the topic file).
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
+- 2026-12-01 The Cave's camp, pack and depth open as drawer steps
 - 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
 - 2026-11-20 \[Misa\] The Cave as a place: the map is the scene, drag the Undercroft on a phone, a one-row tray before a run
 - 2026-11-06 Combat v2 dungeon: Puddle Imp, Ash Sprite and Bog Toad ask their questions
@@ -511,6 +513,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-01 One look each for receding and out, as shared tokens
 - 2026-11-27 \[Misa\] Reaction partners: dim the rest, partners wear v1's reaction ring
 - 2026-11-26 Touching a creature lights its reaction partners, from kits alone \[Misa\] (amended)
 - 2026-11-17 The House place is a canvas: the player's house is the scene

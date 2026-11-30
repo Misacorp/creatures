@@ -23,7 +23,7 @@ import type { TrayPartner } from '../valley/Tray';
 import { Sprite } from '../sprites/Sprite';
 import { Nameplate } from '../ui/Nameplate';
 import { PanHint } from '../ui/PanHint';
-import { SegmentBar } from '../ui/SegmentBar';
+import { percent } from '../progress-math';
 import { useDragScroll } from '../ui/use-drag-scroll';
 import { useWide } from '../ui/wide-layout';
 import type { TrayDrag } from '../valley/Tray';
@@ -110,13 +110,19 @@ function Figure({
     <span class={classes.join(' ')}>
       <Sprite sprite={creatureSpriteOrFallback(c.speciesId)} scale={scale} />
       {c.hp !== undefined && (
-        <SegmentBar
-          size="unit"
-          current={c.hp.current}
-          max={Math.max(1, c.hp.max)}
-          label={c.name}
-          text=""
-        />
+        // The creature tiles' own HP bar (`slot-hp-bar`, as the run and camp tiles draw it): the one HP look for a creature. A figure is
+        // small, so the bar stands alone; the name button's label has the numbers.
+        <span
+          class={`slot-hp cave-fig-hp${out || c.hp.current / Math.max(1, c.hp.max) < 0.35 ? ' low' : ''}`}
+        >
+          <span class="slot-hp-bar" aria-hidden="true">
+            <span
+              ref={cssVars({
+                '--pct': `${String(percent(Math.min(1, c.hp.current / Math.max(1, c.hp.max)), 1))}%`,
+              })}
+            />
+          </span>
+        </span>
       )}
     </span>
   );

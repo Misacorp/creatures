@@ -36,6 +36,23 @@
   flex-direction: column;
 }
 
+/*
+ * How much of the scene an open drawer covers, for a scene that keeps its own frame clear of it (the Cave): the same width as `.pc-side`
+ * (22rem, at most 40% of the stage), and 0 for a drawer that is closed or not drawn (a phone's drawers are full pages).
+ */
+.pc-root {
+  --pc-clear-left: 0px;
+  --pc-clear-right: 0px;
+}
+
+.pc-root:has(.pc-side.pc-left) {
+  --pc-clear-left: min(22rem, 40%);
+}
+
+.pc-root:has(.pc-side.pc-right) {
+  --pc-clear-right: min(22rem, 40%);
+}
+
 .pc-view {
   flex: 1;
   min-height: 0;
