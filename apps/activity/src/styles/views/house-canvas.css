@@ -196,6 +196,23 @@
 }
 
 /*
+  A target is at least 32 px each way (a tap target inside a picture, "A tap target inside another tap target" in `ux-patterns.md`;
+  the 44 px rule is for a control that stands on its own): a small spot or fixture grows around its centre, so the art stays put.
+  The workbench's plate stands above it, so it never meets the mailbox's beside it.
+*/
+.house-focus[data-canvas] .house-spot,
+.house-scene[data-canvas] .house-fixture {
+  min-width: 32px;
+  min-height: 32px;
+  translate: calc(max(0px, 32px - var(--w)) / -2) calc(max(0px, 32px - var(--h)) / -2);
+}
+
+.house-scene[data-canvas] .house-fixture[data-kind='workbench'] .cv-plate {
+  top: auto;
+  bottom: 100%;
+}
+
+/*
   A room in a canvas: the rest of the house goes on around it, dimmed (`RoomFocus` `HouseAround`: the real rooms next to it, the sky above
   and the lawn under), so the stage is full. The room stands out of it, in the middle of the stage (clamped inside the house's edges).
 */
@@ -226,4 +243,9 @@
   top: var(--rt, 0);
   margin: 0;
   z-index: 4;
+}
+
+/* The whole height of the house is on show (the scale was picked for it): the stage's step of extra sky is not a pan. */
+.house-scene[data-fit='height'] > .house-view {
+  overflow-y: hidden;
 }

@@ -122,6 +122,8 @@ export interface HousePlaceProps {
   canvas?: {
     book: (page: 'journal' | 'stats') => ComponentChildren;
     keepsakes?: ComponentChildren;
+    /** Dev only (the workbench): the cutaway keeps the phone's 2x close-up instead of the whole-height scale 1. */
+    closeUp?: boolean;
   };
 }
 
@@ -822,6 +824,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               house={view_}
               mode="own"
               canvas
+              {...(canvas.closeUp === true ? { closeUp: true } : {})}
               mailboxLabel={mailLabel}
               mailWaiting={own.mailbox.gifts > 0}
               memory={memory}

@@ -26,6 +26,8 @@ import { HousePostcard } from './HousePostcard';
 import {
   composeHouse,
   GROUND_MARGIN,
+  PHONE_SCALE,
+  WIDE_SCALE,
   overviewScale,
   overviewScroll,
   sceneMinWidth,
@@ -121,6 +123,8 @@ export interface HouseSceneProps {
    * art scenes' gold arrow, `styles/views/art-focus.css`).
    */
   canvas?: boolean;
+  /** Dev only: a canvas that fits at no scale keeps the phone's 2x close-up (panning) instead of 1. */
+  closeUp?: boolean;
 }
 
 /** The cutaway: see the file comment. */
@@ -137,6 +141,7 @@ export function HouseScene({
   focusRoom = null,
   reveal = [],
   canvas = false,
+  closeUp = false,
 }: HouseSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -162,10 +167,20 @@ export function HouseScene({
     natural.box.h + GROUND_MARGIN,
     boxHeight,
   );
-  // A canvas never zooms in past what shows the building: when it fits at no whole scale it is drawn at 1 (not the phone's 2), so
-  // the stage shows the most of it and the floors stand whole in the stage's height (a pan is only sideways).
-  const widthFits = natural.box.w + 2 * SIDE <= boxWidth;
-  const canvasScale = canvas && !widthFits ? 1 : fit.scale;
+  // A canvas never zooms in past what shows the building: the largest whole scale at which it fits both ways (so the floors stand whole
+  // in the stage's height and nothing pans up and down); when it fits at none it is drawn at 1 (not the phone's 2) and pans sideways.
+  const buildingW = natural.box.w + 2 * SIDE;
+  const buildingH = natural.box.h + GROUND_MARGIN;
+  let canvasScale = fit.scale;
+  if (canvas && !closeUp) {
+    canvasScale = 1;
+    for (let s = boxWidth < 700 ? PHONE_SCALE : WIDE_SCALE; s >= 1; s--) {
+      if (buildingW * s <= boxWidth && buildingH * s <= boxHeight) {
+        canvasScale = s;
+        break;
+      }
+    }
+  }
   const scale = Math.max(1, Math.floor(scaleFor === undefined ? canvasScale : scaleFor(boxWidth)));
   // A canvas is a map you pan, never a page with a postcard above it.
   const wholeInView = canvas || (scaleFor === undefined ? fit.fits : true);
@@ -273,6 +288,7 @@ export function HouseScene({
       data-mode={mode}
       data-scale={scale}
       data-canvas={canvas ? 'yes' : undefined}
+      data-fit={canvas && !closeUp && buildingH * scale <= boxHeight ? 'height' : undefined}
       ref={rootRef}
     >
       {!wholeInView && postcard !== false && (
@@ -346,6 +362,7 @@ export function HouseScene({
                     key={f.kind}
                     type="button"
                     class="house-fixture"
+                    data-kind={f.kind}
                     aria-label={f.kind === 'mailbox' ? mailboxLabel : 'Workbench'}
                     ref={boxVars(f, scale)}
                     onClick={(event) => {

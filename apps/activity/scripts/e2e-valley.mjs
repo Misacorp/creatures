@@ -4836,18 +4836,72 @@ try {
       await room.first().click();
       await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
       await page.waitForTimeout(300);
-      const box = await page.locator('.house-focus').first().boundingBox();
-      const stage = await page.locator('.house-focus .house-stage').first().boundingBox();
-      if (box === null || stage === null) throw new Error('no room on screen');
-      if (stage.width < box.width * 0.6 && stage.height < box.height * 0.6)
-        throw new Error(
-          `the room does not fill the stage: ${String(stage.width)}x${String(stage.height)} in ${String(box.width)}x${String(box.height)}`,
-        );
       if ((await page.locator('.hc-stage .house-chips').count()) > 0)
         throw new Error('the look chips are inside the stage');
       await waitFor(page.locator('.pc-below .house-chips'));
       await expectNoScroll();
       await shot('house-room');
+      // The room fills the stage literally: the house goes on around it, so the picture reaches every edge of the stage, and the
+      // room never pans sideways.
+      {
+        const view = await page.locator('.house-focus .house-focus-view').first().boundingBox();
+        const around = await page.locator('.house-focus .house-around').first().boundingBox();
+        if (view === null || around === null) throw new Error('the room has no house around it');
+        if (
+          around.x > view.x + 1 ||
+          around.y > view.y + 1 ||
+          around.x + around.width < view.x + view.width - 1 ||
+          around.y + around.height < view.y + view.height - 1
+        )
+          throw new Error(
+            `the house around the room leaves a band: ${JSON.stringify(around)} in ${JSON.stringify(view)}`,
+          );
+        // The room is whole inside the stage: it never pans sideways.
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        if (room === null || room.x < view.x - 1 || room.x + room.width > view.x + view.width + 1)
+          throw new Error(`the room does not fit the stage sideways: ${JSON.stringify(room)}`);
+        // Every spot is a target of at least 32 px each way, with exactly one plate.
+        for (const spot of await page.locator('.house-focus button.house-spot').all()) {
+          const box = await spot.boundingBox();
+          if (box === null) continue;
+          if (box.width < 31.5 || box.height < 31.5)
+            throw new Error(`a spot is only ${String(box.width)}x${String(box.height)} px`);
+          if ((await spot.locator('.cv-plate').count()) !== 1)
+            throw new Error('a spot has not exactly one plate');
+        }
+      }
+      // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
+      await page.locator('.hc-stage .drill-back').first().click();
+      await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));
+      {
+        // The cutaway fills the stage's height: it never pans up and down.
+        const tall = await page.evaluate(() => {
+          const el = document.querySelector('.house-view');
+          // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
+          if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          return el.scrollHeight - el.clientHeight;
+        });
+        if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);
+        for (const tool of await page.locator('.pc-tools button.pc-tool').all()) {
+          const box = await tool.boundingBox();
+          if (box === null || box.width < 31.5 || box.height < 31.5)
+            throw new Error('a collection button is under 32 px');
+          if ((await tool.locator('.cv-plate').count()) !== 1)
+            throw new Error('a collection button has not exactly one plate');
+        }
+      }
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Catalogue"]').click();
+      await waitFor(leftPanel);
+      await waitFor(leftPanel.locator('button.supply-cell'));
+      await leftPanel.locator('button.supply-cell').first().click();
+      await waitFor(page.locator('.ps-step, .pc-right .pc-panel'));
+      if ((await page.locator('.popover, .sheet, [data-sheet]').count()) > 0)
+        throw new Error('the catalogue opened a popover or a sheet over its drawer');
+      await shot('house-catalogue-card');
+      while ((await drawer.count()) > 0) {
+        await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
+        await page.waitForTimeout(150);
+      }
     },
   );
 
