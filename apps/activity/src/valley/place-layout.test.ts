@@ -42,7 +42,7 @@ const SIZES: [number, number][] = [
  * A layout as today's place has it, except the art's height: the horizon is the shared one now (`HORIZON_SHARE`), so every place's art
  * moves up or down, and the corner beside it with it (it keeps its offset from the art's feet).
  */
-function sameButHeight(now: PlaceLayout, old: PlaceLayout): void {
+function sameButHeight(now: PlaceLayout, old: Omit<PlaceLayout, 'horizon' | 'ring'>): void {
   expect(now.mode).toBe(old.mode);
   expect(now.box).toMatchObject({ x: old.box.x, width: old.box.width, height: old.box.height });
   expect(now.ring).toBeDefined();
