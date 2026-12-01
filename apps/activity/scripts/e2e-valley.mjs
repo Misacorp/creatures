@@ -5131,6 +5131,12 @@ try {
         await waitFor(rightPanel);
         await page.waitForTimeout(400);
         if (width >= 960) {
+          // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
+          const pan = await page.evaluate(
+            () => document.querySelector('.pc-main')?.style.getPropertyValue('--pan') ?? '',
+          );
+          if (pan !== '0px' && pan !== '')
+            throw new Error(`the scene panned by ${pan} for a spot that was clear`);
           // The room sits beside the drawer: the selected spot's box is whole and clear of it.
           const drawerBox = await rightPanel.first().boundingBox();
           const spotBox = await page
