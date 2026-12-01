@@ -337,6 +337,8 @@ export function measure(opts) {
       // A map marker's cue is its own logo and pin; a corner tool is a labelled flag.
       // A glossary tag is a word to tap for help, not a thing in the scene.
       if (el.matches('.wm-marker, .sg-map-tool, .pc-tool, .gtag')) continue;
+      // The raid board's seats, the boss and its move tiles are cards and icons, not things in an art scene.
+      if (el.matches('.party-slot, .rc-move, .rc-boss-art')) continue;
       const own = el.matches(PLATE) || [...el.querySelectorAll(PLATE)].some(visible);
       // A plate drawn beside the button (a sibling inside the same spot) counts too.
       const beside =

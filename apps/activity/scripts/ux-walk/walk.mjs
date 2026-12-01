@@ -219,6 +219,17 @@ export async function walk(game) {
         });
         row.facts = measured.facts;
         row.rules = measured.rules;
+        // A workbench page is not the game's frame: its margins and its focus styles are the harness's, so the rules about the
+        // frame are not judged there.
+        if (entry.workbench !== undefined) {
+          row.harness = 'workbench';
+          for (const r of row.rules)
+            if (r.rule === 'scene-fill' || r.rule === 'no-focus-ring') {
+              r.status = 'na';
+              r.count = 0;
+              r.offenders = [];
+            }
+        }
         const fill = row.rules.find((r) => r.rule === 'scene-fill');
         if (fill !== undefined && fill.status !== 'na') {
           const flat = await flatShare(helper, file, measured.facts.clear, size.dpr).catch(
