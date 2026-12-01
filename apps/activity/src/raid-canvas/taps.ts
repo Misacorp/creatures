@@ -127,7 +127,7 @@ export function resolveCanvasDrop(
 }
 
 /**
- * The seat the now line's "Place up to 3 creatures" opens: the first free seat in the lane you already stand in (so a team stays
+ * The seat the now line's "Place up to 3" opens: the first free seat in the lane you already stand in (so a team stays
  * together), else the first free seat in a lane no other player holds.
  */
 export function firstFreeSeat(

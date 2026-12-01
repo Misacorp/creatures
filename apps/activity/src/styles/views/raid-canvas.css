@@ -72,15 +72,19 @@
   list-style: none;
 }
 
-/* A plate is a 44 px target around its small label. */
+/* A plate is drawn small; on a touch screen `tap-44` (`base/utilities.css`) makes its target 44 px without changing how it looks. */
 .rc-plate,
 .rc-now-button {
   display: inline-flex;
   align-items: center;
   min-width: 2.75rem;
-  min-height: 2.75rem;
   justify-content: center;
   cursor: pointer;
+}
+
+/* A plate's taller tap box wins where it meets the boss's picture under it and the now line beside it (the Cave's now line sits right under the plates). */
+.rc-plate {
+  z-index: 2;
 }
 
 .rc-now {

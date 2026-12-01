@@ -12,6 +12,14 @@ ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current
 
 **Reasoning.** The audit (2026-11-30 overnight; Misa asked to unify code and UX patterns wherever possible) found ten ways to ring a picked row (four thicknesses), five ways to show a drop place and three ways to say "recommended", so the player could not learn one sign for each. Wording stays per place on purpose (fit versus strongest); only the look is shared. Where a sheet belongs to another session (housing, the valley canvas, the signpost) the guard names it and the change waits for that session.
 
+## 2026-12-01: A shared 44 px tap box and the scene focus list covers the canvas shell
+
+ID: `2026-12-01-a-shared-44-px-tap-box` · Status: current
+
+**Decision.** One shared rule, `tap-44` (and glossary chips), gives a small control an invisible 44 px hit box on phone-sized windows and touch screens, without moving the picture. The art-focus list (no outline, gold arrow) matches `.pc-root` as well as `.vy-frame` and now names the raid's plates, now line, boss and moves. A Knack name on a seat breaks between words onto two lines; only a word wider than the seat ends in an ellipsis. The raid's now line "Place up to 3" drops the word "creatures" to stay on one line at 360 px.
+
+**Reasoning.** The audit measured 15 px plates and 30 px chips and 3 px outlines in the raid and Cave; the raid and Cave canvases are drawn by `PlaceCanvas`, so the focus rule must not depend on the valley frame. One utility is cheaper to keep right than a hit strip per component.
+
 ## 2026-12-01: One look each for receding and out, as shared tokens
 
 ID: `2026-12-01-one-look-each-for-receding-and` · Status: current

@@ -7,7 +7,7 @@ The model is the valley's Forge (`valley/PlaceCanvas.tsx`, ux-patterns "A place 
 ## 1. The screen
 
 - **The scene (centre, never resizes):** the arena. The boss on top with its HP bar under it, the board of seats below. It is the same scene in every state: placing, a stage playing, between stages, the finale. Nothing about a fight opens a separate page any more.
-- **The now line (one line above the scene):** the only text on the main view, always time-sensitive. One of: "Place up to 3 creatures · Stage 1 Saturday 13:37"; "2 / 3 placed"; "Mira asks to swap"; "Stage 1 is playing · round 3 / 8"; "Stage 2 Sunday 13:37"; "Finale at 20:00 · your order: Shield Wall"; "The boss fell in Stage 2". Tapping it opens what it names.
+- **The now line (one line above the scene):** the only text on the main view, always time-sensitive. One of: "Place up to 3 · Stage 1 Saturday 13:37" (short so it stays one line at 360 px); "2 / 3 placed"; "Mira asks to swap"; "Stage 1 is playing · round 3 / 8"; "Stage 2 Sunday 13:37"; "Finale at 20:00 · your order: Shield Wall"; "The boss fell in Stage 2". Tapping it opens what it names.
 - **The tray (below the scene, while you can place):** your creatures, the valley's `Tray`. Drag onto a seat to place; tap a seat to pick. During a stage and the finale the tray gives way to the stage's strip (round, the finale order).
 - **Left drawer (collections and overviews), from plates on the scene's frame:**
   - **Weekend:** the timeline (Preparation, Stage 1, Stage 2, Finale), each played stage with its result and Watch, last week's best.
