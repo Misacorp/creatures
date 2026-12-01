@@ -17,9 +17,10 @@ import type { Creature, SchoolState } from '../api';
 import { baseOption } from '../roster-picker';
 import { TalentChip } from '../TalentChip';
 import type { TalentView } from '../talent-types';
+import { ActionButton } from '../ui/ActionButton';
 import { CreatureList } from '../ui/CreatureList';
 import { useWizard } from '../ui/use-wizard';
-import { WizardFooter, WizardView } from '../ui/Wizard';
+import { WizardView } from '../ui/Wizard';
 import { PanelBody } from './PlaceCanvas';
 import type { SchoolActions } from './school-feed';
 import {
@@ -71,9 +72,13 @@ export function TeacherPanel({
           {view.talent !== null && view.phase !== 'away' && (
             <div class="sch-talent">
               <TalentChip talent={talentOf(view.talent)} />
-              <p class="sp-note">
-                A creature seated before or during the stay learns it by morning, if it can take it.
-              </p>
+              {/* Once a creature sits, its own row says "learns by morning": the rule is said once. */}
+              {!faces.some((l) => l.seat !== null) && (
+                <p class="sp-note">
+                  A creature seated before or during the stay learns it by morning, if it can take
+                  it.
+                </p>
+              )}
             </div>
           )}
           {teaching(view) &&
@@ -161,21 +166,7 @@ export function SeatPanel({
   );
   const waiting = learners(view, creatures).filter((l) => l.seat === null);
   return (
-    <PanelBody
-      footer={
-        student === undefined ? undefined : (
-          <WizardFooter
-            label="Take off the seat"
-            busy={busy}
-            onFinish={() => {
-              void actions.seat(index, null).then((ok) => {
-                if (ok) onClose();
-              });
-            }}
-          />
-        )
-      }
-    >
+    <PanelBody>
       <WizardView wizard={wizard}>
         <div class="dr-stack">
           {student === undefined ? (
@@ -201,12 +192,26 @@ export function SeatPanel({
               )}
             </>
           ) : (
-            <CreatureList
-              options={[{ ...baseOption(student), note: LEARNS_BY_MORNING }]}
-              selection={{ mode: 'show', label: 'Student' }}
-              chips={false}
-              class="flat"
-            />
+            <>
+              <CreatureList
+                options={[{ ...baseOption(student), note: LEARNS_BY_MORNING }]}
+                selection={{ mode: 'show', label: 'Student' }}
+                chips={false}
+                class="flat"
+              />
+              {/* Not gold: taking a student off is not the step's positive action (one gold action per step). */}
+              <ActionButton
+                label="Take off the seat"
+                quiet
+                wide
+                disabled={busy}
+                onClick={() => {
+                  void actions.seat(index, null).then((ok) => {
+                    if (ok) onClose();
+                  });
+                }}
+              />
+            </>
           )}
         </div>
       </WizardView>

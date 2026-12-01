@@ -18,6 +18,7 @@ import {
   whereLine,
   yardFits,
   yardFor,
+  PADDOCK_EVERYONE,
   PADDOCK_HAS_ROW,
   PADDOCK_VARIATION,
 } from './paddock-canvas';
@@ -27,6 +28,7 @@ import { SCALE, modeFor, placeScale } from './place-layout';
 import { PLATE_ROW_PX, plateGap, standBounds } from './place-plates';
 import { artSize } from './place-scene';
 import { crowdSlots } from './valley-logic';
+import { startSlot } from './use-roamers';
 import { sampleValley } from './signpost-sample';
 import { sceneGeometry } from './SceneFrame';
 
@@ -107,6 +109,19 @@ describe('the Paddock canvas: the yard is ground (never the sky, never over a tr
     });
   });
 
+  it('puts the roamers below the rails, and spreads them over the yard’s columns', () => {
+    each((w, h, corner) => {
+      const g = geometry(w, h, corner);
+      const lay = paddockLayout(g, corner);
+      const yard = yardFor(g, lay);
+      // The whole creature is under the art's lowest rail (row 37).
+      expect(yard.y, `${String(w)}x${String(h)}`).toBeGreaterThanOrEqual(lay.box.y + 38);
+    });
+    const slots = crowdSlots({ x: 0, y: 0, width: 60, height: 40 }, { x: 15, y: 18 });
+    const three = [0, 1, 2].map((i) => startSlot(slots, i, 3));
+    expect(new Set(three.map((p) => p?.x)).size).toBe(3);
+  });
+
   it('keeps room for some creatures at every size, and the rest are "+N more"', () => {
     each((w, h, corner) => {
       const g = geometry(w, h, corner);
@@ -152,6 +167,10 @@ describe('the Paddock canvas: the yard is ground (never the sky, never over a tr
   it('has one switch for the creature row, and the default is variation A (the row)', () => {
     expect(PADDOCK_VARIATION).toBe('A');
     expect(PADDOCK_HAS_ROW).toBe(true);
+  });
+
+  it('has one switch for the left drawer (U22), and the default is A (the list of everyone, as the Bonfire’s)', () => {
+    expect(PADDOCK_EVERYONE).toBe('A');
   });
 });
 

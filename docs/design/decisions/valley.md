@@ -4,6 +4,70 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
+
+ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current
+
+**Decision.** Four taste calls are built as one constant each, off in production with the valley switches, for Misa to pick from pictures. Defaults are the implementer's pick. `SCOUT_FLOW` (`signpost-view.ts`): `A` sends a scout in three steps (place, scout, one screen whose gold button carries a new seat's price), `B` in two (the scout list with the gold button under it), `C` is the old five; A and B use the scout's own seat, else the first free one, else buy one with the send, leave the kit to the scout's sheet, and show what a full pack brings in whole numbers or "1 in N packs". Default `A`. `PADDOCK_EVERYONE` (`paddock-canvas.ts`): `A` makes the Paddock's left drawer the same `EveryoneList` as the Bonfire's, `B` keeps the Creatures page; default `A`. `SIGNPOST_CENTRE` (`SignpostMap.tsx`): `A` centres the land of the Signpost map in a wide window with the sea at the west edge, `B` as it was; default `A`. `VALLEY_PAN` (`valley-logic.ts`): `A` keeps scale 2 and lets a panning phone map come to rest where no place is cut by an edge, the HUD or the tray, `B` draws a phone's map at scale 1 so more fits; default `A`. The Forge Floor collect moment (VW07) is not built: floors are collected by the server's settle pass and there is no collect action to call, so a moment needs a worker change.
+
+**Reasoning.** `A` of the scout flow drops the seat and kit steps nobody chose on purpose and keeps one explicit send, which is safe because a spend is never silent and a send is undone by "Back to resting". Naming the scout sheet's icons is built behind `SCOUT_ICON_NAMES`, off by default: it trades against Misa's 2026-11-06 rule (costs show icons, never names), so it is his choice, not a default. The Paddock list matches the Bonfire's so "everyone here" is one component, at the price of the Creatures page's find and sort in the valley (B keeps them). Centring only differs in a window wider than the art. Pan stops keep the art's size (the pixel art at 2) and move at most three quarters of a window; scale 1 shows all 11 places at 800x480 but the names crowd.
+
+## 2026-12-01: The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
+
+ID: `2026-12-01-the-forge-has-a-short-window` · Status: current
+
+**Decision.** (1) Where the normal Forge room would stand at pixel scale 1 (the Discord popout, 800 x 480) and a short arrangement fits at 2 or more, the Forge draws the short one: the same room, the anvils in one row 40 scene pixels apart under the back zone, the bag and the plans left of the room, the crates right of it, the far smiths 22 apart (`forge-interior.ts`, `interiorScale`, `isShortRoom`). Every other window keeps the normal room. The sealed crate's plate steps right when the two crate plates would meet ("Floor" and "Sealed crate" at 360 px wide). (2) The Fairground show stands on the day sky over a lawn (the colours of the show's own sky and lawn), not on a dark void, with what the show says under the arena on a night plate. (3) The project board drawer has the title and the X as its head (a wizard panel), its own steps (give, plaque, collection) keep their one Back, and a step is not drawn as a box inside the card's box. (4) The shuttered stall's sign drawer says only that the stall is shuttered; "Back Thursday" is said once, on the plate. A closed destination's drawer says it once (the note), not again as "Nobody can scout here yet". (5) `ActionButton quiet` is documented in `ux-patterns.md`: one gold action per step.
+
+**Reasoning.** UX audit VW03, VW06, VL03, VW08, VW10 (rules). At 800 x 480 the room's 14 to 16 px targets had overlapping 44 px pads and touching plates; spreading the same pieces sideways gives each target its own pad at scale 2 without changing the room anywhere else. Not done: the fire and buy-a-seat steps still open beside their list on a wide window (Misa's 2026-11-15 pick, "the step opens in the other drawer"); that is a taste call to put to him, not a rule to change.
+
+## 2026-12-01: Valley UX round: where a drawer shows less, and a gold button is the positive action
+
+ID: `2026-12-01-valley-ux-round-where-a-drawer` · Status: current
+
+**Decision.** (1) The Paddock's roamers stand on the open ground in front of the pen's rails (never over a rail, a tree or the sky), spread over the yard's columns, and stop a sprite short of the gate's tap. (2) A drawer step says a thing once: the broker's rate and bonus are the table's rows (a note only for "in the raid" or "waiting for a shard"); the Market's "Trade toward" choices share one note; a creature at the fire shows no "Resting" lines beside its lounging badge; the lectern's "learns by morning" rule is said once. (3) A step has one gold action and it is the positive one: the Prize Stall's Buy rows and the School's "Take off the seat" are plain (`ActionButton quiet`). A price inside a gold button sits on its own ink chip. (4) A Fairground replay does not open the Standings drawer (it has nothing live to list), and the empty commentary line draws no box. (5) A phone's first wizard step has the drawer's head with an X and no Back under the HUD's back arrow; a step that goes back to another panel keeps its Back.
+
+**Reasoning.** Misa's standing rules (UX audit VW04, VW10, VL10, VL03, VW08): creatures live on ground, a sentence appears once, one gold button per step, and phones and desktops share one drawer shape. Small calls picked by the agent for Misa to glance at; the pen's interior is too small for more than two plates, so the open meadow in front of it is the yard.
+
+## 2026-12-01: One plate format: level and name; the project board is "Project board" everywhere
+
+ID: `2026-12-01-one-plate-format-level-and-name` · Status: current
+
+**Decision.** A creature's name plate in a valley scene shows its level and its name ("15 Cindle"), at the Paddock, the fire, the seats, the broker and the Forge's anvils alike. The project board is called "Project board" on every plate and tool (the builders' corner table, the Forge furnace, the Signpost's board button), as its drawer already is.
+
+**Reasoning.** The level is what tells two creatures of one kind apart at a glance and it was already on most plates; the Forge's smiths were the odd ones out. One word for the board stops the same drawer being "Furnace", "Board" and "Project" by place (UX audit VW09). Small call, picked by the agent for Misa to glance at.
+
+## 2026-12-01: The Signpost's tools are CanvasTools in the overlay
+
+ID: `2026-12-01-the-signpost-s-tools-are-canvastools` · Status: current
+
+**Decision.** The Signpost's two tool buttons (the board and the scouts) are `CanvasTools` in the canvas overlay, not hand-built inside the map scene. They take the shared column spacing and always carry `data-no-pan`.
+
+**Reasoning.** Five files built the corner buttons by hand with different spacing, and the Signpost's lacked `data-no-pan` (UX audit U14). One component means one spacing and one place to fix.
+
+## 2026-12-01: Errors show in the shared error slot at the Bonfire, Paddock and School
+
+ID: `2026-12-01-errors-show-in-the-shared-error` · Status: current
+
+**Decision.** The Bonfire, the Paddock and the School show a failed action's message in `PlaceCanvas`'s `error` slot (`.pc-error`, a line in the flow above the pinned line), as the Fairground, Forge and Signpost do.
+
+**Reasoning.** These three showed no error at all, against the rule (decision 2026-11-20) that errors appear in the flow under the scene or inside the drawer. One slot also replaces the Fairground's own `.fg-error`.
+
+## 2026-12-01: A tray tap opens the creature's card in the right drawer in every place **[Misa]**
+
+ID: `2026-12-01-a-tray-tap-opens-the-creature` · Status: current
+
+**Decision.** A tap on a creature in a place's tray opens that creature's card (`CreatureDrawer`, `trayCardPanel`) in the right drawer, in every place. To be shown to Misa as a choice with pictures of the three old behaviours: (1) open the Paddock; (2) open a card; (3) open the loadout.
+
+**Reasoning.** The same tap did three different things depending on the place (UX audit U03). The default is one behaviour; Misa may overrule it. Lead's call until he picks.
+
+## 2026-12-01: A drop on the Paddock's helper spot posts the helper
+
+ID: `2026-12-01-a-drop-on-the-paddock-s` · Status: current
+
+**Decision.** The Paddock's helper spot takes a dropped creature and posts it as the helper, like every other place (`helperDrop`, `communal:paddock`). A drop of the creature that already is the helper does nothing.
+
+**Reasoning.** The Paddock's `yardAt` read a drop on its helper spot as "bring home" (a bug found in the unification inventory), so a creature dragged to the spot went to the yard instead. One helper-drop rule for all places is also one test.
+
 ## 2026-12-01: Places share one look for work-site ground, empty spots and creature shadows
 
 ID: `2026-12-01-places-share-one-look-for-work` · Status: current
@@ -16,7 +80,7 @@ ID: `2026-12-01-places-share-one-look-for-work` · Status: current
 
 ID: `2026-12-01-one-place-layout-solver-and-ground` · Status: current
 
-**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules still reserve the old 96 (`PLATE_RESERVE_CSS`): reserving 120 fails the seat-count tests of the Bonfire and the Paddock (fewer creatures fit round the fire), so that switch waits for the lead.
+**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules reserve the full 120 too (`PLATE_RESERVE_CSS` was collapsed into `PLATE_MAX_CSS`, the one name): fewer creatures fit round the fire on a phone, and "+N more" grows, so plates never overlap.
 
 **Reasoning.** The copies had drifted without anyone choosing it (the Market's 12, the Visitor's top, trees behind the table, horizons that jumped between places on a phone). One solver is one edit for a layout change, and the unit tests prove each place's numbers equal today's apart from the listed changes.
 

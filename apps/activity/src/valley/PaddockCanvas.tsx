@@ -45,6 +45,7 @@ import {
   YARD_DROP,
   yardFits,
   yardFor,
+  PADDOCK_EVERYONE,
   PADDOCK_HAS_ROW,
   paddockFit,
   paddockLayout,
@@ -54,7 +55,7 @@ import {
 } from './paddock-canvas';
 import { CREATURE_PX } from './place-cast';
 import { placeScale } from './place-layout';
-import { HelperPanel, projectBoardPanel } from './place-panels';
+import { EveryoneList, HelperPanel, projectBoardPanel } from './place-panels';
 import { plateGap } from './place-plates';
 import { seatAt } from './seat-parts';
 import { CanvasTray, useCanvasDrop } from './Tray';
@@ -297,16 +298,25 @@ export function PaddockCanvas({
       title: 'Creatures',
       returnFocusTo: left.from,
       onClose: drawers.closeLeft,
-      children: (
-        <PanelBody>
-          <Collection
-            {...collection}
-            openRequest={null}
-            onOpenHandled={undefined}
-            catchesElsewhere={openGate}
+      children:
+        PADDOCK_EVERYONE === 'A' ? (
+          <EveryoneList
+            rows={creatures.map((c) => ({ creature: c, note: whereLine(c, visit, studying) }))}
+            label="Your creatures"
+            onPick={(id) => {
+              drawers.openRight({ kind: 'creature', id, step: 'hub', from: null });
+            }}
           />
-        </PanelBody>
-      ),
+        ) : (
+          <PanelBody>
+            <Collection
+              {...collection}
+              openRequest={null}
+              onOpenHandled={undefined}
+              catchesElsewhere={openGate}
+            />
+          </PanelBody>
+        ),
     };
   }
 
@@ -448,14 +458,13 @@ function PaddockInside({
   onBoard: (opener: Opener) => void;
   onCreatures: (opener: Opener) => void;
 }) {
-  // The meadow stops a sprite short of the gate, where the newcomers wait.
+  // The meadow stops a sprite short of the gate's tap, where the newcomers wait: no roamer's tap covers it.
   const gates = gateSpots(waiting.length);
-  const first = gates[0];
-  const area = yardOf(first === undefined ? Infinity : box.x + first.x - CREATURE_PX + 1);
+  const gate = gateTarget();
+  const area = yardOf(gates.length === 0 ? Infinity : box.x + gate.x - CREATURE_PX - 1);
   const fit = yardFits(area, plateGap(g.s));
   const shown = roamers.slice(0, Math.min(roamers.length, fit));
   const more = roamers.length - shown.length;
-  const gate = gateTarget();
   return (
     <>
       <Yard g={g} creatures={shown} area={area} openId={open.creatureId} onCreature={onCreature} />

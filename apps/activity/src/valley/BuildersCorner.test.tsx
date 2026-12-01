@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { byClass, byName, createPage, type Page } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
-import { BuildersCorner, CORNER_WORDS, cornerDropId, cornerWords } from './BuildersCorner';
+import { BuildersCorner, CORNER_WORDS, cornerWords } from './BuildersCorner';
 import { sceneGeometry } from './SceneFrame';
 
 let page: Page | null = null;
@@ -41,16 +41,19 @@ function draw(
 }
 
 describe('BuildersCorner', () => {
-  it('with nobody helping: the table, the flag, and a dashed helper seat dropped on as communal:<place>', () => {
+  it('with nobody helping: the table, the flag, and a marked helper seat dropped on as communal:<place>', () => {
     const p = draw('market', undefined);
     expect(
       byName(p.root, 'button', /^The builders' table, the Market is being built/),
     ).toHaveLength(1);
     const seat = byName(p.root, 'button', /^The helper spot/)[0];
-    expect(seat?.getAttribute('class')).toMatch(/cv-slot/);
+    expect(seat?.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(seat?.getAttribute('data-seat')).toBe('communal:market');
     expect(byClass(p.root, 'fi-hammer')).toHaveLength(0);
-    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['Project', 'Helper']);
+    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual([
+      'Project board',
+      'Helper',
+    ]);
   });
 
   it('with a helper: the creature hammers at the table and its seat is its plate, named for the place', () => {
@@ -168,8 +171,7 @@ describe('the corner words', () => {
     expect(CORNER_WORDS['school']?.who).toBe('Who helps build the School?');
   });
 
-  it('give a place with no entry plain words, and the drop id is communal:<place>', () => {
+  it('give a place with no entry plain words', () => {
     expect(cornerWords('forge').who).toBe('Who helps build the forge?');
-    expect(cornerDropId('forge')).toBe('communal:forge');
   });
 });

@@ -18,6 +18,7 @@ import type { ValleyVisit } from '../api';
 import { SignpostCanvas, type SignpostCanvasStart } from './SignpostCanvas';
 import type { SignpostActions } from './SignpostSeats';
 import { sampleSeat, sampleValley } from './signpost-sample';
+import { SCOUT_FLOW } from './signpost-view';
 import { trayStates } from './tray-state';
 
 let page: Page | null = null;
@@ -208,7 +209,8 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     ).not.toBeNull();
   });
 
-  it('send a scout: who, then (for a scout without a seat) which seat, the kit, and the confirm posts it with the destination', () => {
+  it('send a scout (A): the place, the scout, then one screen whose one button posts it on the free seat with the destination', () => {
+    expect(SCOUT_FLOW).toBe('A');
     const calls: Calls = { posts: [], kits: [], actions: [] };
     const p = draw(sampleValley(free, [sampleSeat('seat-1', 'tidepools', null, 0)]), {
       calls,
@@ -219,12 +221,9 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     const row = byClass(p.root, 'roster-option')[0];
     if (row === undefined) throw new Error('no creature row');
     p.click(row);
-    expect(visibleText(p.root)).toMatch(/Which seat\?/);
-    p.click(byName(p.root, 'button', /^Seat 1/)[0] as FakeElement);
-    expect(visibleText(p.root)).toMatch(/Kit/);
-    p.click(byName(p.root, 'button', /^No kit/)[0] as FakeElement);
-    // The confirm reads the choice back; nothing is sent before its button.
-    expect(visibleText(p.root)).toMatch(/Ember Caves/);
+    // No seat step and no kit step: the free seat and the seat's own kit. Nothing is sent before the button.
+    expect(visibleText(p.root)).toMatch(/Send a scout to Ember Caves/);
+    expect(visibleText(p.root)).not.toMatch(/Which seat\?|Kit/);
     expect(calls.posts).toHaveLength(0);
     p.click(byName(p.root, 'button', /^Send .* to Ember Caves/)[0] as FakeElement);
     expect(calls.posts).toHaveLength(1);
@@ -232,18 +231,18 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     expect(typeof calls.posts[0]?.creatureId).toBe('string');
   });
 
-  it('a scout that already has a seat skips the seat step: its seat moves here', () => {
+  it('a scout that already has a seat sends on it, and a send that needs a new seat shows its price on the button (A)', () => {
     const calls: Calls = { posts: [], kits: [], actions: [] };
     const p = draw(one, { calls });
     p.click(marker(p, 'ember-caves'));
     p.click(byName(p.root, 'button', /^Send a scout here/)[0] as FakeElement);
-    // The scout of seat 1 is Sproutle's neighbour in the fixture: pick the one posted (it says it moves here).
     const rows = byClass(p.root, 'roster-option');
     const posted = rows.find((r) => /moves here/i.test(visibleText(r)));
     if (posted === undefined) throw new Error('no posted creature row');
     p.click(posted);
-    expect(visibleText(p.root)).toMatch(/Kit/);
-    expect(visibleText(p.root)).not.toMatch(/Which seat\?/);
+    expect(visibleText(p.root)).toMatch(/Its pack comes home first/);
+    p.click(byName(p.root, 'button', /^Send .* to Ember Caves/)[0] as FakeElement);
+    expect(calls.posts[0]).toMatchObject({ destination: 'ember-caves' });
   });
 
   it('a scout there opens its own step: the pack and pace, the kit, move and back to resting', () => {
@@ -254,7 +253,8 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     const text = visibleText(p.root);
     expect(text).toMatch(/A scout here/);
     expect(text).toMatch(/In the pack/);
-    expect(text).toMatch(/A day brings/);
+    expect(text).toMatch(/A full pack brings/);
+    expect(text).not.toMatch(/A day brings/);
     p.click(byName(p.root, 'button', /^Back to resting/)[0] as FakeElement);
     expect(calls.posts).toEqual([{ seatId: 'seat-2', creatureId: null }]);
   });

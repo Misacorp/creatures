@@ -613,6 +613,14 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-01 Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
+- 2026-12-01 The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
+- 2026-12-01 Valley UX round: where a drawer shows less, and a gold button is the positive action
+- 2026-12-01 One plate format: level and name; the project board is "Project board" everywhere
+- 2026-12-01 The Signpost's tools are CanvasTools in the overlay
+- 2026-12-01 Errors show in the shared error slot at the Bonfire, Paddock and School
+- 2026-12-01 A tray tap opens the creature's card in the right drawer in every place \[Misa\]
+- 2026-12-01 A drop on the Paddock's helper spot posts the helper
 - 2026-12-01 Places share one look for work-site ground, empty spots and creature shadows
 - 2026-12-01 One place layout solver and ground for every place canvas
 - 2026-11-23 The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray

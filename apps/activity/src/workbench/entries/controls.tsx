@@ -539,6 +539,7 @@ function ActionButtonDemo({ p }: { p: Props }) {
         disabled={bool(p, 'disabled')}
         wide={bool(p, 'wide')}
         large={bool(p, 'large')}
+        quiet={bool(p, 'quiet')}
         onClick={() => {
           setTaps((n) => n + 1);
         }}
@@ -555,15 +556,23 @@ const actionButton: Entry = {
   file: 'apps/activity/src/ui/ActionButton.tsx',
   group: 'Controls',
   description:
-    "The big gold action button of a creature (the card's gold button and the page's ribbon, evolve and answer-a-catch buttons): the words in the heading size and an optional small detail beside them, or under them when the row is too narrow. The words are centred; with no detail nothing is drawn for it and no room is kept, so the button never has padding under its text. `wide` is the full width of its place, `large` the page's taller size.",
+    "The big gold action button of a creature (the card's gold button and the page's ribbon, evolve and answer-a-catch buttons): the words in the heading size and an optional small detail beside them, or under them when the row is too narrow. The words are centred; with no detail nothing is drawn for it and no room is kept, so the button never has padding under its text. `wide` is the full width of its place, `large` the page's taller size, `quiet` drops the gold for an action that is one of many on a step.",
   controls: {
     label: { kind: 'text', maxLength: 40 },
     detail: { kind: 'text', maxLength: 80 },
     wide: { kind: 'toggle' },
     large: { kind: 'toggle' },
+    quiet: { kind: 'toggle' },
     disabled: { kind: 'toggle' },
   },
-  defaults: { label: 'Evolve', detail: '20 Essence', wide: true, large: false, disabled: false },
+  defaults: {
+    label: 'Evolve',
+    detail: '20 Essence',
+    wide: true,
+    large: false,
+    quiet: false,
+    disabled: false,
+  },
   presets: [
     { name: 'With a detail (the card)', props: {} },
     { name: 'No detail (nothing under the words)', props: { detail: '' } },
@@ -583,6 +592,10 @@ const actionButton: Entry = {
     { name: 'Large (the page), with a detail', props: { large: true } },
     { name: 'Large (the page), no detail', props: { large: true, detail: '' } },
     { name: 'Not wide (as wide as its words)', props: { wide: false } },
+    {
+      name: "Quiet (not the step's gold action)",
+      props: { quiet: true, label: 'Take off', detail: '' },
+    },
   ],
   render: (p) => <ActionButtonDemo p={p} />,
 };

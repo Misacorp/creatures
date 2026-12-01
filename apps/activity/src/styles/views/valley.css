@@ -891,7 +891,7 @@ main.card:has(.vy-frame) > .hud.hud-float {
 }
 
 .vy-feet-plate .nameplate {
-  /* `PLATE_MAX_PX` in `place-plates.ts`: the gap between creatures is made from it. */
+  /* `PLATE_MAX_CSS` in `place-plates.ts`: the gap between creatures is made from it. */
   max-width: 96px;
 }
 

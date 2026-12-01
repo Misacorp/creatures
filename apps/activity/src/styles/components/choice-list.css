@@ -1,0 +1,61 @@
+/* The choice list (ui/ChoiceList.tsx): big buttons that say what they do, with an optional picture before the words. */
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.choice strong {
+  color: var(--gold);
+  font-size: var(--fs-row);
+  font-weight: normal;
+}
+
+.choice span {
+  font-size: var(--fs-row);
+  line-height: 1.3;
+}
+
+/* A choice with a picture before its words (a blueprint's piece in "What to make"). */
+.choice.has-pic {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.choice-pic {
+  display: inline-flex;
+  flex: none;
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.choice.selected {
+  box-shadow:
+    0 0 0 var(--px) var(--ink),
+    inset 0 0 0 var(--px) var(--gold);
+}
+
+/* A keyword chip inside a choice's line (a Knack's text) keeps the chip's own small size. */
+.choice .tag {
+  font-size: var(--fs-small);
+}

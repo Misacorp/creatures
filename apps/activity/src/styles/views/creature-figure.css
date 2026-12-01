@@ -8,6 +8,7 @@
 .creature-shadow {
   position: absolute;
   top: 100%;
+  left: var(--shadow-left, 0);
   line-height: 0;
   pointer-events: none;
 }

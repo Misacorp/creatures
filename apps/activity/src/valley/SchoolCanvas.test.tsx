@@ -133,11 +133,11 @@ describe('the School canvas: the tray and the errors', () => {
     expect(byName(p.root, 'button', /Open in the Paddock/)).toHaveLength(1);
   });
 
-  it('shows the server’s error under the scene while no drawer is open', () => {
+  it('shows the server’s error under the scene, and still once with a drawer or page open', () => {
     const p = draw(sampleSchool({ wouldLearn: [a.id] }), { error: 'The seat is taken.' });
     expect(visibleText(byClass(p.root, 'pc-error')[0] as FakeElement)).toMatch(/The seat is taken/);
     p.click(target(p, /^The lectern/));
-    expect(byClass(p.root, 'pc-error')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
   });
 });
 
@@ -183,11 +183,12 @@ describe('the School canvas: the scene', () => {
     expect(labels(p).filter((n) => /^A student seat/.test(n))).toHaveLength(2);
   });
 
-  it('away: no lectern and no seat to use, the house still says the ceremony; the teacher line is read out', () => {
+  it('away: the lectern says so on its plate (no lesson, no seat to use), the house still says the ceremony; the teacher line is read out', () => {
     const p = draw(sampleSchool({ phase: 'away' }), {
       graduation: { ready: 1, nextAt: NEXT_CEREMONY },
     });
-    expect(labels(p).some((n) => /^The lectern/.test(n))).toBe(false);
+    expect(labels(p).some((n) => /^The lectern, No teacher/.test(n))).toBe(true);
+    expect(visibleText(p.root)).toContain('No teacher');
     expect(labels(p).some((n) => /^A student seat/.test(n))).toBe(false);
     expect(labels(p).some((n) => /^The graduation stage/.test(n))).toBe(true);
     expect(visibleText(p.root)).toContain('No teacher at the School right now.');
@@ -289,6 +290,21 @@ describe('the School canvas: what a click opens', () => {
     expect(text).toContain('First Pounce');
     expect(text).not.toMatch(/until|\d+ ?h\b|left/i);
     expect(text).not.toMatch(/\bAcorns?\b|\bscrap\b|\bshards?\b|\bBait\b/i);
+  });
+
+  it('with no talent this week the lectern says "No lesson" on its plate', () => {
+    const p = draw(sampleSchool({ talent: false }));
+    expect(labels(p).some((n) => /^The lectern, No lesson this week/.test(n))).toBe(true);
+    expect(visibleText(p.root)).toContain('No lesson');
+  });
+
+  it('the teacher says the seating rule once: gone as soon as a seat is filled', () => {
+    const open = draw(sampleSchool({ wouldLearn: [a.id] }));
+    open.click(target(open, /^The lectern/));
+    expect(visibleText(open.root)).toContain('learns it by morning, if it can take');
+    const seated = draw(sampleSchool({ wouldLearn: [a.id], seated: [a.id, null] }));
+    seated.click(target(seated, /^The lectern/));
+    expect(visibleText(seated.root)).not.toContain('learns it by morning, if it can take');
   });
 
   it('the teacher lists the faces that would learn, each with one Send to the first free seat', () => {

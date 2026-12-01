@@ -7,8 +7,16 @@
 import type { Creature } from '../api';
 import { creatureName } from '../game';
 import { CanvasTarget, SeatTarget, type Opener } from './PlaceCanvas';
-import { At, CreatureSprite, Pic } from './parts';
-import { CORNER, CORNER_GROUP, FLAG_AT, HELPER_AT, TABLE_BOX } from './builders-corner';
+import { At, Pic } from './parts';
+import { StandingCreature } from './StandingCreature';
+import {
+  CORNER,
+  CORNER_GROUP,
+  communalDrop,
+  FLAG_AT,
+  HELPER_AT,
+  TABLE_BOX,
+} from './builders-corner';
 import { cornerGround, cornerGroundAt, cornerSprite } from './builders-corner-art';
 import type { SpotMarker } from './place-markers';
 import { CREATURE_PX } from './place-cast';
@@ -67,11 +75,6 @@ export function cornerWords(place: string): CornerWords {
   );
 }
 
-/** The id a hand drops a creature on to help build at `place` (the helper seat's `data-seat`). */
-export function cornerDropId(place: string): string {
-  return `communal:${place}`;
-}
-
 /**
  * The corner's ground patch, drawn from the art `worksite-ground-s/m/l` picked by the corner's width (`cornerGround`), once, where
  * `cornerGroundAt` puts it. Swapping the art is the piece's edit.
@@ -91,7 +94,9 @@ export function CornerGround({ g, at }: { g: SceneGeometry; at: { x: number; y: 
  * ground shadow) swaps in here alone. Facing the table, hammering: the Forge's hammer-fall.
  */
 function HelperFigure({ creature, scale }: { creature: Creature; scale: number }) {
-  return <CreatureSprite creature={creature} scale={scale} flip class="fi-hammer fi-d1" />;
+  return (
+    <StandingCreature creature={creature} scale={scale} flip idle={false} class="fi-hammer fi-d1" />
+  );
 }
 
 /** How the project stands, for the table's spoken name. */
@@ -118,7 +123,7 @@ export function BuildersCorner({
   onBoard,
   onHelper,
   phase = 'building',
-  marker,
+  marker = 'helper',
   ground = false,
 }: {
   g: SceneGeometry;
@@ -136,7 +141,7 @@ export function BuildersCorner({
   onHelper: (opener: Opener) => void;
   /** How the project stands (default: being built). */
   phase?: CornerPhase;
-  /** The helper seat's in-world marker while it is free (`SeatTarget`); absent: the dashed box. */
+  /** The helper seat's in-world marker while it is free (`SeatTarget`); default `helper`. */
   marker?: SpotMarker;
   /** Draws the ground patch itself (`CornerGround`); false (default) when the scene's canvas draws it. */
   ground?: boolean;
@@ -165,7 +170,7 @@ export function BuildersCorner({
         w={TABLE_BOX.w}
         h={TABLE_BOX.h}
         label={tableLabel(words.the, phase)}
-        plate="Project"
+        plate="Project board"
         group={CORNER_GROUP}
         plateAt={TABLE_BOX.h + 1}
         expanded={open.board}
@@ -178,7 +183,7 @@ export function BuildersCorner({
           helper === undefined ? undefined : { name: creatureName(helper), level: helper.level }
         }
         emptyPlate="Helper"
-        seat={cornerDropId(place)}
+        seat={communalDrop(place)}
         over={over}
         group={CORNER_GROUP}
         labels={{

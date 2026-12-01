@@ -96,7 +96,7 @@ export function artSize(name: MapName): { width: number; height: number } {
  * The one pixel scale of a place's scene: the largest whole number (3 to 6) at which the art fills about three
  * quarters of the scene's width (never over 85 percent) and the art and the pinned line still fit its height.
  */
-export function placeScale(width: number, height: number, name: MapName): number {
+export function soonScale(width: number, height: number, name: MapName): number {
   const art = artSize(name);
   let s = Math.min(SCALE_MAX, Math.max(SCALE_MIN, Math.round((0.75 * width) / art.width)));
   while (s > SCALE_MIN && art.width * s > FILL * width) s -= 1;

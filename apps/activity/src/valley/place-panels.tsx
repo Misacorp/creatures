@@ -3,10 +3,13 @@
  *
  * - `HelperPanel`: the helper's seat at the builders' table, a one-step `ui/Wizard` with the creature list (a tap picks).
  * - `projectBoardPanel` / `ProjectBoardBody`: the project board in the left drawer.
+ * - `EveryoneList`: the left drawer's list of everyone at a place (the Bonfire's resting creatures, the Paddock's creatures), a tap opens that
+ *   creature in the right drawer (U22: one list, built one way).
  * - `CreatureDrawer`: one creature summed up (`CreatureSummary`) with its one action pinned under it.
  */
 import type { ComponentChildren } from 'preact';
 import type { Creature, GameState, ValleyVisit } from '../api';
+import { baseOption } from '../roster-picker';
 import { CreatureList } from '../ui/CreatureList';
 import { useWizard } from '../ui/use-wizard';
 import { WizardView } from '../ui/Wizard';
@@ -33,18 +36,18 @@ export function HelperPanel({
   creatures,
   helper,
   onClose,
-  place = 'bonfire',
-  title = 'Who helps build the hearth?',
-  backLabel = 'to the fire',
+  place,
+  title,
+  backLabel,
 }: {
   visit: ValleyVisit;
   creatures: readonly Creature[];
   helper: HelperPost;
   onClose: () => void;
-  /** The place whose communal seat this is (the Bonfire's by default; every place's builders' corner uses the same panel). */
-  place?: string;
-  title?: string;
-  backLabel?: string;
+  /** The place whose communal seat this is (every place's builders' corner uses the same panel). */
+  place: string;
+  title: string;
+  backLabel: string;
 }) {
   const wizard = useWizard([{ id: 'who', title, backLabel }], { onExit: onClose });
   const seat = commonsOf(visit)?.communal.find((c) => c.place === place);
@@ -150,6 +153,8 @@ export function projectBoardPanel(
   const { from, onClose, ...board } = args;
   return {
     title: 'Project board',
+    // The board's own steps (give, the plaque, the collection) have their Back: the panel's head is the title and the X, as every wizard's.
+    wizard: true,
     returnFocusTo: from,
     onClose,
     children: <ProjectBoardBody place={place} {...board} />,
@@ -181,6 +186,33 @@ export function CreatureDrawer({
       <CreatureSummary creature={creature} state={state} doing={doing} gain={gain}>
         {children}
       </CreatureSummary>
+    </PanelBody>
+  );
+}
+
+/**
+ * The list of everyone at a place, in the left drawer: each creature's picture, name and level with one short note (what it gained, where it
+ * is), a tap picking it (the place opens that creature in the right drawer). The same `ui/CreatureList` in `pick` mode, `flat`, no chips,
+ * at every place (U22).
+ */
+export function EveryoneList({
+  rows,
+  label,
+  onPick,
+}: {
+  rows: readonly { creature: Parameters<typeof baseOption>[0]; note: string }[];
+  /** The list's spoken name. */
+  label: string;
+  onPick: (creatureId: string) => void;
+}) {
+  return (
+    <PanelBody>
+      <CreatureList
+        options={rows.map((r) => ({ ...baseOption(r.creature), note: r.note }))}
+        selection={{ mode: 'pick', label, onPick }}
+        chips={false}
+        class="flat"
+      />
     </PanelBody>
   );
 }

@@ -25,7 +25,7 @@ import {
   rerolled,
   sampleVisitor,
 } from './visitor-sample';
-import { AWAY_LINE, type Purse } from './visitor-view';
+import { AWAY_LINE, SHUTTERED_LINE, type Purse } from './visitor-view';
 import type { VisitorState } from '../api';
 
 let page: Page | null = null;
@@ -212,7 +212,9 @@ describe('the visitor canvas: the scene', () => {
     expect(byName(p.root, 'button', /Reroll|blueprint/i)).toHaveLength(0);
     p.click(sign);
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
-    expect(visibleText(p.root)).toContain(AWAY_LINE);
+    // The drawer says what the plate does not; "Back Thursday" is said once, on the plate.
+    expect(visibleText(p.root)).toContain(SHUTTERED_LINE);
+    expect(visibleText(p.root)).not.toContain(AWAY_LINE);
     expect(visibleText(p.root)).not.toMatch(/until|\d+ ?h\b/i);
   });
 });

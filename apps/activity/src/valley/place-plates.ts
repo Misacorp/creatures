@@ -12,16 +12,9 @@ import { crowdSlots, type Gap } from './valley-logic';
 
 /**
  * The widest a nameplate is drawn (CSS px; 7.5 rem, `.cv-plate .nameplate` in `canvas.css`, a test keeps the two equal); a longer
- * name ends in an ellipsis. The one number every place reserves room by (the old 96 let seats and plates overlap).
+ * name ends in an ellipsis. The one number every place reserves room by (the old 96 let seats and plates overlap; fewer creatures fit round the fire on a phone now, and "+N more" grows).
  */
 export const PLATE_MAX_CSS = 120;
-/**
- * The width the rules below reserve for a plate: the widest a plate is drawn, so two plates never overlap (the old 96 let seats and
- * plates overlap; fewer creatures fit round the fire on a phone now, and "+N more" grows).
- */
-export const PLATE_RESERVE_CSS = PLATE_MAX_CSS;
-/** The old name of `PLATE_RESERVE_CSS` (the tests' plate boxes use it). */
-export const PLATE_MAX_PX = PLATE_RESERVE_CSS;
 /** How wide a character of a plate is, and its side padding, in CSS px (an estimate for plates that say a known text). */
 const PLATE_CHAR_CSS = 7;
 const PLATE_PAD_CSS = 10;
@@ -47,14 +40,14 @@ export interface PlateScene {
 /** How far apart two creatures stand, sideways and downwards: a sprite, or the plates, whichever is more. */
 export function plateGap(s: number): { x: number; y: number } {
   return {
-    x: Math.max(CREATURE_PX, Math.ceil(PLATE_RESERVE_CSS / s)),
+    x: Math.max(CREATURE_PX, Math.ceil(PLATE_MAX_CSS / s)),
     y: CREATURE_PX + Math.ceil(PLATE_ROW_PX / s),
   };
 }
 
 /** The room a creature's top-left keeps from the scene's side edges so its plate stays inside. */
 export function plateInset(s: number): number {
-  return Math.max(0, Math.ceil(PLATE_RESERVE_CSS / s / 2) - CREATURE_PX / 2);
+  return Math.max(0, Math.ceil(PLATE_MAX_CSS / s / 2) - CREATURE_PX / 2);
 }
 
 /** Where a creature's top-left may be in `scene`: its sprite and plate fully inside. */

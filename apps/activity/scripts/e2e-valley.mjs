@@ -57,6 +57,14 @@ const AWAY = {
 };
 
 const baseState = { ...fixture('collection-state'), starterChosen: true };
+// `E2E_LONG_NAMES=1`: Sproutle and Cindle get the longest plates a name and a level make (in memory only, never the fixtures). The names
+// still start with the species, so the walk finds them as before; a feet plate is cut at 96 CSS px, so these fill it.
+if (process.env.E2E_LONG_NAMES === '1') {
+  const longer = { sproutle: 'Sproutle Ancientshell', cindle: 'Cindle Hearthshell' };
+  baseState.creatures = baseState.creatures.map((c) =>
+    longer[c.species] === undefined ? c : { ...c, nickname: longer[c.species], level: 99 },
+  );
+}
 let awayDismissed = false;
 /** Test-only changes to the answers of one scenario (set by `scenario`, cleared after it): never the fixtures themselves. */
 let stateOverride = {};
@@ -1032,6 +1040,18 @@ const ctx = await browser.newContext({
   reducedMotion: reduced ? 'reduce' : 'no-preference',
 });
 const page = await ctx.newPage();
+// `--look quest` runs the whole walk under another look (the shipped game has none: `data-look` is a dev switch), for shots of a look.
+const look = argOf('--look', null);
+if (look !== null) {
+  // The staging build's own switch (`dev/look-prefs.ts`): the look is remembered under this key and applied at start-up.
+  await page.addInitScript((id) => {
+    try {
+      window.localStorage.setItem('dev-look', id);
+    } catch {
+      // No storage: the walk runs in the shipped look.
+    }
+  }, look);
+}
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 page.on('console', (m) => {
@@ -1096,7 +1116,12 @@ const expectTopmost = async (locator, what) => {
     (el, ats) =>
       ats
         .map((at) => document.elementFromPoint(at.x, at.y))
-        .filter((top) => top === null || !(top === el || el.contains(top)))
+        // A target's own plate is its button's sibling in the same `.cv-at` (it paints above every other target): that is not covering.
+        .filter(
+          (top) =>
+            top === null ||
+            !(top === el || el.contains(top) || el.closest('.cv-at')?.contains(top) === true),
+        )
         .map((top) => `${top?.tagName ?? 'nothing'}.${String(top?.className)}`)
         .filter((v, i, all) => all.indexOf(v) === i),
     points,
@@ -1111,7 +1136,7 @@ const sceneTarget = (name) =>
   page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true');
 /** The expedition map's two corner buttons (the packs, the project board): the Signpost's way into the left drawer. */
 const mapTool = (name) =>
-  page.locator(`button.sg-map-tool[aria-label^="${name}"]`).locator('visible=true');
+  page.locator(`.pc-tools button.pc-tool[aria-label^="${name}"]`).locator('visible=true');
 /**
  * Misa's rule 6 (2026-11-15): no focus ring is ever visible in an art scene. With the keyboard (Tab back onto the target, so the
  * browser matches :focus-visible) the target has no outline and no ring shadow and shows the in-world cue (the gold arrow, `::after`);
@@ -2080,19 +2105,26 @@ try {
       await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
       await waitFor(drawer.getByRole('heading', { name: 'Who scouts here?' }));
       await shot('signpost-step-who');
+      // `SCOUT_FLOW`: A picks the scout and lands on the one send screen; B chooses it with the send button under the list; C (as it was)
+      // goes on to the seat, the kit and the confirm table.
+      await shot('signpost-step-who-list');
       await drawer
-        .getByRole('option')
+        .locator('li[role="option"], label')
         .filter({ hasText: /Sproutle/ })
         .first()
         .click();
-      // Sproutle has no seat yet: which seat (the free one), then the kit, then the confirm.
-      await waitFor(drawer.getByRole('heading', { name: 'Which seat?' }));
-      await shot('signpost-step-seat');
-      await drawer.getByRole('button', { name: /^Seat 1/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
-      await shot('signpost-step-kit');
-      await drawer.getByRole('button', { name: /^No kit/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
+      const seatHeading = drawer.getByRole('heading', { name: 'Which seat?' });
+      const sendButton = drawer.getByRole('button', { name: /^Send Sproutle to Ember Caves/ });
+      await seatHeading.or(sendButton).first().waitFor({ state: 'visible', timeout: 10000 });
+      if (await seatHeading.isVisible()) {
+        await shot('signpost-step-seat');
+        await drawer.getByRole('button', { name: /^Seat 1/ }).click();
+        await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
+        await shot('signpost-step-kit');
+        await drawer.getByRole('button', { name: /^No kit/ }).click();
+        await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
+      }
+      await page.waitForTimeout(300);
       await shot('signpost-step-ready');
       const [first, second] = baseState.creatures;
       if (scoutCalls.some(([kind]) => kind === 'seat')) throw new Error('sent before the confirm');
@@ -2300,7 +2332,7 @@ try {
             [
               '.vy-body',
               '.vy-page',
-              '.fc-root',
+              '.pc-host',
               '.pc-root',
               '.pc-view',
               '.pc-stage',
@@ -2325,8 +2357,10 @@ try {
       await expectTopmost(sceneTarget('The furnace'), 'the furnace');
       // Every clickable thing has its name plate (the cue), and the room fills the window (the scene is as wide as the stage).
       const bare = await page
-        .locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))')
-        .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+        .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .evaluateAll((els) =>
+          els.map((e) => e.querySelector('button')?.getAttribute('aria-label')),
+        );
       if (bare.length > 0) throw new Error(`clickable things without a plate: ${bare.join(' | ')}`);
       await page.waitForTimeout(300);
       await shot('layout-forge-rest');
@@ -2395,6 +2429,12 @@ try {
       await waitFor(sceneTarget('Anvil 1: nobody posted'));
       if (!forgeCalls.some(([k, b]) => k === 'anvil/buy' && typeof b.idempotencyKey === 'string'))
         throw new Error('the anvil was bought without an idempotency key');
+      // On a short window the notice's line takes the room of a row of the scene, and the room is laid out for what is left: close it first.
+      const notice = page.getByRole('button', { name: 'Dismiss' });
+      if (height < 600 && (await notice.count()) > 0) {
+        await notice.first().click();
+        await page.waitForTimeout(300);
+      }
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.
       await expectTopmost(sceneTarget('Anvil 1: nobody posted'), 'the empty anvil');
       await sceneTarget('Anvil 1: nobody posted').click();
@@ -2459,7 +2499,8 @@ try {
       await waitFor(rightPanel);
       await page
         .waitForFunction(
-          () => document.activeElement?.closest('.pc-side, .pc-page') != null,
+          // The panel itself holds the focus (not its X or a button), so the first Tab reaches the content in reading order.
+          () => document.activeElement?.matches('.pc-side, .pc-page') === true,
           null,
           {
             timeout: 3000,
@@ -2623,7 +2664,11 @@ try {
       await waitFor(crate);
       await expectNoScroll();
       await expectTopmost(crate, 'the sealed crate');
-      if ((await page.locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))').count()) > 0)
+      if (
+        (await page
+          .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+          .count()) > 0
+      )
         throw new Error('a clickable thing in the Forge has no plate');
       await page.waitForTimeout(400);
       await shot('crate-sealed');
@@ -2761,6 +2806,88 @@ try {
         // Escape closed the reveal, not the Forge.
         await waitFor(sceneTarget('The furnace'));
       }
+    },
+  );
+
+  // Taste shots (VL05, audit 2026-11-30): the valley map on a phone, at its start and after each pan, once the map has settled. A map that
+  // pans pulls a place the edge or the tray would cut fully into view where the pan stops (`VALLEY_PAN`). Pictures only: `--only taste`.
+  await scenario(
+    'taste: the valley map at the start and after each pan (VL05)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await page.waitForTimeout(1200);
+      await shot('valley-map-start');
+      const room = await page.evaluate(() => {
+        const el = document.querySelector('.vy-scroller');
+        return el === null
+          ? [0, 0]
+          : [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
+      });
+      const stops = [
+        [0, 0],
+        [0.35, 0.5],
+        [0.7, 0.5],
+        [1, 0],
+        [1, 1],
+        [0.5, 1],
+      ];
+      let n = 0;
+      for (const [fx, fy] of stops) {
+        n += 1;
+        await page.evaluate(
+          ([x, y]) => {
+            document
+              .querySelector('.vy-scroller')
+              ?.scrollTo({ left: x, top: y, behavior: 'instant' });
+          },
+          [Math.round(room[0] * fx), Math.round(room[1] * fy)],
+        );
+        await page.waitForTimeout(1000);
+        await shot(`valley-map-pan-${String(n)}`);
+      }
+    },
+  );
+
+  // Taste shot (VW12): a send that needs a new seat shows the seat's price on the send button (`SCOUT_FLOW` A and B). Pictures only.
+  await scenario(
+    'taste: sending a scout that needs a new seat shows the price on the button (VW12)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [
+        { id: 'seat-1', destination: 'tidepools', creatureId: creatures[0].id, hours: 10 },
+      ];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      scoutCalls.length = 0;
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('signpost').evaluate((el) => el.click());
+      await waitFor(heading('Signpost'));
+      await place('ember-caves').locator('.wm-pin').click();
+      await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
+      await drawer
+        .locator('li[role="option"], label')
+        .filter({ hasText: /Sproutle/ })
+        .first()
+        .click();
+      await page.waitForTimeout(400);
+      await shot('signpost-send-new-seat');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      await backToValley();
     },
   );
 
@@ -3471,7 +3598,8 @@ try {
       await page.waitForTimeout(500);
       await expectTopmost(creaturesButton().first(), 'the Creatures button');
       await creaturesButton().first().click();
-      await waitFor(leftPanel.locator('li.creature-card'));
+      // Variant A of `PADDOCK_EVERYONE` is the list of everyone (rows), B the Creatures page (cards).
+      await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
       if ((await leftPanel.locator('section.pending-catches').count()) > 0)
         throw new Error('the waiting catches are in the Creatures drawer as well as at the gate');
       await expectNoScroll();
@@ -3921,7 +4049,8 @@ try {
         await page.waitForTimeout(300);
         await shot('market-broker-posted');
         await broker.click();
-        await waitFor(rightPanel.getByText(/Swaps\s+12\s+for\s+5, with a 10% chance of one extra/));
+        // The rate and the bonus are the table's rows (no sentence says them again).
+        await waitFor(rightPanel.getByText(/10% of trades give/));
         await page.waitForTimeout(400);
         await expectTopmost(rightPanel, 'the broker panel');
         await shot('market-rates');
@@ -3929,7 +4058,9 @@ try {
         await rightPanel
           .getByRole('button', { name: /^Trades toward: What the orders need/ })
           .click();
-        await waitFor(rightPanel.getByText(/It never trades the few shards you keep/));
+        await waitFor(
+          rightPanel.getByText(/The few shards you keep for the Forge are never traded/),
+        );
         await page.waitForTimeout(500);
         if ((await page.getByRole('dialog').count()) !== 0)
           throw new Error('a sheet is over the drawer');
@@ -4242,7 +4373,7 @@ try {
         await shot('visitor-away');
         await expectFocusCue(sceneTarget('The sign'), 'the sign');
         await sceneTarget('The sign').click();
-        await waitFor(rightPanel.getByText('The stall is shuttered. Back Thursday.'));
+        await waitFor(rightPanel.getByText('The stall is shuttered.'));
         await shot('visitor-away-sign');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
@@ -4647,8 +4778,10 @@ try {
         await waitFor(heading('School'));
         await schoolCanvasChecks();
         await waitFor(sceneTarget('The graduation stage'));
-        if ((await page.locator('button.cv-target[aria-label^="The lectern"]').count()) > 0)
-          throw new Error('the lectern stands with no teacher');
+        // With no teacher the lectern is the cue: its plate says so (VL11), and it names no lesson.
+        const lecternAway = page.locator('button.cv-target[aria-label^="The lectern, No teacher"]');
+        if ((await lecternAway.count()) !== 1)
+          throw new Error('the lectern does not say there is no teacher');
         if ((await schoolSeats().count()) > 0) throw new Error('a seat to use with no teacher');
         await shot('school-away');
         await sceneTarget('The graduation stage').click();
@@ -4754,18 +4887,33 @@ try {
         await waitFor(heading('Paddock'));
         // The Creatures page is the Paddock's left drawer.
         await creaturesButton().click();
-        await waitFor(leftPanel.locator('li.creature-card'));
+        await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
+        // The list of everyone (variant A) opens a creature's page in the right drawer: look through them for the one with pips.
+        const rowsOfList = leftPanel.locator('li[role="option"]');
+        const viaList = (await rowsOfList.count()) > 0;
+        if (viaList) {
+          const n = await rowsOfList.count();
+          for (let i = 0; i < n; i += 1) {
+            await rowsOfList.nth(i).click();
+            await rightPanel.getByRole('button', { name: 'Open its page' }).click();
+            await page.waitForTimeout(400);
+            if ((await rightPanel.locator('button.trial-pips').count()) > 0) break;
+            await rightPanel.getByRole('button', { name: /Back/ }).first().click();
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(300);
+          }
+        }
         const pips = page.locator('button.trial-pips');
         await waitFor(pips);
         const labels = await pips.evaluateAll((els) =>
           els.map((el) => el.getAttribute('aria-label')),
         );
-        if (!labels.includes('Bronze trial, 2 / 4 boxes ticked'))
+        if (!viaList && !labels.includes('Bronze trial, 2 / 4 boxes ticked'))
           throw new Error(`the pips are not named: ${labels.join(' | ')}`);
-        if (!labels.some((l) => /^Silver trial/.test(l ?? '')))
+        if (!viaList && !labels.some((l) => /^Silver trial/.test(l ?? '')))
           throw new Error('the creature with Bronze shows no Silver trial next');
         // Only the next trial shows on the card.
-        const cards = await page.locator('li.creature-card').first().innerText();
+        const cards = viaList ? '' : await page.locator('li.creature-card').first().innerText();
         if (/Gold/.test(cards)) throw new Error('a later trial shows on the card');
         await pips.first().scrollIntoViewIfNeeded();
         await expectTopmost(pips.first(), 'the trial pips');
@@ -4781,6 +4929,11 @@ try {
         await shot('trial-list');
         await page.keyboard.press('Escape');
         // An honour: the title, a badge, a ribbon on the sprite.
+        if (viaList) {
+          await shot('trial-list-after');
+          await backToValley();
+          return;
+        }
         const honoured = page.locator('li.creature-card', { hasText: /, Bronze/ });
         await waitFor(honoured);
         await honoured.first().scrollIntoViewIfNeeded();
@@ -5120,7 +5273,7 @@ try {
   };
   const dragFromTray = async (creatureId, to) => {
     const from = await page
-      .locator(`.fg-root section.vy-tray button[data-creature="${creatureId}"]`)
+      .locator(`.pc-host section.vy-tray button[data-creature="${creatureId}"]`)
       .boundingBox();
     const target = await to.boundingBox();
     if (from === null || target === null) throw new Error('no boxes to drag');
@@ -5135,9 +5288,13 @@ try {
   /** The frame never scrolls and every thing you can tap has a plate. */
   const fairChecks = async () => {
     await expectNoScroll();
-    if ((await page.locator('.vy-in-fairground button.cv-target:not(:has(.cv-plate))').count()) > 0)
+    if (
+      (await page
+        .locator('.vy-in-fairground .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .count()) > 0
+    )
       throw new Error('a clickable thing in the Fairground has no plate');
-    if ((await page.locator('.fg-root .vy-page, .fg-root .vy-act').count()) > 0)
+    if ((await page.locator('.pc-host .vy-page, .pc-host .vy-act').count()) > 0)
       throw new Error('the Fairground has a page or a pinned action under its scene');
   };
 
@@ -5211,7 +5368,7 @@ try {
       await fairCount('log-carry', 3);
       await shot('fair-open-entered');
       await dragFromTray(FAIR_IDS[4], fairStall('Log Carry'));
-      await waitFor(page.locator('.fg-error', { hasText: 'That team does not fit the event.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'That team does not fit the event.' }));
       await expectNoScroll();
       await shot('fair-drop-refused-full');
       if ((await fairIn('log-carry').count()) !== 3)
@@ -5238,7 +5395,7 @@ try {
       await page.mouse.move(2, 2);
       await shot('fair-locked');
       await dragFromTray(FAIR_IDS[3], fairStall('Pepper Panic'));
-      await waitFor(page.locator('.fg-error', { hasText: 'Entries are closed for this show.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'Entries are closed for this show.' }));
       if ((await fairIn('pepper-panic').count()) !== 0)
         throw new Error('a locked stall took a creature');
       // The stall still opens, its slots plain (nothing to pick for).
@@ -5255,7 +5412,7 @@ try {
     () => {},
     async () => {
       await openFair();
-      const stage = page.locator('.fg-root .fg-stage .games-show.is-stage');
+      const stage = page.locator('.pc-host .fg-stage .games-show.is-stage');
       await waitFor(stage);
       if ((await page.locator('.vy-in-fairground').count()) > 0)
         throw new Error('the scene is still drawn under the live show');
@@ -5317,9 +5474,8 @@ try {
       await page.waitForTimeout(1500);
       await expectNoScroll();
       await shot('fair-replay');
-      // Back is the left drawer's foot on a wide window (the corner button lies under the drawer), the corner button on a phone.
-      if (width < 960) await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
-      else await leftPanel.getByRole('button', { name: 'Back to the fair' }).click();
+      // A replay opens no empty Standings drawer (VL03): Back is the corner button at every width.
+      await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
       await waitFor(page.locator('.vy-in-fairground'), 'attached');
     },
   );

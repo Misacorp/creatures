@@ -10,17 +10,10 @@
  *
  * Every panel is a `PanelBody`; the helper's is a one-step `ui/Wizard` whose first step has no Back (the X is the way out).
  */
-import { baseOption } from '../roster-picker';
 import type { Creature, GameState } from '../api';
-import { CreatureList } from '../ui/CreatureList';
 import { WizardFooter } from '../ui/Wizard';
 import type { Resting } from './bonfire-cast';
-import { PanelBody } from './PlaceCanvas';
-import { CreatureDrawer, HelperPanel, type HelperPost } from './place-panels';
-
-/** The helper's seat and its post live with the other shared drawers (`place-panels.tsx`); the Market's and the School's imports still find them here. */
-export { HelperPanel };
-export type { HelperPost };
+import { CreatureDrawer, EveryoneList, type HelperPost } from './place-panels';
 
 /** One creature's line in the list of everyone resting: its XP this visit, and that it is warming up while it catches up. */
 export function restingNote(gained: number, warm: boolean): string {
@@ -50,17 +43,21 @@ export function FireCreature({
   onClose: () => void;
 }) {
   const helping = helper?.creatureId === creature.id;
-  const doing = helping
-    ? 'Helping build the hearth'
-    : resting === undefined
-      ? where
-      : 'Resting at the fire';
+  // The lounging badge on the creature's head already says it rests here and what it gained: no second line for it.
+  const badged = tagState.loungerId === creature.id && resting !== undefined && !helping;
+  const doing = badged
+    ? ''
+    : helping
+      ? 'Helping build the hearth'
+      : resting === undefined
+        ? where
+        : 'Resting at the fire';
   return (
     <CreatureDrawer
       creature={creature}
       state={tagState}
       doing={doing}
-      gain={resting === undefined ? undefined : restingNote(resting.gained, resting.warm)}
+      gain={resting === undefined || badged ? undefined : restingNote(resting.gained, resting.warm)}
       footer={
         helper === undefined ? undefined : (
           <WizardFooter
@@ -90,16 +87,10 @@ export function RestingList({
   onPick: (creatureId: string) => void;
 }) {
   return (
-    <PanelBody>
-      <CreatureList
-        options={resting.map((r) => ({
-          ...baseOption(r.creature),
-          note: restingNote(r.gained, r.warm),
-        }))}
-        selection={{ mode: 'pick', label: 'Resting creatures', onPick }}
-        chips={false}
-        class="flat"
-      />
-    </PanelBody>
+    <EveryoneList
+      rows={resting.map((r) => ({ creature: r.creature, note: restingNote(r.gained, r.warm) }))}
+      label="Resting creatures"
+      onPick={onPick}
+    />
   );
 }
