@@ -43,6 +43,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Paddock, level by level](#valley-levels-paddock) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." The Paddock gets a taller canvas (64x64) so its barn can grow. |
 | [The School, level by level](#valley-levels-school) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate. Think the school for example. Its bell could be just on the side of the building until a bell tower replaces it in later levels. If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." |
 | [The Signpost at the five valley levels, and the Market](#valley-levels-signpost) | draft | 6 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." Earlier (2026-11-05): the road is short and heads right from the post, and every sign has its full ink outline. |
+| [Market: dressing](#valley-market-dressing) | draft | 9 | 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene. |
 | [Valley places: night glow](#valley-night) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [Place props](#valley-place-props) | draft | 4 | 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign. |
 | [Valley places: posters](#valley-posters) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
@@ -1153,6 +1154,34 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `road-4` | free |  | draft | Signpost level 4, Valley: a painted cream post with teal bands on the stone plinth, teal arrows with cream trim, a teal-and-cream pennant, a brass finial and brass lantern, and a small roofed notice board beside the road. |
 | `road-5` | free |  | draft | Signpost level 5, Crystal: a waystone, a stone pillar on stepped stone with gold bands, a gold collar and a glowing valley crystal on top (it lights the crossroads in teal and glows by day too), gold-trimmed teal arrows and a paved spur. |
 | `market-1` | free |  | draft | Market level 1, not built yet: the spot staked out and begun. The post with the big shard sign (the landmark) already stands and keeps glowing by day; a bare counter frame with a few planks laid and a rolled-up awning on the beam, a crate, stacked planks, a sack and stakes with string. |
+
+<a id="valley-market-dressing"></a>
+
+## Market: dressing
+
+![Market: dressing](valley-market-dressing.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene.
+- **Source:** `apps/activity/src/sprites/concepts/valley-market-dressing.ts` (draw it with `pnpm art valley-market-dressing`)
+- **Sheet of:** `22aa52304c45`
+- Quiet, non-clickable decoration to fill the field round the Market stall (valley-glow/market, 60x48, its counter standing on row 41). Same glow look as the stall: ink outline, the stall's wood and teal, night is the main palette and alts.day recolours the same pixels. Drawn quieter than a clickable prop: duller fills, no glints, no bright edge on the lids. At most 16 colours each.
+- Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
+- Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
+- Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
+- By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `crate-stack` | free |  | draft | Crate stack, 24x20, base row 18: two crates side by side, one on top, a loose plank leaning on the front. |
+| `barrel-pair` | free |  | draft | Barrel pair, 20x18, base row 16: a tall barrel and a shorter one with a rope coil on its lid. |
+| `sack-pile` | free |  | draft | Sack pile, 20x12, base row 10: three tied sacks, two below and one on top. |
+| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable. |
+| `bunting-posts` | free |  | draft | Bunting posts, 64x24, base row 22: two thin posts (x 0 and x 32, gold-capped) with a rope string sagging between them and pennants in the valley's teal, cream, pink and gold. Tiles sideways: the string leaves the right edge at the post height and joins the next strip's post. The `seam` row shows the join (halves swapped). |
+| `lamp-post` | free |  | draft | Lamp post, 24x32, base row 27: an iron post and a lantern with a warm stepped pool of light on the grass round its foot (rows 26 to 31). By day the lantern is unlit and the pool is slightly lighter grass. |
+| `flower-tub` | free |  | draft | Flower tub, 12x12, base row 10: a half barrel of pink, gold and cream flowers. |
+| `market-ground` | free |  | draft | Market ground, 96x28: a trodden market square with an organic dithered edge, two faint cart ruts, pebbles and straw wisps. Lies flat on the grass under the stall and its props. |
+| `layout-preview` | free |  | draft | Suggested layout, 128x64: the stall with the dressing round it (positions in the set notes). A preview only: its colours are reduced to 16 so some tones merge. |
 
 <a id="valley-night"></a>
 
