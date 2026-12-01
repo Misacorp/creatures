@@ -294,6 +294,137 @@
   min-height: 1rem;
 }
 
+/*
+  When the seats and the boss at their smallest still do not fit (`fit.ts`, `chooseLayout`) the scene tightens its vertical gaps first
+  (`data-layout='compact'`), then, in a landscape window, puts the boss and its plates in a column beside the board (`'wide'`), so the
+  board has the scene's whole height. A seat is never smaller than its touch target and no row is clipped.
+*/
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) {
+  gap: 0.125rem;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) :is(.rc-top, .rc-boss, .stage-boss) {
+  gap: 0.125rem;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) .stage-boss {
+  padding-block: 0.125rem;
+}
+
+/* The marks and the status chips share a line when they fit (they are two lines otherwise). */
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) .stage-boss {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide'])
+  .stage-boss
+  > :not(.mark-strip, .stage-status) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) .stage-boss .hpbar {
+  margin-inline: auto;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) .stage-boss-art {
+  padding-bottom: 0;
+}
+
+.rc-scene:is([data-layout='compact'], [data-layout='wide']) .stage-v2 .raid-board {
+  margin-top: 0;
+}
+
+.rc-scene[data-layout='wide'] {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-content: start;
+}
+
+.rc-scene[data-layout='wide'] .rc-top {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 2;
+}
+
+.rc-scene[data-layout='wide'] .rc-boss {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.rc-scene[data-layout='wide'] .rc-board {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: safe center;
+}
+
+.rc-scene[data-layout='wide'] .rc-hint {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.rc-scene[data-layout='wide'] .rc-stage {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+}
+
+.rc-scene[data-layout='wide'] .stage-canvas {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-content: start;
+}
+
+/* The plates sit in the boss column's top, over the stage's first row. */
+.rc-scene[data-layout='wide'] .stage-canvas > .stage-boss {
+  grid-column: 1;
+  grid-row: 1;
+  padding-top: 1.75rem;
+}
+
+.rc-scene[data-layout='wide'] .stage-canvas > .raid-board {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: safe center;
+}
+
+/* The finale's order under a tightened scene: less padding, the button at the touch target's height. */
+.pc-root:has(.rc-scene:is([data-layout='compact'], [data-layout='wide'])) .finale-input {
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.pc-root:has(.rc-scene:is([data-layout='compact'], [data-layout='wide'])) .rc-strip {
+  padding-block: 0.25rem;
+}
+
+.pc-root:has(.rc-scene:is([data-layout='compact'], [data-layout='wide']))
+  .finale-input
+  .action-btn {
+  min-height: 2.75rem;
+}
+
+/* The finale's order under a short landscape scene is one row: the effect line beside the buttons. */
+@media (min-width: 36rem) and (max-height: 36rem) {
+  .rc-strip .finale-input {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding-block: 0.25rem;
+  }
+
+  .rc-strip .finale-input > p {
+    flex: 1 1 14rem;
+  }
+}
+
 /* A phone: no row-name column, so a fifth lane fits; the rows keep their order and a seat says its place to a screen reader. */
 @media (max-width: 45rem) {
   .rc-scene .board-labels {

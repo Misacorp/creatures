@@ -5,7 +5,8 @@
  *
  * The order of giving way: the seats get narrower first (to 44 px, the touch target), then shorter (to 74 px, the stage's own height),
  * then the boss's picture drops to whole scale 2. Only a board with more lanes than fit at 44 px pans sideways (`PanHint`). If even that
- * does not fit (`isTight`), the scene scrolls as a last resort (`data-tight`): rows are never silently clipped.
+ * does not fit (`isTight`) the scene tries the layouts in turn (`chooseLayout`: the vertical gaps tightened, then in a landscape window the
+ * boss beside the board), and only when none fits does it scroll as a last resort (`data-tight`): rows are never silently clipped.
  */
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -19,6 +20,26 @@ export const MIN_TILE_W = 44;
 export const MIN_TILE_H = 74;
 /** The boss's sprite is 24 px; its height in the scene is 24 px per whole scale. */
 export const BOSS_PX = 24;
+/** A scene at least this wide (px) may put the boss beside the board when stacking does not fit (`wide`): a landscape pop-out. */
+export const WIDE_MIN = 576;
+/** The boss column's width beside the board (`raid-canvas.css`, 14 rem). */
+export const WIDE_BOSS_COL = 224;
+
+/**
+ * How the scene is laid out. `stacked` is the usual one: the boss over the board, centred. `compact` is the same with the vertical gaps
+ * tightened. `wide` puts the boss and its plates in a column beside the board, so the board has the scene's whole height.
+ */
+export type Layout = 'stacked' | 'compact' | 'wide';
+
+/**
+ * The first layout, in the order stacked, compact, wide, in which the content is not tight (`tight(layout)`); when none is, the last one
+ * allowed (the one that scrolls least is the one that gave the most). `canWide` says the scene is a landscape one.
+ */
+export function chooseLayout(canWide: boolean, tight: (layout: Layout) => boolean): Layout {
+  const order: Layout[] = canWide ? ['stacked', 'compact', 'wide'] : ['stacked', 'compact'];
+  for (const layout of order) if (!tight(layout)) return layout;
+  return order[order.length - 1] ?? 'stacked';
+}
 
 export interface FitInput {
   /** The seat's size without any fitting (what the CSS gives it), in px. */
@@ -96,41 +117,57 @@ export function useFitScene(
   latest.current = () => {
     const el = scene.current;
     if (el === null) return;
-    const grids = [
-      ...el.querySelectorAll<HTMLElement>('.raid-board'),
-      ...el.querySelectorAll<HTMLElement>('.stage-grid'),
-    ].filter((grid) => !grid.classList.contains('single'));
-    for (const grid of grids) {
-      grid.style.removeProperty('--tile-w');
-      grid.style.removeProperty('--tile-h');
-    }
-    el.removeAttribute('data-tight');
-    const rowEls = el.querySelectorAll('.board-row');
-    const first = rowEls[0]?.firstElementChild;
-    if (first === null || first === undefined || !(first instanceof HTMLElement)) return;
-    const tileW = first.offsetWidth;
-    const tileH = first.offsetHeight;
-    if (!(tileW > 0) || !(tileH > 0)) return;
-    const labels = el.querySelector<HTMLElement>('.board-labels');
-    const labelW = labels === null || labels.offsetWidth === 0 ? 0 : labels.offsetWidth + TILE_GAP;
-    const width = el.clientWidth - px(el, 'paddingLeft') - px(el, 'paddingRight') - labelW;
-    // What the content would need with the boss at its bigger scale.
-    const excess = el.scrollHeight - el.clientHeight + (small ? bossGrow : 0);
-    const input = {
-      tileW,
-      tileH,
-      rows: rowEls.length,
-      lanes: rowEls[0]?.children.length ?? 0,
-      width,
+    const run = (layout: Layout): { needSmall: boolean; tight: boolean } | null => {
+      const grids = [
+        ...el.querySelectorAll<HTMLElement>('.raid-board'),
+        ...el.querySelectorAll<HTMLElement>('.stage-grid'),
+      ].filter((grid) => !grid.classList.contains('single'));
+      for (const grid of grids) {
+        grid.style.removeProperty('--tile-w');
+        grid.style.removeProperty('--tile-h');
+      }
+      el.removeAttribute('data-tight');
+      if (layout === 'stacked') el.removeAttribute('data-layout');
+      else el.setAttribute('data-layout', layout);
+      const rowEls = el.querySelectorAll('.board-row');
+      const first = rowEls[0]?.firstElementChild;
+      if (first === null || first === undefined || !(first instanceof HTMLElement)) return null;
+      const tileW = first.offsetWidth;
+      const tileH = first.offsetHeight;
+      if (!(tileW > 0) || !(tileH > 0)) return null;
+      const labels = el.querySelector<HTMLElement>('.board-labels');
+      const labelW =
+        labels === null || labels.offsetWidth === 0 ? 0 : labels.offsetWidth + TILE_GAP;
+      const width =
+        el.clientWidth -
+        px(el, 'paddingLeft') -
+        px(el, 'paddingRight') -
+        labelW -
+        (layout === 'wide' ? WIDE_BOSS_COL : 0);
+      // What the content would need with the boss at its bigger scale.
+      const excess = el.scrollHeight - el.clientHeight + (small ? bossGrow : 0);
+      const input = {
+        tileW,
+        tileH,
+        rows: rowEls.length,
+        lanes: rowEls[0]?.children.length ?? 0,
+        width,
+      };
+      const needSmall = bossGrow > 0 && fitTiles({ ...input, excess }).short > 0;
+      const used = fitTiles({ ...input, excess: excess - (needSmall ? bossGrow : 0) });
+      for (const grid of grids) {
+        grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
+        grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);
+      }
+      return { needSmall, tight: isTight(used) };
     };
-    const needSmall = bossGrow > 0 && fitTiles({ ...input, excess }).short > 0;
-    const used = fitTiles({ ...input, excess: excess - (needSmall ? bossGrow : 0) });
-    for (const grid of grids) {
-      grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
-      grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);
-    }
-    if (isTight(used)) el.setAttribute('data-tight', '');
-    if (needSmall !== small) setSmall(needSmall);
+    const canWide = el.clientWidth >= WIDE_MIN;
+    const layout = chooseLayout(canWide, (l) => run(l)?.tight ?? false);
+    // Run the chosen layout last, so its seat sizes and attributes are the ones left in place.
+    const final = run(layout);
+    if (final === null) return;
+    if (final.tight) el.setAttribute('data-tight', '');
+    if (final.needSmall !== small) setSmall(final.needSmall);
   };
   // After a render: only when the shape of the board, the stage or the boss's scale changed.
   const last = useRef('');
