@@ -48,6 +48,7 @@ import {
   perDayRows,
   perTripRows,
   SCOUT_FLOW,
+  SCOUT_ICON_NAMES,
   placeName,
   seatPrice,
 } from './signpost-view';
@@ -576,6 +577,7 @@ export function SignpostSeats({
 export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
   const held = packContents(seat);
   const named = SCOUT_FLOW !== 'C';
+  const iconNames = SCOUT_ICON_NAMES;
   return (
     <div class="dr-stack pix-panel">
       <p class="sp-note">{packLine(seat)}</p>
@@ -586,7 +588,7 @@ export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
         <DataTable
           rows={seatDataRows(
             held.map((r) => ({ ...r, value: String(r.count) })),
-            named,
+            iconNames,
           )}
           tabular
         />
@@ -594,7 +596,7 @@ export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
       {named ? (
         <>
           <h4 class="pix sp-sub">A full pack brings</h4>
-          <DataTable rows={seatDataRows(perTripRows(seat), true)} tabular />
+          <DataTable rows={seatDataRows(perTripRows(seat), iconNames)} tabular />
         </>
       ) : (
         <>

@@ -73,7 +73,7 @@ export function SpendConfirm({
 
 /**
  * The rows of a seat's table for `DataTable`: a resource's row shows its icon in the label (never an amount in words); `named` (the scout
- * sheet of `SCOUT_FLOW` A and B) puts the icon's name beside it, so the row says what it is.
+ * sheet with `SCOUT_ICON_NAMES` on) puts the icon's name beside it, so the row says what it is.
  */
 export function seatDataRows(rows: readonly SeatRow[], named = false): DataRow[] {
   return rows.map((row) => ({

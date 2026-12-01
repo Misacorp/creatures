@@ -149,10 +149,16 @@ export function perDayText(n: number): string {
  * scout, then one screen with the one gold button that sends, a new seat's price on it); `B`, two (the place, then the scout list with the
  * gold button under it); `C`, as it was (the place, the scout, the seat, the kit, a table that reads it all back; unnamed icons, per-day
  * decimals). A and B send on the scout's own seat, else the first free one, else buy a seat with the send; the kit is the seat's own and
- * is changed on the scout's sheet. A and B also name the icons on the sheet and show what a full pack brings in whole numbers. One switch.
+ * is changed on the scout's sheet. A and B also show what a full pack brings in whole numbers. One switch.
  */
 export type ScoutFlow = 'A' | 'B' | 'C';
 export const SCOUT_FLOW = 'A' as ScoutFlow;
+
+/**
+ * Whether the scout sheet puts a name beside each resource icon. Off (icons only) is Misa's standing rule (2026-11-06, "costs show the
+ * resource's icon"); on is a taste call for him. One switch.
+ */
+export const SCOUT_ICON_NAMES = false as boolean;
 
 /**
  * What a full pack brings as it reads (A and B): a whole number from 0.6 up ("125", "1"), under that "1 in 3 packs" (a find that comes

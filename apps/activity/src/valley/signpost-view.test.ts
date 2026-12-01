@@ -11,6 +11,7 @@ import {
   perTripRows,
   perTripText,
   SCOUT_FLOW,
+  SCOUT_ICON_NAMES,
   signpostSystemsLine,
 } from './signpost-view';
 import { trayBadge, trayStates } from './tray-state';
@@ -45,6 +46,7 @@ describe('the Signpost words', () => {
 
   it('what a full pack brings reads in whole numbers or "1 in N packs", never a decimal (A and B)', () => {
     expect(SCOUT_FLOW).toBe('A');
+    expect(SCOUT_ICON_NAMES).toBe(false);
     expect(perTripText(0)).toBe('none');
     expect(perTripText(125)).toBe('125');
     expect(perTripText(1.4)).toBe('1');
