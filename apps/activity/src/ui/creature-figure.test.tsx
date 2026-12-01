@@ -33,6 +33,14 @@ describe('the creature figure', () => {
     expect(figureLook({ species: SHINY_SPECIES }).palette).toBeUndefined();
   });
 
+  it('takes a palette that replaces the creature colours, Shiny ones too', () => {
+    if (SHINY_SPECIES === undefined) throw new Error('no species has a Shiny palette');
+    const dusk = { '#ffffff': '#8890c0' };
+    expect(figureLook({ species: SHINY_SPECIES, shiny: true }, dusk).palette).toBe(dusk);
+    expect(figureLook({ species: 'splashet' }, dusk).palette).toBe(dusk);
+    expect(figureLook({ species: 'splashet' }, undefined).palette).toBeUndefined();
+  });
+
   it('draws the sprite with the worn gear, and the bare one with none', () => {
     const base = gearContent.bases[0];
     if (base === undefined) throw new Error('no gear');

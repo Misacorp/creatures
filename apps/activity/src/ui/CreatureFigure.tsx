@@ -14,14 +14,23 @@ export interface FigureCreature {
   gear?: readonly WornPiece[] | undefined;
 }
 
-/** The sprite and Shiny colours of a creature: the one rule every picture of a creature follows. */
-export function figureLook(creature: FigureCreature): {
+/**
+ * The sprite and Shiny colours of a creature: the one rule every picture of a creature follows. `palette` replaces the colours (a scene's
+ * light pass, the House's twilight, tints the creature); absent, the creature's own (Shiny, or none).
+ */
+export function figureLook(
+  creature: FigureCreature,
+  palette?: Readonly<Record<string, string>>,
+): {
   sprite: SpriteDef;
   palette: Readonly<Record<string, string>> | undefined;
 } {
   const sprite =
     wornSprite(creature.species, creature.gear ?? []) ?? creatureSpriteOrFallback(creature.species);
-  return { sprite, palette: creature.shiny === true ? shinyPalette(creature.species) : undefined };
+  return {
+    sprite,
+    palette: palette ?? (creature.shiny === true ? shinyPalette(creature.species) : undefined),
+  };
 }
 
 /**
@@ -34,6 +43,8 @@ export function figureLook(creature: FigureCreature): {
  * - `shadow`: an ellipse one row below the feet, centred under the bottom row; it adds no size to the box.
  * - `honour`: 1 to 3 draws the ribbon at the sprite's lower right (`valley/HonourRibbon`).
  * - `alt`: words for screen readers; without it the picture is decoration (the name sits beside it).
+ * - `palette`: colours that replace the creature's own, Shiny included (a scene's light pass tints creatures; build it from the sprite's
+ *   colours). Absent: today's look.
  * - `class`: put on the sprite itself.
  * With neither `shadow` nor `honour` the figure is the bare sprite canvas; with one it sits in a `.creature-figure` box.
  */
@@ -44,6 +55,7 @@ export function CreatureFigure({
   life = false,
   shadow = false,
   honour = 0,
+  palette: override,
   alt,
   class: extra,
 }: {
@@ -53,10 +65,11 @@ export function CreatureFigure({
   life?: boolean | string;
   shadow?: boolean;
   honour?: number;
+  palette?: Readonly<Record<string, string>> | undefined;
   alt?: string | undefined;
   class?: string;
 }) {
-  const { sprite, palette } = figureLook(creature);
+  const { sprite, palette } = figureLook(creature, override);
   const seed = typeof life === 'string' ? life : (creature.id ?? creature.species);
   const picture = (
     <Sprite
