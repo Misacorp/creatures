@@ -51,7 +51,15 @@ import {
 } from './school-canvas';
 import type { SchoolActions } from './school-feed';
 import { teacherSpecies } from './school-yard';
-import { ceremonyWhen, readyLine, teacherLine, teaching } from './school-view';
+import {
+  NOTHING_TO_TEACH_LINE,
+  NO_TEACHER_LINE,
+  ceremonyWhen,
+  isSchoolHere,
+  readyLine,
+  teacherLine,
+  teaching,
+} from './school-view';
 import { trayCardPanel } from './tray-card';
 import type { TrayInput } from './tray-state';
 import { usePlaceDrawers } from './use-place-drawers';
@@ -469,17 +477,27 @@ function SchoolInside({
           onClick={onHouse}
         />
       )}
-      {teachingNow && (
+      {isSchoolHere(view) && (
         <CanvasTarget
           g={g}
           {...lectern}
           z={PLATES_Z}
           label={
-            view.phase === 'here'
-              ? `The lectern, the visiting teacher is here teaching ${view.talent?.name ?? 'a talent'}. Show the lesson`
-              : `The lectern, a visiting teacher comes. Show the lesson`
+            !teachingNow
+              ? `The lectern, ${view.phase === 'away' ? NO_TEACHER_LINE : NOTHING_TO_TEACH_LINE} Show the lesson`
+              : view.phase === 'here'
+                ? `The lectern, the visiting teacher is here teaching ${view.talent?.name ?? 'a talent'}. Show the lesson`
+                : `The lectern, a visiting teacher comes. Show the lesson`
           }
-          plate={view.phase === 'here' ? 'Teacher' : 'Lectern'}
+          plate={
+            !teachingNow
+              ? view.phase === 'away'
+                ? 'No teacher'
+                : 'No lesson'
+              : view.phase === 'here'
+                ? 'Teacher'
+                : 'Lectern'
+          }
           plateAt={lectern.h + 1}
           expanded={open.teacher}
           onClick={onTeacher}

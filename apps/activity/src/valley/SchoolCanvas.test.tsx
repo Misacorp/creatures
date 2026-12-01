@@ -183,11 +183,12 @@ describe('the School canvas: the scene', () => {
     expect(labels(p).filter((n) => /^A student seat/.test(n))).toHaveLength(2);
   });
 
-  it('away: no lectern and no seat to use, the house still says the ceremony; the teacher line is read out', () => {
+  it('away: the lectern says so on its plate (no lesson, no seat to use), the house still says the ceremony; the teacher line is read out', () => {
     const p = draw(sampleSchool({ phase: 'away' }), {
       graduation: { ready: 1, nextAt: NEXT_CEREMONY },
     });
-    expect(labels(p).some((n) => /^The lectern/.test(n))).toBe(false);
+    expect(labels(p).some((n) => /^The lectern, No teacher/.test(n))).toBe(true);
+    expect(visibleText(p.root)).toContain('No teacher');
     expect(labels(p).some((n) => /^A student seat/.test(n))).toBe(false);
     expect(labels(p).some((n) => /^The graduation stage/.test(n))).toBe(true);
     expect(visibleText(p.root)).toContain('No teacher at the School right now.');
