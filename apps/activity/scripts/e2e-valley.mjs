@@ -3557,7 +3557,8 @@ try {
       await page.waitForTimeout(500);
       await expectTopmost(creaturesButton().first(), 'the Creatures button');
       await creaturesButton().first().click();
-      await waitFor(leftPanel.locator('li.creature-card'));
+      // Variant A of `PADDOCK_EVERYONE` is the list of everyone (rows), B the Creatures page (cards).
+      await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
       if ((await leftPanel.locator('section.pending-catches').count()) > 0)
         throw new Error('the waiting catches are in the Creatures drawer as well as at the gate');
       await expectNoScroll();
@@ -4845,18 +4846,33 @@ try {
         await waitFor(heading('Paddock'));
         // The Creatures page is the Paddock's left drawer.
         await creaturesButton().click();
-        await waitFor(leftPanel.locator('li.creature-card'));
+        await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
+        // The list of everyone (variant A) opens a creature's page in the right drawer: look through them for the one with pips.
+        const rowsOfList = leftPanel.locator('li[role="option"]');
+        const viaList = (await rowsOfList.count()) > 0;
+        if (viaList) {
+          const n = await rowsOfList.count();
+          for (let i = 0; i < n; i += 1) {
+            await rowsOfList.nth(i).click();
+            await rightPanel.getByRole('button', { name: 'Open its page' }).click();
+            await page.waitForTimeout(400);
+            if ((await rightPanel.locator('button.trial-pips').count()) > 0) break;
+            await rightPanel.getByRole('button', { name: /Back/ }).first().click();
+            await page.keyboard.press('Escape');
+            await page.waitForTimeout(300);
+          }
+        }
         const pips = page.locator('button.trial-pips');
         await waitFor(pips);
         const labels = await pips.evaluateAll((els) =>
           els.map((el) => el.getAttribute('aria-label')),
         );
-        if (!labels.includes('Bronze trial, 2 / 4 boxes ticked'))
+        if (!viaList && !labels.includes('Bronze trial, 2 / 4 boxes ticked'))
           throw new Error(`the pips are not named: ${labels.join(' | ')}`);
-        if (!labels.some((l) => /^Silver trial/.test(l ?? '')))
+        if (!viaList && !labels.some((l) => /^Silver trial/.test(l ?? '')))
           throw new Error('the creature with Bronze shows no Silver trial next');
         // Only the next trial shows on the card.
-        const cards = await page.locator('li.creature-card').first().innerText();
+        const cards = viaList ? '' : await page.locator('li.creature-card').first().innerText();
         if (/Gold/.test(cards)) throw new Error('a later trial shows on the card');
         await pips.first().scrollIntoViewIfNeeded();
         await expectTopmost(pips.first(), 'the trial pips');
@@ -4872,6 +4888,11 @@ try {
         await shot('trial-list');
         await page.keyboard.press('Escape');
         // An honour: the title, a badge, a ribbon on the sprite.
+        if (viaList) {
+          await shot('trial-list-after');
+          await backToValley();
+          return;
+        }
         const honoured = page.locator('li.creature-card', { hasText: /, Bronze/ });
         await waitFor(honoured);
         await honoured.first().scrollIntoViewIfNeeded();

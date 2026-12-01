@@ -45,6 +45,7 @@ import {
   YARD_DROP,
   yardFits,
   yardFor,
+  PADDOCK_EVERYONE,
   PADDOCK_HAS_ROW,
   paddockFit,
   paddockLayout,
@@ -54,7 +55,7 @@ import {
 } from './paddock-canvas';
 import { CREATURE_PX } from './place-cast';
 import { placeScale } from './place-layout';
-import { HelperPanel, projectBoardPanel } from './place-panels';
+import { EveryoneList, HelperPanel, projectBoardPanel } from './place-panels';
 import { plateGap } from './place-plates';
 import { seatAt } from './seat-parts';
 import { CanvasTray, useCanvasDrop } from './Tray';
@@ -297,16 +298,25 @@ export function PaddockCanvas({
       title: 'Creatures',
       returnFocusTo: left.from,
       onClose: drawers.closeLeft,
-      children: (
-        <PanelBody>
-          <Collection
-            {...collection}
-            openRequest={null}
-            onOpenHandled={undefined}
-            catchesElsewhere={openGate}
+      children:
+        PADDOCK_EVERYONE === 'A' ? (
+          <EveryoneList
+            rows={creatures.map((c) => ({ creature: c, note: whereLine(c, visit, studying) }))}
+            label="Your creatures"
+            onPick={(id) => {
+              drawers.openRight({ kind: 'creature', id, step: 'hub', from: null });
+            }}
           />
-        </PanelBody>
-      ),
+        ) : (
+          <PanelBody>
+            <Collection
+              {...collection}
+              openRequest={null}
+              onOpenHandled={undefined}
+              catchesElsewhere={openGate}
+            />
+          </PanelBody>
+        ),
     };
   }
 

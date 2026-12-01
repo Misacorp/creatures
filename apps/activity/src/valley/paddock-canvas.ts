@@ -34,6 +34,14 @@ import type { Placement, Rect } from './valley-art';
  */
 export const PADDOCK_VARIATION = 'A' as 'A' | 'B';
 
+/**
+ * The Paddock's left drawer (U22, a taste call that is Misa's, audit 2026-11-30): `A`, the list of everyone, built as the Bonfire's is
+ * (`EveryoneList`: picture, name, level and where it is; a tap opens its card in the right drawer); `B`, as it was, the whole Creatures
+ * page (`Collection`: find, sort, the catches and every creature's page). One switch for the drawer.
+ */
+export type PaddockEveryone = 'A' | 'B';
+export const PADDOCK_EVERYONE = 'A' as PaddockEveryone;
+
 /** Whether the Paddock shows the creature row under its scene (variation A). */
 export const PADDOCK_HAS_ROW = PADDOCK_VARIATION === 'A';
 

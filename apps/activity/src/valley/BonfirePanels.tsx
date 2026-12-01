@@ -10,13 +10,10 @@
  *
  * Every panel is a `PanelBody`; the helper's is a one-step `ui/Wizard` whose first step has no Back (the X is the way out).
  */
-import { baseOption } from '../roster-picker';
 import type { Creature, GameState } from '../api';
-import { CreatureList } from '../ui/CreatureList';
 import { WizardFooter } from '../ui/Wizard';
 import type { Resting } from './bonfire-cast';
-import { PanelBody } from './PlaceCanvas';
-import { CreatureDrawer, type HelperPost } from './place-panels';
+import { CreatureDrawer, EveryoneList, type HelperPost } from './place-panels';
 
 /** One creature's line in the list of everyone resting: its XP this visit, and that it is warming up while it catches up. */
 export function restingNote(gained: number, warm: boolean): string {
@@ -90,16 +87,10 @@ export function RestingList({
   onPick: (creatureId: string) => void;
 }) {
   return (
-    <PanelBody>
-      <CreatureList
-        options={resting.map((r) => ({
-          ...baseOption(r.creature),
-          note: restingNote(r.gained, r.warm),
-        }))}
-        selection={{ mode: 'pick', label: 'Resting creatures', onPick }}
-        chips={false}
-        class="flat"
-      />
-    </PanelBody>
+    <EveryoneList
+      rows={resting.map((r) => ({ creature: r.creature, note: restingNote(r.gained, r.warm) }))}
+      label="Resting creatures"
+      onPick={onPick}
+    />
   );
 }

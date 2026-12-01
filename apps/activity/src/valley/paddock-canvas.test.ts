@@ -18,6 +18,7 @@ import {
   whereLine,
   yardFits,
   yardFor,
+  PADDOCK_EVERYONE,
   PADDOCK_HAS_ROW,
   PADDOCK_VARIATION,
 } from './paddock-canvas';
@@ -166,6 +167,10 @@ describe('the Paddock canvas: the yard is ground (never the sky, never over a tr
   it('has one switch for the creature row, and the default is variation A (the row)', () => {
     expect(PADDOCK_VARIATION).toBe('A');
     expect(PADDOCK_HAS_ROW).toBe(true);
+  });
+
+  it('has one switch for the left drawer (U22), and the default is A (the list of everyone, as the Bonfire’s)', () => {
+    expect(PADDOCK_EVERYONE).toBe('A');
   });
 });
 
