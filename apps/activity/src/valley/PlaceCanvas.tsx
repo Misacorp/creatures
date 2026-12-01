@@ -231,21 +231,17 @@ export function panWith(
 }
 
 /**
- * `pan` held back so that no name plate (`plates`, in the stage's own x before any pan) leaves the stage (`0` to `width`): the stage
- * clips what lies outside it, and a half plate says nothing (UX walker, the School's helper: the "Seat" plate cut at the left edge).
- * A plate already outside without any pan is left alone, and so is a pan that would move no plate out.
+ * Whether a name plate (`span`, in the stage's own x before any pan) is cut by the stage's edge (`0` to `width`) once the scene is
+ * panned by `pan`: the stage clips what lies outside it, and half a plate says nothing, so such a plate is hidden whole, as a plate
+ * the scene cannot hold is (`plateClamp`). The pan itself never gives way to a plate: what was clicked stays clear of the drawer (UX
+ * walker, the School's helper: the "Seat" plate was cut at the left edge).
  */
-export function panKeepingPlates(
+export function plateIsCut(
+  span: { from: number; to: number },
   pan: number,
-  plates: readonly { from: number; to: number }[],
   width: number,
-  margin = 2,
-): number {
-  if (plates.length === 0) return pan;
-  const least = margin - Math.min(...plates.map((x) => x.from));
-  const most = width - margin - Math.max(...plates.map((x) => x.to));
-  if (least > 0 || most < 0 || least > most) return pan;
-  return Math.min(most, Math.max(least, pan));
+): boolean {
+  return span.from + pan < 0 || span.to + pan > width;
 }
 
 /**
@@ -305,13 +301,14 @@ function useScenePan(
                 to: Math.max(...spans.map((x) => x.to)),
               };
             })();
-      const plates = Array.from(root.querySelectorAll<HTMLElement>('.cv-plate-over'))
-        .filter(
-          (el) =>
-            el.getAttribute('data-clipped') === null && el.getAttribute('data-on-look') === null,
-        )
-        .map(mine);
-      setPan(panKeepingPlates(panWith(here, crowd, lo, hi), plates, box.width));
+      const next = panWith(here, crowd, lo, hi);
+      for (const plate of Array.from(root.querySelectorAll<HTMLElement>('.cv-plate-over'))) {
+        if (plate.getAttribute('data-clipped') !== null) continue;
+        if (plate.getAttribute('data-on-look') !== null) continue;
+        if (plateIsCut(mine(plate), next, box.width)) plate.setAttribute('data-cut', 'yes');
+        else plate.removeAttribute('data-cut');
+      }
+      setPan(next);
     };
     measure();
     // The scene draws its targets once it has its size, which can be after a drawer opened at the start: measure again as they appear.

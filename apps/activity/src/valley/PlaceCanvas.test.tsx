@@ -11,7 +11,7 @@ import {
   PlaceCanvas,
   SeatTarget,
   panFor,
-  panKeepingPlates,
+  plateIsCut,
   panWith,
   type CanvasPanel,
   type CanvasToolSpec,
@@ -151,17 +151,12 @@ describe('a group of targets (the builders corner)', () => {
   });
 });
 
-describe('panKeepingPlates', () => {
-  it('holds a pan back so no plate leaves the stage, and leaves a plate already outside alone', () => {
-    const plates = [
-      { from: 30, to: 90 },
-      { from: 800, to: 860 },
-    ];
-    expect(panKeepingPlates(-100, plates, 900)).toBe(-28);
-    expect(panKeepingPlates(-10, plates, 900)).toBe(-10);
-    expect(panKeepingPlates(200, plates, 900)).toBe(38);
-    expect(panKeepingPlates(-100, [{ from: -20, to: 40 }], 900)).toBe(-100);
-    expect(panKeepingPlates(-100, [], 900)).toBe(-100);
+describe('plateIsCut', () => {
+  it('is true only when the panned plate leaves the stage', () => {
+    expect(plateIsCut({ from: 30, to: 90 }, 0, 900)).toBe(false);
+    expect(plateIsCut({ from: 30, to: 90 }, -40, 900)).toBe(true);
+    expect(plateIsCut({ from: 800, to: 860 }, 50, 900)).toBe(true);
+    expect(plateIsCut({ from: 800, to: 860 }, 40, 900)).toBe(false);
   });
 });
 

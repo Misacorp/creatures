@@ -374,6 +374,11 @@ button.cv-target:is(:hover, :active) {
   z-index: 1000001;
 }
 
+/* A plate the pan leaves half outside the stage (`plateIsCut`) is hidden whole. */
+.cv-plate[data-cut] {
+  visibility: hidden;
+}
+
 .cv-plate[data-clipped] {
   display: none !important;
 }
