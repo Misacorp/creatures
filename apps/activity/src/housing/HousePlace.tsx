@@ -708,7 +708,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
         };
       } else {
         // The books (Journal, Stats, Keepsakes) behind one tool: a list of rows, each a step of the drawer with Back to the list.
-        const page = left.focus as 'journal' | 'stats' | 'keepsakes' | undefined;
+        const page = left.focus as 'journal' | 'stats' | 'keepsakes' | 'guestbook' | undefined;
         const books = [
           {
             id: 'journal' as const,
@@ -717,6 +717,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             line: 'your finds and firsts',
           },
           { id: 'stats' as const, name: 'Stats', glyph: 'stats', line: 'your numbers' },
+          { id: 'guestbook' as const, name: 'Guestbook', glyph: 'paw', line: 'who visited' },
           ...(canvas.keepsakes === undefined || canvas.keepsakes === null
             ? []
             : [
@@ -761,7 +762,17 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
                     }}
                     focusBack
                   >
-                    {page === 'keepsakes' ? canvas.keepsakes : canvas.book(page)}
+                    {page === 'keepsakes' ? (
+                      canvas.keepsakes
+                    ) : page === 'guestbook' ? (
+                      view_.guestbook.length === 0 ? (
+                        <p class="muted">Nobody has signed the guestbook yet.</p>
+                      ) : (
+                        <Guestbook entries={view_.guestbook} now={now} />
+                      )
+                    ) : (
+                      canvas.book(page)
+                    )}
                   </StepBody>
                 ),
               };
@@ -779,12 +790,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
           title: 'Mailbox',
           returnFocusTo: side.from,
           onClose: closeSide,
-          children: (
-            <PanelBody>
-              {drillBody('mailbox', undefined)}
-              {view_.guestbook.length > 0 && <Guestbook entries={view_.guestbook} now={now} />}
-            </PanelBody>
-          ),
+          children: <PanelBody>{drillBody('mailbox', undefined)}</PanelBody>,
         };
       } else {
         const bench = drillBody('workbench', side.focus);
