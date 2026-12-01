@@ -77,7 +77,7 @@ export function NowText({
   ) : (
     <button
       type="button"
-      class="rc-now-button tap-44"
+      class="rc-now-button"
       title={now.text}
       onClick={(event) => {
         onNow(event.currentTarget);

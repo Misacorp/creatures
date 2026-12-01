@@ -37,6 +37,18 @@ describe('focus in art scenes', () => {
     expect(rule).toMatch(/:is\(:focus, :focus-visible\)[^{]*\{\s*outline: none;/s);
   });
 
+  it('covers the chips and the seats inside the raid and Cave scenes, with the arrow inside the seat', () => {
+    // A tag chip in a scene is a target like any other: no outline, the same arrow.
+    expect(rule).toMatch(/:is\(\.rc-scene, \.cave-scene\) \.gtag-chip/);
+    expect(rule.split('.gtag-chip').length - 1).toBeGreaterThanOrEqual(3);
+    // A seat clips what hangs over its edge, so its arrow is drawn inside it (`::before`, the `::after` is the Boost's glow), not above.
+    expect(rule).toMatch(/\.rc-scene \.party-slot:not\([^)]*\.selected[^)]*\)/);
+    const seat = rule.slice(rule.indexOf('.party-slot:focus-visible'));
+    expect(seat).toMatch(/::before \{[^}]*top: 0\.125rem;/s);
+    expect(seat).toMatch(/background: var\(--gold\)/);
+    expect(seat).not.toMatch(/outline:|box-shadow:/);
+  });
+
   it('draws the cue only on :focus-visible, as a gold arrow, with no outline', () => {
     expect(rule).toMatch(/:focus-visible::after \{[^}]*content: '';/s);
     expect(rule).toMatch(/:focus-visible::after \{[^}]*background: var\(--gold\)/s);

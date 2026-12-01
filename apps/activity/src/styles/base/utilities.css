@@ -26,6 +26,16 @@
     height: max(100%, calc(2.75rem + 1px));
     translate: -50% -50%;
   }
+
+  /*
+    A row of tag chips that wraps: its rows are a tap box apart (a chip is about 17 px drawn, so the row gap is 28 px). Rows any closer
+    would have each chip's 44 px box lie over the chip in the row above, which would then answer for the row below (the item card's
+    slot, rarity, tag and set chips; the loot row's). A row that does not wrap shows no gap. The element names raise it over those rows' own `gap`, which load later.
+  */
+  p.idc-badge,
+  span.find-row-tags {
+    row-gap: 1.75rem;
+  }
 }
 
 /* An indented bullet list (the replay's rounds, the live finale's abilities). Not "plain": it keeps its bullets. */

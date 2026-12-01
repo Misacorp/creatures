@@ -30,7 +30,9 @@
     .cr-summary,
     .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
     :is(.rc-scene, .pc-caption) .rc-now-button,
+    :is(.rc-scene, .cave-scene) .gtag-chip,
     .cave-scene :is(.dmap-node, .cave-creature, .cave-enter),
+    .rc-scene .party-slot:not(.selected, .shake, .drop-valid, .drop-invalid),
     .pc-below :is(button, a, [tabindex])
   ):is(:focus, :focus-visible),
 .vy-frame .vy-valley:focus {
@@ -63,6 +65,7 @@
 .vy-frame .cave-scene :is(.cave-creature),
 :is(.vy-frame, .pc-root) .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
 :is(.vy-frame, .pc-root) :is(.rc-scene, .pc-caption) .rc-now-button,
+:is(.vy-frame, .pc-root) :is(.rc-scene, .cave-scene) .gtag-chip,
 .vy-frame .pc-below :is(button, a, [tabindex]) {
   position: relative;
 }
@@ -80,6 +83,7 @@
     .cr-reveal button,
     .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
     :is(.rc-scene, .pc-caption) .rc-now-button,
+    :is(.rc-scene, .cave-scene) .gtag-chip,
     .cave-scene :is(.dmap-node, .cave-creature, .cave-enter),
     .pc-below :is(button, a, [tabindex])
   ):focus-visible::after {
@@ -124,6 +128,45 @@
   z-index: 30;
   left: 50%;
   top: -0.875rem;
+  width: 0.75rem;
+  height: 0.5rem;
+  translate: -50% 0;
+  background: var(--gold);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 25%,
+    83% 25%,
+    83% 50%,
+    67% 50%,
+    67% 75%,
+    58% 75%,
+    58% 100%,
+    42% 100%,
+    42% 75%,
+    33% 75%,
+    33% 50%,
+    17% 50%,
+    17% 25%,
+    0 25%
+  );
+  filter: drop-shadow(0 1px 0 var(--ink));
+  pointer-events: none;
+}
+
+/*
+  A seat of the raid's board (`.party-slot` in `.rc-scene`) clips whatever hangs over its edge (`overflow: hidden`), so the arrow sits
+  inside it: the same arrow, on the seat's top inside edge (its `::before`; the `::after` is the Boost's glow). No outline, no ring. A
+  seat picked up for a swap (`.selected`), a refused drop (`.shake`) and a drop target keep their own frames: they are states, not a focus cue.
+*/
+:is(.vy-frame, .pc-root)
+  .rc-scene
+  .party-slot:focus-visible:not(.selected, .shake, .drop-valid, .drop-invalid)::before {
+  content: '';
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 0.125rem;
   width: 0.75rem;
   height: 0.5rem;
   translate: -50% 0;

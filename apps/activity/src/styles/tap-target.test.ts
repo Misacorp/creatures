@@ -20,10 +20,29 @@ describe('the 44 px tap target', () => {
     );
   });
 
-  it('is used by the scene plates and the now line', () => {
+  it('keeps the rows of a wrapping chip row a tap box apart, so a chip never covers the one above it', () => {
+    expect(css).toMatch(/p\.idc-badge,\s*span\.find-row-tags \{[^}]*row-gap: 1\.75rem;/s);
+  });
+
+  it('is used by the scene plates', () => {
     const scene = read('src/raid-canvas/RaidScene.tsx');
     expect(scene).toContain('class="rc-plate tap-44"');
-    expect(scene).toContain('class="rc-now-button tap-44"');
+  });
+
+  it('gives the now line and the boss moves their own 44 px boxes, which never overlap the plates', () => {
+    const raid = read('src/styles/views/raid-canvas.css');
+    // The now line is a 44 px button itself (the plates' boxes would otherwise lie over a `tap-44` box cut by the window's top).
+    expect(read('src/raid-canvas/RaidScene.tsx')).toContain('class="rc-now-button"');
+    expect(raid).toMatch(/\.rc-now-button:is\(:hover, :active\) \{[^}]*min-height: 2\.75rem;/s);
+    // A move is a 44 px tile and the tiles touch (an overlapping box would answer for its neighbour).
+    expect(raid).toMatch(
+      /\.rc-move:is\(:hover, :active\) \{[^}]*min-width: 2\.75rem;[^}]*min-height: 2\.75rem;/s,
+    );
+    expect(raid).toMatch(/\.rc-moves \{[^}]*gap: 0;/s);
+    // The plates start under the now line with room for their own boxes (15 px each way beyond the drawn plate).
+    expect(raid).toMatch(/--rc-top-pad: 3\.375rem;/);
+    // No ring on a move's focus (the gold arrow is the cue, `art-focus.css`).
+    expect(raid).not.toMatch(/\.rc-move:is\(:hover, :focus-visible\)/);
   });
 });
 

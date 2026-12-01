@@ -18,6 +18,12 @@ export const BOARD_PAD = 12;
 export const MIN_TILE_W = 44;
 /** A seat is never shorter than the stage's own (`stage-grid.css`, 4.625 rem): role, name, Knack and the HP line still fit. */
 export const MIN_TILE_H = 74;
+/**
+ * The Knack's name takes up to two lines (24 px) under the picture, the species and the level: it fits in the seat the CSS gives (108 px,
+ * `raid-board.css`) and in no seat the fit has cut. A seat shorter than this does not draw it (`data-knack='off'`, `raid-canvas.css`)
+ * rather than cut it in half; the popover and the page have the Knack.
+ */
+export const KNACK_MIN_H = 108;
 /** The boss's sprite is 24 px; its height in the scene is 24 px per whole scale. */
 export const BOSS_PX = 24;
 /** A scene at least this wide (px) may put the boss beside the board when stacking does not fit (`wide`): a landscape pop-out. */
@@ -76,6 +82,11 @@ export function lanesThatFit(width: number): number {
   return Math.max(1, Math.floor((width - BOARD_PAD + TILE_GAP) / (MIN_TILE_W + TILE_GAP)));
 }
 
+/** Whether a seat `tileH` tall has room for its Knack line. */
+export function showsKnack(tileH: number): boolean {
+  return tileH >= KNACK_MIN_H;
+}
+
 export function fitTiles(i: FitInput): Fit {
   const tileW = fitTileWidth(i.width, i.lanes, i.tileW);
   const cut = i.rows > 0 ? Math.ceil(Math.max(0, i.excess) / i.rows) : 0;
@@ -127,6 +138,7 @@ export function useFitScene(
         grid.style.removeProperty('--tile-h');
       }
       el.removeAttribute('data-tight');
+      el.removeAttribute('data-knack');
       if (layout === 'stacked') el.removeAttribute('data-layout');
       else el.setAttribute('data-layout', layout);
       const rowEls = el.querySelectorAll('.board-row');
@@ -155,6 +167,8 @@ export function useFitScene(
       };
       const needSmall = bossGrow > 0 && fitTiles({ ...input, excess }).short > 0;
       const used = fitTiles({ ...input, excess: excess - (needSmall ? bossGrow : 0) });
+      if (showsKnack(used.tileH)) el.removeAttribute('data-knack');
+      else el.setAttribute('data-knack', 'off');
       for (const grid of grids) {
         grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
         grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);

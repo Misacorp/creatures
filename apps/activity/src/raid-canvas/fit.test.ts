@@ -9,8 +9,10 @@ import {
   chooseLayout,
   fitTileWidth,
   fitTiles,
+  KNACK_MIN_H,
   isTight,
   lanesThatFit,
+  showsKnack,
 } from './fit';
 
 /** A phone's room for the strip: a 360 px window, the scene's 8 px each side. */
@@ -155,5 +157,21 @@ describe('a 360 x 640 phone in the finale', () => {
     expect(fit.tileH).toBe(76);
     expect(fit.tileW).toBe(52);
     expect(isTight(fit)).toBe(false);
+  });
+});
+
+describe('showsKnack', () => {
+  it('draws the Knack line only while the seat has room for its two lines under the picture', () => {
+    expect(showsKnack(TILE.tileH)).toBe(true);
+    expect(showsKnack(KNACK_MIN_H)).toBe(true);
+    expect(showsKnack(KNACK_MIN_H - 1)).toBe(false);
+  });
+
+  it('drops the line before the seat is as short as it goes, and not for a seat the fit left alone', () => {
+    expect(KNACK_MIN_H).toBeGreaterThan(MIN_TILE_H);
+    expect(KNACK_MIN_H).toBeLessThanOrEqual(TILE.tileH);
+    const base = { ...TILE, rows: 3, lanes: 5, width: PHONE };
+    expect(showsKnack(fitTiles({ ...base, excess: 0 }).tileH)).toBe(true);
+    expect(showsKnack(fitTiles({ ...base, excess: 90 }).tileH)).toBe(false);
   });
 });

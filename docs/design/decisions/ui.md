@@ -4,6 +4,12 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
+
+ID: `2026-12-01-walker-leftovers-in-the-raid-and` · Status: current · Amends: `2026-12-01-a-shared-44-px-tap-box`
+
+**Decision.** Amends the shared 44 px tap box and the art-scene focus rule (2026-11-15, no focus outlines in art scenes). (1) The boss's move tiles are 44 px tiles that touch (no gap): a tap box overlapping its neighbour would answer for it. Their focus ring (a box-shadow) is gone, and only a mouse hover draws a ring; the keyboard gets the gold arrow. (2) The now line is a 44 px button of its own (no `tap-44` box, which the HUD's edge cut to 34 px), and the plates start 10 px lower (`--rc-top-pad`, shared with the Cave) so their 44 px boxes never lie over it. The 44 px is set on hover and press too: the shared "things in the world" rule resets `min-height` there, and a tile that shrank under the pointer let the click miss. (3) A tag chip inside `.rc-scene` or `.cave-scene` and a raid seat get no outline; the chip wears the same gold arrow above it, the seat the same arrow inside its top edge (its `overflow: hidden` would clip one above; its `::before`, because `::after` is the Boost's glow). A seat that is picked up, refused or a drop target keeps its own frame. (4) A wrapping row of tag chips on a phone or touch screen has its rows a tap box apart (28 px row gap on the item card's and the loot row's chips) so no chip's box covers the one above.
+
 ## 2026-12-01: One bottom sheet, one close button, one creature tag row
 
 ID: `2026-12-01-one-bottom-sheet-one-close-button` · Status: current
@@ -30,7 +36,7 @@ ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current
 
 ## 2026-12-01: A shared 44 px tap box and the scene focus list covers the canvas shell
 
-ID: `2026-12-01-a-shared-44-px-tap-box` · Status: current
+ID: `2026-12-01-a-shared-44-px-tap-box` · Status: current, amended by `2026-12-01-walker-leftovers-in-the-raid-and`
 
 **Decision.** One shared rule, `tap-44` (and glossary chips), gives a small control an invisible 44 px hit box on phone-sized windows and touch screens, without moving the picture. The art-focus list (no outline, gold arrow) matches `.pc-root` as well as `.vy-frame` and now names the raid's plates, now line, boss and moves. A Knack name on a seat breaks between words onto two lines; only a word wider than the seat ends in an ellipsis. The raid's now line "Place up to 3" drops the word "creatures" to stay on one line at 360 px.
 

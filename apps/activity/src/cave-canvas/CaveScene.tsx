@@ -315,7 +315,11 @@ function MapBox({
     let frame = 0;
     const measure = (): void => {
       setSized(
-        mapSize({ width: el.clientWidth, height: el.clientHeight - PLATE_ROOM }, layout, deep),
+        mapSize(
+          { width: el.clientWidth, height: el.clientHeight - PLATE_ROOM - SHEET_TOP },
+          layout,
+          deep,
+        ),
       );
     };
     measure();
@@ -331,6 +335,16 @@ function MapBox({
     };
   }, [layout.width, layout.height, deep]);
   useDragScroll(box);
+  // The scene's side walls stand close to the map (`--cave-map-w`, cave-canvas.css), not at the edge of a wide window.
+  const mapWidth = sized?.size;
+  useLayoutEffect(() => {
+    const scene = outer.current?.closest<HTMLElement>('.cave-scene');
+    if (scene === null || scene === undefined || mapWidth === undefined) return undefined;
+    scene.style.setProperty('--cave-map-w', `${String(mapWidth)}px`);
+    return () => {
+      scene.style.removeProperty('--cave-map-w');
+    };
+  }, [mapWidth]);
   const tall = sized?.tall === true;
   const at = run?.at ?? null;
   const shown = useRef(false);
@@ -400,21 +414,20 @@ function MapBox({
   );
 }
 
-/** Room kept under the map for the last room's name plate (px). */
+/** Room kept under the map for the last room's name plate (px; `.cave-sheet`'s bottom padding). */
 const PLATE_ROOM = 28;
+
+/** The sheet's own top padding (px; `.cave-sheet`): the map's room is the box less this and `PLATE_ROOM`, so a map that fits is not cut. */
+const SHEET_TOP = 8;
 
 /** Scale of the tiles and props: whole pixels per art pixel. */
 const ART_SCALE = 2;
 
-/** Scenery on a room: the fire beside the camp, the stair beside the way down. */
-function decorOf(node: DungeonMapNode, descent: boolean): ComponentChildren {
-  if (node.kind === 'camp' && node.id.startsWith('f')) {
-    return (
-      <span class="cave-prop cave-prop-fire" aria-hidden="true">
-        <Sprite sprite={caveSprite('campfire-prop')} scale={ART_SCALE} />
-      </span>
-    );
-  }
+/**
+ * Scenery on a room: the stair beside the way down. The camp has no prop: its room icon is the fire already (a second fire beside it
+ * said the same thing twice, and the art's `campfire-prop` stays in the library for another place).
+ */
+function decorOf(_node: DungeonMapNode, descent: boolean): ComponentChildren {
   if (descent) {
     return (
       <span class="cave-prop cave-prop-stair" aria-hidden="true">

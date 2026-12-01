@@ -4,6 +4,14 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The Cave holds still under a drawer; its walls stand at the map; no second camp fire
+
+ID: `2026-12-01-the-cave-holds-still-under-a` · Status: current · Amends: `2026-11-20-the-cave-canvas-native-drag-for`
+
+**Decision.** The Cave scene holds still when a drawer opens, as the Arena does: it pans only with the canvas's own rule (`panFor`, `PlaceCanvas`) when a drawer would cover what was tapped, and never re-centres its frame or map in the space a drawer leaves (`--pc-clear-left` and `--pc-clear-right` and their padding in `cave-canvas.css` are removed). The Cave's walls stand at the map, not at the window: the room is as wide as the map plus the two side walls and a margin (`--cave-room-w`, from the map's measured width `--cave-map-w`), never wider than the scene; beyond the walls the rock is plain dark. The art's `cave-wall-top` (64x32 stalactites, tiled sideways) runs along the top of that room, under the now line. The camp room has no fire prop beside it: its room icon is the fire, and the art's `campfire-prop` stays in the library. The map's box budgets the sheet's own top padding, so a map that fits the room is not cut. The Cave tray and the Arena's are the same (one row, scrolling sideways behind the arrow). The raid and Cave frames share one top row: the now line is a 44 px button and the plates sit below it with room for their own 44 px boxes (`--rc-top-pad`).
+
+**Reasoning.** Misa's rule is that the scene never moves or rescales when a drawer opens (decision 2026-11-15, drawers lie over a canvas place); the Cave's own clear-space padding slid the map and now line about 176 px while the cave mouth stayed, so the mouth no longer sat over the map. One pan rule for every place is simpler and testable. On a wide window the map sat in a wide plain floor; the walls are the cave's edge, so they belong next to the map. A second fire beside the camp's own fire icon said the same thing twice. Amends the Cave canvas's art calls (2026-11-20): the tiles stay as chosen, only their placement changes.
+
 ## 2026-12-01: The Cave's camp, pack and depth open as drawer steps
 
 ID: `2026-12-01-the-cave-s-camp-pack-and` · Status: current
@@ -14,7 +22,7 @@ ID: `2026-12-01-the-cave-s-camp-pack-and` · Status: current
 
 ## 2026-11-20: The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
 
-ID: `2026-11-20-the-cave-canvas-native-drag-for` · Status: current
+ID: `2026-11-20-the-cave-canvas-native-drag-for` · Status: current, amended by `2026-12-01-the-cave-holds-still-under-a`
 
 **Decision.** Three technical calls in building the Cave canvas (`docs/design/dungeon-canvas.md`). (1) The dragged map is a native scroll box (a finger scrolls it, a mouse drags it with `useDragScroll`, no scrollbar) with the shared `PanHint` turned to the vertical (`axis="y"`), opening on the team; the map inside is never a second scroller. (2) A room's answer is held on the client until its fight has played: the run before the room is kept in the `fight` view, the answer's `today` (or the reload a finished run needs) in a ref, applied by the playback's `onDone`. (3) The scene's art is taken from the art library's `valley-cave-canvas` set straight from `sprites/concepts/` (as `valley-place-props` is), the mouth being the art session's pick, variant C, which the coordinator accepted; the set stays `draft` in the library until Misa has seen it.
 

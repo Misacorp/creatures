@@ -4,9 +4,17 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The wide raid layout is centred as a pair; a cut seat drops its Knack line
+
+ID: `2026-12-01-the-wide-raid-layout-is-centred` · Status: current · Amends: `2026-12-01-the-raid-canvas-tightens-its-gaps`
+
+**Decision.** Amends the raid canvas's layouts (2026-12-01, tightens its gaps). In the `wide` layout the boss column (14 rem) and the board are one pair, centred in the scene as a whole (the board's column is as wide as its seats, not the rest of the row; the stage's inner grid the same); before, the pair sat left of the window's middle. When the fit has cut the seats below their own height (`KNACK_MIN_H`, 108 px) the scene sets `data-knack="off"` and the placing board does not draw the Knack line (it was cut in half at 360 px); a Silenced mark stays. The popover and the spoken name carry the Knack.
+
+**Reasoning.** The walker's `centred` check found the cluster 52 px left of the middle in the pop-out; the board's column had taken the rest of the row. The two columns cannot both be centred, so the pair is. A half-cut name reads worse than none, and the Knack is a labelled aria-hidden line, so hiding it loses nothing for assistive technology.
+
 ## 2026-12-01: The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window
 
-ID: `2026-12-01-the-raid-canvas-tightens-its-gaps` · Status: current · Amends: `2026-12-01-the-raid-canvas-fits-a-phone`
+ID: `2026-12-01-the-raid-canvas-tightens-its-gaps` · Status: current, amended by `2026-12-01-the-wide-raid-layout-is-centred` · Amends: `2026-12-01-the-raid-canvas-fits-a-phone`
 
 **Decision.** The fit has a second and third step before the scene scrolls (`raid-canvas/fit.ts`, `chooseLayout`): when the seats at 74 px and the boss at scale 2 still do not fit, the scene tightens its vertical gaps (`data-layout="compact"`: the boss's marks and status chips share a line, less padding, the finale order bar's padding and button at 44 px). If that is not enough and the scene is at least 576 px wide (a landscape pop-out), the boss and the plates move to a 14 rem column beside the board (`data-layout="wide"`), so the board has the scene's whole height; the finale order bar is one row there. The usual stacked layout, the boss centred over the board, stays everywhere it fits (every phone placing, a desktop). Seats stay at least 44 px wide; the scene still scrolls (`data-tight`) only when no layout fits.
 

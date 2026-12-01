@@ -46,7 +46,7 @@
 }
 
 .pc-root {
-  /* The one width of a drawer; `--pc-clear-left` and `--pc-clear-right` below read it too. */
+  /* The one width of a drawer. */
   --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
@@ -54,23 +54,6 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-/*
- * How much of the scene an open drawer covers, for a scene that keeps its own frame clear of it (the Cave): the same width as `.pc-side`
- * (22rem, at most 40% of the stage), and 0 for a drawer that is closed or not drawn (a phone's drawers are full pages).
- */
-.pc-root {
-  --pc-clear-left: 0px;
-  --pc-clear-right: 0px;
-}
-
-.pc-root:has(.pc-side.pc-left) {
-  --pc-clear-left: var(--pc-side-w);
-}
-
-.pc-root:has(.pc-side.pc-right) {
-  --pc-clear-right: var(--pc-side-w);
 }
 
 .pc-view {

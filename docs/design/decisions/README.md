@@ -263,7 +263,8 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
-- 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window
+- 2026-12-01 The wide raid layout is centred as a pair; a cut seat drops its Knack line
+- 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window (amended)
 - 2026-12-01 The raid canvas fits a phone without scrolling or panning (amended)
 - 2026-11-24 The raid board is centred; a board too wide for the screen opens centred unless your column would be off screen
 - 2026-11-17 \[Misa\] Raid screen picks: own seat plates, phone card first, stage rewards when the replay ends
@@ -345,8 +346,9 @@ Superseded: 1 entry (see the topic file).
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
+- 2026-12-01 The Cave holds still under a drawer; its walls stand at the map; no second camp fire
 - 2026-12-01 The Cave's camp, pack and depth open as drawer steps
-- 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
+- 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set (amended)
 - 2026-11-20 \[Misa\] The Cave as a place: the map is the scene, drag the Undercroft on a phone, a one-row tray before a run
 - 2026-11-06 Combat v2 dungeon: Puddle Imp, Ash Sprite and Bog Toad ask their questions
 - 2026-11-05 \[Misa\] The Undercroft curve stays; the skill tree and gear are the tools past depth 40
@@ -514,10 +516,11 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row
 - 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
 - 2026-12-01 One look each for picked, drop here and recommended
-- 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell
+- 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell (amended)
 - 2026-12-01 One look each for receding and out, as shared tokens
 - 2026-12-01 Pickers open as drawer steps inside a canvas drawer, as sheets only from a page
 - 2026-11-27 \[Misa\] Reaction partners: dim the rest, partners wear v1's reaction ring
