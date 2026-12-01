@@ -9,6 +9,10 @@
 /* global document, getComputedStyle, window */
 
 export const RULES = [
+  [
+    'reached',
+    'Every state of the catalogue can be reached (a rename or a broken view is a failure, never a silent pass)',
+  ],
   ['no-page-scroll', 'The page never scrolls on a place; a drawer body may'],
   ['not-clipped', 'Nothing clickable is clipped or covered; every name plate is fully visible'],
   ['plates-apart', 'Name plates and labels do not overlap each other'],

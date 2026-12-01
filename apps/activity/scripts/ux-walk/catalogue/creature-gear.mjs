@@ -468,7 +468,7 @@ async function gearPicker(tools, who, slot, then) {
     .getByRole('button', { name: new RegExp(`^${slot}: `) })
     .first()
     .click();
-  await tools.waitFor(tools.page.locator('.picker-drawer'));
+  await tools.waitFor(tools.page.locator(':is(.picker-drawer, .ps-step)'));
   await tools.pause(300);
   if (then !== undefined) await then(tools);
 }
@@ -476,7 +476,7 @@ async function gearPicker(tools, who, slot, then) {
 /** Taps a tile of the open picker, by the start of its name. */
 const tapTile = async (tools, name) => {
   await tools.page
-    .locator(`.picker-drawer button.item-tile[aria-label^="${name}"]`)
+    .locator(`:is(.picker-drawer, .ps-step) button.item-tile[aria-label^="${name}"]`)
     .first()
     .click();
   await tools.pause(400);
@@ -510,7 +510,9 @@ const gearPickerStates = [
     reach: (t) =>
       gearPicker(t, 'Voltaro', 'Hat', async (x) => {
         await tapTile(x, 'Thundercap');
-        const compare = x.page.locator('.picker-drawer [role="switch"]').first();
+        const compare = x.page
+          .locator(':is(.picker-drawer, .pc-side, .pc-page) [role="switch"]')
+          .first();
         if ((await compare.getAttribute('aria-checked')) !== 'true') await compare.click();
         await x.pause(400);
       }),
@@ -592,7 +594,7 @@ async function talentBook(tools, who, slot, then) {
     .getByRole('button', { name: new RegExp(`^Talent slot ${slot}: `) })
     .first()
     .click();
-  await tools.waitFor(tools.page.locator('.book-drawer'));
+  await tools.waitFor(tools.page.locator(':is(.book-drawer, .ps-step)'));
   await tools.pause(300);
   if (then !== undefined) await then(tools);
 }
@@ -663,7 +665,7 @@ async function knackPicker(tools, who, then) {
     .getByRole('button', { name: /^Knack: / })
     .first()
     .click();
-  await tools.waitFor(tools.page.locator('.knack-drawer'));
+  await tools.waitFor(tools.page.locator(':is(.knack-drawer, .ps-step)'));
   await tools.pause(300);
   if (then !== undefined) await then(tools);
 }
@@ -724,8 +726,11 @@ const knackPickerStates = [
       }),
     reach: async (t) => {
       await knackPicker(t, 'Voltaro');
-      await t.page.locator('.knack-drawer button', { hasText: 'Double Mark' }).first().click();
-      await t.waitFor(t.page.locator('.knack-drawer [role="alert"], .knack-drawer .alert'));
+      await t.page
+        .locator(':is(.knack-drawer, .ps-step) button', { hasText: 'Double Mark' })
+        .first()
+        .click();
+      await t.waitFor(t.page.locator(':is(.knack-drawer, .ps-step) :is([role="alert"], .alert)'));
       await t.pause(300);
     },
   },

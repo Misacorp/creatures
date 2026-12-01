@@ -117,6 +117,26 @@ const pictures = [...rows.values()].sort(
     sizeOrder.indexOf(a.size) - sizeOrder.indexOf(b.size),
 );
 
+// A state that was not reached fails a rule of its own, and no other rule may pass on it: a picture of the wrong screen proves
+// nothing (a renamed selector once hid a regression behind a pass).
+for (const row of pictures) {
+  row.rules = row.rules.filter((r) => r.rule !== 'reached');
+  if (!row.reached)
+    for (const r of row.rules) {
+      r.status = 'na';
+      r.count = 0;
+      r.offenders = [];
+    }
+  row.rules.unshift({
+    rule: 'reached',
+    status: row.reached ? 'pass' : 'fail',
+    count: row.reached ? 0 : 1,
+    offenders: row.reached
+      ? []
+      : [{ what: `${row.screen}/${row.state}`, detail: String(row.error), rect: null }],
+  });
+}
+
 // Rule 7 needs two pictures: the scene of a state against the scene of its base state, at the same size.
 for (const row of pictures) {
   const at = row.rules.findIndex((r) => r.rule === 'no-sheet');
