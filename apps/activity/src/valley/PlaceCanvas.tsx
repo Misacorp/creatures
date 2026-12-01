@@ -212,10 +212,9 @@ export function panFor(t0: number, t1: number, lo: number, hi: number, margin = 
 }
 
 /**
- * The pan that keeps what was clicked (`here`, in the stage's own x) clear of the drawers (`lo` to `hi`) and, as far as that allows, the
- * whole builders' corner (`crowd`) too. What was clicked comes first: it is never pushed out of the clear stretch for the corner. The
- * corner is brought in only when it fits the clear stretch (with `margin` each side); with nothing clicked (a creature picked from the
- * tray) the corner alone decides.
+ * The pan that keeps what was clicked (`here`, in the stage's own x) clear of the drawers (`lo` to `hi`), and no further. With nothing
+ * clicked (a creature picked from the tray) the builders' corner (`crowd`) is kept clear instead, when it fits the clear stretch
+ * (with `margin` each side).
  */
 export function panWith(
   here: { from: number; to: number } | null,
@@ -224,15 +223,11 @@ export function panWith(
   hi: number,
   margin = 12,
 ): number {
-  const own = here === null ? 0 : panFor(here.from, here.to, lo, hi, margin);
-  if (crowd === null || crowd.to - crowd.from > hi - lo - 2 * margin) return own;
-  const want = panFor(crowd.from, crowd.to, lo, hi, margin);
-  if (want === 0) return own;
-  if (here === null) return want;
-  // Keep the clicked thing inside the clear stretch, with its margin, while the corner is brought as close as it can be.
-  const low = lo + margin - here.from;
-  const high = hi - margin - here.to;
-  return low > high ? own : Math.min(high, Math.max(low, want));
+  // What was clicked decides alone: the pan goes only as far as keeps it clear, never further, so it pushes no other target out of
+  // sight (the School's stage and seats, with the helper's spot tapped). The corner decides only when nothing was clicked.
+  if (here !== null) return panFor(here.from, here.to, lo, hi, margin);
+  if (crowd === null || crowd.to - crowd.from > hi - lo - 2 * margin) return 0;
+  return panFor(crowd.from, crowd.to, lo, hi, margin);
 }
 
 /**

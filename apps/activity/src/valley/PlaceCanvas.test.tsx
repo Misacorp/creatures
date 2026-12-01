@@ -112,8 +112,8 @@ describe('a group of targets (the builders corner)', () => {
     const corner = { from: 580, to: 1060 };
     const creature = { from: 300, to: 380 };
     expect(panFor(creature.from, creature.to, 0, 716)).toBe(0);
-    // Brought in as far as the creature stays clear of the other edge (12 px in), the corner is then least covered.
-    expect(panWith(creature, corner, 0, 716)).toBe(12 - creature.from);
+    // What was clicked decides alone: the creature is clear, so the scene does not move for the corner.
+    expect(panWith(creature, corner, 0, 716)).toBe(0);
     // Opened with nothing to follow (the tray, a drop): the corner alone is kept clear.
     expect(panWith(null, corner, 0, 716)).toBe(716 - 12 - 1060);
     // Already clear: no pan, and the scene never moves for a corner that is not there.
