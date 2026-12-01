@@ -4896,6 +4896,18 @@ try {
           return found;
         });
         if (overlaps.length > 0) throw new Error(`plates overlap: ${overlaps.join(', ')}`);
+        // Every fixture's plate is whole inside the scene (the mailbox's once sat under the strip below it).
+        const cut = await page.evaluate(() => {
+          const view = document.querySelector('.house-scene .house-view')?.getBoundingClientRect();
+          if (view === undefined) return ['no view'];
+          return [...document.querySelectorAll('.house-scene .house-fixture .cv-plate')]
+            .filter((p) => {
+              const r = p.getBoundingClientRect();
+              return r.bottom > view.bottom + 1 || r.top < view.top - 1;
+            })
+            .map((p) => p.textContent);
+        });
+        if (cut.length > 0) throw new Error(`a fixture's plate is cut off: ${cut.join(', ')}`);
       }
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();

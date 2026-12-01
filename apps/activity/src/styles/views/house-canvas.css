@@ -188,7 +188,7 @@
 /*
   A target is at least 32 px each way (a tap target inside a picture, "A tap target inside another tap target" in `ux-patterns.md`;
   the 44 px rule is for a control that stands on its own): a small spot or fixture grows around its centre, so the art stays put.
-  The mailbox's plate stands one plate lower, so it never meets the workbench's beside it.
+  The workbench's plate stands above it and the mailbox's under it, so the two beside each other never meet.
 */
 .house-focus[data-canvas] .house-spot,
 .house-scene[data-canvas] .house-fixture {
@@ -197,8 +197,10 @@
   translate: calc(max(0px, 32px - var(--w)) / -2) calc(max(0px, 32px - var(--h)) / -2);
 }
 
-.house-scene[data-canvas] .house-fixture[data-kind='mailbox'] .cv-plate {
-  top: calc(100% + 1.25rem);
+/* The workbench's plate stands above it and the mailbox's under it, so the two beside each other never meet. */
+.house-scene[data-canvas] .house-fixture[data-kind='workbench'] .cv-plate {
+  top: auto;
+  bottom: 100%;
 }
 
 /*

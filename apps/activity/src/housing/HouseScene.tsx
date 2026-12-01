@@ -27,7 +27,6 @@ import {
   composeHouse,
   GROUND_MARGIN,
   PHONE_SCALE,
-  WIDE_SCALE,
   overviewScale,
   overviewScroll,
   sceneMinWidth,
@@ -127,6 +126,12 @@ export interface HouseSceneProps {
   overview?: boolean;
 }
 
+/**
+ * A wide stage may draw the cutaway one step bigger than the page's 3 (a 1920 px window shows a mid-size house at 4 instead of leaving a
+ * band of sky above it); the height still has to fit.
+ */
+const CANVAS_WIDE_SCALE = 4;
+
 /** The cutaway: see the file comment. */
 export function HouseScene({
   house,
@@ -175,7 +180,7 @@ export function HouseScene({
   let canvasScale = fit.scale;
   if (canvas) {
     canvasScale = 1;
-    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : WIDE_SCALE; s >= 1; s--) {
+    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : CANVAS_WIDE_SCALE; s >= 1; s--) {
       if (buildingH * s <= boxHeight) {
         canvasScale = s;
         break;
