@@ -18,6 +18,15 @@
  * combat, housing). One file per area.
  */
 import { VALLEY } from './valley.mjs';
+import { CREATURE_GEAR } from './creature-gear.mjs';
+import { RAID_CAVE } from './raid-cave.mjs';
+import { VALLEY_LIFE } from './valley-life.mjs';
 import { VALLEY_WORK } from './valley-work.mjs';
 
-export const CATALOGUE = [...VALLEY, ...VALLEY_WORK];
+export const CATALOGUE = [
+  ...VALLEY,
+  ...VALLEY_WORK,
+  ...VALLEY_LIFE,
+  ...RAID_CAVE,
+  ...CREATURE_GEAR,
+];
