@@ -5158,6 +5158,46 @@ try {
         if ((await page.locator('.house-focus').count()) !== 1)
           throw new Error('Escape closed the room with its drawer');
       }
+      if (width >= 960) {
+        // Both drawers open (the Looks list on the left, a layer's choices on the right): the room stands in what they leave clear.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        if (l === null || r === null || room === null)
+          throw new Error('no drawers or room to measure');
+        if (room.x < l.x + l.width - 2 || room.x + room.width > r.x + 2)
+          throw new Error(`a drawer covers the room: ${JSON.stringify([l, room, r])}`);
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
+        }
+      }
+      // The keyboard sees the gold arrow on every spot, whether or not its plate is shown (empty ones included): the arrow is the
+      // spot's `::after`, so it must be drawn (a clip-path) and the cross of an empty spot must not use it.
+      {
+        await page.keyboard.press('Shift');
+        const count = await page.locator('.house-focus button.house-spot').count();
+        for (let i = 0; i < Math.min(count, 14); i += 1) {
+          const spot = page.locator('.house-focus button.house-spot').nth(i);
+          await spot.focus();
+          const cue = await spot.evaluate((el) => {
+            const after = getComputedStyle(el, '::after');
+            return { content: after.content, clip: after.clipPath, width: after.width };
+          });
+          if (cue.content === 'none' || cue.clip === 'none')
+            throw new Error(`spot ${String(i)} shows no keyboard cue: ${JSON.stringify(cue)}`);
+        }
+        await page.mouse.click(2, 2);
+      }
       // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
       await page.locator('.hc-stage .drill-back').first().click();
       await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
@@ -5176,6 +5216,35 @@ try {
             throw new Error('a collection button is under 32 px');
           if ((await tool.locator('.cv-plate').count()) !== 1)
             throw new Error('a collection button has not exactly one plate');
+        }
+      }
+      if (width >= 960) {
+        // The thing being edited stays clear: with Looks open and the roof picked, the house's Hearth is not under a drawer.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(500);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const core = await page
+          .locator('.house-scene button.house-room[data-room]')
+          .first()
+          .boundingBox();
+        if (l === null || r === null || core === null)
+          throw new Error('no drawers or house to measure');
+        const mid = core.x + core.width / 2;
+        if (mid < l.x + l.width || mid > r.x)
+          throw new Error(
+            `the roof being edited is under a drawer: ${JSON.stringify([l, core, r])}`,
+          );
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
         }
       }
       await page.locator('.pc-tools button.pc-tool[aria-label^="Catalogue"]').click();

@@ -52,10 +52,11 @@ import { HouseScene, type ScrollMemory } from './HouseScene';
 import { SPOT_NAMES } from './house-text';
 import { HousePostcard } from './HousePostcard';
 import { PartPreview } from './PartPreview';
-import { RoomChips, RoomFocus } from './RoomFocus';
-import { SKIN_KIND_NAMES } from './SkinPicker';
-import { currentLook, skinBody, type SkinKind } from './spot-view';
+import { LookRows } from './LookRows';
 import { SkinTrigger } from './SkinTrigger';
+import { RoomFocus } from './RoomFocus';
+import { SKIN_KIND_NAMES } from './SkinPicker';
+import { currentLook, hasGroundChoice, skinBody, type SkinKind } from './spot-view';
 import { freshFinds, hasFresh, useHouse, type OwnHouse } from './use-house';
 import { VisitHouse } from './VisitHouse';
 
@@ -557,6 +558,23 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
   // The valley's House with housing on: the house is the scene, every panel a drawer over its edge (`valley/PlaceCanvas`).
   if (canvas !== undefined) {
     const lines = houseRowLines(view_, own, list.value === null ? null : list.value.houses.length);
+    // The thing being edited counts as the thing tapped (`PlaceCanvas` pans the least that keeps it clear of the drawers): a look of the
+    // house opens from a row in the left drawer, so its opener is the house's Hearth in the scene, which the roof, the walls and the
+    // frame stand over; a keyboard user closing the picker then lands there.
+    const editedPart = (): Opener | null => {
+      if (typeof document === 'undefined' || typeof document.querySelector !== 'function')
+        return null;
+      const core = view_.rooms.find((r) => r.kind === 'hearth') ?? view_.rooms[0];
+      // In a room the room's picture is the thing edited (it stands in the clear); in the cutaway the Hearth.
+      const el = inRoomNow
+        ? document.querySelector<HTMLElement>('.house-focus .house-stage')
+        : core === undefined
+          ? null
+          : document.querySelector<HTMLElement>(
+              `.house-scene button.house-room[data-room="${core.id}"]`,
+            );
+      return el === null ? null : { el, byKeyboard: false };
+    };
     const askPicker = (p: Picker, opener: Opener | null): void => {
       setSide(null);
       setPickerFrom(opener);
@@ -648,28 +666,37 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
           title: 'Looks',
           children: (
             <PanelBody>
-              {inRoomNow && roomId !== null ? (
-                <RoomChips
-                  house={view_}
-                  roomId={roomId}
-                  onSkin={(skin, opener) => {
-                    askPicker({ kind: 'skin', skin, roomId }, opener);
-                  }}
-                />
-              ) : (
-                <div class="house-chips" data-chips="1">
-                  {(['roof', 'walls', 'frame'] as const).map((layer) => (
-                    <SkinTrigger
-                      key={layer}
-                      kind={layer}
-                      id={view_.exterior[layer]}
-                      onOpen={(opener) => {
-                        askPicker({ kind: 'skin', skin: layer, roomId: null }, opener);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
+              <LookRows
+                label={inRoomNow ? 'Looks of the room' : 'Looks of the house'}
+                layers={
+                  inRoomNow && roomId !== null
+                    ? (() => {
+                        const room = view_.rooms.find((r) => r.id === roomId);
+                        if (room === undefined) return [];
+                        const outdoor =
+                          housing.rooms.find((k) => k.id === room.kind)?.outdoor ?? false;
+                        if (outdoor) {
+                          return hasGroundChoice(room.kind)
+                            ? [{ kind: 'ground' as const, id: room.floor }]
+                            : [];
+                        }
+                        return (['wall', 'floor', 'trim', 'ceiling'] as const).map((kind) => ({
+                          kind,
+                          id: room[kind],
+                        }));
+                      })()
+                    : (['roof', 'walls', 'frame'] as const).map((kind) => ({
+                        kind,
+                        id: view_.exterior[kind],
+                      }))
+                }
+                onOpen={(kind, opener) => {
+                  askPicker(
+                    { kind: 'skin', skin: kind, roomId: inRoomNow ? roomId : null },
+                    editedPart() ?? opener,
+                  );
+                }}
+              />
             </PanelBody>
           ),
         };
@@ -948,6 +975,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               mode="own"
               canvas
               reserve={wide ? DRAWER_PX : 0}
+              reserveLeft={wide && leftPanel !== null ? DRAWER_PX : 0}
+              fitReserve={wide ? 2 * DRAWER_PX : 0}
               selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
               onSpot={(spotId, opener) => {
                 askPicker({ kind: 'spot', roomId, spotId }, opener);

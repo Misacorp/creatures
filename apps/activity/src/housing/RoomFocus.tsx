@@ -275,6 +275,10 @@ export interface RoomFocusProps {
   canvas?: boolean;
   /** In a canvas: the width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
   reserve?: number;
+  /** The width a left drawer covers while it is open: the room is centred in what both drawers leave clear. */
+  reserveLeft?: number;
+  /** The width the room must leave for drawers when it is sized (both sides): so opening a drawer never changes its scale. */
+  fitReserve?: number;
 }
 
 /**
@@ -287,11 +291,12 @@ export function aroundPlace(
   scale: number,
   stage: { width: number; height: number },
   reserve = 0,
+  reserveLeft = 0,
 ): { planeLeft: number; planeTop: number; roomLeft: number; roomTop: number } {
   const clamp = (v: number, full: number, view: number): number =>
     Math.min(0, Math.max(view - full, v));
   const planeLeft = clamp(
-    Math.round((stage.width - reserve) / 2 - (at.x + at.w / 2) * scale),
+    Math.round(reserveLeft + (stage.width - reserveLeft - reserve) / 2 - (at.x + at.w / 2) * scale),
     plane.width * scale,
     stage.width,
   );
@@ -314,10 +319,11 @@ function aroundAt(
   scale: number,
   stage: { width: number; height: number },
   reserve: number,
+  reserveLeft: number,
 ): Record<string, string> {
   const at = around.rooms.find((r) => r.roomId === roomId);
   if (at === undefined) return {};
-  const p = aroundPlace(at, around, scale, stage, reserve);
+  const p = aroundPlace(at, around, scale, stage, reserve, reserveLeft);
   return { '--rl': `${String(p.roomLeft)}px`, '--rt': `${String(p.roomTop)}px` };
 }
 
@@ -328,18 +334,20 @@ function HouseAround({
   scale,
   stage,
   reserve,
+  reserveLeft,
 }: {
   around: SceneModel;
   roomId: string;
   scale: number;
   stage: { width: number; height: number };
   reserve: number;
+  reserveLeft: number;
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
     at === undefined
       ? { planeLeft: 0, planeTop: 0 }
-      : aroundPlace(at, around, scale, stage, reserve);
+      : aroundPlace(at, around, scale, stage, reserve, reserveLeft);
   return (
     <div
       class="house-around"
@@ -379,6 +387,8 @@ export function RoomFocus({
   selectedSpot = null,
   canvas = false,
   reserve = 0,
+  reserveLeft = 0,
+  fitReserve,
 }: RoomFocusProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -401,7 +411,13 @@ export function RoomFocus({
   // it, the sky above and the lawn under), so the stage is full. `composeHouse` is drawn a little bigger than the stage (stepped).
   const canvasScale =
     canvas && natural !== null
-      ? canvasFocusScale(stage.width, stage.height, natural.width, natural.height, reserve)
+      ? canvasFocusScale(
+          stage.width,
+          stage.height,
+          natural.width,
+          natural.height,
+          fitReserve ?? reserve + reserveLeft,
+        )
       : 1;
   const model = natural;
   // How wide the house is by itself: the sky and lawn go on a stage's width past it on both sides, so a room near either end can stand in
@@ -469,6 +485,7 @@ export function RoomFocus({
             scale={scale}
             stage={stage}
             reserve={reserve}
+            reserveLeft={reserveLeft}
           />
         )}
         <div
@@ -478,7 +495,9 @@ export function RoomFocus({
           ref={cssVars({
             '--hw': `${String(model.width * scale)}px`,
             '--hh': `${String(model.height * scale)}px`,
-            ...(around === null ? {} : aroundAt(around, roomId, scale, stage, reserve)),
+            ...(around === null
+              ? {}
+              : aroundAt(around, roomId, scale, stage, reserve, reserveLeft)),
           })}
         >
           <SceneLayer
