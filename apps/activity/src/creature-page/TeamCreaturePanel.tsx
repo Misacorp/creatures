@@ -17,7 +17,7 @@ import { stepFrame } from './picker-frame';
  * this one panel; what differs is only what they give it: `parts` (what is shown and locked), `notes` (a line above the card, such as
  * "Not on the board"), `buttons` (the actions under the card: "Creature page", "Remove from team" or "Remove from board") and
  * `knackWhere`. Put it straight in a panel's `children`: it draws the panel's `PanelBody` itself so a step's footer can be pinned.
- * `onStep` says whether a step is open (a phone's page can then leave its own Back to the step's).
+ * `onPickerOpen` says whether a step is open (a phone's page can then leave its own Back to the step's).
  */
 export function TeamCreaturePanel({
   creature,
@@ -25,8 +25,8 @@ export function TeamCreaturePanel({
   parts,
   buttons,
   notes,
-  knackWhere,
-  onStep,
+  knackWhere = 'raid',
+  onPickerOpen,
 }: {
   /** The creature to show; absent (it left the team): a plain "not available" line. */
   creature: Creature | undefined;
@@ -35,11 +35,15 @@ export function TeamCreaturePanel({
   parts: ConfiguratorParts;
   buttons: readonly ConfiguratorButton[];
   notes?: ComponentChildren;
+  /** The screen a Knack is saved from; `raid` when absent (the configurator's default). */
   knackWhere?: KnackWhere;
-  onStep?: (open: boolean) => void;
+  onPickerOpen?: (open: boolean) => void;
 }) {
-  // A new frame each render is fine: it places the same `StepPlace`, so a step keeps its place.
-  const frame = stepFrame({ above: notes, ...(onStep === undefined ? {} : { onStep }) });
+  // A new frame each render is fine: it places the same `PickerSteps`, so a step keeps its place.
+  const frame = stepFrame({
+    above: notes,
+    ...(onPickerOpen === undefined ? {} : { onPickerOpen }),
+  });
   if (creature === undefined) {
     return (
       <PanelBody>
@@ -66,7 +70,7 @@ export function TeamCreaturePanel({
       actions={configure.actions}
       buttons={buttons}
       frame={frame}
-      {...(knackWhere === undefined ? {} : { knackWhere })}
+      knackWhere={knackWhere}
     />
   );
 }

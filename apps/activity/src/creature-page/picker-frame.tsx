@@ -54,24 +54,24 @@ export const SHEET_FRAME: PickerFrame = {
   ),
 };
 
-function StepPlace({
+function PickerSteps({
   list,
   above,
   picker,
-  onStep,
+  onPickerOpen,
 }: {
   list: ComponentChildren;
   above: ComponentChildren;
   picker: PickerSlot | null;
-  onStep: ((open: boolean) => void) | undefined;
+  onPickerOpen: ((open: boolean) => void) | undefined;
 }) {
   const open = picker !== null;
   useEffect(() => {
-    onStep?.(open);
+    onPickerOpen?.(open);
   }, [open]);
   useEffect(
     () => () => {
-      onStep?.(false);
+      onPickerOpen?.(false);
     },
     [],
   );
@@ -91,14 +91,19 @@ function StepPlace({
 /**
  * A canvas drawer's frame: the list (inside the drawer's `PanelBody`, under `above`) is replaced by the picker as a step with Back, and
  * comes back, scroll and all, when the step goes. Put the configurator straight in a panel's `children` (not inside its own
- * `PanelBody`: the frame draws it). `onStep` says whether a step is open, so a phone's page can leave its own Back to the step's.
+ * `PanelBody`: the frame draws it). `onPickerOpen` says whether a picker (a step) is open, so a phone's page can leave its own Back to the step's.
  */
 export function stepFrame(
-  options: { above?: ComponentChildren; onStep?: (open: boolean) => void } = {},
+  options: { above?: ComponentChildren; onPickerOpen?: (open: boolean) => void } = {},
 ): PickerFrame {
   return {
     place: (list, picker) => (
-      <StepPlace list={list} above={options.above} picker={picker} onStep={options.onStep} />
+      <PickerSteps
+        list={list}
+        above={options.above}
+        picker={picker}
+        onPickerOpen={options.onPickerOpen}
+      />
     ),
   };
 }

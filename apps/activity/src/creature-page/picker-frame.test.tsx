@@ -115,6 +115,16 @@ describe('the item picker in a step frame', () => {
     expectNoSheet(p.root);
   });
 
+  it('Back from the card restores the focus to the tile that opened it', () => {
+    const { p } = draw();
+    const tile = first(byClass(p.root, 'item-tile'));
+    p.click(tile);
+    const back = first(byClass(p.root, 'drill-back').filter((b) => !isHidden(b)));
+    p.click(back);
+    expect(tile.getAttribute('class')).toContain('selected');
+    expect(tile.focused).toBeGreaterThan(0);
+  });
+
   it('Back from the grid calls onClose', () => {
     const { p, onClose } = draw();
     p.click(first(byClass(p.root, 'drill-back')));
@@ -244,7 +254,7 @@ describe('the configurator in a canvas drawer (stepFrame)', () => {
         actions={actions}
         frame={stepFrame({
           above: <p class="muted">Not on the board.</p>,
-          onStep: (open) => steps.push(open),
+          onPickerOpen: (open) => steps.push(open),
         })}
         knackWhere="raid"
       />,
@@ -342,7 +352,7 @@ describe("ForeignCreature (another player's creature, read-only)", () => {
 });
 
 describe('TeamCreaturePanel (the one creature drawer of the raid and the Cave)', () => {
-  function draw(onStep?: (open: boolean) => void, onRemove = vi.fn()) {
+  function draw(onPickerOpen?: (open: boolean) => void, onRemove = vi.fn()) {
     page = createPage();
     const scene = teamSample();
     const creature = withV2(scene.team[0] as Creature, { knack: 0, learned: [0, 1] });
@@ -362,7 +372,7 @@ describe('TeamCreaturePanel (the one creature drawer of the raid and the Cave)',
           { label: 'Creature page', onAct: () => undefined },
           { label: 'Remove from board', danger: true, onAct: onRemove },
         ]}
-        {...(onStep === undefined ? {} : { onStep })}
+        {...(onPickerOpen === undefined ? {} : { onPickerOpen })}
       />,
     );
     return { p: page, onRemove };
@@ -389,5 +399,30 @@ describe('TeamCreaturePanel (the one creature drawer of the raid and the Cave)',
       <TeamCreaturePanel creature={undefined} configure={undefined} parts={{}} buttons={[]} />,
     );
     expect(visibleText(page.root)).toContain('not available');
+  });
+});
+
+describe('the Knack context', () => {
+  it('is "raid" when the screen does not say (what the configurator always sent)', async () => {
+    page = createPage();
+    const scene = teamSample();
+    const creature = withV2(scene.team[0] as Creature, { knack: 0, learned: [0, 1] });
+    const actions = actionsWith();
+    page.draw(
+      <CreatureConfigurator
+        creature={creature}
+        state={scene.state}
+        gear={scene.gear}
+        busy={false}
+        parts={{ knack: true }}
+        actions={actions}
+      />,
+    );
+    page.click(button(page.root, /^Knack: /));
+    const other = creatureV2(creature)?.knownKnacks[1];
+    if (other === undefined) throw new Error('two Knacks');
+    page.click(first(byName(page.root, 'button', new RegExp(other.name))));
+    expect(actions.onKnack).toHaveBeenCalledWith(creature, other.id, 'raid');
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 });

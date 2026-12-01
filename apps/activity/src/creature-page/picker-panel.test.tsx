@@ -96,4 +96,15 @@ describe('the item picker sheet', () => {
     p.click(tile);
     expect(byClass(p.root, 'pc-foot')).toHaveLength(1);
   });
+
+  it('a second tap on the same tile does nothing harmful: one card, the item still the one shown', () => {
+    const p = draw('bag-hat-02');
+    p.click(first(byClass(p.root, 'drill-back')));
+    const tile = first(byClass(p.root, 'item-tile'));
+    p.click(tile);
+    p.click(tile);
+    expect(byClass(p.root, 'idc')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-foot')).toHaveLength(1);
+    expect(tile.getAttribute('aria-pressed')).toBe('true');
+  });
 });

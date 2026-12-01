@@ -311,7 +311,7 @@ export function CreaturePage({
 
       <FlipArea flip={flip}>
         <CreatureConfigurator
-          layout="page"
+          chrome="bare"
           idBase={id}
           creature={creature}
           state={state}

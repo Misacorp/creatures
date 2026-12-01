@@ -76,7 +76,7 @@ export type PageOpen =
  * the bars), then the parts asked for in `parts`, in the page's order and with the page's own pieces (the Stats table, the Knack, the
  * gear and talent slots and their pickers), then `buttons`. It knows nothing of the task: the screen decides the parts and the buttons.
  * Everything is in the pixel font (`.pix-panel`); the server decides every change. The creature page (`CreaturePage`) is built from
- * the same parts (`layout="page"`) and adds its own blocks around them.
+ * the same parts (`chrome="bare"`) and adds its own blocks around them.
  *
  * Where the pickers open is not its business: the screen that places it passes a `frame` (`creature-page/picker-frame`): `SHEET_FRAME`
  * (the default: a bottom sheet over a page) or `stepFrame()` (a canvas drawer: the picker replaces the card as a step with Back, never a
@@ -91,14 +91,13 @@ export function CreatureConfigurator({
   actions,
   buttons = [],
   frame = SHEET_FRAME,
-  knackWhere = 'page',
-  layout = 'card',
+  knackWhere = 'raid',
+  chrome = 'panel',
   idBase,
   initialOpen = null,
   focusFallback = null,
   headExtra,
   statsExtra = [],
-  afterTalents,
 }: {
   creature: Creature;
   state: Pick<
@@ -116,25 +115,26 @@ export function CreatureConfigurator({
   buttons?: readonly ConfiguratorButton[];
   /** How the open picker is laid out beside the card (`picker-frame`): a sheet over a page (default) or a step of a canvas drawer. */
   frame?: PickerFrame;
-  /** The screen a Knack is saved from (the server counts it): `raid` for the raid's board, `page` for everything else (default). */
+  /**
+   * The screen a Knack is saved from (the server counts it, nothing else): `raid` (the default: what this configurator always sent,
+   * for the raid, the dungeon and the Cave) or `page` (the creature page).
+   */
   knackWhere?: KnackWhere;
   /**
-   * `card` (default): the parts in a card of their own. `page`: the parts alone, as blocks of the creature page that holds them
-   * (no card around them).
+   * What the parts are drawn in: `panel` (default) a card of their own (`.card-item .configurator`), or `bare` the parts alone, as blocks
+   * of whatever holds them (the creature page, which draws its own card).
    */
-  layout?: 'card' | 'page';
+  chrome?: 'panel' | 'bare';
   /** The ids of the name and the section headings are built from this (`-name`, `-knack`, `-gear`, `-talents`). */
   idBase?: string;
   /** A picker that is up at the start (the creature page opens on the item picker its card's icon asked for; the workbench). */
   initialOpen?: PageOpen;
   /** A sheet gives the focus back to the slot that was tapped, or to this when there is none (the page). */
   focusFallback?: HTMLElement | null;
-  /** `page` layout: under the head, inside its block (the buttons of what is ready). */
+  /** `bare` chrome: under the head, inside its block (the buttons of what is ready). */
   headExtra?: ComponentChildren;
   /** More rows at the end of the Stats table (the page's Expeditions). */
   statsExtra?: readonly DataRow[];
-  /** `page` layout: a block after the talents (the Valley Games row). */
-  afterTalents?: ComponentChildren;
 }) {
   const [open, setOpen] = useState<PageOpen>(initialOpen);
   // The slot that was tapped gets the focus back when its picker closes.
@@ -217,7 +217,7 @@ export function CreatureConfigurator({
 
   const blocks = (
     <>
-      {layout === 'page' ? (
+      {chrome === 'bare' ? (
         <div class="cp-block">
           <PageHeader
             creature={creature}
@@ -320,8 +320,6 @@ export function CreatureConfigurator({
         </div>
       )}
 
-      {layout === 'page' && afterTalents}
-
       {buttons.length > 0 && (
         <p class="configurator-buttons">
           {buttons.map((b) => (
@@ -341,7 +339,7 @@ export function CreatureConfigurator({
     </>
   );
 
-  if (layout === 'page') return frame.place(blocks, picker);
+  if (chrome === 'bare') return frame.place(blocks, picker);
   return frame.place(
     <section class="card-item configurator pix-panel" aria-labelledby={`${id}-name`}>
       {blocks}
