@@ -4,6 +4,38 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The Signpost's tools are CanvasTools in the overlay
+
+ID: `2026-12-01-the-signpost-s-tools-are-canvastools` · Status: current
+
+**Decision.** The Signpost's two tool buttons (the board and the scouts) are `CanvasTools` in the canvas overlay, not hand-built inside the map scene. They take the shared column spacing and always carry `data-no-pan`.
+
+**Reasoning.** Five files built the corner buttons by hand with different spacing, and the Signpost's lacked `data-no-pan` (UX audit U14). One component means one spacing and one place to fix.
+
+## 2026-12-01: Errors show in the shared error slot at the Bonfire, Paddock and School
+
+ID: `2026-12-01-errors-show-in-the-shared-error` · Status: current
+
+**Decision.** The Bonfire, the Paddock and the School show a failed action's message in `PlaceCanvas`'s `error` slot (`.pc-error`, a line in the flow above the pinned line), as the Fairground, Forge and Signpost do.
+
+**Reasoning.** These three showed no error at all, against the rule (decision 2026-11-20) that errors appear in the flow under the scene or inside the drawer. One slot also replaces the Fairground's own `.fg-error`.
+
+## 2026-12-01: A tray tap opens the creature's card in the right drawer in every place **[Misa]**
+
+ID: `2026-12-01-a-tray-tap-opens-the-creature` · Status: current
+
+**Decision.** A tap on a creature in a place's tray opens that creature's card (`CreatureDrawer`, `trayCardPanel`) in the right drawer, in every place. To be shown to Misa as a choice with pictures of the three old behaviours: (1) open the Paddock; (2) open a card; (3) open the loadout.
+
+**Reasoning.** The same tap did three different things depending on the place (UX audit U03). The default is one behaviour; Misa may overrule it. Lead's call until he picks.
+
+## 2026-12-01: A drop on the Paddock's helper spot posts the helper
+
+ID: `2026-12-01-a-drop-on-the-paddock-s` · Status: current
+
+**Decision.** The Paddock's helper spot takes a dropped creature and posts it as the helper, like every other place (`helperDrop`, `communal:paddock`). A drop of the creature that already is the helper does nothing.
+
+**Reasoning.** The Paddock's `yardAt` read a drop on its helper spot as "bring home" (a bug found in the unification inventory), so a creature dragged to the spot went to the yard instead. One helper-drop rule for all places is also one test.
+
 ## 2026-12-01: Places share one look for work-site ground, empty spots and creature shadows
 
 ID: `2026-12-01-places-share-one-look-for-work` · Status: current
@@ -16,7 +48,7 @@ ID: `2026-12-01-places-share-one-look-for-work` · Status: current
 
 ID: `2026-12-01-one-place-layout-solver-and-ground` · Status: current
 
-**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules still reserve the old 96 (`PLATE_RESERVE_CSS`): reserving 120 fails the seat-count tests of the Bonfire and the Paddock (fewer creatures fit round the fire), so that switch waits for the lead.
+**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules reserve the full 120 too (`PLATE_RESERVE_CSS` was collapsed into `PLATE_MAX_CSS`, the one name): fewer creatures fit round the fire on a phone, and "+N more" grows, so plates never overlap.
 
 **Reasoning.** The copies had drifted without anyone choosing it (the Market's 12, the Visitor's top, trees behind the table, horizons that jumped between places on a phone). One solver is one edit for a layout change, and the unit tests prove each place's numbers equal today's apart from the listed changes.
 
