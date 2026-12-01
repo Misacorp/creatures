@@ -549,7 +549,9 @@ export function SeatTarget({
   const free = occupant === undefined;
   return (
     <>
-      {free && marker !== undefined && <SpotMarkerArt g={g} name={marker} box={box} />}
+      {free && marker !== undefined && (
+        <SpotMarkerArt g={g} name={marker} box={box} hover={seat !== undefined && over === seat} />
+      )}
       <CanvasTarget
         g={g}
         x={box.x}
