@@ -200,3 +200,13 @@
 .house-scene[data-fit='height'] > .house-view {
   overflow-y: hidden;
 }
+
+/*
+  No outline box in an art scene: the chosen spot is told by its plate (shown while it is open), not by a gold box, and an empty spot's
+  dashed hover outline is gone. The shared spot marks (`valley-shared-marks/spot-*`) are rings for a creature, a seat or an anvil on the
+  ground; the house has no mark for a furniture slot on a wall, a ceiling or a floor, so the small "+" stays for an empty one.
+*/
+.house-focus[data-canvas] .house-spot[data-selected='true'],
+.house-focus[data-canvas] .house-spot[data-empty='true']:is(:hover, :focus-visible) {
+  outline: none;
+}
