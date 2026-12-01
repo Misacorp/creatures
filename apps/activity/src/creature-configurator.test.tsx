@@ -120,9 +120,8 @@ describe('the creature configurator', () => {
     const { root } = drawConfigurator({ gear: true, talents: true });
     const p = page as Page;
     p.click(first(find(root, (e) => e.localName === 'button' && /^Hat:/.test(nameOf(e)))));
-    expect(visibleText(first(byClass(first(byRole(root, 'dialog')), 'drawer-head')))).toMatch(
-      /\d+ in the bag/,
-    );
+    // The sheet is beside the card (the frame places it), so look from the page.
+    expect(visibleText(first(byRole(p.root, 'dialog')))).toMatch(/\d+ in the bag/);
   });
 
   it('draws the screen buttons, in order', () => {
