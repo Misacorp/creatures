@@ -26,3 +26,12 @@ describe('the 44 px tap target', () => {
     expect(scene).toContain('class="rc-now-button tap-44"');
   });
 });
+
+describe('a silenced Knack stays struck through', () => {
+  it('strikes each word, because the words are inline-blocks a text decoration does not reach', () => {
+    const css = read('src/styles/components/fight-v2.css');
+    expect(css).toMatch(
+      /\.slot-knack\.silenced \.slot-knack-word \{\s*text-decoration: line-through;/,
+    );
+  });
+});
