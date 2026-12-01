@@ -2109,8 +2109,7 @@ try {
       // goes on to the seat, the kit and the confirm table.
       await shot('signpost-step-who-list');
       await drawer
-        .getByRole('option')
-        .or(drawer.getByRole('radio'))
+        .locator('li[role="option"], label')
         .filter({ hasText: /Sproutle/ })
         .first()
         .click();
@@ -2855,6 +2854,40 @@ try {
         await page.waitForTimeout(1000);
         await shot(`valley-map-pan-${String(n)}`);
       }
+    },
+  );
+
+  // Taste shot (VW12): a send that needs a new seat shows the seat's price on the send button (`SCOUT_FLOW` A and B). Pictures only.
+  await scenario(
+    'taste: sending a scout that needs a new seat shows the price on the button (VW12)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [
+        { id: 'seat-1', destination: 'tidepools', creatureId: creatures[0].id, hours: 10 },
+      ];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      scoutCalls.length = 0;
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('signpost').evaluate((el) => el.click());
+      await waitFor(heading('Signpost'));
+      await place('ember-caves').locator('.wm-pin').click();
+      await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
+      await drawer
+        .locator('li[role="option"], label')
+        .filter({ hasText: /Sproutle/ })
+        .first()
+        .click();
+      await page.waitForTimeout(400);
+      await shot('signpost-send-new-seat');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      await backToValley();
     },
   );
 
