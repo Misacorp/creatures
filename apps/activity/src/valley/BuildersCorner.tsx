@@ -121,7 +121,7 @@ export function BuildersCorner({
   onBoard,
   onHelper,
   phase = 'building',
-  marker,
+  marker = 'helper',
   ground = false,
 }: {
   g: SceneGeometry;
@@ -139,7 +139,7 @@ export function BuildersCorner({
   onHelper: (opener: Opener) => void;
   /** How the project stands (default: being built). */
   phase?: CornerPhase;
-  /** The helper seat's in-world marker while it is free (`SeatTarget`); absent: the dashed box. */
+  /** The helper seat's in-world marker while it is free (`SeatTarget`); default `helper`. */
   marker?: SpotMarker;
   /** Draws the ground patch itself (`CornerGround`); false (default) when the scene's canvas draws it. */
   ground?: boolean;

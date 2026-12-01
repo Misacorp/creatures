@@ -1,4 +1,5 @@
 import { shinyPalette } from '../art';
+import { cssVars } from '../css-vars';
 import { Sprite } from '../sprites/Sprite';
 import { shadowFor } from '../sprites/creature-shadow';
 import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
@@ -92,7 +93,7 @@ export function CreatureFigure({
           class="creature-shadow"
           data-shadow={under.name}
           aria-hidden="true"
-          style={{ left: `${String(under.left * factor)}px` }}
+          ref={cssVars({ '--shadow-left': `${String(under.left * factor)}px` })}
         >
           <Sprite sprite={under.sprite} scale={factor} />
         </span>
