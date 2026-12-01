@@ -4827,6 +4827,26 @@ try {
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
+      {
+        const overlaps = await page.evaluate(() => {
+          const plates = [...document.querySelectorAll('.house-scene .cv-plate')]
+            .filter((p) => p.getAttribute('data-clipped') === null)
+            .map((p) => [p.textContent, p.getBoundingClientRect()]);
+          const found = [];
+          for (let i = 0; i < plates.length; i += 1)
+            for (let j = i + 1; j < plates.length; j += 1) {
+              const [a, b] = [plates[i][1], plates[j][1]];
+              if (
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+              )
+                found.push(`${plates[i][0]} / ${plates[j][0]}`);
+            }
+          return found;
+        });
+        if (overlaps.length > 0) throw new Error(`plates overlap: ${overlaps.join(', ')}`);
+      }
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
