@@ -390,8 +390,8 @@ function PickerDemo({ p }: { p: Props }) {
   return (
     <>
       <p class="muted small">
-        The picker is a sheet over the page. Close it with Escape or the Close button, and open it
-        again here.
+        The picker is a drawer over the page. Close it with Escape, a tap outside or the handle, and
+        open it again here.
       </p>
       <button
         type="button"
@@ -404,7 +404,11 @@ function PickerDemo({ p }: { p: Props }) {
       {open && (
         <RosterPicker
           title={pickerTitle('Middle')}
-          status={`${String(placedCount(party.row))} / ${String(MAX_ON_BOARD)} placed`}
+          status={
+            bool(p, 'sentence')
+              ? 'A scout at another seat swaps places with this one.'
+              : `${String(placedCount(party.row))} / ${String(MAX_ON_BOARD)} placed`
+          }
           options={options}
           showEffects={bool(p, 'effects')}
           placedNote={ON_BOARD_NOTE}
@@ -426,7 +430,7 @@ const rosterPicker: Entry = {
   file: 'apps/activity/src/ui/RosterPicker.tsx',
   group: 'Slots',
   description:
-    'The creature picker of the Raid Roster: a bottom sheet listing everything you own with its level, element, role and, optionally, one quiet line led by a bold "In this slot:" about what it would do there. Your three strongest creatures carry a small "Recommended" tag (no reason given). Creatures already on the board say they move here; at 3 / 3 the new ones are disabled with the reason. The dungeon team uses the same sheet.',
+    'The creature picker of the Raid Roster: a bottom drawer listing everything you own with its level, element, role and, optionally, one quiet line led by a bold "In this slot:" about what it would do there. Your three strongest creatures carry a small "Recommended" tag (no reason given). Creatures already on the board say they move here; at 3 / 3 the new ones are disabled with the reason. The dungeon team uses the same drawer. A short status ("1 / 3 placed") sits beside the title; a sentence goes on its own line under it.',
   controls: {
     effects: { kind: 'toggle' },
     placed: { kind: 'number', min: 0, max: 3 },
@@ -435,14 +439,23 @@ const rosterPicker: Entry = {
       kind: 'select',
       options: ['left_to_right', 'right_to_left', 'speed', 'serpentine'],
     },
+    sentence: { kind: 'toggle' },
     open: { kind: 'toggle' },
   },
-  defaults: { effects: true, placed: 1, owned: 7, turnOrder: 'left_to_right', open: true },
+  defaults: {
+    effects: true,
+    placed: 1,
+    owned: 7,
+    turnOrder: 'left_to_right',
+    sentence: false,
+    open: true,
+  },
   presets: [
     { name: 'Recommended tag on the three strongest (default)', props: {} },
     { name: 'Effects on ("In this slot:" line under each creature)', props: { effects: true } },
     { name: 'Effects off (names and tags only)', props: { effects: false } },
     { name: '3 / 3 placed (new ones disabled)', props: { placed: 3 } },
+    { name: 'A sentence as the status (own line under the title)', props: { sentence: true } },
     { name: 'Nothing on the board yet', props: { placed: 0 } },
     { name: 'Few creatures (two)', props: { owned: 2 } },
   ],
@@ -540,7 +553,7 @@ const creatureList: Entry = {
   file: 'apps/activity/src/ui/CreatureList.tsx',
   group: 'Slots',
   description:
-    'The one list of creatures to choose from, used wherever the player picks one creature: the raid and dungeon sheet (RosterPicker), the dungeon camp swap, the lounge swap, the Workshop item drawer\'s "Equip on" view, a Workshop job\'s worker and an expedition\'s explorer. The row is fixed (sprite, name and level, in the pixel font); every other part is a switch: element and role chips, an XP track, the Rested tag, the Recommended tag, a worn item tile, a quiet note, the effect preview, why a row cannot be picked (under the name, or at the right with reasonSide; busy rows get the status badge), a right-end detail (the clock badge) and an extra block under the name. "pick" is a listbox for pick-and-close views (Up, Down, Home, End, Enter); "choose" is native radios in a fieldset for a choice that stays.',
+    'The one list of creatures to choose from, used wherever the player picks one creature: the raid and dungeon drawer (RosterPicker), the dungeon camp swap, the lounge swap, the Workshop item drawer\'s "Equip on" view, a Workshop job\'s worker and an expedition\'s explorer. The row is fixed (sprite, name and level, in the pixel font); every other part is a switch: element and role chips, an XP track, the Rested tag, the Recommended tag, a worn item tile, a quiet note, the effect preview, why a row cannot be picked (under the name, or at the right with reasonSide; busy rows get the status badge), a right-end detail (the clock badge) and an extra block under the name. "pick" is a listbox for pick-and-close views (Up, Down, Home, End, Enter); "choose" is native radios in a fieldset for a choice that stays.',
   controls: {
     mode: { kind: 'select', options: ['pick', 'choose'] },
     chips: { kind: 'toggle' },
@@ -577,7 +590,7 @@ const creatureList: Entry = {
       name: 'Equip on: slot taken (worn item tile at the right, some with a reason)',
       props: { taken: true, reasonSide: true, placed: 1, owned: 6 },
     },
-    { name: 'As the sheet draws it (scrolls itself)', props: { flat: false, owned: 9 } },
+    { name: 'As the picker draws it (scrolls itself)', props: { flat: false, owned: 9 } },
     {
       name: 'Lounge swap (XP track, Rested, reasons at the right)',
       props: { taken: true, xp: true, rested: true, reasonSide: true, owned: 6 },

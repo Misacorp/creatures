@@ -359,6 +359,18 @@ describe('the creature sheet that opens from a page', () => {
     expect(p.document.activeElement).toBe(option);
   });
 
+  it('puts a status sentence on its own line under the title, not beside it', () => {
+    const { p } = drawSheet({ status: 'A scout at another seat swaps places with this one.' });
+    expect(byClass(p.root, 'drawer-meta')).toHaveLength(0);
+    expect(visibleText(first(byClass(p.root, 'roster-status')))).toContain('swaps places');
+  });
+
+  it('puts the focus on the list option that is the tab stop, not on the drawer', () => {
+    const { p } = drawSheet();
+    const stop = byRole(p.root, 'option').find((o) => o.getAttribute('tabindex') === '0');
+    expect(p.document.activeElement).toBe(stop);
+  });
+
   it('closes on Escape', () => {
     const { p, onClose } = drawSheet();
     p.key(first(byRole(p.root, 'dialog')), 'Escape');

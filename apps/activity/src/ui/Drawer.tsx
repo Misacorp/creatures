@@ -87,7 +87,9 @@ function DrawerSheet({
   useEffect(() => {
     const before = returnFocusTo ?? (document.activeElement as HTMLElement | null);
     const byKeyboard = keyboardHasFocus();
-    panel.current?.focus({ preventScroll: true });
+    // Children draw first and may have taken the focus already (a list's first option): keep it there.
+    if (!isInside(panel.current, document.activeElement))
+      panel.current?.focus({ preventScroll: true });
     return () => {
       if (byKeyboard) before?.focus({ preventScroll: true });
     };
@@ -133,6 +135,8 @@ function DrawerSheet({
       return;
     }
     if (event.key !== 'Tab' || panel.current === null) return;
+    // Only this sheet's trap runs: a drawer inside another one must not trigger both.
+    event.stopPropagation();
     const root = panel.current;
     const target = trapTarget(
       focusablesIn(root),

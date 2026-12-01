@@ -65,7 +65,7 @@ export function Tag({
     return (
       <button
         type="button"
-        class={`gtag gtag-chip ${classes}`}
+        class={`gtag gtag-chip ${kind === 'chip' ? '' : 'chip '}${classes}`}
         aria-haspopup="dialog"
         {...(label === undefined ? {} : { 'aria-label': label })}
         onClick={() => {
