@@ -22,7 +22,7 @@
 import type { Placement } from '../games/art/pixel';
 import { CHEST_PROP, ANVIL_PROP } from './forge-props';
 import { largestScale } from './place-layout';
-import { CELL_H, type Cell, type Pt } from './forge-canvas';
+import { CELL_H, FLOOR_PLATE_X, type Cell, type Pt } from './forge-canvas';
 import { PIECE_SIZE, interiorSprite, type InteriorPiece } from './forge-interior-art';
 import type { SceneGeometry } from './SceneFrame';
 
@@ -30,6 +30,19 @@ import type { SceneGeometry } from './SceneFrame';
 export const ROOM = { w: 128, h: 176 } as const;
 export const ROOM_H = ROOM.h;
 export const ESSENTIAL_H = 170;
+
+/**
+ * The short-window arrangement (a Discord popout, 800 x 480): the room's two rows of anvils need a window 170 scene pixels tall, so on a
+ * short one the whole room would stand at pixel scale 1 with 14 to 16 px targets whose 44 px hit pads overlap. The short arrangement
+ * needs only `SHORT_H` scene pixels (one row of anvils under the back zone, the bag and the plans to the left of the room, the crates to
+ * its right) and `SHORT_W` across, so the same window is drawn at scale 2 and every target keeps its own 44 px pad. Used only where the
+ * normal room would be at scale 1 and this one fits at 2 or more (`interiorScale`); it is the same room, the same pieces, spread sideways.
+ */
+export const SHORT_W = 308;
+export const SHORT_H = 146;
+/** Where the short arrangement's span starts and ends sideways, in room pixels (the bag's left edge to the sealed crate's right edge). */
+const SHORT_FROM = -56;
+const SHORT_TO = 250;
 
 /** The most background smiths (two to a bench, two benches). */
 export const BACK_SPOTS = 4;
@@ -68,6 +81,16 @@ const WALL_SHIFT = 40;
 /** Where the smiths' feet stand behind each bench, and the centres of the four spots, in room pixels. */
 const BACK_FEET = [58, 58, 88, 88] as const;
 const BACK_CENTRES = [69, 83, 105, 119] as const;
+/** The short arrangement's: 22 scene pixels (44 CSS px at scale 2) between neighbours, the second bench moved right to hold its two. */
+const SHORT_BACK_CENTRES = [64, 86, 112, 134] as const;
+const SHORT_BENCH_B: Pt = { x: 107, y: 82 };
+/** The short arrangement's anvil cells (one row, 40 apart: 80 CSS px at scale 2, room for the plates of two long names side by side) and the props' top-lefts. */
+const SHORT_CELL_X = [17, 57, 97, 137] as const;
+const SHORT_ROW_Y = 108;
+const SHORT_CHEST: Pt = { x: -56, y: 76 };
+const SHORT_PLANS: Pt = { x: -30, y: 72 };
+const SHORT_CRATE: Pt = { x: 164, y: 78 };
+const SHORT_SEALED: Pt = { x: 204, y: 76 };
 /** The anvils' cells: the centre x of each of the two columns, the top y of each of the two rows, and a cell's width. */
 const COL_X = [32, 74] as const;
 const ROW_Y = [72, 134] as const;
@@ -151,17 +174,35 @@ export const INTERIOR_SCALE_MAX = 8;
  * anvils there are, so the scene does not change size while you are in it. The edges of a window the room does not fill are tiled.
  */
 export function interiorScale(width: number, height: number): number {
-  return largestScale(width, height, (s) => s * ROOM.w <= width && s * ESSENTIAL_H <= height, {
+  const tall = largestScale(
+    width,
+    height,
+    (s) => s * ROOM.w <= width && s * ESSENTIAL_H <= height,
+    {
+      min: 1,
+      max: INTERIOR_SCALE_MAX,
+    },
+  );
+  if (tall >= 2) return tall;
+  // Where the room would stand at 1, the short arrangement at 2 or more is the better picture (44 px pads that do not overlap).
+  const short = largestScale(width, height, (s) => s * SHORT_W <= width && s * SHORT_H <= height, {
     min: 1,
     max: INTERIOR_SCALE_MAX,
   });
+  return short >= 2 ? short : 1;
+}
+
+/** Whether a scene of `g`'s size is drawn in the short arrangement: at scale 2 or more with less than the normal room's height. */
+export function isShortRoom(g: Pick<SceneGeometry, 's' | 'H'>): boolean {
+  return g.s >= 2 && g.H < ESSENTIAL_H;
 }
 
 /** The layout for `slots` cells (the anvils owned, plus one for the next to buy) in a scene of `g`'s size. */
 export function interiorLayout(
-  g: Pick<SceneGeometry, 'W' | 'H' | 'cx'>,
+  g: Pick<SceneGeometry, 'W' | 'H' | 'cx' | 's'>,
   slots: number,
 ): InteriorLayout {
+  if (isShortRoom(g)) return shortLayout(g, slots);
   const ox = g.cx - ROOM.w / 2;
   const oy = 0;
   const at = (p: Pt): Pt => ({ x: ox + p.x, y: oy + p.y });
@@ -193,6 +234,66 @@ export function interiorLayout(
     crate: box('finished-crate', ROOM_AT['finished-crate']),
     sealed: { ...at(CRATE_AT), w: 20, h: 18 },
   };
+}
+
+/** The short arrangement (`SHORT_W`): the back zone as it is, one row of anvils under it, the bag and plans left, the crates right. */
+function shortLayout(g: Pick<SceneGeometry, 'cx'>, slots: number): InteriorLayout {
+  const ox = g.cx - Math.round((SHORT_FROM + SHORT_TO) / 2);
+  const oy = 0;
+  const at = (p: Pt): Pt => ({ x: ox + p.x, y: oy + p.y });
+  const box = (piece: InteriorPiece, p: Pt): Box => ({ ...at(p), ...PIECE_SIZE[piece] });
+  const cells: Cell[] = Array.from({ length: Math.min(slots, 4) }, (_, i) => {
+    const cx = ox + (SHORT_CELL_X[i] ?? 17);
+    const y = oy + SHORT_ROW_Y;
+    const ax = cx - 8;
+    return {
+      x: cx - CELL_W / 2,
+      y,
+      w: CELL_W,
+      h: CELL_H,
+      anvil: { x: ax, y: y + 12 },
+      smith: { x: ax, y },
+    };
+  });
+  const door = at(ROOM_AT.door);
+  return {
+    ox,
+    oy,
+    furnace: box('furnace', ROOM_AT.furnace),
+    door: { ...door, w: PIECE_SIZE.door.w, h: PIECE_SIZE.door.h + PIECE_SIZE['door-mat'].h },
+    benches: [at(ROOM_AT.workbench), at(SHORT_BENCH_B)],
+    backSpots: SHORT_BACK_CENTRES.map((x, i) => ({ x: ox + x, y: oy + (BACK_FEET[i] ?? 58) })),
+    cells,
+    plans: box('plans-board', SHORT_PLANS),
+    chest: { ...at(SHORT_CHEST), w: 16, h: 16 },
+    crate: box('finished-crate', SHORT_CRATE),
+    sealed: { ...at(SHORT_SEALED), w: 20, h: 18 },
+  };
+}
+
+/**
+ * How far (scene pixels) the Floor's plate sits off its crate's middle: it dodges the anvils' speech bubbles beside the crate in the
+ * normal room (`FLOOR_PLATE_X`); in the short arrangement nothing is beside it.
+ */
+export function floorPlateX(g: Pick<SceneGeometry, 's' | 'H'>): number {
+  return isShortRoom(g) ? 0 : FLOOR_PLATE_X;
+}
+
+/** The widest "Floor" and "Sealed crate" plates are in CSS px, half each, and a little air between them. */
+const CRATE_PLATES_CSS = 80;
+
+/**
+ * How far (scene pixels) the sealed crate's plate sits right of its crate's middle, so it never runs into the Floor's: the two crates stand
+ * 28 scene pixels apart, and their plates (50 and 106 CSS px) need more than that at the smaller pixel scales (360 px wide: "Sealed crate"
+ * ran into "Floor"). Zero when they already clear each other.
+ */
+export function sealedPlateX(
+  lay: Pick<InteriorLayout, 'crate' | 'sealed'>,
+  g: Pick<SceneGeometry, 's' | 'H'>,
+): number {
+  const floorMid = lay.crate.x + lay.crate.w / 2 + floorPlateX(g);
+  const sealedMid = lay.sealed.x + lay.sealed.w / 2;
+  return Math.max(0, Math.ceil(floorMid + CRATE_PLATES_CSS / g.s - sealedMid));
 }
 
 /**
@@ -266,6 +367,7 @@ export function interiorSceneDraw(owned: number, slots: number, night: boolean) 
     });
     const at = (piece: keyof typeof ROOM_AT & InteriorPiece): Placement =>
       put(piece, ROOM_AT[piece].x, ROOM_AT[piece].y);
+    const short = isShortRoom(g);
     // What is in view (room x of the scene's left and right edges).
     const from = -lay.ox;
     const to = g.W - lay.ox;
@@ -277,15 +379,23 @@ export function interiorSceneDraw(owned: number, slots: number, night: boolean) 
     for (const d of wall) out.push(put(d.piece, d.x, d.y));
     out.push(at('window-2'), at('lantern-hanging'), at('hanging-tools'), at('shelf'));
     out.push(at('furnace'), at('door'), at('door-mat'));
-    out.push(at('coal-heap'), at('cat'), at('woodpile'), at('sacks'), at('bucket'));
-    out.push(at('barrel-stack'));
-    for (const d of EDGE_DRESSING) if (seen(d.piece, d.x)) out.push(put(d.piece, d.x, d.y));
-    out.push(at('gear-rack'));
+    // The short arrangement keeps the floor clear for its targets: the front dressing and the edge dressing near them are left out.
+    if (!short) {
+      out.push(at('coal-heap'), at('cat'), at('woodpile'), at('sacks'), at('bucket'));
+      out.push(at('barrel-stack'));
+    }
+    for (const d of EDGE_DRESSING)
+      if (
+        seen(d.piece, d.x) &&
+        (!short || d.x + PIECE_SIZE[d.piece].w < SHORT_FROM || d.x > SHORT_TO)
+      )
+        out.push(put(d.piece, d.x, d.y));
+    if (!short) out.push(at('gear-rack'));
     out.push(
       ...lay.cells.slice(0, owned).map((c) => ({ sprite: ANVIL_PROP, x: c.anvil.x, y: c.anvil.y })),
-      at('plans-board'),
+      { sprite: sprite('plans-board'), x: lay.plans.x, y: lay.plans.y },
       { sprite: CHEST_PROP, x: lay.chest.x, y: lay.chest.y },
-      at('finished-crate'),
+      { sprite: sprite('finished-crate'), x: lay.crate.x, y: lay.crate.y },
     );
     return out;
   };

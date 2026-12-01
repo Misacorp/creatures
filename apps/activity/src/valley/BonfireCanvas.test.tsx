@@ -70,7 +70,7 @@ function draw(
   withActions: boolean,
   calls: Calls = { posts: [] },
   error?: string,
-  tagState?: { loungerId: string | null; loungeXp: number; serverFirsts: string[] },
+  tagState?: { loungerId: string | null; loungeXp: Record<string, number>; serverFirsts: never[] },
 ): Page {
   const commons: CommonsActions = {
     give: () => Promise.resolve(true),
@@ -281,7 +281,7 @@ describe('the Bonfire canvas: what a click opens', () => {
     first.unmount();
     const p = draw(gained, true, { posts: [] }, undefined, {
       loungerId: lounger.id,
-      loungeXp: 10,
+      loungeXp: {},
       serverFirsts: [],
     });
     p.click(target(p, new RegExp(`^${name},.*resting by the fire`)));

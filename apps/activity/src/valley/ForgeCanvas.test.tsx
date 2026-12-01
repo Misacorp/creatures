@@ -2,6 +2,7 @@
  * The Forge as a canvas (`ForgeCanvas`, the rule "A place is a canvas"): what is in the scene and what a click on each thing opens.
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
+import { creatureName } from '../game';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderRequest } from '../api';
@@ -286,7 +287,7 @@ describe('the Forge canvas: the right drawer is for the one thing clicked', () =
     const plate = byClass(anvil.parentNode ?? anvil, 'cv-plate')[0];
     const text = plate === undefined ? '' : visibleText(plate);
     expect(text).toContain(String(a.level));
-    expect(text).toContain(a.name ?? '');
+    expect(text).toContain(creatureName(a));
   });
 
   it('an anvil nobody smiths at opens on who smiths; a tap on a creature posts it and goes back to the anvil', () => {

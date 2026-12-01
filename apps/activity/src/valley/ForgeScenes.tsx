@@ -21,7 +21,6 @@ import type { SceneGeometry } from './SceneFrame';
 import { At, CreatureSprite, Pic, SpeechBubble } from './parts';
 import { ANVIL_PROP } from './forge-props';
 import {
-  FLOOR_PLATE_X,
   FURNACE_PLATE_X,
   PLATE_AT,
   PROP,
@@ -30,7 +29,7 @@ import {
   anvilWorking,
   backPlateAt,
 } from './forge-canvas';
-import { doorPlateAt, interiorLayout } from './forge-interior';
+import { doorPlateAt, floorPlateX, interiorLayout, sealedPlateX } from './forge-interior';
 import { CrateProp } from './CrateProp';
 import { CrateReveal } from './CrateReveal';
 import type { CrateOpened, CrateState } from './crate-view';
@@ -275,6 +274,7 @@ export function ForgeInside({
             night={night}
             phase={crateRun === null ? 'idle' : 'rattle'}
             disabled={busy || crateRun !== null}
+            plateX={sealedPlateX(lay, g)}
             onOpen={onCrate}
           />
         )}
@@ -424,7 +424,7 @@ export function ForgeInside({
         plateAt={lay.crate.h + hit(lay.crate, g.s).dy}
         label={`The floor: ${waiting === 0 ? 'nothing waiting' : `${String(waiting)} pieces waiting`}. Open`}
         plate="Floor"
-        plateX={FLOOR_PLATE_X}
+        plateX={floorPlateX(g)}
         expanded={open.left === 'floor'}
         onClick={(opener) => {
           onLeft('floor', opener);

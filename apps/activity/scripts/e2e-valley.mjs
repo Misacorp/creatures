@@ -2402,6 +2402,11 @@ try {
       await waitFor(sceneTarget('Anvil 1: nobody posted'));
       if (!forgeCalls.some(([k, b]) => k === 'anvil/buy' && typeof b.idempotencyKey === 'string'))
         throw new Error('the anvil was bought without an idempotency key');
+      // On a short window the notice's line takes the room of a row of the scene, and the room is laid out for what is left: close it first.
+      if (height < 600) {
+        await page.getByRole('button', { name: 'Dismiss' }).first().click();
+        await page.waitForTimeout(300);
+      }
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.
       await expectTopmost(sceneTarget('Anvil 1: nobody posted'), 'the empty anvil');
       await sceneTarget('Anvil 1: nobody posted').click();

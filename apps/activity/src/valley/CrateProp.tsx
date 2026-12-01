@@ -44,6 +44,7 @@ export function CrateProp({
   night,
   phase,
   disabled,
+  plateX = 0,
   onOpen,
 }: {
   g: SceneGeometry;
@@ -54,6 +55,8 @@ export function CrateProp({
   night: boolean;
   phase: CratePhase;
   disabled: boolean;
+  /** How far (scene pixels) the plate sits right of the crate's middle. */
+  plateX?: number;
   onOpen: (opener: Opener) => void;
 }) {
   const frame = useRattle(phase === 'rattle');
@@ -81,6 +84,7 @@ export function CrateProp({
             label={crateLabel(crate)}
             plate="Sealed crate"
             plateAt={box.h}
+            plateX={plateX}
             disabled={disabled}
             onClick={onOpen}
           />
