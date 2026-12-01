@@ -49,7 +49,12 @@ interface Calls {
   posts: [string, string | null][];
 }
 
-function draw(visit: typeof resting, withActions: boolean, calls: Calls = { posts: [] }): Page {
+function draw(
+  visit: typeof resting,
+  withActions: boolean,
+  calls: Calls = { posts: [] },
+  error?: string,
+): Page {
   const commons: CommonsActions = {
     give: () => Promise.resolve(true),
     post: (place, creatureId) => {
@@ -64,7 +69,7 @@ function draw(visit: typeof resting, withActions: boolean, calls: Calls = { post
       creatures={free}
       visit={visit}
       trayInput={{ trips: [], jobs: null, now: 0, ...trayStates(visit) }}
-      onOpenPaddock={() => undefined}
+      {...(error === undefined ? {} : { error })}
       level={1}
       acorns={100}
       {...(withActions ? { commons } : {})}
@@ -177,6 +182,29 @@ describe('the Bonfire canvas: the creature tray', () => {
     expect(byClass(p.root, 'vy-tray').length).toBeGreaterThan(0);
     const seat = target(p, /^The helper spot/);
     expect(seat.getAttribute('data-seat')).toBe(HELPER_DROP);
+  });
+});
+
+describe('the Bonfire canvas: the shared parts', () => {
+  it('a tap on a tray creature opens that creature’s card in the right drawer (U03), no other page', () => {
+    const p = draw(withCommons(resting), true);
+    const mons = byClass(p.root, 'vy-mon');
+    expect(mons.length).toBeGreaterThan(0);
+    p.click(mons[0] as FakeElement);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(1);
+  });
+
+  it('shows the place’s error in the flow under the scene (the shared error line)', () => {
+    const p = draw(resting, false, { posts: [] }, 'The post did not go through.');
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
+    expect(visibleText(p.root)).toMatch(/did not go through/);
+  });
+
+  it('stands on the shared host root', () => {
+    const p = draw(resting, false);
+    expect(byClass(p.root, 'pc-host')).toHaveLength(1);
+    expect(byClass(p.root, 'bc-root')).toHaveLength(0);
   });
 });
 

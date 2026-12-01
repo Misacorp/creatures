@@ -97,12 +97,15 @@ export function CreatureSprite({
   scale,
   flip = false,
   idle,
+  shadow = false,
   class: extra,
 }: {
   creature: Pick<Creature, 'species' | 'shiny'>;
   scale: number;
   flip?: boolean;
   idle?: string | undefined;
+  /** A ground shadow under the feet: on for a creature standing in a scene (`CreatureFigure`'s `shadow`). */
+  shadow?: boolean;
   class?: string | undefined;
 }) {
   const classes = ['vy-creature'];
@@ -113,6 +116,7 @@ export function CreatureSprite({
     <CreatureFigure
       creature={{ species: creature.species, shiny: creature.shiny }}
       scale={scale}
+      shadow={shadow}
       class={classes.join(' ')}
       {...(idle === undefined ? {} : { life: idle })}
     />

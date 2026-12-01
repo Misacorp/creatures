@@ -16,11 +16,10 @@ import { crowdSlots, type Gap } from './valley-logic';
  */
 export const PLATE_MAX_CSS = 120;
 /**
- * The width the rules below reserve for a plate. Still the old 96: reserving the real `PLATE_MAX_CSS` (120) makes the seat counts of
- * `bonfire-cast.test.ts` and `paddock-canvas.test.ts` fall (fewer creatures fit round the fire; see the A1 report), so the switch waits
- * for the lead's go: set this to `PLATE_MAX_CSS`.
+ * The width the rules below reserve for a plate: the widest a plate is drawn, so two plates never overlap (the old 96 let seats and
+ * plates overlap; fewer creatures fit round the fire on a phone now, and "+N more" grows).
  */
-export const PLATE_RESERVE_CSS = 96;
+export const PLATE_RESERVE_CSS = PLATE_MAX_CSS;
 /** The old name of `PLATE_RESERVE_CSS` (the tests' plate boxes use it). */
 export const PLATE_MAX_PX = PLATE_RESERVE_CSS;
 /** How wide a character of a plate is, and its side padding, in CSS px (an estimate for plates that say a known text). */

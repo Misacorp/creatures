@@ -997,6 +997,10 @@ export function Game({
             commons={commonsActions}
             acorns={game.balances.bait}
             studying={students}
+            error={error}
+            onDismissError={() => {
+              setError(null);
+            }}
             trayInput={{
               trips: game.expeditions,
               jobs: gear === null ? null : gear.jobs,

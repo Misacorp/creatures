@@ -1960,6 +1960,15 @@ try {
       } else if (drawn !== baseState.creatures.length) {
         throw new Error(`${String(drawn)} drawn, no "+N more" for the rest`);
       }
+      // A tap on a tray creature opens that creature's card as the right drawer, as everywhere (U03): no other page.
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Creatures to post"] button').first().click();
+      await waitFor(rightPanel.locator('.cs-summary'));
+      if ((await page.getByRole('heading', { name: 'Paddock' }).count()) > 0)
+        throw new Error('a tray tap at the Bonfire left for the Paddock');
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-bonfire');
+      await page.keyboard.press('Escape');
     },
   );
 
@@ -3468,6 +3477,13 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
+      // A tap on a tray creature opens that creature's card in the right drawer, the same as at the Bonfire (U03).
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Your creatures"] button').first().click();
+      await waitFor(rightPanel.locator('.cs-summary'));
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-paddock');
     },
   );
 

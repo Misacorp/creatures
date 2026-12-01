@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bonfireLayout, bonfireScale } from './bonfire-canvas';
-import { FIRE_BOX, GRAND_BOX, MORE_CSS } from './bonfire-cast';
+import { bonfireFit } from './bonfire-canvas';
 import { CORNER } from './builders-corner';
 import { FRONT_FEET, STALL_H, STALL_W, marketLayout, marketScale } from './market-canvas';
-import { paddockLayout, paddockScale, underFront } from './paddock-canvas';
+import { paddockFit } from './paddock-canvas';
 import {
   ART_Y,
   SCALE,
@@ -14,9 +13,7 @@ import {
   HORIZON_SHARE,
   type PlaceFit,
 } from './place-layout';
-import { PADDOCK_ROAM_AREA, CREATURE_PX } from './place-cast';
 import { PLATE_ROW_PX } from './place-plates';
-import { artSize } from './place-scene';
 import {
   SEATS_FEET,
   STAGE_BOTTOM,
@@ -57,46 +54,7 @@ function sameButHeight(now: PlaceLayout, old: Omit<PlaceLayout, 'horizon' | 'rin
 const plateRow = (s: number): number => Math.ceil(PLATE_ROW_PX / s);
 
 // Each place's working area, as the place will state it (wave 2 moves these into the canvases).
-const bonfireFit = (grand: boolean, corner: boolean): PlaceFit => ({
-  corner,
-  area: grand
-    ? {
-        left: -26,
-        right: 90,
-        narrow: 68,
-        frontFeet: 74,
-        art: GRAND_BOX,
-        under: (s) => Math.ceil((PLATE_ROW_PX + MORE_CSS) / s),
-      }
-    : {
-        left: -4,
-        right: 60,
-        narrow: 64,
-        frontFeet: 80,
-        art: FIRE_BOX,
-        under: (s) => Math.ceil((PLATE_ROW_PX + MORE_CSS) / s),
-      },
-});
-
-const paddockFit = (corner: boolean): PlaceFit => {
-  const art = artSize('paddock');
-  const left = PADDOCK_ROAM_AREA.x;
-  const right = Math.max(
-    PADDOCK_ROAM_AREA.x + PADDOCK_ROAM_AREA.width + CREATURE_PX,
-    art.width - 2 + CREATURE_PX,
-  );
-  return {
-    corner,
-    area: {
-      left,
-      right,
-      narrow: right - left,
-      frontFeet: PADDOCK_ROAM_AREA.y + PADDOCK_ROAM_AREA.height + CREATURE_PX,
-      art,
-      under: underFront,
-    },
-  };
-};
+// The Bonfire's and the Paddock's working areas are their canvases' own (`bonfireFit`, `paddockFit`); the others are stated here until they move.
 
 /** The Market's corner stood 12 from the stall (an accident); the shared gap is 10, so today's numbers need the 12 said. */
 const marketFit = (corner: boolean, gapBeside?: number): PlaceFit => ({
@@ -167,24 +125,6 @@ describe('placeScale and placeLayout give what each place gives today', () => {
     for (const corner of [false, true]) {
       const at = `${String(w)}x${String(h)}${corner ? ' with the corner' : ''}`;
       const geo = (s: number) => sceneGeometry(w, h, s);
-
-      it(`Bonfire, ${at}`, () => {
-        for (const grand of [false, true]) {
-          const fit = bonfireFit(grand, corner);
-          const s = bonfireScale(w, h, grand, corner);
-          expect(placeScale(w, h, fit)).toBe(s);
-          const old = bonfireLayout(geo(s), grand, corner);
-          sameButHeight(placeLayout(geo(s), fit), old);
-          expect(modeFor(geo(s).W, fit)).toBe(old.mode);
-        }
-      });
-
-      it(`Paddock, ${at} `, () => {
-        const fit = paddockFit(corner);
-        const s = paddockScale(w, h, corner);
-        expect(placeScale(w, h, fit)).toBe(s);
-        sameButHeight(placeLayout(geo(s), fit), paddockLayout(geo(s), corner));
-      });
 
       it(`Market, ${at} (with today's gap of 12)`, () => {
         const fit = marketFit(corner, 12);
