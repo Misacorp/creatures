@@ -309,6 +309,7 @@ export function ValleyFrame({
                 onOpen('paddock');
               }}
               level={bonfireLevel}
+              error={error}
               {...(tagState === undefined ? {} : { tagState })}
               {...(commons === undefined ? {} : { commons, acorns, busy })}
               {...(commonsStart === undefined ? {} : { start: commonsStart })}

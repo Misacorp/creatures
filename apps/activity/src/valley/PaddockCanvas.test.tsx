@@ -17,6 +17,7 @@ import { homeInput } from '../workbench/home-sample';
 import type { CommonsActions } from './CommonsBoard';
 import { buildingPlace, openPlace, sampleCommons, withCommons } from './commons-sample';
 import { PaddockCanvas, type PaddockStart } from './PaddockCanvas';
+import { YARD_DROP, paddockDrop } from './paddock-canvas';
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
 
@@ -64,6 +65,7 @@ function draw(
     calls?: Calls;
     start?: PaddockStart;
     onEvolve?: (species: string) => void;
+    error?: string;
     creatures?: typeof free;
     row?: boolean;
   } = {},
@@ -82,6 +84,7 @@ function draw(
     <PaddockCanvas
       visit={visit}
       acorns={100}
+      {...(options.error === undefined ? {} : { error: options.error })}
       {...(options.row === true
         ? { trayInput: { trips: [], jobs: null, now: 0, ...trayStates(visit) } }
         : {})}
@@ -221,7 +224,7 @@ describe('the Paddock canvas: the creature row (variation A)', () => {
     const p = draw(home, { row: true });
     for (const mon of byClass(p.root, 'vy-mon')) {
       const label = mon.getAttribute('aria-label') ?? '';
-      expect(label).toContain('Opens its page.');
+      expect(label).toContain('Shows its card.');
       expect(label).not.toContain('Opens the Paddock');
     }
   });
@@ -229,6 +232,39 @@ describe('the Paddock canvas: the creature row (variation A)', () => {
   it('leaves the row out when the game gives it no creature states', () => {
     const p = draw(home);
     expect(byClass(p.root, 'vy-tray')).toHaveLength(0);
+  });
+});
+
+describe('the Paddock canvas: the shared parts', () => {
+  it('shows the place’s error in the flow under the scene, on the shared host root', () => {
+    const p = draw(home, { error: 'The post did not go through.' });
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-host')).toHaveLength(1);
+    expect(byClass(p.root, 'pk-root')).toHaveLength(0);
+  });
+
+  it('the helper spot takes a dragged creature as the helper (data-seat communal:paddock)', () => {
+    const p = draw(withCommons(home), { withActions: true });
+    expect(target(p, /^The helper spot/).getAttribute('data-seat')).toBe('communal:paddock');
+  });
+});
+
+describe('the Paddock canvas: what a drop means', () => {
+  const communal = [{ place: 'market', creatureId: 'm1' }];
+  it('a drop on the helper spot posts the creature as the helper, it never sends it home (U10)', () => {
+    expect(paddockDrop('c1', 'communal:paddock', null, communal)).toEqual({ kind: 'help' });
+    expect(paddockDrop('c1', 'communal:paddock', 'c1', communal)).toEqual({
+      kind: 'none',
+      cancelled: false,
+    });
+  });
+  it('a drop in the yard brings a posted creature home, and does nothing for a free one', () => {
+    expect(paddockDrop('m1', YARD_DROP, null, communal)).toEqual({ kind: 'home', place: 'market' });
+    expect(paddockDrop('c1', YARD_DROP, null, communal)).toEqual({
+      kind: 'none',
+      cancelled: false,
+    });
+    expect(paddockDrop('c1', null, null, communal)).toEqual({ kind: 'none', cancelled: true });
   });
 });
 

@@ -236,8 +236,8 @@ export function moreSpot(
   };
 }
 
-/** CSS px the "+N more" button takes (its 32 px and a little air): the scene keeps this much room under the front seat's plate for it. */
-export const MORE_CSS = 40;
+/** CSS px the "+N more" button takes (its 44 px, the least a phone target is, and a little air): the scene keeps this much room under the front seat's plate for it. */
+export const MORE_CSS = 48;
 
 /** How many resting creatures are not drawn round the fire. */
 export function moreCount(total: number, drawn: number): number {
