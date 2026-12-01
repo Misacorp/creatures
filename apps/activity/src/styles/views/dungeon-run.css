@@ -256,9 +256,7 @@ button.run-keepsake::before {
 }
 
 .choice.selected {
-  box-shadow:
-    0 0 0 var(--px) var(--ink),
-    inset 0 0 0 var(--px) var(--gold);
+  box-shadow: var(--ring-picked);
 }
 
 /* A keyword chip inside a choice's line (a Knack's text) keeps the chip's own small size. */

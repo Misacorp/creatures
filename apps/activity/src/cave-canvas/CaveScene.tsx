@@ -30,6 +30,7 @@ import type { TrayDrag } from '../valley/Tray';
 import { cssVars } from '../css-vars';
 import { PlaceCanvas } from '../valley/PlaceCanvas';
 import { NowText, SceneTop, type ScenePlate } from '../raid-canvas/RaidScene';
+import { dropClass, dropProps } from '../ui/drop-props';
 import { caveSize, caveSprite, caveVars } from './cave-art';
 import { mapSize, startOffset, type MapSize } from './map-size';
 
@@ -195,9 +196,7 @@ function Mouth({
   const size = caveSize('cave-mouth');
   return (
     <div
-      class="cave-mouth"
-      data-drop-id="cave-mouth"
-      data-over={mouth.over ? 'yes' : undefined}
+      {...dropProps(mouth.over, 'cave-mouth', 'cave-mouth')}
       data-mode={mouth.mode}
       ref={cssVars({
         '--mouth-w': `${String(size.width * scale)}px`,
@@ -212,9 +211,8 @@ function Mouth({
         {mouth.slots.map((c, i) => (
           <li
             key={c === null ? `empty-${String(i)}` : c.id}
-            class="cave-place"
+            class={dropClass(mouth.overSlot === i, 'cave-place')}
             data-slot={String(i)}
-            data-over={mouth.overSlot === i ? 'yes' : undefined}
           >
             {c === null ? (
               <span class="cave-empty" aria-hidden="true" />

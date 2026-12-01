@@ -43,6 +43,7 @@ import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { DragGhost } from '../ui/DragGhost';
+import { dropProps } from '../ui/drop-props';
 import { LiveRegion } from '../ui/LiveRegion';
 import type { BoardRowModel } from '../ui/RaidBoard';
 import type { SlotCue } from '../ui/slot-cue';
@@ -595,12 +596,11 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
       </div>
     ) : null
   ) : canEdit && party !== null && trayCreatures.length > 0 ? (
-    <div class="rc-tray" data-over={overTray ? 'yes' : undefined}>
+    <div {...dropProps(overTray, TRAY_ID, 'rc-tray')}>
       <Tray
         creatures={trayCreatures}
         input={props.trayInput}
         label="Your creatures. Drag one to a seat, or onto this tray to take it off the board."
-        dropId={TRAY_ID}
         oneRow
         drag={dragDrop}
         marks={(c) => trayMark(c, onBoardIds, outIds)}

@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: One look each for picked, drop here and recommended
+
+ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current
+
+**Decision.** Three more states have one look each. Picked: `--ring-picked` (a gold ring, one pixel unit, inside the edge), `--outline-picked`, and the class `.is-picked` in `styles/components/marks.css`; every list uses the token in its own rule. The item tile keeps its two meanings, shown (`--fill-shown`) and ticked (`--ring-ticked`), named in the same file. Drop here: `.drop-over` (solid green outline) and `.drop-refused` (dashed red, hatched), from the `--drop-*` tokens and set by `ui/drop-props`; the raid board's outlines are the model, and the raid tray and the Cave's mouth and places now use them instead of a gold ring. Recommended: `ui/SuggestMark` (`Good fit` or `Recommended`, an optional glossary entry), the green tick pill of the Fairground's Good fit, which `CreatureList`'s `recommended` now uses. `marks-guard.test.ts` fails on a stylesheet's own gold ring in a picked rule.
+
+**Reasoning.** The audit (2026-11-30 overnight; Misa asked to unify code and UX patterns wherever possible) found ten ways to ring a picked row (four thicknesses), five ways to show a drop place and three ways to say "recommended", so the player could not learn one sign for each. Wording stays per place on purpose (fit versus strongest); only the look is shared. Where a sheet belongs to another session (housing, the valley canvas, the signpost) the guard names it and the change waits for that session.
+
 ## 2026-12-01: One look each for receding and out, as shared tokens
 
 ID: `2026-12-01-one-look-each-for-receding-and` · Status: current

@@ -168,8 +168,8 @@
 
 /* The creature picked up by a tap: a bright frame, so the next tap clearly means "swap with this one". */
 .party-slot.selected {
-  outline: var(--px) solid var(--gold);
-  outline-offset: calc(var(--px) * -2);
+  outline: var(--outline-picked);
+  outline-offset: var(--drop-inset);
   background-color: var(--dusk-2);
 }
 

@@ -69,6 +69,31 @@
     calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink),
     inset 0 var(--px) 0 0 var(--bevel-hi), inset 0 calc(var(--px) * -1) 0 0 var(--bevel-lo);
   --ring: 0 0 0 var(--px) var(--ink), 0 0 0 calc(var(--px) * 2) var(--gold);
+  /*
+    One look each for the three states a list shows (docs/design/ux-patterns.md, "One look each"); a stylesheet uses these, never a
+    gold ring or a green outline of its own (`marks-guard.test.ts`).
+    - Picked: the row or tile the player chose is ringed in gold, inside its edge. A new list adds the class `.is-picked`
+      (marks.css); a list whose markup already says `on`, `selected` or `active` uses `box-shadow: var(--ring-picked)` in its own rule.
+      `--outline-picked` is the same ring as an outline, for a tile whose box-shadow already carries other rings (the raid board's
+      `party-slot`: a reaction ring, an element ring).
+    - Item tile, two meanings: "shown" is the tile whose card is open (a purple fill, `--fill-shown`, with its rarity ring and a light
+      edge), "ticked" is a tile in the bulk selection (`--ring-ticked`, a gold ring outside the edge). Both are drawn in item-tile.css.
+    - Drop here: a creature carried over a place that would take it (`.drop-over`) or refuse it (`.drop-refused`, marks.css); the raid
+      board's outlines are the model.
+  */
+  --ring-picked: inset 0 0 0 var(--px) var(--gold);
+  --outline-picked: var(--px) solid var(--gold);
+  --fill-shown: #4a4180;
+  --ring-ticked: 0 0 0 3px var(--gold);
+  --drop-valid: var(--px) dashed var(--good); /* a place that would take it, while a creature is carried */
+  --drop-over: var(--px) solid var(--good); /* the place under the carried creature */
+  --drop-refused: var(--px) dashed var(--bad); /* a place that would not take it (hatched in marks.css) */
+  --drop-inset: calc(var(--px) * -2);
+  --drop-hatch: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    rgb(var(--bad-rgb) / 35%) 5px 8px
+  );
   --attention: #ff7a45; /* the pip that says something waits for you: warm, and readable on gold */
   --gold-shade: #c8952b; /* the dark edge under a gold button */
   --plum: #6b3fa0; /* the shadow under the title */

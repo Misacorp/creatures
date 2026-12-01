@@ -215,10 +215,6 @@
   margin-inline: auto;
 }
 
-.rc-tray[data-over] {
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
-}
-
 .rc-strip {
   padding: 0.5rem 0.75rem;
   background: var(--dusk);

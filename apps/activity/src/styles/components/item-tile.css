@@ -67,7 +67,7 @@ button.item-tile.blocked {
 
 button.item-tile.selected,
 button.item-tile.selected:active:not(:disabled) {
-  background: #4a4180;
+  background: var(--fill-shown);
   box-shadow:
     inset 0 0 0 var(--px) var(--rar),
     inset 0 0 0 calc(var(--px) * 2) var(--bone);
@@ -142,7 +142,7 @@ button.item-tile.chosen,
 button.item-tile.chosen:active:not(:disabled) {
   box-shadow:
     inset 0 0 0 var(--px) var(--rar),
-    0 0 0 3px var(--gold);
+    var(--ring-ticked);
 }
 
 button.item-tile.chosen.selected,
@@ -150,7 +150,7 @@ button.item-tile.chosen.selected:active:not(:disabled) {
   box-shadow:
     inset 0 0 0 var(--px) var(--rar),
     inset 0 0 0 calc(var(--px) * 2) var(--bone),
-    0 0 0 3px var(--gold);
+    var(--ring-ticked);
 }
 
 button.item-tile.holding {

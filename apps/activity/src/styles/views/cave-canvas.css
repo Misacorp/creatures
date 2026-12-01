@@ -317,12 +317,18 @@
   margin-top: 0.25rem;
 }
 
-.cave-mouth[data-over]::after {
-  /* The tray's drop look (an inset gold ring), drawn above the art, which would cover a shadow on the box itself. */
+.cave-mouth.drop-over,
+.cave-place.drop-over {
+  outline: none; /* the shared outline (marks.css) is drawn on the ::after instead */
+}
+
+.cave-mouth.drop-over::after {
+  /* The shared drop look (marks.css), drawn above the art, which would cover an outline on the box itself. */
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
   pointer-events: none;
   z-index: 3;
 }
@@ -356,12 +362,13 @@
   min-width: calc(14px * var(--mouth-s));
 }
 
-.cave-place[data-over]::after {
-  /* The tray's drop look (an inset gold ring), drawn above the art, which would cover a shadow on the box itself. */
+.cave-place.drop-over::after {
+  /* The shared drop look (marks.css), drawn above the art, which would cover an outline on the box itself. */
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
   pointer-events: none;
   z-index: 3;
 }

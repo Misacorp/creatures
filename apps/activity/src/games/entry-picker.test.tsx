@@ -106,7 +106,7 @@ describe('EntryPicker', () => {
     const eventId = GAMES_FIXTURES.entries.next.lineup[0]?.id ?? '';
     const p = draw(['hp'], { goodFit: { [eventId]: ['c-single', 'c-evolved'] } });
     const options = byRole(p.root, 'option');
-    const marked = options.filter((o) => byClass(o, 'ge-goodfit').length > 0);
+    const marked = options.filter((o) => byClass(o, 'suggest-mark').length > 0);
     expect(marked.map((o) => visibleText(o))).toEqual([
       expect.stringContaining('Grown'),
       expect.stringContaining('Lamp'),
