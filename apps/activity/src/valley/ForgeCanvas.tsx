@@ -37,6 +37,7 @@ import { PanelBody, PlaceCanvas, openerOf, type CanvasPanel, type Opener } from 
 import { SceneFrame } from './SceneFrame';
 import { CanvasTray, useCanvasDrop } from './Tray';
 import { ProjectBoardBody } from './place-panels';
+import { NO_TAG_STATE } from './CreatureSummary';
 import { trayCardPanel, type TrayCard } from './tray-card';
 import { type TrayInput } from './tray-state';
 import { usePlaceDrawers } from './use-place-drawers';
@@ -418,9 +419,11 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       rightPanel = trayCardPanel({
         creature: tapped,
         input: trayInput,
+        tagState: NO_TAG_STATE,
+        backLabel: 'to the forge',
         from: right.from,
         onClose: closeRight,
-        onOpenPaddock: props.onOpenPaddock,
+        onPaddock: props.onOpenPaddock,
       });
     }
   }

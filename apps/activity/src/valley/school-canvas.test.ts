@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { SCALE_MAX, SCALE_MIN } from './bonfire-canvas';
 import { CORNER } from './builders-corner';
+import { CREATURE, lecternTopLeft, teacherTopLeft } from './school-yard';
+import { ART_Y, SCALE, modeFor, placeLayout, placeScale } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
 import {
-  ART_Y,
   STAGE_AT,
   schoolArt,
   STAGE_BOTTOM,
@@ -13,15 +13,22 @@ import {
   YARD_BOTTOM,
   YARD_LEFT,
   YARD_RIGHT,
+  WORK_RIGHT,
   HOUSE_BASE_ROW,
   freeSeatBox,
   lecternBox,
-  modeFor,
-  schoolLayout,
-  schoolScale,
+  schoolFit,
   schoolSceneDraw,
   seatBox,
 } from './school-canvas';
+
+const SCALE_MIN = SCALE.min;
+const SCALE_MAX = SCALE.max;
+const schoolScale = (w: number, h: number, corner: boolean): number =>
+  placeScale(w, h, schoolFit(corner));
+const schoolLayout = (g: Parameters<typeof placeLayout>[0], corner: boolean) =>
+  placeLayout(g, schoolFit(corner));
+const modeAt = (width: number, corner: boolean) => modeFor(width, schoolFit(corner));
 
 const SIZES: [number, number][] = [
   [360, 600],
@@ -58,10 +65,10 @@ describe('the School canvas: the scale', () => {
   });
 
   it('the corner goes beside the yard on a wide window and under it on a phone', () => {
-    expect(modeFor(130, true)).toBe('below');
-    expect(modeFor(260, true)).toBe('beside');
-    expect(modeFor(130, false)).toBe('none');
-    expect(modeFor(500, false)).toBe('none');
+    expect(modeAt(130, true)).toBe('below');
+    expect(modeAt(260, true)).toBe('beside');
+    expect(modeAt(130, false)).toBe('none');
+    expect(modeAt(500, false)).toBe('none');
   });
 });
 
@@ -145,10 +152,25 @@ describe('the School canvas: the targets', () => {
     expect(freeSeatBox(4)).toBeNull();
   });
 
-  it('keeps the lectern inside the yard', () => {
+  it('keeps the lectern inside the yard’s working area, which reaches the lectern when it stands past the yard’s edge', () => {
     const lectern = lecternBox();
-    expect(lectern.x + lectern.w).toBeLessThanOrEqual(YARD_RIGHT);
+    expect(lectern.x + lectern.w).toBeLessThanOrEqual(WORK_RIGHT);
+    expect(WORK_RIGHT - YARD_RIGHT).toBeLessThanOrEqual(2);
     expect(lectern.y + lectern.h).toBeLessThanOrEqual(YARD_BOTTOM);
+  });
+
+  it('the teacher stands beside the lectern, not over it, and clear of the first student’s seat', () => {
+    const lectern = lecternTopLeft();
+    const teacher = teacherTopLeft();
+    const seat = seatBox(0);
+    const second = seatBox(1);
+    expect(seat).not.toBeNull();
+    expect(second).not.toBeNull();
+    // The teacher's box ends where the lectern's begins; the seat ends where the teacher's begins.
+    expect(teacher.x + CREATURE).toBeLessThanOrEqual(lectern.x);
+    expect((seat?.x ?? 0) + (seat?.w ?? 0)).toBeLessThanOrEqual(teacher.x);
+    // Two students keep a gap (a seat is 16 wide).
+    expect(Math.abs((seat?.x ?? 0) - (second?.x ?? 0))).toBeGreaterThanOrEqual(CREATURE);
   });
 
   it('the graduation stage is the prop’s whole box, in front of the yard and clear of the house, seats, lectern and teacher', () => {

@@ -52,6 +52,7 @@ import {
 import { SceneFrame, type SceneGeometry } from './SceneFrame';
 import { CanvasTray, useCanvasDrop } from './Tray';
 import { usePlaceDrawers } from './use-place-drawers';
+import { NO_TAG_STATE } from './CreatureSummary';
 import { trayCardPanel, type TrayCard } from './tray-card';
 import { At, CreatureSprite, Glyph } from './parts';
 import { paint } from './paint';
@@ -389,9 +390,11 @@ function Fair({
       rightPanel = trayCardPanel({
         creature: tapped,
         input: trayInput,
+        tagState: NO_TAG_STATE,
+        backLabel: 'to the fair',
         from: right.from,
         onClose: closeRight,
-        onOpenPaddock,
+        onPaddock: onOpenPaddock,
       });
     }
   }

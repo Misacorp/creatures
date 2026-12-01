@@ -1,0 +1,64 @@
+/**
+ * The Art session's set `valley-shared-marks`, by name, drawn by day (night is the set's main palette, `alts.day` the recolour of the
+ * same pixels; the hover look is its own variant because variants take no `alts`). Cached. All `free` art without an outline:
+ *
+ * | name                              | size                 | stands                                                     |
+ * | --------------------------------- | -------------------- | ---------------------------------------------------------- |
+ * | `worksite-ground-s/m/l`           | 48x20, 80x28, 112x36 | centred on the site                                        |
+ * | `spot-creature`                   | 20x20                | the creature's feet on the ring centre, y 15, centred on x |
+ * | `spot-seat`                       | 20x10                | feet on the ring centre, y 4 to 5                          |
+ * | `spot-anvil`                      | 24x20                | the floor ring at y 16 is where the anvil stands           |
+ * | `shadow-s/m/l`                    | 12x3, 16x4, 24x5     | centred on x, top row on the row under the feet            |
+ */
+import { swapPalette, type SpriteDef } from './sprite-data';
+import { VALLEY_SHARED_MARKS_CONCEPTS } from './concepts/valley-shared-marks';
+
+export type SharedMark =
+  | 'worksite-ground-s'
+  | 'worksite-ground-m'
+  | 'worksite-ground-l'
+  | 'spot-creature'
+  | 'spot-seat'
+  | 'spot-anvil'
+  | 'shadow-s'
+  | 'shadow-m'
+  | 'shadow-l';
+
+/** The marks that have a hover look. */
+export type HoverMark = 'spot-creature' | 'spot-seat' | 'spot-anvil';
+
+const cache = new Map<string, SpriteDef>();
+
+function entry(name: SharedMark) {
+  const concept = VALLEY_SHARED_MARKS_CONCEPTS.sprites[name];
+  if (concept === undefined) throw new Error(`valley-shared-marks has no ${name}`);
+  return concept;
+}
+
+/** A mark by name, in its day look. */
+export function sharedMark(name: SharedMark): SpriteDef {
+  const hit = cache.get(name);
+  if (hit !== undefined) return hit;
+  const concept = entry(name);
+  const day = concept.alts?.['day'];
+  const sprite = day === undefined ? concept.sprite : swapPalette(concept.sprite, day);
+  cache.set(name, sprite);
+  return sprite;
+}
+
+/** A spot mark's hover look (a brighter, gold-tinted ring), by day: the variant `hover-day`. */
+export function sharedMarkHover(name: HoverMark): SpriteDef {
+  const key = `${name}#hover`;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
+  const sprite = entry(name).variants?.['hover-day'];
+  if (sprite === undefined) throw new Error(`valley-shared-marks ${name} has no hover-day`);
+  cache.set(key, sprite);
+  return sprite;
+}
+
+/** A mark's size in its own pixels. */
+export function sharedMarkSize(name: SharedMark): { w: number; h: number } {
+  const sprite = sharedMark(name);
+  return { w: sprite.rows[0]?.length ?? 0, h: sprite.rows.length };
+}
