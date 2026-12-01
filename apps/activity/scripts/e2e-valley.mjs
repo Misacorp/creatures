@@ -5103,7 +5103,13 @@ try {
           );
         // The room is whole inside the stage: it never pans sideways.
         const room = await page.locator('.house-focus .house-stage').first().boundingBox();
-        if (room === null || room.x < view.x - 1 || room.x + room.width > view.x + view.width + 1)
+        // (A phone's room may overflow its stage by 8% of its width on each side: the house around it hides the bleed.)
+        const bleed = room === null ? 1 : room.width * 0.08 + 1;
+        if (
+          room === null ||
+          room.x < view.x - bleed ||
+          room.x + room.width > view.x + view.width + bleed
+        )
           throw new Error(`the room does not fit the stage sideways: ${JSON.stringify(room)}`);
         // Every spot is a target of at least 32 px each way, with exactly one plate.
         for (const spot of await page.locator('.house-focus button.house-spot').all()) {
@@ -5111,6 +5117,15 @@ try {
           if (box === null) continue;
           if (box.width < 31.5 || box.height < 31.5)
             throw new Error(`a spot is only ${String(box.width)}x${String(box.height)} px`);
+          // On a phone no spot is cut by the stage (the room may overflow it a little at its edges, where only the house shows).
+          if (
+            width < 960 &&
+            (box.x < view.x - 1 ||
+              box.x + box.width > view.x + view.width + 1 ||
+              box.y < view.y - 1 ||
+              box.y + box.height > view.y + view.height + 1)
+          )
+            throw new Error(`a spot is cut by the stage: ${JSON.stringify([box, view])}`);
           if ((await spot.locator('.cv-plate').count()) !== 1)
             throw new Error('a spot has not exactly one plate');
         }

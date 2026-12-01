@@ -259,12 +259,16 @@ describe('the catalogue in a canvas', () => {
 describe('a room in a canvas', () => {
   it('is drawn at the largest whole scale that fits the stage both ways (never under 1, at most 10)', () => {
     // A one-cell room (112 x 64) on a phone stage 390 x 560: width allows 3, height allows 8.
+    // (On a phone, with no drawer, a room may overflow 8% of its width on each side: 402 / 112 / 0.84 is 4.27.)
+    expect(canvasFocusScale(390, 560, 112, 64, 0, true)).toBe(4);
     expect(canvasFocusScale(390, 560, 112, 64)).toBe(3);
     // The same room on a wide stage 1100 x 650: width allows 9, height 10: the width is the limit.
     expect(canvasFocusScale(1100, 650, 112, 64)).toBe(9);
     expect(canvasFocusScale(3000, 3000, 112, 64)).toBe(10);
     // A tall stage is not the limit; a short one is.
     expect(canvasFocusScale(1100, 200, 112, 64)).toBe(3);
+    // A room 8% too wide for the phone takes the next scale: 116 x 3 is 348 in a stage 338 wide.
+    expect(canvasFocusScale(338, 560, 116, 64, 0, true)).toBe(3);
     // Too wide for the phone at 2: it is 1 (a room never pans; the house goes on around it).
     expect(canvasFocusScale(390, 560, 336, 64)).toBe(1);
   });

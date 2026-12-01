@@ -58,6 +58,9 @@ export function focusScale(boxWidth: number, roomWidth: number): number {
   );
 }
 
+/** How much of its width a room may overflow the stage on each side when no drawer can cover it (a phone). */
+export const ROOM_BLEED = 0.08;
+
 /** A room in a canvas fills at most this many times its size. */
 export const CANVAS_FOCUS_MAX_SCALE = 10;
 
@@ -73,10 +76,15 @@ export function canvasFocusScale(
   roomWidth: number,
   roomHeight: number,
   reserve = 0,
+  allowBleed = false,
 ): number {
+  // With no drawer to run under (a phone) the room may overflow the stage by up to `ROOM_BLEED` of its width on each side: the house
+  // around it hides the bleed, and the next scale is worth more than a few pixels.
+  const room = Math.max(1, roomWidth);
+  const across = (boxWidth - reserve + FOCUS_BLEED) / room;
   const fit = Math.floor(
     Math.min(
-      (boxWidth - reserve + FOCUS_BLEED) / Math.max(1, roomWidth),
+      allowBleed ? across / (1 - 2 * ROOM_BLEED) : across,
       boxHeight / Math.max(1, roomHeight),
     ),
   );
@@ -417,6 +425,7 @@ export function RoomFocus({
           natural.width,
           natural.height,
           fitReserve ?? reserve + reserveLeft,
+          (fitReserve ?? reserve + reserveLeft) === 0,
         )
       : 1;
   const model = natural;

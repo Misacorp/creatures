@@ -135,6 +135,10 @@ const CANVAS_WIDE_SCALE = 4;
 /** The cutaway is never drawn under this (the estate's spots would be 12 px): taller than the stage, it pans up and down too. */
 const CANVAS_MIN_SCALE = 2;
 
+/** How far past the cap a building that fits both ways may go (phone, wide). */
+const CANVAS_PHONE_REACH = 3;
+const CANVAS_WIDE_REACH = 6;
+
 /** The cutaway: see the file comment. */
 export function HouseScene({
   house,
@@ -175,17 +179,23 @@ export function HouseScene({
     natural.box.h + GROUND_MARGIN,
     boxHeight,
   );
-  // A canvas takes the largest whole scale (phone 2, wide 4 at most) at which the building's HEIGHT fits the stage, and never under 2: a
-  // building that fits both ways does not pan, the rest pan sideways only, opened on the Hearth (`overviewScroll`). A building taller
-  // than the stage even at 2 (the estate with its tower) pans up and down as well, opening with the ground floor in view. `overview`
-  // (dev only, the workbench) is the other pick: scale 1, the whole house, whatever the size.
+  // A canvas takes the largest whole scale at which the building's HEIGHT fits the stage (phone 2, wide 4 at most) and never under 2: a
+  // building that fits both ways does not pan, the rest pan sideways only, opened on the Hearth (`overviewScroll`). A building that
+  // fits BOTH ways may go one step past that cap (phone 3, wide 6: the hut on a phone, a mid-size house on a 1920 px window) so the
+  // sky above it is not a third of the stage. A building taller than the stage even at 2 (the estate with its tower) pans up and down as
+  // well, opening with the ground floor in view. `overview` (dev only, the workbench) is the other pick: scale 1, the whole house.
+  const buildingW = natural.box.w + 2 * SIDE;
   const buildingH = natural.box.h + GROUND_MARGIN;
   let canvasScale = fit.scale;
   if (canvas) {
     const floor = overview ? 1 : CANVAS_MIN_SCALE;
+    const phone = boxWidth < 700;
+    const cap = overview ? 1 : phone ? PHONE_SCALE : CANVAS_WIDE_SCALE;
+    const reach = overview ? 1 : phone ? CANVAS_PHONE_REACH : CANVAS_WIDE_REACH;
     canvasScale = floor;
-    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : CANVAS_WIDE_SCALE; s >= floor; s--) {
-      if (buildingH * s <= boxHeight) {
+    for (let s = reach; s >= floor; s--) {
+      const heightFits = buildingH * s <= boxHeight;
+      if (s <= cap ? heightFits : heightFits && buildingW * s <= boxWidth) {
         canvasScale = s;
         break;
       }
