@@ -33,7 +33,9 @@ import { Draggable, PLATES_Z } from './PlaceScene';
 import { CanvasTray, useCanvasDrop } from './Tray';
 import type { TrayInput } from './tray-state';
 import { SceneFrame, type SceneGeometry } from './SceneFrame';
-import { At, CreatureSprite, Pic } from './parts';
+import { At, Pic } from './parts';
+import { StandingCreature } from './StandingCreature';
+import { trayCardPanel } from './tray-card';
 import {
   atTheFire,
   bonfireCalm,
@@ -61,7 +63,9 @@ import type { Rect } from './valley-art';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
-  { kind: 'creature'; id: string; from: Opener | null } | { kind: 'helper'; from: Opener | null };
+  | { kind: 'creature'; id: string; from: Opener | null }
+  | { kind: 'tray'; id: string; from: Opener | null }
+  | { kind: 'helper'; from: Opener | null };
 
 /** The left drawer: a collection. */
 type Left = { kind: 'board' | 'resting'; from: Opener | null };
@@ -81,6 +85,7 @@ export function BonfireCanvas({
   creatures,
   visit,
   trayInput,
+  onOpenPaddock,
   level,
   commons,
   acorns = 0,
@@ -94,6 +99,8 @@ export function BonfireCanvas({
   visit: ValleyVisit;
   /** The creature tray under the scene (as at the Forge): what each creature is doing. */
   trayInput: TrayInput;
+  /** The tray card's way on: the Paddock, where a creature is managed. */
+  onOpenPaddock: () => void;
   /** The bonfire's place level (1 until the commons grow it). */
   level: number;
   /** The hearth's project board (the commons): its gifts and its helper seat; absent leaves the fire with no project. */
@@ -197,6 +204,19 @@ export function BonfireCanvas({
           />
         ),
       };
+    }
+  } else if (right?.kind === 'tray') {
+    const whole = creatures.find((c) => c.id === right.id);
+    if (whole !== undefined) {
+      rightPanel = trayCardPanel({
+        creature: whole,
+        input: trayInput,
+        tagState,
+        from: right.from,
+        backLabel: words.back,
+        onPaddock: onOpenPaddock,
+        onClose: drawers.closeRight,
+      });
     }
   } else if (right?.kind === 'helper' && post !== undefined) {
     rightPanel = {
@@ -333,7 +353,7 @@ export function BonfireCanvas({
             filterBusy
             live={calm === '' ? undefined : calm}
             onPick={(id) => {
-              drawers.openRight({ kind: 'creature', id, from: null });
+              drawers.openRight({ kind: 'tray', id, from: null });
             }}
           />
         }
@@ -443,13 +463,7 @@ function BonfireInside({
           class="vy-stand"
           z={held?.id === spot.creature.id ? LIFTED_Z : depthOf(spot.x, spot.y)}
         >
-          <CreatureSprite
-            creature={spot.creature}
-            scale={g.s}
-            flip={spot.flip}
-            idle={spot.creature.id}
-            shadow
-          />
+          <StandingCreature creature={spot.creature} scale={g.s} flip={spot.flip} />
           {spot.warm && (
             <span class="vy-flame" aria-hidden="true">
               <Pic sprite={WARMING_FLAME} scale={g.s} />
@@ -567,7 +581,7 @@ function BonfireInside({
           x={moreAt.x - 14}
           y={moreAt.y}
           w={28}
-          h={Math.ceil(32 / g.s)}
+          h={Math.ceil(44 / g.s)}
           z={PLATES_Z}
           label={`${moreLabel(more)}: show everyone resting`}
           plate={moreLabel(more)}

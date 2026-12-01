@@ -305,6 +305,9 @@ export function ValleyFrame({
               creatures={creatures}
               visit={visit}
               trayInput={tray}
+              onOpenPaddock={() => {
+                onOpen('paddock');
+              }}
               level={bonfireLevel}
               error={error}
               {...(tagState === undefined ? {} : { tagState })}

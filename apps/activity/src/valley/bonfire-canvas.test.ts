@@ -52,7 +52,8 @@ describe('the Bonfire canvas: the scale', () => {
   });
 
   it('fills a laptop: bigger than the old fire, which was never over 6', () => {
-    expect(placeScale(1440, 800, bonfireFit(false, false))).toBe(8);
+    // The "+N more" button keeps its 44 px (the least a phone target is), which takes a scale from the biggest laptop.
+    expect(placeScale(1440, 800, bonfireFit(false, false))).toBeGreaterThanOrEqual(7);
     expect(placeScale(1440, 800, bonfireFit(false, true))).toBeGreaterThanOrEqual(6);
     expect(placeScale(1100, 780, bonfireFit(false, true))).toBeGreaterThanOrEqual(6);
   });
@@ -95,7 +96,7 @@ describe('the Bonfire canvas: the layout', () => {
       }
       // Under the ring or beside it, never over it: the seats and the "+N more" button under the front seat end above or left of it.
       const front = lay.box.y + (grand ? 74 : 80);
-      const under = Math.ceil((PLATE_ROW_PX + 40) / g.s);
+      const under = Math.ceil((PLATE_ROW_PX + 48) / g.s);
       if (lay.mode === 'below') expect(lay.corner.y, name).toBeGreaterThanOrEqual(front + under);
       else expect(lay.corner.x, name).toBeGreaterThan(lay.box.x + (grand ? 82 : 60));
     });

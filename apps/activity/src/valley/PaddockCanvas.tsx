@@ -32,7 +32,8 @@ import { CreatureHub, CreatureStep, GatePanel } from './PaddockPanels';
 import { CanvasTarget, PanelBody, PlaceCanvas, type CanvasPanel, type Opener } from './PlaceCanvas';
 import { Draggable, PLATES_Z } from './PlaceScene';
 import { SceneFrame, type SceneGeometry } from './SceneFrame';
-import { At, CreatureSprite, isStill, useTick } from './parts';
+import { At, isStill, useTick } from './parts';
+import { StandingCreature } from './StandingCreature';
 import { moreLabel } from './bonfire-cast';
 import { cornerState } from './builders-corner';
 import { commonsOf, placeOf } from './commons-view';
@@ -469,7 +470,7 @@ function PaddockInside({
             class="vy-stand"
             z={depthOf(box.x + n.x, box.y + n.y)}
           >
-            <CreatureSprite creature={card} scale={g.s} shadow />
+            <StandingCreature creature={card} scale={g.s} idle={false} />
           </At>
         );
       })}
@@ -552,7 +553,7 @@ function Yard({
           class="vy-stand"
           z={held?.id === p.key ? LIFTED_Z : depthOf(p.x, p.y)}
         >
-          <CreatureSprite creature={p.creature} scale={g.s} flip={p.flip} shadow />
+          <StandingCreature creature={p.creature} scale={g.s} flip={p.flip} idle={false} />
         </At>
       ))}
       {people.map((p) => (

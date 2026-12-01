@@ -9,7 +9,7 @@ import { creatureName } from '../game';
 import { CanvasTarget, SeatTarget, type Opener } from './PlaceCanvas';
 import { At, CreatureSprite, Pic } from './parts';
 import { CORNER, CORNER_GROUP, FLAG_AT, HELPER_AT, TABLE_BOX } from './builders-corner';
-import { cornerSize, cornerSprite } from './builders-corner-art';
+import { cornerGround, cornerGroundAt, cornerSprite } from './builders-corner-art';
 import type { SpotMarker } from './place-markers';
 import { CREATURE_PX } from './place-cast';
 import type { SceneGeometry } from './SceneFrame';
@@ -73,31 +73,16 @@ export function cornerDropId(place: string): string {
 }
 
 /**
- * The corner's ground patch, drawn from the one named piece `ground` (`cornerSprite('ground')`): a piece the size of a tile is tiled
- * across the patch, a bigger one (the organic patch) is drawn once at the corner's top-left. Swapping the art is the piece's edit.
+ * The corner's ground patch, drawn from the art `worksite-ground-s/m/l` picked by the corner's width (`cornerGround`), once, where
+ * `cornerGroundAt` puts it. Swapping the art is the piece's edit.
  */
 export function CornerGround({ g, at }: { g: SceneGeometry; at: { x: number; y: number } }) {
-  const size = cornerSize('ground');
-  const tiles = size.w >= CORNER.w ? 1 : Math.ceil(CORNER.w / size.w);
-  const rows = size.h >= CORNER.h ? 1 : Math.ceil(CORNER.h / size.h);
-  const cells: { x: number; y: number }[] = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < tiles; col += 1) cells.push({ x: col * size.w, y: row * size.h });
-  }
+  const ground = cornerGround(CORNER.w);
+  const patch = cornerGroundAt(CORNER, ground);
   return (
-    <>
-      {cells.map((c) => (
-        <At
-          key={`${String(c.x)},${String(c.y)}`}
-          x={g.X(at.x + c.x)}
-          y={g.Y(at.y + c.y)}
-          class="vy-ground"
-          z={0}
-        >
-          <Pic sprite={cornerSprite('ground')} scale={g.s} />
-        </At>
-      ))}
-    </>
+    <At x={g.X(at.x + patch.x)} y={g.Y(at.y + patch.y)} class="vy-ground" z={0}>
+      <Pic sprite={ground.sprite} scale={g.s} />
+    </At>
   );
 }
 

@@ -26,6 +26,7 @@ import { groundArea } from './place-ground';
 import { SCALE, modeFor, placeScale } from './place-layout';
 import { PLATE_ROW_PX, plateGap, standBounds } from './place-plates';
 import { artSize } from './place-scene';
+import { crowdSlots } from './valley-logic';
 import { sampleValley } from './signpost-sample';
 import { sceneGeometry } from './SceneFrame';
 
@@ -112,6 +113,40 @@ describe('the Paddock canvas: the yard is ground (never the sky, never over a tr
       const yard = yardFor(g, paddockLayout(g, corner));
       expect(yardFits(yard, plateGap(g.s)), `${String(w)}x${String(h)}`).toBeGreaterThanOrEqual(2);
     });
+  });
+
+  it('never lets two roamers’ name plates intersect (a plate is reserved at its full 120 px), at 390, 412 and 1100', () => {
+    for (const [w, h] of [
+      [390, 844],
+      [412, 780],
+      [1100, 800],
+    ] as const) {
+      for (const corner of [false, true]) {
+        const g = geometry(w, h, corner);
+        const yard = yardFor(g, paddockLayout(g, corner));
+        const gap = plateGap(g.s);
+        const slots = crowdSlots(yard, gap);
+        // The plate: as wide as it can be, centred under the creature's feet, a row high.
+        const plate = (at: { x: number; y: number }) => ({
+          left: at.x + CREATURE_PX / 2 - Math.ceil(120 / g.s) / 2,
+          right: at.x + CREATURE_PX / 2 + Math.ceil(120 / g.s) / 2,
+          top: at.y + CREATURE_PX + 1,
+          bottom: at.y + CREATURE_PX + 1 + Math.ceil(PLATE_ROW_PX / g.s),
+        });
+        for (const [i, a] of slots.entries()) {
+          for (const b of slots.slice(i + 1)) {
+            const p = plate(a);
+            const q = plate(b);
+            const apart =
+              p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top;
+            expect(
+              apart,
+              `${String(w)}x${String(h)}: plates at ${String(a.x)},${String(a.y)} and ${String(b.x)},${String(b.y)}`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
   });
 
   it('has one switch for the creature row, and the default is variation A (the row)', () => {

@@ -69,6 +69,7 @@ function draw(
       creatures={free}
       visit={visit}
       trayInput={{ trips: [], jobs: null, now: 0, ...trayStates(visit) }}
+      onOpenPaddock={() => undefined}
       {...(error === undefined ? {} : { error })}
       level={1}
       acorns={100}

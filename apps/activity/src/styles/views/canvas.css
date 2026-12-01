@@ -128,10 +128,20 @@
   right: 0;
 }
 
-/* The ground pieces every place's seats share (`place-markers.tsx`): a faint ring. */
+/* The ground pieces every place's seats share (`place-markers.tsx`): a chalk ring, gold-tinted when lit. */
 .vy-spot-marker {
-  opacity: 0.85;
   pointer-events: none;
+}
+
+.vy-spot-marker .vy-spot-lit,
+.vy-spot-marker.vy-spot-hover .vy-spot-rest,
+.vy-spot-marker:has(+ .cv-at:hover) .vy-spot-rest {
+  display: none;
+}
+
+.vy-spot-marker.vy-spot-hover .vy-spot-lit,
+.vy-spot-marker:has(+ .cv-at:hover) .vy-spot-lit {
+  display: inline;
 }
 
 .pc-tools .pc-tool {

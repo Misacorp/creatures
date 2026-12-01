@@ -15,10 +15,10 @@
  * | `pile-timber-s/m/l`     | 10x10, 14x14, 23x14 | logs                                                          |
  * | `pile-bags-s/m/l`       | 9x9, 17x13, 25x13 | sacks                                                           |
  * | `help-flag`             | 8x16            | a stake with a teal flag: marks the empty helper spot             |
- * | `ground`                | 16x16           | the site's trodden ground, tiled (the map's dirt tile)            |
+ * | `worksite-ground-s/m/l` | 48x20, 80x28, 112x36 | the site's trodden ground (`cornerGround`), `valley-shared-marks` |
  */
-import { tileFrame } from '../games/art/tiles';
 import { VALLEY_BUILDERS_CORNER_CONCEPTS } from '../sprites/concepts/valley-builders-corner';
+import { sharedMark, sharedMarkSize, type SharedMark } from '../sprites/shared-marks';
 import { swapPalette, type SpriteDef } from '../sprites/sprite-data';
 
 export const PILE_MATERIALS = ['timber', 'stone', 'bags'] as const;
@@ -33,14 +33,12 @@ export type CornerPiece =
   | 'planks'
   | 'toolbox'
   | 'help-flag'
-  | 'ground'
   | `pile-${PileMaterial}-${PileSize}`;
 
 const cache = new Map<string, SpriteDef>();
 
 /** A piece of the corner by name, by day. Cached. */
 export function cornerSprite(piece: CornerPiece): SpriteDef {
-  if (piece === 'ground') return tileFrame('dirt');
   const hit = cache.get(piece);
   if (hit !== undefined) return hit;
   const concept = VALLEY_BUILDERS_CORNER_CONCEPTS.sprites[piece];
@@ -55,4 +53,34 @@ export function cornerSprite(piece: CornerPiece): SpriteDef {
 export function cornerSize(piece: CornerPiece): { w: number; h: number } {
   const sprite = cornerSprite(piece);
   return { w: sprite.rows[0]?.length ?? 0, h: sprite.rows.length };
+}
+
+/** The ground patches by name, smallest first, with the widest corner each is picked for (its own width). */
+const GROUNDS = ['worksite-ground-s', 'worksite-ground-m', 'worksite-ground-l'] as const;
+
+/**
+ * The patch of trodden ground under a corner `width` art pixels wide: the largest of `worksite-ground-s/m/l` that is no wider than the
+ * corner (an 80 wide corner gets the 80x28 one), else the smallest. The patch has a dithered organic edge, no straight sides.
+ */
+export function cornerGround(width: number): {
+  name: SharedMark;
+  sprite: SpriteDef;
+  w: number;
+  h: number;
+} {
+  let name: SharedMark = GROUNDS[0];
+  for (const candidate of GROUNDS) if (sharedMarkSize(candidate).w <= width) name = candidate;
+  return { name, sprite: sharedMark(name), ...sharedMarkSize(name) };
+}
+
+/**
+ * Where the patch's top-left goes from the corner's top-left: centred across the corner, its bottom a couple of rows under the front row
+ * (`feet`, where the helper stands), so the back row and the feet both stand on dirt.
+ */
+export function cornerGroundAt(
+  corner: { w: number; h: number; feet: number },
+  ground: { w: number; h: number },
+): { x: number; y: number } {
+  const y = Math.min(corner.h - ground.h, corner.feet + 3 - ground.h);
+  return { x: Math.floor((corner.w - ground.w) / 2), y: Math.max(0, y) };
 }

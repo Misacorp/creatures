@@ -14,14 +14,18 @@
  * as at the other places. Every spend is the game's, and the server decides.
  */
 import { useMemo, useState } from 'preact/hooks';
-import type { Creature } from '../api';
+import type { Creature, GameState } from '../api';
 import type { GearItem } from '../gear-types';
 import { gearName } from '../gear-view';
 import { useWide } from '../ui/wide-layout';
+import { NO_TAG_STATE } from './CreatureSummary';
 import { CanvasTarget, PanelBody, PlaceCanvas, type CanvasPanel, type Opener } from './PlaceCanvas';
-import { SceneFrame, sceneGeometry, type SceneGeometry } from './SceneFrame';
-import { Tray } from './Tray';
-import { trayFor, type TrayInput } from './tray-state';
+import { SceneFrame, type SceneGeometry } from './SceneFrame';
+import { CanvasTray } from './Tray';
+import type { TrayInput } from './tray-state';
+import { placeLayout, placeScale } from './place-layout';
+import { trayCardPanel } from './tray-card';
+import { usePlaceDrawers } from './use-place-drawers';
 import {
   BlueprintPanel,
   RerollPanel,
@@ -35,8 +39,7 @@ import {
   BLUEPRINT_BOX,
   SIGN_BOX,
   VISITOR_BOX,
-  visitorBox,
-  visitorScale,
+  visitorFit,
   visitorSceneDraw,
 } from './visitor-canvas';
 import { AWAY_LINE, isHere, type Purse } from './visitor-view';
@@ -46,7 +49,9 @@ import type { VisitorState } from '../api';
 const PLATE_ROW = 42;
 
 /** The right drawer: the one thing that was clicked. */
-type Right = { kind: 'reroll' | 'blueprint' | 'sign'; piece?: string; from: Opener | null };
+type Right =
+  | { kind: 'reroll' | 'blueprint' | 'sign'; piece?: string; from: Opener | null }
+  | { kind: 'creature'; id: string; from: Opener | null };
 
 export function VisitorCanvas({
   view,
@@ -59,6 +64,7 @@ export function VisitorCanvas({
   error = null,
   actions,
   start = {},
+  tagState = NO_TAG_STATE,
   onOpenPaddock,
 }: {
   /** What the server said of him: here (his stock is shown) or away. */
@@ -78,15 +84,18 @@ export function VisitorCanvas({
   actions: VisitorActions;
   /** What is open at the start (the workbench and the tests show each). */
   start?: VisitorStart;
-  /** The tray's creatures open the Paddock. */
+  /** The button under a tapped tray creature's card: on to the Paddock. */
   onOpenPaddock: () => void;
+  /** What the tags on a tray creature's card read (lounging, first on server). */
+  tagState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
 }) {
   const here = isHere(view);
   const wide = useWide();
   // Misa's pick (2026-11-15), as the Forge's bag card: on a wide window the card opens in the OTHER drawer; a phone shows one page.
   const beside = wide;
-  const [right, setRight] = useState<Right | null>(() =>
-    !here
+  // The left drawer is the reroll's item card, when it opens beside (the panel says which; null: none open).
+  const drawers = usePlaceDrawers<Right, PieceCard>({
+    right: !here
       ? null
       : start.reroll !== undefined && start.reroll !== false
         ? {
@@ -97,26 +106,17 @@ export function VisitorCanvas({
         : start.blueprint === true
           ? { kind: 'blueprint', from: null }
           : null,
-  );
-  // The reroll's item card, when it opens in the left drawer (the panel says which; null: none open).
-  const [card, setCard] = useState<PieceCard | null>(null);
+  });
+  const { right, left: card, setLeft: setCard } = drawers;
   const [bought, setBought] = useState<BlueprintDone | null>(null);
 
   // The blueprint lies on the counter only while it is for sale: not once bought (here or on the server), not while he is away.
   const forSale = here && !view.blueprint.bought && bought === null;
   const draw = useMemo(() => visitorSceneDraw(here, forSale), [here, forSale]);
-  const ordered = trayFor(creatures, trayInput);
-
-  const closeTop = (): void => {
-    if (right !== null) setRight(null);
-    else if (card !== null) setCard(null);
-  };
 
   // --- The drawers' panels ---
 
-  const leave = (): void => {
-    setRight(null);
-  };
+  const leave = drawers.closeRight;
   let rightPanel: CanvasPanel | null = null;
   if (right !== null && here && right.kind === 'reroll') {
     rightPanel = {
@@ -171,6 +171,21 @@ export function VisitorCanvas({
     };
   }
 
+  if (rightPanel === null && right !== null && right.kind === 'creature') {
+    const tapped = creatures.find((c) => c.id === right.id);
+    if (tapped !== undefined) {
+      rightPanel = trayCardPanel({
+        creature: tapped,
+        input: trayInput,
+        tagState,
+        from: right.from,
+        backLabel: 'to the stall',
+        onPaddock: onOpenPaddock,
+        onClose: leave,
+      });
+    }
+  }
+
   // The item card in the left drawer: only while the reroll's panel is open and asks for it (a wide window).
   const leftPanel: CanvasPanel | null =
     card === null || rightPanel === null || !beside
@@ -186,8 +201,8 @@ export function VisitorCanvas({
 
   // --- The scene ---
 
-  const open = (kind: Right['kind']) => (opener: Opener) => {
-    setRight({ kind, from: opener });
+  const open = (kind: 'reroll' | 'blueprint' | 'sign') => (opener: Opener) => {
+    drawers.openRight({ kind, from: opener });
   };
   const scene = (
     <SceneFrame
@@ -195,27 +210,20 @@ export function VisitorCanvas({
       id="visitor"
       label="Visitor"
       draw={draw}
-      onLeave={closeTop}
-      scaleFor={visitorScale}
+      onLeave={drawers.closeTop}
+      scaleFor={(width, height) => placeScale(width, height, visitorFit)}
     >
-      {(measured) => {
-        // A scene not measured yet (no size) is laid out as a phone's, so the targets are there from the first draw.
-        const g =
-          measured.W > 0 && measured.H > 0
-            ? measured
-            : sceneGeometry(390, 640, visitorScale(390, 640));
-        return (
-          <StallInside
-            g={g}
-            view={view}
-            blueprintForSale={forSale}
-            open={right?.kind ?? null}
-            onVisitor={open('reroll')}
-            onBlueprint={open('blueprint')}
-            onSign={open('sign')}
-          />
-        );
-      }}
+      {(g) => (
+        <StallInside
+          g={g}
+          view={view}
+          blueprintForSale={forSale}
+          open={right === null || right.kind === 'creature' ? null : right.kind}
+          onVisitor={open('reroll')}
+          onBlueprint={open('blueprint')}
+          onSign={open('sign')}
+        />
+      )}
     </SceneFrame>
   );
 
@@ -226,7 +234,16 @@ export function VisitorCanvas({
       left={leftPanel}
       right={rightPanel}
       below={
-        <Tray creatures={ordered} input={trayInput} label="Your creatures" onPick={onOpenPaddock} />
+        <CanvasTray
+          creatures={creatures}
+          input={trayInput}
+          label="Your creatures"
+          onPick={(id) => {
+            // The reroll's item card (beside) belongs to the reroll's panel, which this card replaces.
+            setCard(null);
+            drawers.openRight({ kind: 'creature', id, from: null });
+          }}
+        />
       }
     />
   );
@@ -245,12 +262,12 @@ function StallInside({
   g: SceneGeometry;
   view: VisitorState;
   blueprintForSale: boolean;
-  open: Right['kind'] | null;
+  open: 'reroll' | 'blueprint' | 'sign' | null;
   onVisitor: (opener: Opener) => void;
   onBlueprint: (opener: Opener) => void;
   onSign: (opener: Opener) => void;
 }) {
-  const box = visitorBox(g);
+  const { box } = placeLayout(g, visitorFit);
   if (!isHere(view)) {
     return (
       <CanvasTarget
