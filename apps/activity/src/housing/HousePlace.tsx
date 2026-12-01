@@ -128,7 +128,7 @@ export interface HousePlaceProps {
 
 /** The left drawer of the canvas: the house's collections and overviews, which belong to no one spot. */
 type LeftPanel = {
-  kind: 'build' | 'catalogue' | 'visits' | 'journal' | 'stats' | 'keepsakes';
+  kind: 'build' | 'looks' | 'catalogue' | 'visits' | 'journal' | 'stats' | 'keepsakes';
   /** The part whose page is open in Build (a step of the drawer). */
   focus?: string;
   from: Opener | null;
@@ -569,6 +569,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
     const openLeft = (kind: LeftPanel['kind'], opener: Opener): void => {
       setMoment(null);
       setTileCard(null);
+      // What grew is shown once, as the pip on the Catalogue; opening it is looking.
+      if (kind === 'catalogue') setFinds(null);
       if (kind === 'visits') list.reload();
       setLeft({ kind, from: opener });
     };
@@ -577,6 +579,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       setTileCard(null);
     };
 
+    const inRoomNow = view.kind === 'room' && roomId !== null;
     // The left drawer: the house's collections and overviews, which belong to no one spot.
     let leftPanel: CanvasPanel | null = null;
     if (left !== null) {
@@ -636,6 +639,38 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
                 backLabel: 'to the catalogue',
                 children: <StepHold list={list} step={card} />,
               }),
+        };
+      } else if (left.kind === 'looks') {
+        // The looks sit behind one tool: the layers of the house (or of the room), each opening its choices in the right drawer.
+        leftPanel = {
+          ...base,
+          title: 'Looks',
+          children: (
+            <PanelBody>
+              {inRoomNow && roomId !== null ? (
+                <RoomChips
+                  house={view_}
+                  roomId={roomId}
+                  onSkin={(skin, opener) => {
+                    askPicker({ kind: 'skin', skin, roomId }, opener);
+                  }}
+                />
+              ) : (
+                <div class="house-chips" data-chips="1">
+                  {(['roof', 'walls', 'frame'] as const).map((layer) => (
+                    <SkinTrigger
+                      key={layer}
+                      kind={layer}
+                      id={view_.exterior[layer]}
+                      onOpen={(opener) => {
+                        askPicker({ kind: 'skin', skin: layer, roomId: null }, opener);
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </PanelBody>
+          ),
         };
       } else if (left.kind === 'visits') {
         leftPanel = {
@@ -729,20 +764,88 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       };
     }
 
+    // The tools: what the house offers, a few, along one corner. A room offers only its Looks. Mailbox and Workbench are things of the
+    // yard that may be off screen on a phone, so they are tools too (the mailbox with a count while gifts wait).
     const tools: {
-      kind: LeftPanel['kind'];
+      id: string;
       name: string;
       glyph: string;
       line: string;
+      open: (opener: Opener) => void;
+      expanded: boolean;
+      count?: number;
     }[] = [
-      { kind: 'build', name: 'Build', glyph: 'home', line: lines.build },
-      { kind: 'catalogue', name: 'Catalogue', glyph: 'gem', line: lines.catalogue },
-      { kind: 'visits', name: 'Visit', glyph: 'door', line: lines.visits },
-      { kind: 'journal', name: 'Journal', glyph: 'journal', line: 'your finds and firsts' },
-      { kind: 'stats', name: 'Stats', glyph: 'stats', line: 'your numbers' },
+      ...(['build', 'looks', 'catalogue', 'visits'] as const).map((kind) => ({
+        id: kind,
+        name: { build: 'Build', looks: 'Looks', catalogue: 'Catalogue', visits: 'Visit' }[kind],
+        glyph: { build: 'home', looks: 'stamp', catalogue: 'gem', visits: 'door' }[kind],
+        line:
+          kind === 'looks'
+            ? 'the roof, walls and frame'
+            : lines[kind === 'visits' ? 'visits' : kind],
+        open: (opener: Opener) => {
+          openLeft(kind, opener);
+        },
+        expanded: left?.kind === kind,
+        ...(kind === 'catalogue' && finds !== null
+          ? { count: finds.reduce((n, f) => n + f.n, 0) }
+          : {}),
+      })),
+      {
+        id: 'mailbox',
+        name: 'Mailbox',
+        glyph: 'mail',
+        line: mailLabel,
+        open: (opener) => {
+          openSide('mailbox', opener);
+        },
+        expanded: side?.kind === 'mailbox',
+        ...(own.mailbox.gifts > 0 ? { count: own.mailbox.gifts } : {}),
+      },
+      {
+        id: 'workbench',
+        name: 'Workbench',
+        glyph: 'anvil',
+        line: 'make pieces',
+        open: (opener) => {
+          openSide('workbench', opener);
+        },
+        expanded: side?.kind === 'workbench',
+      },
+      {
+        id: 'journal',
+        name: 'Journal',
+        glyph: 'journal',
+        line: 'your finds and firsts',
+        open: (o) => {
+          openLeft('journal', o);
+        },
+        expanded: left?.kind === 'journal',
+      },
+      {
+        id: 'stats',
+        name: 'Stats',
+        glyph: 'stats',
+        line: 'your numbers',
+        open: (o) => {
+          openLeft('stats', o);
+        },
+        expanded: left?.kind === 'stats',
+      },
       ...(canvas.keepsakes === undefined || canvas.keepsakes === null
         ? []
-        : [{ kind: 'keepsakes' as const, name: 'Keepsakes', glyph: 'gift', line: 'thanks kept' }]),
+        : [
+            {
+              id: 'keepsakes',
+              name: 'Keepsakes',
+              glyph: 'gift',
+              line: 'thanks kept',
+              open: (o: Opener) => {
+                openLeft('keepsakes', o);
+              },
+              expanded: left?.kind === 'keepsakes',
+            },
+          ]),
     ];
     // Build and Workbench show a refusal themselves, next to what was tapped: one alert, not two.
     const showError = house.error !== null && left?.kind !== 'build' && side?.kind !== 'workbench';
@@ -750,48 +853,26 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
     // In the flow under the scene, never over it (a room's head must stay readable). What a part just built or what grew is for the
     // cutaway only.
     const showMoment = moment !== null && !inRoom;
-    const showFinds = finds !== null && !inRoom;
-    // The server's refusal is the shared `error` slot of `PlaceCanvas`; the built-part note stays here until the shared `notice` slot lands.
-    const notes = showMoment && (
-      <div class="hc-notes">
-        {showMoment && (
-          <Alert
-            level="success"
-            onDismiss={() => {
-              setMoment(null);
-            }}
-          >
-            {`The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`}
-          </Alert>
-        )}
-      </div>
-    );
-    // What grew since the last look: two small badges in the stage's top right corner (never a band under the scene).
-    const findsCorner = showFinds && (
-      <CountBadgeList
-        class="house-finds hc-finds"
-        label="Since you last looked"
-        items={finds.map((f) => ({
-          ...resourceCount(f.id, f.n),
-          amount: `+${String(f.n)}`,
-          spokenAmount: `${String(f.n)} new`,
-        }))}
-      />
-    );
-    // The collection buttons: the shared `CanvasTools` (a column; a 3 x 2 grid on a phone by `house-canvas.css`, wanted: `layout: 'grid'`).
+    // The server's refusal is the shared `error` slot and the built-part note the shared `notice` slot of `PlaceCanvas`.
+    const noticeText = showMoment
+      ? `The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`
+      : null;
+    // The tools are the shared `CanvasTools`: a column on a wide window, a grid of three on a phone; a room has its Looks alone.
+    const shown = inRoom ? tools.filter((t) => t.id === 'looks') : tools;
     const toolsOverlay = (
       <CanvasTools
         label="The house"
-        layout="column"
-        tools={tools.map((t) => ({
-          id: t.kind,
+        at={inRoom ? 'end' : 'start'}
+        layout={wide ? 'column' : 'grid'}
+        columns={3}
+        tools={shown.map((t) => ({
+          id: t.id,
           name: `${t.name}, ${t.line}`,
           picture: <Glyph id={t.glyph} scale={2} />,
           label: t.name,
-          expanded: left?.kind === t.kind,
-          onOpen: (opener: Opener) => {
-            openLeft(t.kind, opener);
-          },
+          expanded: t.expanded,
+          ...(t.count === undefined ? {} : { count: t.count }),
+          onOpen: t.open,
         }))}
       />
     );
@@ -850,47 +931,15 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
         <PlaceCanvas
           label="Your house"
           scene={stage}
-          below={
-            <>
-              {notes}
-              {inRoom ? (
-                <div class="hc-chips">
-                  <RoomChips
-                    house={view_}
-                    roomId={roomId}
-                    onSkin={(skin, opener) => {
-                      askPicker({ kind: 'skin', skin, roomId }, opener);
-                    }}
-                  />
-                </div>
-              ) : (
-                <div class="house-chips hc-chips" data-chips="3">
-                  {(['roof', 'walls', 'frame'] as const).map((layer) => (
-                    <SkinTrigger
-                      key={layer}
-                      kind={layer}
-                      id={view_.exterior[layer]}
-                      onOpen={(opener) => {
-                        askPicker({ kind: 'skin', skin: layer, roomId: null }, opener);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          }
-          overlay={
-            inRoom ? null : (
-              <>
-                {toolsOverlay}
-                {findsCorner}
-              </>
-            )
-          }
+          overlay={toolsOverlay}
           left={leftPanel}
           right={rightPanel}
           error={showError ? house.error : null}
           onDismissError={house.clearError}
+          notice={noticeText}
+          onDismissNotice={() => {
+            setMoment(null);
+          }}
         />
       </section>
     );

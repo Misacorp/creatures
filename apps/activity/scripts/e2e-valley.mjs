@@ -5080,7 +5080,10 @@ try {
       await page.waitForTimeout(300);
       if ((await page.locator('.hc-stage .house-chips').count()) > 0)
         throw new Error('the look chips are inside the stage');
-      await waitFor(page.locator('.pc-below .house-chips'));
+      // The looks are behind one tool, not a bar under the scene.
+      if ((await page.locator('.pc-below .house-chips').count()) > 0)
+        throw new Error('the looks are a bar under the scene');
+      await waitFor(page.locator('.pc-tools button[aria-label^="Looks"]'));
       await expectNoScroll();
       await shot('house-room');
       // The room fills the stage literally: the house goes on around it, so the picture reaches every edge of the stage, and the

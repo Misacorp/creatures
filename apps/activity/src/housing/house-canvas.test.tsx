@@ -87,16 +87,28 @@ describe('the House place as a canvas', () => {
 
   it('puts one name plate on every room, the mailbox and the workbench, and one on each collection button', async () => {
     const p = await open();
-    const plates = plateTexts(p.root);
+    const plates = plateTexts(first(byClass(p.root, 'house-scene')));
     for (const name of ['Hearth', 'Loft', 'Mailbox', 'Workbench']) {
       expect(
         plates.filter((t) => t === name),
         name,
       ).toHaveLength(1);
     }
-    for (const name of ['Build', 'Catalogue', 'Visit', 'Journal', 'Stats']) {
+    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Looks, Catalogue, Visit, the yard's Mailbox and
+    // Workbench (one tap from the at-rest view on a phone), Journal and Stats.
+    const toolPlates = plateTexts(first(byClass(p.root, 'pc-tools')));
+    for (const name of [
+      'Build',
+      'Looks',
+      'Catalogue',
+      'Visit',
+      'Mailbox',
+      'Workbench',
+      'Journal',
+      'Stats',
+    ]) {
       expect(
-        plates.filter((t) => t === name),
+        toolPlates.filter((t) => t === name),
         name,
       ).toHaveLength(1);
     }
@@ -157,8 +169,11 @@ describe('the House place as a canvas', () => {
     expect(byName(p.root, 'button', /^Empty/).length).toBeGreaterThan(0);
   });
 
-  it('opens a look (the roof) as the right panel, from the strip under the scene', async () => {
+  it('opens a look (the roof) as the right panel, from the Looks tool (no strip under the scene)', async () => {
     const p = await open();
+    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips')).toHaveLength(0);
+    p.click(first(byName(p.root, 'button', /^Looks, /)));
+    await settle(p);
     p.click(first(byName(p.root, 'button', /^Roof look: /)));
     await settle(p);
     expect(first(byClass(p.root, 'pc-page')).getAttribute('data-side')).toBe('right');
@@ -195,7 +210,9 @@ describe('the House place as a canvas', () => {
     // The room fills the stage (a canvas), and its look chips are the strip under it, not inside the stage.
     expect(first(byClass(p.root, 'house-focus')).getAttribute('data-canvas')).toBe('yes');
     expect(byClass(first(byClass(p.root, 'hc-stage')), 'house-chips')).toHaveLength(0);
-    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips').length).toBeGreaterThan(0);
+    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips')).toHaveLength(0);
+    // Its looks are behind the one Looks tool, which stays in the room.
+    expect(byName(p.root, 'button', /^Looks, /)).toHaveLength(1);
   });
 
   it('Escape with a drawer open closes only the drawer: the room stays', async () => {
