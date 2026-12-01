@@ -47,6 +47,8 @@ const HOUR_MS = 3_600_000;
 
 /** The fire's art is this wide: seats are placed from its top-left, and a creature on its right faces left. */
 const FIRE_MIDDLE = 28;
+/** How many scene pixels a seat may be held in from the scene's edge (see `seatRound`). */
+const EDGE_SLACK = 2;
 
 /** The player's creatures the server says are resting, in the server's order (an id the client does not hold is skipped). */
 export function restingOf(creatures: readonly Creature[], visit: ValleyVisit): Resting[] {
@@ -213,7 +215,19 @@ function seatRound(
     for (; next < seats.length; next += 1) {
       const seat = seats[next];
       if (seat === undefined) break;
-      const at = { x: art.x + seat.x, y: art.y + seat.y };
+      // A seat a scene pixel or two past the edge (the art's rounding to a whole pixel is not the same either side) is held just inside, so
+      // a pair either side of the fire both fit or neither does.
+      const lastX = bounds.x + bounds.width - 1;
+      const wanted = art.x + seat.x;
+      const at = {
+        x:
+          wanted < bounds.x && bounds.x - wanted <= EDGE_SLACK
+            ? bounds.x
+            : wanted > lastX && wanted - lastX <= EDGE_SLACK
+              ? lastX
+              : wanted,
+        y: art.y + seat.y,
+      };
       const inside =
         at.x >= bounds.x &&
         at.x < bounds.x + bounds.width &&
