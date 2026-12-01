@@ -25,7 +25,7 @@ describe('the Cave uses the shared canvas parts', () => {
     expect(canvas).not.toMatch(/useState<\{ panel: (Right|Left)Panel/);
     expect(canvas).toContain('class="pc-host"');
     expect(canvas).toContain('caption={');
-    expect(canvas).not.toContain('onNow={onNow}\n          \n');
+    expect(read('cave-canvas/CaveScene.tsx')).not.toContain('p.onNow');
     expect(read('styles/views/cave-canvas.css').replace(/\/\*[^]*?\*\//g, '')).not.toMatch(
       /\.pc-root|:has\(/,
     );
