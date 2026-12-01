@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { elementClass } from '../art';
 import { combatGlyph, roleGlyphId } from '../combat-glyphs';
 import { elementName } from '../game';
@@ -316,7 +316,14 @@ export function SlotButton(props: SlotButtonProps) {
                 class={(c.v2.fight?.silenced ?? 0) > 0 ? 'slot-knack silenced' : 'slot-knack'}
                 aria-hidden="true"
               >
-                <span class="slot-knack-name">{c.v2.knack ?? 'Silenced'}</span>
+                <span class="slot-knack-name">
+                  {(c.v2.knack ?? 'Silenced').split(' ').map((word, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' '}
+                      <span class="slot-knack-word">{word}</span>
+                    </Fragment>
+                  ))}
+                </span>
                 {(c.v2.fight?.silenced ?? 0) > 0 && (
                   <span class="slot-knack-turns">{c.v2.fight?.silenced}</span>
                 )}

@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: A shared 44 px tap box and the scene focus list covers the canvas shell
+
+ID: `2026-12-01-a-shared-44-px-tap-box` · Status: current
+
+**Decision.** One shared rule, `tap-44` (and glossary chips), gives a small control an invisible 44 px hit box on phone-sized windows and touch screens, without moving the picture. The art-focus list (no outline, gold arrow) matches `.pc-root` as well as `.vy-frame` and now names the raid's plates, now line, boss and moves. A Knack name on a seat breaks between words onto two lines; only a word wider than the seat ends in an ellipsis. The raid's now line "Place up to 3" drops the word "creatures" to stay on one line at 360 px.
+
+**Reasoning.** The audit measured 15 px plates and 30 px chips and 3 px outlines in the raid and Cave; the raid and Cave canvases are drawn by `PlaceCanvas`, so the focus rule must not depend on the valley frame. One utility is cheaper to keep right than a hit strip per component.
+
 ## 2026-12-01: One look each for receding and out, as shared tokens
 
 ID: `2026-12-01-one-look-each-for-receding-and` · Status: current

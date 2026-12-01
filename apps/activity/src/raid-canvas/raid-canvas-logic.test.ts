@@ -50,7 +50,7 @@ describe('the now line: the first message that applies wins', () => {
   it('then still to place, with the next time after it', () => {
     const base = { ...all, incoming: null, playing: null, fell: null };
     expect(nowLine({ ...base, toPlace: { placed: 0, seats: 3 } }).text).toBe(
-      'Place up to 3 creatures · Stage 1 Sat 13:37',
+      'Place up to 3 · Stage 1 Sat 13:37',
     );
     expect(nowLine(base).text).toBe('1 / 3 placed · Stage 1 Sat 13:37');
     expect(nowLine(base).tap).toEqual({ kind: 'place' });

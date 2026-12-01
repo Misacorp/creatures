@@ -77,7 +77,7 @@ export function NowText({
   ) : (
     <button
       type="button"
-      class="rc-now-button"
+      class="rc-now-button tap-44"
       title={now.text}
       onClick={(event) => {
         onNow(event.currentTarget);
@@ -113,7 +113,7 @@ export function SceneTop({
           <li key={plate.id}>
             <button
               type="button"
-              class="rc-plate"
+              class="rc-plate tap-44"
               aria-expanded={plate.open}
               onClick={(event) => {
                 plate.onOpen(event.currentTarget);

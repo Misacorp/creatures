@@ -32,7 +32,7 @@
 }
 
 .board-row .party-slot canvas.sprite {
-  margin-top: 0.875rem;
+  margin-top: 0.625rem; /* 4 px less than the picture had, for the Knack name's second line (below) */
 }
 
 /* One line, cut with an ellipsis rather than broken mid-word; the popover and the aria label have the full name. */
@@ -44,6 +44,32 @@
   overflow-wrap: normal;
   white-space: nowrap;
   word-break: normal;
+}
+
+/*
+  The Knack's name is the seat's one label that must be read whole ("Wide Embrace" is wider than a 52 px seat): it breaks between words onto
+  a second line (never mid-word), and only a word that is itself wider than the seat ends in an ellipsis (each word is its own box, so each
+  can). The seat's height has the room for the second line (the picture sits 4 px higher); when `fit.ts` has to cut the seat's height, the Knack is the first to go (the popover and the page have it).
+*/
+.board-row .party-slot .slot-knack {
+  overflow-wrap: normal;
+  text-align: center;
+  white-space: normal;
+}
+
+.board-row .party-slot .slot-knack-name {
+  display: block;
+  max-height: 2.3em;
+  overflow: hidden;
+}
+
+.slot-knack-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
 }
 
 /* The owner's initial: in the corner, in the owner's colour. */

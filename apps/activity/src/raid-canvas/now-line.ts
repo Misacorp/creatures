@@ -69,7 +69,7 @@ export function nowLine(i: NowInput): NowLine {
   if (i.toPlace !== null) {
     const head =
       i.toPlace.placed === 0
-        ? `Place up to ${String(i.toPlace.seats)} creatures`
+        ? `Place up to ${String(i.toPlace.seats)}`
         : `${String(i.toPlace.placed)} / ${String(i.toPlace.seats)} placed`;
     return {
       id: 'place',
