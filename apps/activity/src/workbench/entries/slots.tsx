@@ -18,6 +18,7 @@ import { parseDungeonToday } from '../../dungeon-parse';
 import type { DungeonPreview } from '../../dungeon-types';
 import { isComplete, type Slots } from '../../dungeon-team';
 import type { PickerCreature } from '../../roster-picker';
+import { CloseButton } from '../../ui/CloseButton';
 import { CueRail } from '../../ui/CueRail';
 import { DropChevron } from '../../ui/DropChevron';
 import { DropList } from '../../ui/DropList';
@@ -818,7 +819,29 @@ const dropChevron: Entry = {
   ),
 };
 
+const closeButton: Entry = {
+  name: 'CloseButton',
+  file: 'apps/activity/src/ui/CloseButton.tsx',
+  covers: ['CloseGlyph'],
+  group: 'Slots',
+  description:
+    'The one close button: a bare pixel X. Size panel (44 px, in the heading row of a drawer or a side panel; a drawer shows it to the keyboard only) or inline (the small X of an alert, with a finger-sized target around it). Never build a local one.',
+  controls: { size: { kind: 'select', options: ['panel', 'inline'] } },
+  defaults: { size: 'panel' },
+  presets: [
+    { name: 'Panel', props: {} },
+    { name: 'Inline', props: { size: 'inline' } },
+  ],
+  render: (p) => (
+    <CloseButton
+      size={str(p, 'size') === 'inline' ? 'inline' : 'panel'}
+      onClick={() => undefined}
+    />
+  ),
+};
+
 export const slotEntries: readonly Entry[] = [
+  closeButton,
   dungeonSetup,
   dropList,
   dropChevron,
