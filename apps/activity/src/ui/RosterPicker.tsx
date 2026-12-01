@@ -1,11 +1,11 @@
 import type { PickerOption } from '../roster-picker';
 import { CreatureList } from './CreatureList';
+import { Drawer } from './Drawer';
 
-import { PickSheet } from './PickSheet';
 interface RosterPickerProps {
   /** The dialog's name, which also heads it ("Choose a creature for Middle, lane 3"). */
   title: string;
-  /** One line under the title ("2 / 3 placed"). Without one, no line is drawn. */
+  /** One short note beside the title ("2 / 3 placed"). Without one, no line is drawn. */
   status?: string;
   options: readonly PickerOption[];
   /** What an option says for a creature that is placed already ("On the board · moves here"). */
@@ -21,16 +21,17 @@ interface RosterPickerProps {
 }
 
 /**
- * The creature picker of the Raid Roster and the dungeon team: a `PickSheet` with a listbox of the player's
+ * The creature picker of the Raid Roster and the dungeon team: a `Drawer` with a listbox of the player's
  * creatures (`CreatureList`, which says what each option shows).
  */
 export function RosterPicker(props: RosterPickerProps) {
   return (
-    <PickSheet
+    <Drawer
+      open
       title={props.title}
-      {...(props.status === undefined ? {} : { status: props.status })}
+      meta={props.status}
       class="roster-picker"
-      anchor={props.anchor}
+      returnFocusTo={props.anchor()}
       onClose={props.onClose}
     >
       <CreatureList
@@ -40,6 +41,6 @@ export function RosterPicker(props: RosterPickerProps) {
         showEffects={props.showEffects}
         {...(props.reasonSide === true ? { reasonSide: true } : {})}
       />
-    </PickSheet>
+    </Drawer>
   );
 }

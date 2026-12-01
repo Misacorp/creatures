@@ -25,6 +25,11 @@ interface TagProps {
   tone?: TagTone;
   /** The glossary entry it opens when tapped (it says "?" after its text). Without one it is plain text. */
   entry?: string;
+  /**
+   * With `entry`: instead of the glossary popover, a button that calls `onOpen(entry)` (the creature popover shows
+   * the entry itself, in the same popover).
+   */
+  onOpen?: ((entry: string) => void) | undefined;
   /** Chips only: a small picture before the text. */
   icon?: IconRef | undefined;
   /** What assistive technology says instead of the visible text. */
@@ -35,7 +40,16 @@ interface TagProps {
 }
 
 /** The one small pill of the game: a tag, a badge or a chip, tappable when it has a glossary entry. */
-export function Tag({ kind = 'tag', tone, entry, icon, label, class: extra, children }: TagProps) {
+export function Tag({
+  kind = 'tag',
+  tone,
+  entry,
+  onOpen,
+  icon,
+  label,
+  class: extra,
+  children,
+}: TagProps) {
   const classes = [kind, tone, extra].filter((c) => c !== undefined && c !== '').join(' ');
   const content =
     kind === 'chip' ? (
@@ -47,6 +61,21 @@ export function Tag({ kind = 'tag', tone, entry, icon, label, class: extra, chil
       children
     );
   if (entry === undefined) return <span class={classes}>{content}</span>;
+  if (onOpen !== undefined) {
+    return (
+      <button
+        type="button"
+        class={`gtag gtag-chip ${classes}`}
+        aria-haspopup="dialog"
+        {...(label === undefined ? {} : { 'aria-label': label })}
+        onClick={() => {
+          onOpen(entry);
+        }}
+      >
+        {content}
+      </button>
+    );
+  }
   return (
     <GlossaryTag
       entry={entry}

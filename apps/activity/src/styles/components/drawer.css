@@ -184,35 +184,10 @@ button.drawer-handle:active:not(:disabled) {
   flex: none;
 }
 
+/* Placement only; the look is `close-button.css`. */
 button.drawer-close {
-  display: grid;
-  flex: none;
   margin-left: auto;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--haze);
   font-size: var(--fs-title);
-  line-height: 1;
-}
-
-.drawer-x {
-  width: 1.125rem;
-  height: 1.125rem;
-  fill: currentcolor;
-}
-
-button.drawer-close:hover:not(:disabled) {
-  color: var(--bone);
-}
-
-button.drawer-close:active:not(:disabled) {
-  box-shadow: none;
-  transform: none;
 }
 
 .drawer-toolbar {
@@ -246,11 +221,11 @@ button.drawer-close:active:not(:disabled) {
   you do with it) has the section step above it.
 */
 /* `:nth-child` gives these the weight of two classes, so a shared part's own margin never wins. */
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .sheet, .dr-stack, .dr-group) > :nth-child(n) {
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack, .dr-group) > :nth-child(n) {
   margin-block: 0;
 }
 
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .sheet, .dr-stack) > :nth-child(n + 2) {
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack) > :nth-child(n + 2) {
   margin-top: var(--dr-gap);
 }
 
@@ -259,17 +234,17 @@ button.drawer-close:active:not(:disabled) {
 }
 
 /* An empty live region (a status line with nothing to say yet) takes no space, so it adds no step at the end. */
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .sheet, .dr-stack)
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack)
   > :nth-child(n + 2):is([role='status'], [aria-live]):empty {
   margin-top: 0;
 }
 
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .sheet, .dr-stack)
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack)
   > :nth-child(n + 2).dr-section {
   margin-top: var(--dr-section);
 }
 
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .sheet, .dr-stack)
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack)
   > :nth-child(n + 2):is(
     button,
     .actions,

@@ -4,7 +4,7 @@ import type { Creature } from './api';
 import { TAKE_OFF_ID, WEARS_IT_NOTE, equipOptions } from './equip-picker';
 import type { GearItem } from './gear-types';
 import { CreatureList } from './ui/CreatureList';
-import { PickSheet } from './ui/PickSheet';
+import { Drawer } from './ui/Drawer';
 
 /**
  * What a found item's popover needs to offer "Equip": `open` closes nothing itself (the popover does) and
@@ -72,10 +72,11 @@ export function EquipHost({
     <EquipContext.Provider value={api}>
       {children}
       {target !== null && creatures.length > 0 && (
-        <PickSheet
+        <Drawer
+          open
           title="Equip on"
           class="roster-picker"
-          anchor={() => anchor.current}
+          returnFocusTo={anchor.current}
           onClose={() => {
             setTarget(null);
           }}
@@ -90,7 +91,7 @@ export function EquipHost({
               void onEquip(target.id, id === TAKE_OFF_ID ? null : id);
             }}
           />
-        </PickSheet>
+        </Drawer>
       )}
     </EquipContext.Provider>
   );

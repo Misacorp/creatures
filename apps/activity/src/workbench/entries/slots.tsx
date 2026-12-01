@@ -21,7 +21,6 @@ import type { PickerCreature } from '../../roster-picker';
 import { CueRail } from '../../ui/CueRail';
 import { DropChevron } from '../../ui/DropChevron';
 import { DropList } from '../../ui/DropList';
-import { PickSheet } from '../../ui/PickSheet';
 import { PlacedCount } from '../../ui/PlacedCount';
 import { SlotButton } from '../../ui/SlotButton';
 import type { SlotCue } from '../../ui/slot-cue';
@@ -734,66 +733,6 @@ const placedCount: Entry = {
   ),
 };
 
-/** The sheet frame on its own, with a short plain list (the creature and depth pickers fill it with theirs). */
-function PickSheetDemo({ p }: { p: Props }) {
-  const [open, setOpen] = useState(bool(p, 'open'));
-  const close = (): void => {
-    setOpen(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Open the sheet
-      </button>
-      {open && (
-        <PickSheet
-          title="Pick one"
-          {...(bool(p, 'status') ? { status: 'A line under the title.' } : {})}
-          anchor={() => null}
-          onClose={close}
-        >
-          <ul class="roster-list" role="listbox" aria-label="Choices">
-            {['First', 'Second', 'Third'].map((name, i) => (
-              <li
-                key={name}
-                role="option"
-                aria-selected={false}
-                tabIndex={i === 0 ? 0 : -1}
-                class="roster-option"
-                onClick={close}
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-        </PickSheet>
-      )}
-    </>
-  );
-}
-
-const pickSheet: Entry = {
-  name: 'PickSheet',
-  file: 'apps/activity/src/ui/PickSheet.tsx',
-  group: 'Slots',
-  description:
-    'The bottom sheet every pick-one-from-a-list opens from a page: a title, a Close button, an optional line and the list. Escape, Close or a tap outside closes it, Tab stays inside, and focus goes back to what opened it. The creature picker (RosterPicker) fills it with its list (a dropdown, DropList, is the lighter pick from a page). From a drawer a choice is a drill-in view instead, never a sheet.',
-  controls: { open: { kind: 'toggle' }, status: { kind: 'toggle' } },
-  defaults: { open: true, status: true },
-  presets: [
-    { name: 'Open, with a line under the title', props: {} },
-    { name: 'Open, no line', props: { status: false } },
-  ],
-  render: (p) => (
-    <PickSheetDemo key={`${String(bool(p, 'open'))}-${String(bool(p, 'status'))}`} p={p} />
-  ),
-};
-
 /** The dropdown panel on its own: a trigger in the shared look and a short plain list hanging from it. */
 function DropListDemo({ p }: { p: Props }) {
   const [open, setOpen] = useState(bool(p, 'open'));
@@ -881,7 +820,6 @@ const dropChevron: Entry = {
 
 export const slotEntries: readonly Entry[] = [
   dungeonSetup,
-  pickSheet,
   dropList,
   dropChevron,
   creatureConfigurator,
