@@ -1179,9 +1179,9 @@ export const VALLEY_LIFE = [
     reach: async (tools) => {
       const { page, waitFor, leftPanel } = tools;
       await openPlace(tools, 'fair', 'Fairground');
-      await waitFor(page.locator('.fg-root .fg-stage .games-show.is-stage'));
+      await waitFor(page.locator(':is(.fg-root, .pc-host) .fg-stage .games-show.is-stage'));
       await tools.pause(1800);
-      if (tools.wide) await waitFor(leftPanel.locator('.fg-standings .gs-board'));
+      if (tools.wide) await waitFor(leftPanel.locator('.gs-board'));
     },
   },
   {
@@ -1193,9 +1193,9 @@ export const VALLEY_LIFE = [
     reach: async (tools) => {
       const { page, waitFor, leftPanel } = tools;
       await openPlace(tools, 'fair', 'Fairground');
-      await waitFor(page.locator('.fg-root .fg-stage .games-show.is-stage'));
+      await waitFor(page.locator(':is(.fg-root, .pc-host) .fg-stage .games-show.is-stage'));
       if (!tools.wide) await page.locator('button.pc-tool[aria-label^="Standings"]').click();
-      await waitFor(leftPanel.locator('.fg-standings .gs-board'));
+      await waitFor(leftPanel.locator('.gs-board'));
       await tools.pause(1200);
     },
   },

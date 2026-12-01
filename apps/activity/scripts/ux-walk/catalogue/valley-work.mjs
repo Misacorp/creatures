@@ -257,10 +257,10 @@ const inSignpost = enter('signpost', 'Signpost', async (t) => {
   await t.waitFor(mapTool(t, 'The packs'));
 });
 const inMarket = enter('market', 'Market', (t) =>
-  t.waitFor(t.page.locator('.pc-root .vy-in-market'), 'attached'),
+  t.waitFor(t.page.locator(':is(.pc-root, .pc-host) .vy-in-market'), 'attached'),
 );
 const inPaddock = enter('paddock', 'Paddock', (t) =>
-  t.waitFor(t.page.locator('.pc-root .vy-in-paddock')),
+  t.waitFor(t.page.locator(':is(.pc-root, .pc-host) .vy-in-paddock')),
 );
 
 /** The expedition map's corner buttons. */

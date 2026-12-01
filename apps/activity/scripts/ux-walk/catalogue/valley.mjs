@@ -27,7 +27,7 @@ export const VALLEY = [
     server: (game) => restingWorld(game),
     reach: async ({ page, open, waitFor }) => {
       await open('bonfire', 'Bonfire');
-      await waitFor(page.locator('.pc-root .vy-in-bonfire'));
+      await waitFor(page.locator(':is(.pc-root, .pc-host) .vy-in-bonfire'));
       await waitFor(page.locator('.cv-plate'));
     },
   },
