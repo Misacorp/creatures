@@ -230,7 +230,7 @@ export function VisitHouse({
   const main = stageScene;
   if (canvas) {
     return (
-      <section class="house-visit hc-root hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
+      <section class="house-visit pc-host hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
         <DrillHead
           title={roomName === null ? title : `${title}: ${roomName}`}
           backLabel={room === null ? 'to the houses' : 'to the house'}
@@ -238,9 +238,12 @@ export function VisitHouse({
           scroll
           focus
         />
-        {alerts}
         <PlaceCanvas
           label={title}
+          error={error}
+          onDismissError={() => {
+            setError(null);
+          }}
           scene={<div class="hc-stage">{stageScene}</div>}
           overlay={
             house !== null && (

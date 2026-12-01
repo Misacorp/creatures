@@ -751,7 +751,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
     // cutaway only.
     const showMoment = moment !== null && !inRoom;
     const showFinds = finds !== null && !inRoom;
-    const notes = (showMoment || showError) && (
+    // The server's refusal is the shared `error` slot of `PlaceCanvas`; the built-part note stays here until the shared `notice` slot lands.
+    const notes = showMoment && (
       <div class="hc-notes">
         {showMoment && (
           <Alert
@@ -761,11 +762,6 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             }}
           >
             {`The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`}
-          </Alert>
-        )}
-        {showError && (
-          <Alert level="alert" onDismiss={house.clearError}>
-            {house.error}
           </Alert>
         )}
       </div>
@@ -850,7 +846,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       </div>
     );
     return (
-      <section class="house-place hc-root" aria-label="Your house">
+      <section class="house-place pc-host" aria-label="Your house">
         <PlaceCanvas
           label="Your house"
           scene={stage}
@@ -893,6 +889,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
           }
           left={leftPanel}
           right={rightPanel}
+          error={showError ? house.error : null}
+          onDismissError={house.clearError}
         />
       </section>
     );

@@ -5,29 +5,14 @@
   with the same name plate as every other clickable thing. Nothing here scrolls the page.
 */
 
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .hc-root) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* The root is the shared `.pc-host` (canvas.css): the column that fills the place's section. */
 
-.hc-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.hc-root > .drill-head {
+.house-visit > .drill-head {
   flex: none;
   padding: 0.5rem 0.75rem 0;
 }
 
-.hc-root.house-visit > * + * {
+.house-visit.pc-host > * + * {
   margin-top: 0;
 }
 
@@ -164,14 +149,14 @@
   A phone: the six collection buttons are a grid of three by two in the stage's top left (a column of six would be as tall as the stage
   and hide the house); the finds ("since you last looked") are two small badges in its top right corner, not a band under the scene.
 */
-.hc-root .pc-tools {
+:is(.house-place, .house-visit) .pc-tools {
   display: grid;
   grid-template-columns: repeat(3, 3rem);
   gap: 1.5rem 3rem;
 }
 
 @media (width >= 960px) {
-  .hc-root .pc-tools {
+  :is(.house-place, .house-visit) .pc-tools {
     display: flex;
     flex-direction: column;
     gap: 1.75rem;
@@ -186,7 +171,7 @@
 }
 
 /* A phone's page over a visit: the visit's own Back is hidden behind it, so there is one Back on screen (the page's). */
-.hc-root:has(.pc-page) > .drill-head {
+.house-visit:has(.pc-page) > .drill-head {
   display: none;
 }
 

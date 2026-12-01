@@ -4817,11 +4817,11 @@ try {
     async () => {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
-      await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
       await page.waitForTimeout(400);
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
-      if ((await page.locator('.hc-root .vy-row, .vy-house').count()) > 0)
+      if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
         throw new Error('the House still has its rows');
       // No focus ring: the keyboard sees the gold arrow on a room, a mouse click leaves nothing.
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
@@ -4841,7 +4841,7 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A room fills the stage at a whole scale; its looks are the strip under it.
       await room.first().click();
-      await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
       await page.waitForTimeout(300);
       if ((await page.locator('.hc-stage .house-chips').count()) > 0)
         throw new Error('the look chips are inside the stage');
@@ -4898,7 +4898,7 @@ try {
       }
       // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
       await page.locator('.hc-stage .drill-back').first().click();
-      await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
       {
         // The cutaway fills the stage's height: it never pans up and down.
         const tall = await page.evaluate(() => {
