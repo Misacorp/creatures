@@ -4661,8 +4661,10 @@ try {
         await waitFor(heading('School'));
         await schoolCanvasChecks();
         await waitFor(sceneTarget('The graduation stage'));
-        if ((await page.locator('button.cv-target[aria-label^="The lectern"]').count()) > 0)
-          throw new Error('the lectern stands with no teacher');
+        // With no teacher the lectern is the cue: its plate says so (VL11), and it names no lesson.
+        const lecternAway = page.locator('button.cv-target[aria-label^="The lectern, No teacher"]');
+        if ((await lecternAway.count()) !== 1)
+          throw new Error('the lectern does not say there is no teacher');
         if ((await schoolSeats().count()) > 0) throw new Error('a seat to use with no teacher');
         await shot('school-away');
         await sceneTarget('The graduation stage').click();
