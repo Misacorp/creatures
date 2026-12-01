@@ -32,6 +32,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Cave as a place](#valley-cave-canvas) | draft | 9 | 2026-11-20 (combat session; Misa agreed to direction C on the Cave concepts page): the daily dungeon becomes a valley canvas place where today's map is the scene. The room icons and name plates are drawn on a cave backdrop, the team stands on its room, and tapping the cave mouth starts a run. Needs cave floor and wall tiles that fill every window edge, the same darker for the Undercroft, and a cave mouth. |
 | [Fairground: the grandstand and props](#valley-fairground-props) | draft | 9 | 2026-11-20: for the Fairground canvas (direction A, each game is a stall you tap): a grandstand strip of tiered benches with a small crowd that tiles sideways, the tent with its flaps closed for the locked state, a rules board, gold, silver and bronze rosettes that hang on the tent (light and airy), and optional loungers on the grass. Glow style of valley-glow-camp, day and night, no text on signs. |
 | [Fairground: the stalls](#valley-fairground-stalls) | draft | 6 | 2026-11-20 (valley session): Misa picked direction A for the Fairground canvas: each game is a stall you tap and your creature stands at its stall. Glow style of the camp fairground tent (striped red-and-cream canvas, pennants, lanterns), night and day, no text on signs. |
+| [The Forge, being built](#valley-forge-building) | draft | 1 | 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction. |
 | [The sealed gear crate](#valley-forge-crate) | draft | 9 | 2026-11-14 (via the valley session): collecting gear should be a "big moment": common pieces come home on their own; rare and epic pieces wait in a sealed crate inside the Forge until the player opens it; opening reveals them one by one, best last. |
 | [The Forge, inside](#valley-forge-interior) | draft | 27 | 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop." |
 | [The camp's other places, glow style](#valley-glow-camp) | draft | 6 | 2026-11-03: the valley prototype's remaining places (arena, fairground, road, chest, lectern, paddock) in the liked glow style, day and night. |
@@ -848,6 +849,25 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `team-stall-locked` | free |  | draft | The wide stall closed for now. |
 | `prize-stall` | free |  | draft | The Prize Stall: a gift stall with a pink bow, ribbons, wrapped prizes on two shelves and a brass bell. |
 | `prize-stall-shuttered` | free |  | draft | The Prize Stall shuttered: plank shutters and a hanging closed tag (a dark padlock, no text). |
+
+<a id="valley-forge-building"></a>
+
+## The Forge, being built
+
+![The Forge, being built](valley-forge-building.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction.
+- **Source:** `apps/activity/src/sprites/concepts/valley-forge-building.ts` (draw it with `pnpm art valley-forge-building`)
+- **Sheet of:** `9453e830cdff`
+- Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
+- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
+- The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
+- Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `forge-building` | free |  | draft | The forge half built, 56x60, base row 51: a cold stone hearth with its mouth open and a little ash, a chimney stump rising ragged, a partial wall stepped up on the right, timber scaffolding with rope lashings round it, a stack of cut stones and a plank at its foot. Variations: B-new-wing is the finished level 1 forge with a scaffolded new wing on the right (an upgrade); C-wrapped is the frame wrapped in canvas sheets tied with rope, the chimney top peeking out. Each variant has a `-day` version. Pick: A, because it reads as a forge in the making at 1x without needing the old look to compare with; B suits an upgrade but is busier and its wing is only 10 px wide; C reads as a tent. |
 
 <a id="valley-forge-crate"></a>
 
