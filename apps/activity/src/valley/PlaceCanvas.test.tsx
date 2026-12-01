@@ -66,6 +66,18 @@ describe('PlaceCanvas', () => {
     expect(visibleText(p.root)).toMatch(/the scene/);
   });
 
+  it('a phone: a wizard panel’s page has the drawer’s head, the title and an X (a Back goes only where keepBack says)', () => {
+    const wizard: CanvasPanel = { ...panel('Anvil 1'), wizard: true };
+    const p = draw(false, null, wizard);
+    const head = byClass(p.root, 'pc-page-head')[0];
+    expect(head).toBeDefined();
+    expect(byClass(p.root, 'side-panel-close')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-page')[0]?.getAttribute('data-keepback')).toBeNull();
+    p.unmount();
+    const kept = draw(false, null, { ...wizard, keepBack: true });
+    expect(byClass(kept.root, 'pc-page')[0]?.getAttribute('data-keepback')).toBe('yes');
+  });
+
   it('a phone with only a left panel shows it as the page; none open shows no page', () => {
     const left = draw(false, panel('Bag'), null);
     expect(byClass(left.root, 'pc-page')[0]?.getAttribute('data-side')).toBe('left');

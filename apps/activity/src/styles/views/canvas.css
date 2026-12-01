@@ -218,7 +218,8 @@
 }
 
 /* A drawer's first step has only the X: its Back would only close the drawer (Misa, 2026-11-15). A step that goes back to another panel keeps it. */
-.pc-side:not([data-keepback]) .drill-head[data-leaves] .drill-back {
+.pc-side:not([data-keepback]) .drill-head[data-leaves] .drill-back,
+.pc-page:not([data-keepback]) .drill-head[data-leaves] .drill-back {
   display: none;
 }
 
@@ -233,6 +234,17 @@
 
 .pc-page:focus {
   outline: none;
+}
+
+/* The page's head is the drawer's: the title and the X in one row. */
+.pc-page-head {
+  flex: none;
+  padding: 0;
+}
+
+.pc-page-head .pc-page-title {
+  flex: 1;
+  min-width: 0;
 }
 
 /* What the page is about, above a wizard's own head (the drawer's heading on a wide window). */
