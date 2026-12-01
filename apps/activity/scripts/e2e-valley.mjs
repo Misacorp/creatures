@@ -5214,9 +5214,8 @@ try {
       await page.waitForTimeout(1500);
       await expectNoScroll();
       await shot('fair-replay');
-      // Back is the left drawer's foot on a wide window (the corner button lies under the drawer), the corner button on a phone.
-      if (width < 960) await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
-      else await leftPanel.getByRole('button', { name: 'Back to the fair' }).click();
+      // A replay opens no empty Standings drawer (VL03): Back is the corner button at every width.
+      await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
       await waitFor(page.locator('.vy-in-fairground'), 'attached');
     },
   );
