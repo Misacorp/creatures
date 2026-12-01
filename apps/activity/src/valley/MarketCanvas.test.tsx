@@ -16,11 +16,26 @@ import {
   type Page,
 } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
+import { communalDrop } from './builders-corner';
 import { MarketCanvas, type MarketActions, type MarketStart } from './MarketCanvas';
 import { sampleCommons, withCommons } from './commons-sample';
 import { presetMarket, withMarket, withMarketPlace } from './market-sample';
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
+
+// The tray's drop handler, caught as the canvas gives it to `useCanvasDrop`, so a test can drop a creature on a seat id.
+type DropOpts = { onDrop: (creatureId: string, seatId: string | null) => unknown };
+const caught: { drop: DropOpts['onDrop'] | null } = { drop: null };
+vi.mock('./Tray', async (original) => {
+  const real = await original<typeof import('./Tray')>();
+  return {
+    ...real,
+    useCanvasDrop: (opts: DropOpts & Parameters<typeof real.useCanvasDrop>[0]) => {
+      caught.drop = opts.onDrop;
+      return real.useCanvasDrop(opts);
+    },
+  };
+});
 
 let page: Page | null = null;
 beforeEach(() => {
@@ -374,5 +389,18 @@ describe('the Market canvas once it is built', () => {
     expect(visibleText(draw('open with a broker', { picker: true }).page.root)).toMatch(
       /Who trades at the Market/,
     );
+  });
+});
+
+describe('the Market canvas: a creature dropped from the tray', () => {
+  it.each([
+    ['the helper spot', communalDrop('market'), true],
+    ['nothing (cancelled)', null, false],
+    ['bare ground', 'nowhere', false],
+  ] as const)('on %s posts the right call', (_name, seatId, helps) => {
+    const { calls } = draw('being built');
+    caught.drop?.('c-new', seatId);
+    expect(calls.helpers).toEqual(helps ? [{ place: 'market', creatureId: 'c-new' }] : []);
+    expect(calls.posts).toEqual([]);
   });
 });

@@ -20,6 +20,20 @@ import { buildingPlace, openPlace, sampleCommons, withCommons } from './commons-
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
 
+// The tray's drop handler, caught as the canvas gives it to `useCanvasDrop`, so a test can drop a creature on a seat id.
+type DropOpts = { onDrop: (creatureId: string, seatId: string | null) => unknown };
+const caught: { drop: DropOpts['onDrop'] | null } = { drop: null };
+vi.mock('./Tray', async (original) => {
+  const real = await original<typeof import('./Tray')>();
+  return {
+    ...real,
+    useCanvasDrop: (opts: DropOpts & Parameters<typeof real.useCanvasDrop>[0]) => {
+      caught.drop = opts.onDrop;
+      return real.useCanvasDrop(opts);
+    },
+  };
+});
+
 let page: Page | null = null;
 beforeEach(() => {
   vi.stubGlobal(
@@ -274,5 +288,18 @@ describe('the Bonfire canvas: what a click opens', () => {
     p.click(target(p, /^The helper spot/));
     expect(visibleText(p.root)).toMatch(/Who helps build the hearth/);
     expect(byRole(p.root, 'option').length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Bonfire canvas: a creature dropped from the tray', () => {
+  it.each([
+    ['the helper spot', communalDrop('bonfire'), [['bonfire', 'c-new']]],
+    ['nothing (cancelled)', null, []],
+    ['bare ground', 'nowhere', []],
+  ] as const)('on %s posts the right call', (_name, seatId, expected) => {
+    const calls: Calls = { posts: [] };
+    draw(withCommons(resting), true, calls);
+    caught.drop?.('c-new', seatId);
+    expect(calls.posts).toEqual(expected);
   });
 });
