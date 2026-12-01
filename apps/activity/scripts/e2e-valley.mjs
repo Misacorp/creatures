@@ -2466,7 +2466,8 @@ try {
       await waitFor(rightPanel);
       await page
         .waitForFunction(
-          () => document.activeElement?.closest('.pc-side, .pc-page') != null,
+          // The panel itself holds the focus (not its X or a button), so the first Tab reaches the content in reading order.
+          () => document.activeElement?.matches('.pc-side, .pc-page') === true,
           null,
           {
             timeout: 3000,
