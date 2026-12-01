@@ -145,18 +145,19 @@ export const GRAND_BOX = { width: 64, height: 50 };
 
 /**
  * The seats round the grand hearth, from its art's top-left, in the order they fill: the front (on the paved benches, under the
- * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches. Every seat
+ * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches (low, beside the front seat).
+ * The front three stand in a shallow arc, a plate's reserve (40 scene px at a phone's scale 3) apart sideways, so a 390 px phone seats all three at the fire. Every seat
  * and its plate (up to `PLATE_MAX_PX` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
  * creature or plate is ever drawn over a lamp.
  */
 export const GRAND_SEATS: readonly { x: number; y: number }[] = [
   { x: 24, y: 58 },
-  { x: 50, y: 50 },
-  { x: -2, y: 50 },
+  { x: 64, y: 50 },
+  { x: -16, y: 50 },
   { x: 66, y: 20 },
   { x: -18, y: 20 },
-  { x: 74, y: 44 },
-  { x: -26, y: 44 },
+  { x: 80, y: 74 },
+  { x: -32, y: 74 },
 ];
 
 /** The two lamp posts of the grand art, from its top-left (scene pixels): nothing stands over them. */
