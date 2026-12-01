@@ -190,6 +190,39 @@ describe('the raid canvas', () => {
     expect(pageLabel(p)).toBe('Row 1, lane 1');
   });
 
+  it('the Players drawer lists each player’s creatures with the shared creature list, a tap opens one', () => {
+    const sample = sampleOf('placing');
+    const p = draw(sample);
+    const plate = byClass(p.root, 'rc-plate').find((el) => visibleText(el) === 'Players');
+    expect(plate).toBeDefined();
+    p.click(plate as FakeElement);
+    expect(pageLabel(p)).toBe('Players');
+    const drawer = byClass(p.root, 'pc-page')[0] as FakeElement;
+    expect(byClass(drawer, 'rc-mini')).toHaveLength(0);
+    const lists = find(drawer, (el) => el.getAttribute('role') === 'listbox');
+    const owners = new Set(
+      (sample.view.party?.row ?? []).flatMap((s) =>
+        s.creature === null ? [] : [s.creature.ownerName],
+      ),
+    );
+    expect(lists).toHaveLength(owners.size);
+    for (const list of lists) expect(String(list.getAttribute('class'))).toContain('flat');
+    const rows = find(drawer, (el) => el.getAttribute('role') === 'option');
+    const seated = (sample.view.party?.row ?? []).filter((s) => s.creature !== null).length;
+    expect(rows).toHaveLength(seated);
+    // Your own creature opens as your creature, in place of the Players page.
+    const mineSlot = (sample.view.party?.row ?? []).find((s) => s.creature?.mine === true)?.slot;
+    expect(mineSlot).toBeDefined();
+    p.click(rows[0] as FakeElement);
+    expect(pageLabel(p)).not.toBe('Players');
+  });
+
+  it('the tray marks the creatures on the board with the tray’s own board mark', () => {
+    const p = draw(sampleOf('placing'));
+    expect(byClass(p.root, 'vy-mon-board').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'rc-tray-mark')).toHaveLength(0);
+  });
+
   it('a tap on the now line opens what it names (the swap request)', () => {
     const p = draw(sampleOf('placing'));
     const button = byClass(p.root, 'rc-now-button')[0];

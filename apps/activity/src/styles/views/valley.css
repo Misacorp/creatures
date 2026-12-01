@@ -598,6 +598,12 @@ main.card:has(.vy-frame) > .hud.hud-float {
   line-height: 0;
 }
 
+/* A creature the screen marks out (the tray's built-in `out` mark): the shared out look, so it is not only the mark that says it. */
+.vy-mon-out .vy-mon-body {
+  opacity: var(--fx-out-opacity);
+  filter: var(--fx-out-filter);
+}
+
 .vy-mon-pack {
   position: absolute;
   right: -12px;

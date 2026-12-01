@@ -7,7 +7,7 @@
  */
 import { useState } from 'preact/hooks';
 import { AbilityChipV2 } from '../AbilityChipV2';
-import { ArmourChip, RuleCards } from '../BossCardV2';
+import { RuleCards } from '../BossCardV2';
 import type { Creature } from '../api';
 import { CreatureConfigurator, type ConfiguratorParts } from '../CreatureConfigurator';
 import { creatureName, getSpecies } from '../game';
@@ -28,6 +28,7 @@ import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { TalentChip } from '../TalentChip';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { ActionButton } from '../ui/ActionButton';
+import { BossHead } from '../ui/BossHead';
 import { CreatureList } from '../ui/CreatureList';
 import { MoveTile } from '../ui/MoveTile';
 import { Nameplate } from '../ui/Nameplate';
@@ -230,6 +231,7 @@ function TheirsPanel({ ctx, slot }: { ctx: PanelCtx; slot: number }) {
         }}
       >
         <CreatureList
+          class="flat"
           options={swapChoices(ctx.party, place)}
           showEffects={false}
           placedNote=""
@@ -516,15 +518,13 @@ function BossPanel({ ctx }: { ctx: PanelCtx }) {
   return (
     <PanelBody>
       <div class="rc-stack">
-        <div class="rc-boss-line">
-          <strong class="pix">{view.boss.name}</strong>
-          <ElementChip element={view.boss.element} context="boss" />
-          <ArmourChip armour={card.armour} />
-          {rank !== null && (
-            <Tag tone="rank" entry="boss-rank">
-              {rank}
-            </Tag>
-          )}
+        <BossHead
+          name={view.boss.name}
+          element={view.boss.element}
+          armour={card.armour}
+          rank={rank}
+          align="start"
+        >
           <button
             type="button"
             class="rc-help"
@@ -535,7 +535,7 @@ function BossPanel({ ctx }: { ctx: PanelCtx }) {
           >
             ?
           </button>
-        </div>
+        </BossHead>
         <RuleCards card={card} />
         <ul class="boss-moves" aria-label="Boss moves">
           {card.moves.map((move) => (
@@ -558,8 +558,9 @@ function BossPanel({ ctx }: { ctx: PanelCtx }) {
   );
 }
 
-/** Everyone on the board with their creatures as sprites and levels; a tap opens one in the right drawer. */
+/** Everyone on the board with their creatures, one `CreatureList` per player (the seat is the note); a tap opens one in the right drawer. */
 function PlayersPanel({ ctx }: { ctx: PanelCtx }) {
+  const place = placeAt(ctx);
   const byOwner = new Map<string, RowSlotView[]>();
   for (const s of ctx.party.row) {
     if (s.creature === null) continue;
@@ -573,30 +574,39 @@ function PlayersPanel({ ctx }: { ctx: PanelCtx }) {
         {[...byOwner.entries()].map(([owner, seats]) => (
           <li key={owner} class="rc-player">
             <span class="pix rc-player-name">{owner}</span>
-            <span class="rc-player-team">
-              {seats.map((s) => {
-                const c = s.creature;
-                if (c === null) return null;
-                return (
-                  <button
-                    key={s.slot}
-                    type="button"
-                    class="rc-mini"
-                    aria-label={`${c.name}, level ${String(c.level)}, ${owner}`}
-                    onClick={() => {
-                      ctx.openRight(
-                        c.mine && c.creatureId !== undefined
-                          ? { kind: 'mine', creatureId: c.creatureId }
-                          : { kind: 'theirs', slot: s.slot },
-                      );
-                    }}
-                  >
-                    <Sprite sprite={creatureSpriteOrFallback(c.species)} scale={2} />
-                    <Nameplate size="sm" level={c.level} />
-                  </button>
-                );
-              })}
-            </span>
+            <CreatureList
+              class="flat"
+              options={seats.flatMap((s) =>
+                s.creature === null
+                  ? []
+                  : [
+                      {
+                        ...baseOption({
+                          id: String(s.slot),
+                          species: s.creature.species,
+                          nickname: s.creature.name,
+                          level: s.creature.level,
+                        }),
+                        note: place(s.slot),
+                      },
+                    ],
+              )}
+              chips={false}
+              selection={{
+                mode: 'pick',
+                label: `${owner}'s creatures`,
+                onPick: (id) => {
+                  const seat = seats.find((s) => String(s.slot) === id);
+                  const c = seat?.creature;
+                  if (seat === undefined || c === undefined || c === null) return;
+                  ctx.openRight(
+                    c.mine && c.creatureId !== undefined
+                      ? { kind: 'mine', creatureId: c.creatureId }
+                      : { kind: 'theirs', slot: seat.slot },
+                  );
+                },
+              }}
+            />
           </li>
         ))}
       </ul>
