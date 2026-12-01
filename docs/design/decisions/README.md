@@ -510,7 +510,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
-- 2026-12-01 The House room is filled by the house around it; the cutaway fits by scale and pans only sideways
+- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height and pans only sideways
 - 2026-11-27 \[Misa\] Reaction partners: dim the rest, partners wear v1's reaction ring
 - 2026-11-26 Touching a creature lights its reaction partners, from kits alone \[Misa\] (amended)
 - 2026-11-17 The House place is a canvas: the player's house is the scene

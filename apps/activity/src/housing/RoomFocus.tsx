@@ -337,7 +337,9 @@ function HouseAround({
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
-    at === undefined ? { planeLeft: 0, planeTop: 0 } : aroundPlace(at, around, scale, stage, reserve);
+    at === undefined
+      ? { planeLeft: 0, planeTop: 0 }
+      : aroundPlace(at, around, scale, stage, reserve);
   return (
     <div
       class="house-around"

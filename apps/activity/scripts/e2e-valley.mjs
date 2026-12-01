@@ -4959,7 +4959,9 @@ try {
           if (spotBox.x + spotBox.width > drawerBox.x + 1)
             throw new Error('the open drawer covers the selected spot');
           if (room.x + room.width > drawerBox.x + 12)
-            throw new Error(`the open drawer covers the room: ${JSON.stringify([room, drawerBox])}`);
+            throw new Error(
+              `the open drawer covers the room: ${JSON.stringify([room, drawerBox])}`,
+            );
         }
         await page.keyboard.press('Escape');
         await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });

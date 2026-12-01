@@ -234,6 +234,18 @@
   z-index: 4;
 }
 
+/*
+  The pan hint on a cutaway is read against sky: a darker fade and a twice-size arrow (the shared hint is tuned for a dark map).
+  Wanted from the valley session: a `size` option on `ui/PanHint` so no place overrides it.
+*/
+.house-scene[data-canvas] .pan-hint {
+  --pan-hint-bg: rgb(5 8 24 / 0.85);
+}
+
+.house-scene[data-canvas] .pan-hint-edge::after {
+  scale: 2;
+}
+
 /* The whole height of the house is on show (the scale was picked for it): the stage's step of extra sky is not a pan. */
 .house-scene[data-fit='height'] > .house-view {
   overflow-y: hidden;
