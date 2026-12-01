@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
+
+ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current
+
+**Decision.** Four taste calls are built as one constant each, off in production with the valley switches, for Misa to pick from pictures. Defaults are the implementer's pick. `SCOUT_FLOW` (`signpost-view.ts`): `A` sends a scout in three steps (place, scout, one screen whose gold button carries a new seat's price), `B` in two (the scout list with the gold button under it), `C` is the old five; A and B use the scout's own seat, else the first free one, else buy one with the send, leave the kit to the scout's sheet, name the icons there and show what a full pack brings in whole numbers or "1 in N packs". Default `A`. `PADDOCK_EVERYONE` (`paddock-canvas.ts`): `A` makes the Paddock's left drawer the same `EveryoneList` as the Bonfire's, `B` keeps the Creatures page; default `A`. `SIGNPOST_CENTRE` (`SignpostMap.tsx`): `A` centres the land of the Signpost map in a wide window with the sea at the west edge, `B` as it was; default `A`. `VALLEY_PAN` (`valley-logic.ts`): `A` keeps scale 2 and lets a panning phone map come to rest where no place is cut by an edge, the HUD or the tray, `B` draws a phone's map at scale 1 so more fits; default `A`. The Forge Floor collect moment (VW07) is not built: floors are collected by the server's settle pass and there is no collect action to call, so a moment needs a worker change.
+
+**Reasoning.** `A` of the scout flow drops the seat and kit steps nobody chose on purpose and keeps one explicit send, which is safe because a spend is never silent and a send is undone by "Back to resting". The icon names on the scout sheet sit in the label cell, never as an amount in words, so the 2026-11-06 rule on costs (icon and number) still holds. The Paddock list matches the Bonfire's so "everyone here" is one component, at the price of the Creatures page's find and sort in the valley (B keeps them). Centring only differs in a window wider than the art. Pan stops keep the art's size (the pixel art at 2) and move at most three quarters of a window; scale 1 shows all 11 places at 800x480 but the names crowd.
+
 ## 2026-12-01: The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
 
 ID: `2026-12-01-the-forge-has-a-short-window` · Status: current
