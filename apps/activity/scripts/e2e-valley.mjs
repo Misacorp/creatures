@@ -3932,7 +3932,8 @@ try {
         await page.waitForTimeout(300);
         await shot('market-broker-posted');
         await broker.click();
-        await waitFor(rightPanel.getByText(/Swaps\s+12\s+for\s+5, with a 10% chance of one extra/));
+        // The rate and the bonus are the table's rows (no sentence says them again).
+        await waitFor(rightPanel.getByText(/10% of trades give/));
         await page.waitForTimeout(400);
         await expectTopmost(rightPanel, 'the broker panel');
         await shot('market-rates');
@@ -3940,7 +3941,7 @@ try {
         await rightPanel
           .getByRole('button', { name: /^Trades toward: What the orders need/ })
           .click();
-        await waitFor(rightPanel.getByText(/It never trades the few shards you keep/));
+        await waitFor(rightPanel.getByText(/The few shards you keep for the Forge are never traded/));
         await page.waitForTimeout(500);
         if ((await page.getByRole('dialog').count()) !== 0)
           throw new Error('a sheet is over the drawer');
