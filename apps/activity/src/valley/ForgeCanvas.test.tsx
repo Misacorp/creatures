@@ -216,7 +216,8 @@ describe('the Forge canvas: the scene', () => {
     expect(names.some((n) => /^The floor/.test(n))).toBe(true);
     // The outline is dashed and its price is icons, never words.
     const outline = target(p, /^A new anvil/);
-    expect(outline.getAttribute('class')).toMatch(/cv-slot/);
+    // The free spot is a marker on the ground (`SeatTarget` `marker`), no dashed box.
+    expect(outline.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(badgesIn(outline).length).toBeGreaterThan(0);
     expect(visibleText(outline)).not.toMatch(/Acorns|scrap/);
   });

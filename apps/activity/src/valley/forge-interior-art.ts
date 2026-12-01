@@ -75,15 +75,45 @@ export const PIECE_SIZE: Readonly<Record<InteriorPiece, { w: number; h: number }
 
 const cache = new Map<string, SpriteDef>();
 
-/** A piece of the interior by name: at night (the set's main palette) or by day. Cached. */
-export function interiorSprite(piece: InteriorPiece, night: boolean): SpriteDef {
-  const key = `${piece}:${night ? 'n' : 'd'}`;
+/** How far a dressing piece's every colour is blended toward the room's shadow colour (one number to tune). */
+export const DRESSING_DIM = 0.25;
+/** The room's shadow colour, at night and by day. */
+export const SHADOW = { night: '#1c1a2c', day: '#3a2e2a' } as const;
+
+/** `hex` (`#rrggbb` or `#rgb`) blended `share` of the way toward `toward`; anything else is left as it is. */
+export function blendHex(hex: string, toward: string, share: number): string {
+  const parse = (h: string): number[] | null => {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(h);
+    const body = m?.[1];
+    if (body === undefined) return null;
+    const full = body.length === 3 ? [...body].map((c) => c + c).join('') : body;
+    return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16));
+  };
+  const a = parse(hex);
+  const b = parse(toward);
+  if (a === null || b === null) return hex;
+  const mixed = a.map((c, i) => Math.round(c + ((b[i] ?? c) - c) * share));
+  return `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** A piece of the interior by name: at night (the set's main palette) or by day; `dim` blends its palette toward the shadow. Cached. */
+export function interiorSprite(piece: InteriorPiece, night: boolean, dim = false): SpriteDef {
+  const key = `${piece}:${night ? 'n' : 'd'}${dim ? ':dim' : ''}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   const concept = VALLEY_FORGE_INTERIOR_CONCEPTS.sprites[piece];
   if (concept === undefined) throw new Error(`valley-forge-interior has no ${piece}`);
   const day = concept.alts?.['day'];
-  const sprite = night || day === undefined ? concept.sprite : swapPalette(concept.sprite, day);
+  const base = night || day === undefined ? concept.sprite : swapPalette(concept.sprite, day);
+  const toward = night ? SHADOW.night : SHADOW.day;
+  const sprite: SpriteDef = dim
+    ? {
+        ...base,
+        palette: Object.fromEntries(
+          Object.entries(base.palette).map(([k, c]) => [k, blendHex(c, toward, DRESSING_DIM)]),
+        ),
+      }
+    : base;
   cache.set(key, sprite);
   return sprite;
 }

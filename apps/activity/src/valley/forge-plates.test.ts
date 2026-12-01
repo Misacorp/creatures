@@ -52,7 +52,7 @@ function plates(w: number, h: number, owned: number): Rect[] {
   plate('Bag', lay.chest.x + lay.chest.w / 2, lay.chest.y + lay.chest.h, 3);
   plate('Floor', lay.crate.x + lay.crate.w / 2 + FLOOR_PLATE_X, lay.crate.y + lay.crate.h, 5);
   for (const [i, cell] of lay.cells.entries()) {
-    plate(`Anvil ${String(i)}`, cell.x + cell.w / 2, cell.y + PLATE_AT, 12);
+    plate(`Anvil ${String(i)}`, cell.x + cell.w / 2, cell.y + PLATE_AT, 15);
     if (i < owned) {
       // A smith's bubble: over the smith's head, centred on its sprite (16 wide).
       const cx = (cell.smith.x + 8) * s;
@@ -67,7 +67,7 @@ function plates(w: number, h: number, owned: number): Rect[] {
   }
   for (const [i, spot] of lay.backSpots.entries()) {
     // Target: 14 x 16 at (x - 7, y - 14); its plate sits `backPlateAt` down from the target's top.
-    plate(`Smith ${String(i)}`, spot.x, spot.y - 14 + backPlateAt(i, s), 10);
+    plate(`Smith ${String(i)}`, spot.x, spot.y - 14 + backPlateAt(i, s), 15);
   }
   return out;
 }
