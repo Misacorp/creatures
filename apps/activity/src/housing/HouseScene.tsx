@@ -132,6 +132,9 @@ export interface HouseSceneProps {
  */
 const CANVAS_WIDE_SCALE = 4;
 
+/** The cutaway is never drawn under this (the estate's spots would be 12 px): taller than the stage, it pans up and down too. */
+const CANVAS_MIN_SCALE = 2;
+
 /** The cutaway: see the file comment. */
 export function HouseScene({
   house,
@@ -172,15 +175,16 @@ export function HouseScene({
     natural.box.h + GROUND_MARGIN,
     boxHeight,
   );
-  // A canvas takes the largest whole scale (phone 2, wide 3 at most) at which the building's HEIGHT fits the stage, so it never pans up
-  // and down and the sky above is only what is left over; it pans sideways only, opened on the Hearth (`overviewScroll`). A building that
-  // fits both ways at that scale does not pan. Taller than the stage even at 1: drawn at 1. `overview` (dev only, the workbench) is the
-  // other pick: scale 1 whatever the size.
+  // A canvas takes the largest whole scale (phone 2, wide 4 at most) at which the building's HEIGHT fits the stage, and never under 2: a
+  // building that fits both ways does not pan, the rest pan sideways only, opened on the Hearth (`overviewScroll`). A building taller
+  // than the stage even at 2 (the estate with its tower) pans up and down as well, opening with the ground floor in view. `overview`
+  // (dev only, the workbench) is the other pick: scale 1, the whole house, whatever the size.
   const buildingH = natural.box.h + GROUND_MARGIN;
   let canvasScale = fit.scale;
   if (canvas) {
-    canvasScale = 1;
-    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : CANVAS_WIDE_SCALE; s >= 1; s--) {
+    const floor = overview ? 1 : CANVAS_MIN_SCALE;
+    canvasScale = floor;
+    for (let s = overview ? 1 : boxWidth < 700 ? PHONE_SCALE : CANVAS_WIDE_SCALE; s >= floor; s--) {
       if (buildingH * s <= boxHeight) {
         canvasScale = s;
         break;

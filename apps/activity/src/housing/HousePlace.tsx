@@ -33,6 +33,7 @@ import {
   type Opener,
 } from '../valley/PlaceCanvas';
 import { StepBody, StepHold } from '../valley/PanelStep';
+import { PlaceRow } from '../valley/PlacesList';
 import type { CatalogueTile } from './catalogue-view';
 import { TileCard } from './CataloguePanel';
 import {
@@ -128,7 +129,7 @@ export interface HousePlaceProps {
 
 /** The left drawer of the canvas: the house's collections and overviews, which belong to no one spot. */
 type LeftPanel = {
-  kind: 'build' | 'looks' | 'catalogue' | 'visits' | 'journal' | 'stats' | 'keepsakes';
+  kind: 'build' | 'looks' | 'catalogue' | 'visits' | 'books';
   /** The part whose page is open in Build (a step of the drawer). */
   focus?: string;
   from: Opener | null;
@@ -678,18 +679,65 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
           title: DRILL_TITLES[left.kind],
           children: <PanelBody>{drillBody(left.kind, undefined)}</PanelBody>,
         };
-      } else if (left.kind === 'keepsakes') {
-        leftPanel = {
-          ...base,
-          title: 'Keepsakes',
-          children: <PanelBody>{canvas.keepsakes}</PanelBody>,
-        };
       } else {
-        leftPanel = {
-          ...base,
-          title: left.kind === 'journal' ? 'Journal' : 'Stats',
-          children: <PanelBody>{canvas.book(left.kind)}</PanelBody>,
-        };
+        // The books (Journal, Stats, Keepsakes) behind one tool: a list of rows, each a step of the drawer with Back to the list.
+        const page = left.focus as 'journal' | 'stats' | 'keepsakes' | undefined;
+        const books = [
+          {
+            id: 'journal' as const,
+            name: 'Journal',
+            glyph: 'journal',
+            line: 'your finds and firsts',
+          },
+          { id: 'stats' as const, name: 'Stats', glyph: 'stats', line: 'your numbers' },
+          ...(canvas.keepsakes === undefined || canvas.keepsakes === null
+            ? []
+            : [
+                { id: 'keepsakes' as const, name: 'Keepsakes', glyph: 'gift', line: 'thanks kept' },
+              ]),
+        ];
+        const book = books.find((x) => x.id === page);
+        leftPanel =
+          book === undefined || page === undefined
+            ? {
+                ...base,
+                title: 'Books',
+                children: (
+                  <PanelBody>
+                    <div class="dr-stack">
+                      {books.map((x) => (
+                        <PlaceRow
+                          key={x.id}
+                          glyph={x.glyph}
+                          name={x.name}
+                          line={x.line}
+                          onClick={() => {
+                            setLeft({ kind: 'books', focus: x.id, from: left.from });
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </PanelBody>
+                ),
+              }
+            : {
+                ...base,
+                title: 'Books',
+                wizard: true,
+                backLabel: 'to the books',
+                children: (
+                  <StepBody
+                    title={book.name}
+                    backLabel="to the books"
+                    onBack={() => {
+                      setLeft({ kind: 'books', from: left.from });
+                    }}
+                    focusBack
+                  >
+                    {page === 'keepsakes' ? canvas.keepsakes : canvas.book(page)}
+                  </StepBody>
+                ),
+              };
       }
     }
 
@@ -775,77 +823,83 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       expanded: boolean;
       count?: number;
     }[] = [
-      ...(['build', 'looks', 'catalogue', 'visits'] as const).map((kind) => ({
-        id: kind,
-        name: { build: 'Build', looks: 'Looks', catalogue: 'Catalogue', visits: 'Visit' }[kind],
-        glyph: { build: 'home', looks: 'stamp', catalogue: 'gem', visits: 'door' }[kind],
-        line:
-          kind === 'looks'
-            ? 'the roof, walls and frame'
-            : lines[kind === 'visits' ? 'visits' : kind],
-        open: (opener: Opener) => {
-          openLeft(kind, opener);
-        },
-        expanded: left?.kind === kind,
-        ...(kind === 'catalogue' && finds !== null
-          ? { count: finds.reduce((n, f) => n + f.n, 0) }
-          : {}),
-      })),
       {
-        id: 'mailbox',
-        name: 'Mailbox',
-        glyph: 'mail',
-        line: mailLabel,
-        open: (opener) => {
-          openSide('mailbox', opener);
+        id: 'build',
+        name: 'Build',
+        glyph: 'home',
+        line: lines.build,
+        open: (o) => {
+          openLeft('build', o);
         },
-        expanded: side?.kind === 'mailbox',
-        ...(own.mailbox.gifts > 0 ? { count: own.mailbox.gifts } : {}),
+        expanded: left?.kind === 'build',
       },
       {
         id: 'workbench',
         name: 'Workbench',
         glyph: 'anvil',
         line: 'make pieces',
-        open: (opener) => {
-          openSide('workbench', opener);
+        open: (o) => {
+          openSide('workbench', o);
         },
         expanded: side?.kind === 'workbench',
       },
       {
-        id: 'journal',
-        name: 'Journal',
-        glyph: 'journal',
-        line: 'your finds and firsts',
+        id: 'looks',
+        name: 'Looks',
+        glyph: 'stamp',
+        line: 'the roof, walls and frame',
         open: (o) => {
-          openLeft('journal', o);
+          openLeft('looks', o);
         },
-        expanded: left?.kind === 'journal',
+        expanded: left?.kind === 'looks',
       },
       {
-        id: 'stats',
-        name: 'Stats',
-        glyph: 'stats',
-        line: 'your numbers',
+        id: 'catalogue',
+        name: 'Catalogue',
+        glyph: 'gem',
+        line: lines.catalogue,
         open: (o) => {
-          openLeft('stats', o);
+          openLeft('catalogue', o);
         },
-        expanded: left?.kind === 'stats',
+        expanded: left?.kind === 'catalogue',
+        ...(finds !== null ? { count: finds.reduce((n, f) => n + f.n, 0) } : {}),
       },
-      ...(canvas.keepsakes === undefined || canvas.keepsakes === null
-        ? []
-        : [
+      {
+        id: 'visits',
+        name: 'Visit',
+        glyph: 'door',
+        line: lines.visits,
+        open: (o) => {
+          openLeft('visits', o);
+        },
+        expanded: left?.kind === 'visits',
+      },
+      // The mailbox is a tool only while gifts wait (with their count): otherwise it is just the mailbox in the yard.
+      ...(own.mailbox.gifts > 0
+        ? [
             {
-              id: 'keepsakes',
-              name: 'Keepsakes',
-              glyph: 'gift',
-              line: 'thanks kept',
+              id: 'mailbox',
+              name: 'Mailbox',
+              glyph: 'mail',
+              line: mailLabel,
               open: (o: Opener) => {
-                openLeft('keepsakes', o);
+                openSide('mailbox', o);
               },
-              expanded: left?.kind === 'keepsakes',
+              expanded: side?.kind === 'mailbox',
+              count: own.mailbox.gifts,
             },
-          ]),
+          ]
+        : []),
+      {
+        id: 'books',
+        name: 'Books',
+        glyph: 'journal',
+        line: 'journal, stats and keepsakes',
+        open: (o) => {
+          openLeft('books', o);
+        },
+        expanded: left?.kind === 'books',
+      },
     ];
     // Build and Workbench show a refusal themselves, next to what was tapped: one alert, not two.
     const showError = house.error !== null && left?.kind !== 'build' && side?.kind !== 'workbench';

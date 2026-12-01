@@ -94,24 +94,16 @@ describe('the House place as a canvas', () => {
         name,
       ).toHaveLength(1);
     }
-    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Looks, Catalogue, Visit, the yard's Mailbox and
-    // Workbench (one tap from the at-rest view on a phone), Journal and Stats.
+    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Workbench, Looks, Catalogue, Visit, the Mailbox
+    // while gifts wait (the sample has gifts) and the Books behind one tool.
     const toolPlates = plateTexts(first(byClass(p.root, 'pc-tools')));
-    for (const name of [
-      'Build',
-      'Looks',
-      'Catalogue',
-      'Visit',
-      'Mailbox',
-      'Workbench',
-      'Journal',
-      'Stats',
-    ]) {
+    for (const name of ['Build', 'Workbench', 'Looks', 'Catalogue', 'Visit', 'Mailbox', 'Books']) {
       expect(
         toolPlates.filter((t) => t === name),
         name,
       ).toHaveLength(1);
     }
+    expect(toolPlates).not.toContain('Journal');
     // One plate per clickable thing: every room button and every fixture holds exactly one.
     for (const el of [...byClass(p.root, 'house-room'), ...byClass(p.root, 'house-fixture')]) {
       expect(byClass(el, 'cv-plate'), el.getAttribute('aria-label') ?? '').toHaveLength(1);
@@ -146,11 +138,14 @@ describe('the House place as a canvas', () => {
     expect(page1.getAttribute('aria-label')).toBe('Mailbox');
     p.click(first(byClass(p.root, 'drill-back')));
     await settle(p);
-    p.click(first(byName(p.root, 'button', /^Journal, /)));
+    // The books are one tool; Journal is a row of its drawer, then a step with Back to the list.
+    p.click(first(byName(p.root, 'button', /^Books, /)));
     await settle(p);
     const page2 = first(byClass(p.root, 'pc-page'));
     expect(page2.getAttribute('data-side')).toBe('left');
-    expect(visibleText(page2)).toContain('The journal page');
+    p.click(first(byName(p.root, 'button', /^Journal/)));
+    await settle(p);
+    expect(visibleText(first(byClass(p.root, 'pc-page')))).toContain('The journal page');
   });
 
   it('focuses a room with a plate on each spot, and a spot opens its choices in the right panel', async () => {
