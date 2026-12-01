@@ -23,7 +23,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { Alert } from '../ui/Alert';
-import { CloseGlyph } from '../ui/Drawer';
+import { CloseButton } from '../ui/CloseButton';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
@@ -182,9 +182,7 @@ function Page({
         // The drawer's head on a phone too: the title and the X (the first step's Back would only repeat the HUD's back arrow).
         <div class="side-panel-head pc-page-head">
           <h2 class="pc-page-title">{panel.title}</h2>
-          <button type="button" class="side-panel-close" aria-label="Close" onClick={panel.onClose}>
-            <CloseGlyph />
-          </button>
+          <CloseButton size="panel" class="side-panel-close" onClick={panel.onClose} />
         </div>
       ) : (
         <DrillHead
