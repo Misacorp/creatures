@@ -14,6 +14,7 @@
  * spot (the bag, the floor, the plans, the project board). A phone shows the open panel as its own page. Every action is the game's
  * and the server decides.
  */
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature, ValleyVisit } from '../api';
@@ -23,13 +24,7 @@ import { Bar } from '../ui/Bar';
 import { type CommonsActions } from './CommonsBoard';
 import { CommonsFire } from './CommonsFire';
 import { useForgeSteps, type ForgeCard } from './forge-steps';
-import {
-  COMMUNAL_DROP,
-  Shelf,
-  type ForgeActions,
-  type ForgeStart,
-  type OrderOpen,
-} from './ForgeAnvils';
+import { Shelf, type ForgeActions, type ForgeStart, type OrderOpen } from './ForgeAnvils';
 import { ForgeAnvilPanel, type AnvilStep } from './ForgeAnvilPanel';
 import { ForgeBuyPanel } from './ForgeBuyPanel';
 import { OrderEditor, type OrderShell } from './OrderEditor';
@@ -169,13 +164,15 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   const creatureOf = (id: string | null): Creature | undefined =>
     id === null ? undefined : creatures.find((c) => c.id === id);
 
+  const forgePost = cornerState(visit, 'forge', commons, creatures).post;
   const drop = useCanvasDrop({
     busy,
     onDrop: (creatureId, anvilId) => {
       if (anvilId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (anvilId === COMMUNAL_DROP && commons !== undefined) {
-        void commons.post('forge', creatureId);
-        return dropOutcome('valid', null, null, '');
+      if (anvilId === communalDrop('forge')) {
+        return helperDrop('forge', creatureId, forgePost, commons)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
       const anvil = visit.anvils.find((a) => a.id === anvilId);
       if (anvil === undefined || anvil.creatureId === creatureId) {
@@ -398,11 +395,13 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
             busy={busy}
             commons={commons}
             intro={<CommonsFire visit={visit} onOpen={steps.openFire} />}
-            dropId={COMMUNAL_DROP}
-            over={drop.over === COMMUNAL_DROP}
+            dropId={communalDrop('forge')}
+            over={drop.over === communalDrop('forge')}
             start={start?.commons}
           />,
         ),
+        // The board's head is the title and the X whether it shows the list or a step (the step has its own Back).
+        wizard: true,
       };
     }
   }

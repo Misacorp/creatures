@@ -91,12 +91,13 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   margin: 0;
 }
 
 button.sp-pack {
   width: 100%;
+  min-height: 2.75rem;
   padding: 0.25rem 0.5rem;
   background: var(--night);
   box-shadow: 0 0 0 var(--px) var(--ink);

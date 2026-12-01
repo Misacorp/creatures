@@ -76,6 +76,8 @@
 .world-map-places {
   position: absolute;
   inset: 0;
+  /* Centred (`WorldMap` `centre`): the places move east with the art. */
+  left: var(--wm-lead, 0px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -479,9 +481,10 @@
   pointer-events: none;
 }
 
-/* The art stands over the ground under it. */
+/* The art stands over the ground under it (centred, east of the sea by `--wm-lead`). */
 .world-map-stage > .world-map-canvas {
   position: relative;
+  left: var(--wm-lead, 0px);
 }
 
 .world-map-ground canvas {

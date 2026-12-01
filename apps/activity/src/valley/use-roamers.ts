@@ -30,6 +30,29 @@ export interface Person<C extends Pick<Creature, 'id' | 'species' | 'shiny'> = C
   z: number;
 }
 
+/**
+ * The spot the `i`th of `count` creatures starts on: spread over the area's columns (never all in the first column) and, when fewer
+ * than a row's worth, staggered over its rows. `slots` come row by row (`crowdSlots`).
+ */
+export function startSlot(
+  slots: readonly { x: number; y: number }[],
+  i: number,
+  count: number,
+): { x: number; y: number } | undefined {
+  const xs = [...new Set(slots.map((s) => s.x))];
+  const ys = [...new Set(slots.map((s) => s.y))];
+  const cols = xs.length;
+  const rows = ys.length;
+  if (cols === 0 || rows === 0) return undefined;
+  const per = Math.min(Math.max(1, count), cols);
+  const c = i % per;
+  const col = Math.min(cols - 1, Math.floor(((c + 0.5) * cols) / per));
+  const row = count <= cols ? c % rows : Math.min(rows - 1, Math.floor(i / per));
+  const x = xs[col];
+  const y = ys[row];
+  return x === undefined || y === undefined ? undefined : { x, y };
+}
+
 /** The creatures (already capped by the caller) wander inside `area`; positions are in the area's own coordinates. */
 export function useRoamers<C extends Pick<Creature, 'id' | 'species' | 'shiny'>>(
   creatures: readonly C[],
@@ -50,7 +73,7 @@ export function useRoamers<C extends Pick<Creature, 'id' | 'species' | 'shiny'>>
     const rng = createSeededRng(`valley-${c.id}`);
     const w = newWalker(rng, area, { index: i, of: creatures.length });
     // Everyone starts on a spot a gap from the others (spread over the spots), not in a heap.
-    const slot = slots[Math.floor((i * slots.length) / Math.max(1, creatures.length))];
+    const slot = startSlot(slots, i, creatures.length);
     walkers.current.set(c.id, { w: slot === undefined ? w : { ...w, x: slot.x, y: slot.y }, rng });
   }
   // A creature held by a hand stands where it is held; let go, it wanders on from there.

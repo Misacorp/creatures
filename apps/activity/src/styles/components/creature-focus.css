@@ -196,6 +196,9 @@ button.cc-open:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow-wrap: normal;
+  /* A 44 px tap without moving the card: the pad is paid back by the negative margin. */
+  padding-block: 0.625rem;
+  margin-block: -0.625rem;
 }
 
 /* The tags in words under the name: one height for chips and badges, so the row reads as one strip. */

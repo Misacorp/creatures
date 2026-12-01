@@ -48,6 +48,11 @@ export interface WorldMapProps {
    */
   fill?: boolean;
   /**
+   * With `fill`, in a window wider than the art: the land is centred in the window (the sea stays at the west edge, grass between it and
+   * the land) instead of standing at the west edge with the grass all to the east. A taste call, `SIGNPOST_CENTRE`.
+   */
+  centre?: boolean;
+  /**
    * With `fill`: a box taller than the art gets the map's own ground (grass, the sea at the west edge) above and below it, instead of
    * a flat green band. On by default; the valley's Signpost canvas relies on it.
    */
@@ -70,6 +75,7 @@ export function WorldMap({
   scale: fixed,
   overlay,
   fill = false,
+  centre = false,
   ground = true,
 }: WorldMapProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -82,39 +88,50 @@ export function WorldMap({
   useDragScroll(mapRef);
   const pixelWidth = MAP_SIZE.width * scale;
   const pixelHeight = MAP_SIZE.height * scale;
-  const placements = useMemo(() => mapPlacements(), []);
   const ordered = mapReadingOrder(places);
-
-  useEffect(() => {
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) drawSprites(ctx, placements, scale, 0, { width: pixelWidth, height: pixelHeight });
-  }, [placements, scale, pixelWidth, pixelHeight]);
 
   // A window wider than the map: the map goes on in grass, east of its edge (the sea stays at the west edge, next
   // to the rail), so no dark bar shows beside it. The grass tiles continue the map's own grid (its width is a
   // whole number of tiles). The 6 px are the map's side padding (world-map.css).
   const more = Math.max(0, Math.floor(available - 6 - pixelWidth));
+  // Centred: the art moves east by half the spare width, in whole grass tiles so the ground's grid carries on.
+  const grassStep = GRASS_TILE * scale;
+  const lead =
+    fill && centre && ground ? Math.floor(Math.floor(more / 2) / grassStep) * grassStep : 0;
+  // Moved east (`lead`), the art's sea is drawn with the ground (at the window's west edge), not with the art that moves east.
+  const placements = useMemo(() => {
+    const all = mapPlacements();
+    if (lead === 0) return all;
+    const sea = worldSprite('sea');
+    return all.filter((p) => p.sprite !== sea);
+  }, [lead]);
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) drawSprites(ctx, placements, scale, 0, { width: pixelWidth, height: pixelHeight });
+  }, [placements, scale, pixelWidth, pixelHeight]);
+
   useEffect(() => {
     const ctx = moreRef.current?.getContext('2d');
-    if (!ctx || more === 0) return;
+    if (!ctx || more === 0 || lead > 0) return;
     const grass = worldSprite('grass');
     const tiles = [];
     for (let y = 0; y < MAP_SIZE.height; y += GRASS_TILE) {
       for (let x = 0; x * scale < more; x += GRASS_TILE) tiles.push({ sprite: grass, x, y });
     }
     drawSprites(ctx, tiles, scale, 0, { width: more, height: pixelHeight });
-  }, [more, scale, pixelHeight]);
+  }, [more, lead, scale, pixelHeight]);
 
   // A box taller than the art (a phone's, tall and narrow): the ground goes on above and below it, in whole sea tiles so the grid and
   // the sea's wave edge carry on. The wrapper is cut to the room there really is, so it adds nothing to scroll.
   const box = useSize(rootRef);
   const room = fill && ground ? Math.max(0, Math.floor((box.height - pixelHeight) / 2)) : 0;
+  const drawGround = room > 0 || lead > 0;
   const tile = SEA_TILE_HEIGHT * scale;
   const rounded = Math.ceil(room / tile) * tile;
   const groundRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = groundRef.current?.getContext('2d');
-    if (!ctx || room === 0) return;
+    if (!ctx || !drawGround) return;
     const rows = (pixelHeight + 2 * rounded) / scale;
     const grass = worldSprite('grass');
     const sea = worldSprite('sea');
@@ -129,7 +146,7 @@ export function WorldMap({
       width: pixelWidth + more,
       height: pixelHeight + 2 * rounded,
     });
-  }, [room, rounded, scale, pixelWidth, pixelHeight, more]);
+  }, [drawGround, rounded, scale, pixelWidth, pixelHeight, more]);
 
   /** Left and Right move focus along the reading order from the marker `from` and bring it into view. */
   const onArrow = (from: string, event: KeyboardEvent): void => {
@@ -151,6 +168,7 @@ export function WorldMap({
     '--wm-w': `${String(pixelWidth)}px`,
     '--wm-h': `${String(pixelHeight)}px`,
     '--wm-more': `${String(more)}px`,
+    '--wm-lead': `${String(lead)}px`,
   });
   const classes = ['world-map'];
   if (night) classes.push('night');
@@ -167,7 +185,7 @@ export function WorldMap({
         }}
       >
         <div class="world-map-stage">
-          {room > 0 && (
+          {drawGround && (
             <div
               class="world-map-ground"
               aria-hidden="true"
@@ -190,7 +208,7 @@ export function WorldMap({
             height={pixelHeight}
             aria-hidden="true"
           />
-          {more > 0 && (
+          {more > 0 && lead === 0 && (
             <canvas
               ref={moreRef}
               class="world-map-more"

@@ -40,7 +40,7 @@ export function CreatureSummary({
     <div class="dr-stack cs-summary">
       <CreatureHead creature={creature} state={state} nameless scale={SUMMARY_SCALE} />
       <ExperienceRow creature={creature} />
-      <p class="sp-line cs-doing">{doing}</p>
+      {doing !== '' && <p class="sp-line cs-doing">{doing}</p>}
       {gain !== undefined && <p class="sp-line cs-gain">{gain}</p>}
       {children}
     </div>

@@ -34,6 +34,14 @@ import type { Placement, Rect } from './valley-art';
  */
 export const PADDOCK_VARIATION = 'A' as 'A' | 'B';
 
+/**
+ * The Paddock's left drawer (U22, a taste call that is Misa's, audit 2026-11-30): `A`, the list of everyone, built as the Bonfire's is
+ * (`EveryoneList`: picture, name, level and where it is; a tap opens its card in the right drawer); `B`, as it was, the whole Creatures
+ * page (`Collection`: find, sort, the catches and every creature's page). One switch for the drawer.
+ */
+export type PaddockEveryone = 'A' | 'B';
+export const PADDOCK_EVERYONE = 'A' as PaddockEveryone;
+
 /** Whether the Paddock shows the creature row under its scene (variation A). */
 export const PADDOCK_HAS_ROW = PADDOCK_VARIATION === 'A';
 
@@ -101,7 +109,13 @@ export function paddockLayout(
   return placeLayout(g, paddockFit(corner));
 }
 
-type YardLayout = Pick<PlaceLayout, 'mode' | 'ring' | 'corner' | 'horizon'>;
+type YardLayout = Pick<PlaceLayout, 'mode' | 'ring' | 'corner' | 'horizon' | 'box'>;
+
+/**
+ * The art row under the rails' lowest visible row (the fence art is 64 x 51; its lowest rail ends on row 37): a creature whose top is on
+ * this row or lower stands wholly on open ground in front of the rails, never over them.
+ */
+const RAILS_END_ROW = 38;
 
 /**
  * The yard the creatures roam, in scene pixels (the top-left a creature may stand at): the working area's width (the trees stand just
@@ -116,6 +130,9 @@ export function yardFor(
 ): Rect {
   const bounds = standBounds(g);
   const ground = groundArea(g, lay.horizon);
+  // The pen's open ground is the meadow in front of its rails: the whole creature starts under the lowest rail, never over a rail.
+  const open = lay.box.y + RAILS_END_ROW;
+  const top = Math.max(ground.y, open);
   const floor =
     (lay.mode === 'below' && lay.corner !== null ? lay.corner.y - GAP_BELOW : g.H - 2) -
     underFront(g.s);
@@ -123,9 +140,9 @@ export function yardFor(
   const right = Math.min(bounds.x + bounds.width, lay.ring.right - CREATURE_PX + 1, stop);
   return {
     x,
-    y: ground.y,
+    y: top,
     width: Math.max(1, right - x),
-    height: Math.max(1, floor - CREATURE_PX - ground.y),
+    height: Math.max(1, floor - CREATURE_PX - top),
   };
 }
 

@@ -9,6 +9,7 @@
  * its mastery (V-RET-9) in `ui/DataTable`s. Buying a seat or a kit is a keyed spend with one clear button and its cost (`ActionButton`).
  * The pure words are `signpost-view.ts`; every spend and move is the game's (the server decides).
  */
+import { communalDrop } from './builders-corner';
 import { useRef, useState } from 'preact/hooks';
 import type { ScoutKit, ValleySeatView } from '@creatures/game';
 import type { Creature, ValleyVisit } from '../api';
@@ -45,6 +46,9 @@ import {
   packContents,
   packLine,
   perDayRows,
+  perTripRows,
+  SCOUT_FLOW,
+  SCOUT_ICON_NAMES,
   placeName,
   seatPrice,
 } from './signpost-view';
@@ -53,7 +57,6 @@ import {
 const REMOVE_ID = '';
 
 /** The id of the card a hand drops a creature on to help build (the project board's communal seat). */
-const COMMUNAL_DROP = 'communal:signpost';
 
 /** Why a price in Acorns cannot be paid; null when it can. */
 function shortReason(acorns: number, price: number): ShortOf | null {
@@ -132,7 +135,7 @@ export function SignpostSeats({
     locate: (p) => seatAt(p.x, p.y),
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === COMMUNAL_DROP && commons !== undefined) {
+      if (seatId === communalDrop('signpost') && commons !== undefined) {
         void commons.post('signpost', creatureId);
         return dropOutcome('valid', null, null, '');
       }
@@ -368,8 +371,8 @@ export function SignpostSeats({
           acorns={acorns}
           busy={busy}
           actions={commons}
-          dropId={COMMUNAL_DROP}
-          over={drag.drag?.over === COMMUNAL_DROP}
+          dropId={communalDrop('signpost')}
+          over={drag.drag?.over === communalDrop('signpost')}
           {...(start.commons === undefined ? {} : { start: start.commons })}
         />
       )}
@@ -573,6 +576,8 @@ export function SignpostSeats({
 /** What the pack holds now, and what the seat brings a day, with the fit, the mastery and the kit that make it (V-RET-9). */
 export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
   const held = packContents(seat);
+  const named = SCOUT_FLOW !== 'C';
+  const iconNames = SCOUT_ICON_NAMES;
   return (
     <div class="dr-stack pix-panel">
       <p class="sp-note">{packLine(seat)}</p>
@@ -581,12 +586,24 @@ export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
         <p class="muted">Nothing yet.</p>
       ) : (
         <DataTable
-          rows={seatDataRows(held.map((r) => ({ ...r, value: String(r.count) })))}
+          rows={seatDataRows(
+            held.map((r) => ({ ...r, value: String(r.count) })),
+            iconNames,
+          )}
           tabular
         />
       )}
-      <h4 class="pix sp-sub">A day brings</h4>
-      <DataTable rows={seatDataRows(perDayRows(seat))} tabular />
+      {named ? (
+        <>
+          <h4 class="pix sp-sub">A full pack brings</h4>
+          <DataTable rows={seatDataRows(perTripRows(seat), iconNames)} tabular />
+        </>
+      ) : (
+        <>
+          <h4 class="pix sp-sub">A day brings</h4>
+          <DataTable rows={seatDataRows(perDayRows(seat))} tabular />
+        </>
+      )}
       <h4 class="pix sp-sub">What makes it</h4>
       <DataTable
         rows={[

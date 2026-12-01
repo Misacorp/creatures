@@ -43,12 +43,13 @@ import {
   moreCount,
   moreLabel,
   moreSpot,
+  MORE_TARGET_CSS,
   restingOf,
   visitorsOf,
   type FireSpot,
 } from './bonfire-cast';
 import { bonfireBlocks, bonfireFit, bonfireSceneDraw, fireTarget } from './bonfire-canvas';
-import { communalDrop, cornerState } from './builders-corner';
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
 import { commonsOf, hearthLine, placeOf } from './commons-view';
 import { CREATURE_PX } from './place-cast';
 import { groundArea, resettlePlaced, settleOnGround } from './place-ground';
@@ -77,7 +78,6 @@ const LIFTED_Z = PLATES_Z - 1;
 type Placed = Readonly<Record<string, { x: number; y: number }>>;
 
 /** The helper spot's drop id: a creature dropped on it (from the tray) is posted as the hearth's helper. */
-export const HELPER_DROP = communalDrop('bonfire');
 
 const NO_STUDENTS: ReadonlySet<string> = new Set();
 
@@ -171,9 +171,10 @@ export function BonfireCanvas({
     busy,
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === HELPER_DROP && commons !== undefined && creatureId !== post?.creatureId) {
-        void commons.post('bonfire', creatureId);
-        return dropOutcome('valid', null, null, '');
+      if (seatId === communalDrop('bonfire')) {
+        return helperDrop('bonfire', creatureId, post, commons)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
       return dropOutcome('none', null, null, '');
     },
@@ -581,7 +582,7 @@ function BonfireInside({
           x={moreAt.x - 14}
           y={moreAt.y}
           w={28}
-          h={Math.ceil(44 / g.s)}
+          h={Math.ceil(MORE_TARGET_CSS / g.s)}
           z={PLATES_Z}
           label={`${moreLabel(more)}: show everyone resting`}
           plate={moreLabel(more)}

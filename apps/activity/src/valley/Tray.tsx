@@ -319,7 +319,7 @@ export function Tray({
 /**
  * What a canvas place's hand needs (`useCanvasDrop`): the root element that holds the scene and the tray (`stripRef`, for the
  * hit test and the edge scroll), the drag itself, and the seat a carried creature is over. Spread `host` on the place's root
- * (`class="pc-host"`): it carries the ref and the `data-carrying` / `data-over` marks.
+ * (`class="pc-host"`): it carries the ref and the `data-over` mark.
  */
 export interface CanvasDrop {
   drag: DragDrop<string>;
@@ -328,7 +328,6 @@ export interface CanvasDrop {
   over: string | null;
   host: {
     ref: { current: HTMLDivElement | null };
-    'data-carrying': 'yes' | undefined;
     'data-over': string | undefined;
   };
 }
@@ -362,7 +361,6 @@ export function useCanvasDrop({
     over,
     host: {
       ref: stripRef,
-      'data-carrying': drag.drag === null ? undefined : 'yes',
       'data-over': over ?? undefined,
     },
   };

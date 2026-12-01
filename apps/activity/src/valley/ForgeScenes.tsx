@@ -21,7 +21,6 @@ import type { SceneGeometry } from './SceneFrame';
 import { At, CreatureSprite, Pic, SpeechBubble } from './parts';
 import { ANVIL_PROP } from './forge-props';
 import {
-  FLOOR_PLATE_X,
   FURNACE_PLATE_X,
   PLATE_AT,
   PROP,
@@ -30,7 +29,7 @@ import {
   anvilWorking,
   backPlateAt,
 } from './forge-canvas';
-import { doorPlateAt, interiorLayout } from './forge-interior';
+import { doorPlateAt, floorPlateX, interiorLayout, sealedPlateX } from './forge-interior';
 import { CrateProp } from './CrateProp';
 import { CrateReveal } from './CrateReveal';
 import type { CrateOpened, CrateState } from './crate-view';
@@ -244,7 +243,16 @@ export function ForgeInside({
           </span>
         );
       })}
-      {waiting > 0 && <Bubble g={g} x={lay.crate.x} y={lay.crate.y} glyph="gift" count={waiting} />}
+      {/* The floor's flag stands low on the crate: above it is the plate of the anvil beside it (UX audit VW06). */}
+      {waiting > 0 && (
+        <Bubble
+          g={g}
+          x={lay.crate.x}
+          y={lay.crate.y + Math.round(lay.crate.h * 0.45)}
+          glyph="gift"
+          count={waiting}
+        />
+      )}
       {crateFailed !== null && crateRun === null && (
         <At
           x={g.X(lay.sealed.x + lay.sealed.w / 2)}
@@ -266,6 +274,7 @@ export function ForgeInside({
             night={night}
             phase={crateRun === null ? 'idle' : 'rattle'}
             disabled={busy || crateRun !== null}
+            plateX={sealedPlateX(lay, g)}
             onOpen={onCrate}
           />
         )}
@@ -315,8 +324,8 @@ export function ForgeInside({
         w={lay.furnace.w}
         h={lay.furnace.h}
         label="The furnace: the fire and the project board. Open"
-        plate="Furnace"
-        plateAt={lay.furnace.h}
+        plate="Project board"
+        plateAt={lay.furnace.h - 6}
         plateX={FURNACE_PLATE_X}
         expanded={open.left === 'board'}
         onClick={(opener) => {
@@ -353,6 +362,7 @@ export function ForgeInside({
               marketBuilt,
             )}
             plate={smith === undefined ? name : creatureName(smith)}
+            {...(smith === undefined ? {} : { plateMeta: { level: smith.level } })}
             plateAt={PLATE_AT}
             expanded={open.anvilId === anvil.id}
             disabled={busy}
@@ -414,7 +424,7 @@ export function ForgeInside({
         plateAt={lay.crate.h + hit(lay.crate, g.s).dy}
         label={`The floor: ${waiting === 0 ? 'nothing waiting' : `${String(waiting)} pieces waiting`}. Open`}
         plate="Floor"
-        plateX={FLOOR_PLATE_X}
+        plateX={floorPlateX(g)}
         expanded={open.left === 'floor'}
         onClick={(opener) => {
           onLeft('floor', opener);

@@ -26,6 +26,8 @@ export const isHere = (view: VisitorViewState | null | undefined): view is Visit
 
 /** The one line of his shuttered spot (V-VIS-1): when he is back, never a timer. */
 export const AWAY_LINE = 'The stall is shuttered. Back Thursday.';
+/** The sign's drawer: the plate on the sign already says when he is back. */
+export const SHUTTERED_LINE = 'The stall is shuttered.';
 
 /** What his place says before the server has answered (or with the valley's systems off): the "not open yet" line. */
 export const WAITING_LINE = 'A stranger will set up a stall here once a week.';

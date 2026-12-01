@@ -121,13 +121,13 @@ describe('CanvasTarget plates: on a look, clamped', () => {
 
 describe('the hit box of a target (canvas.css)', () => {
   const css = readFileSync(new URL('../styles/views/canvas.css', import.meta.url), 'utf8');
-  it('is padded to at least 44 x 44 CSS px, centred on the art box, whatever the scale', () => {
+  it('is padded to at least 44 x 44 CSS px, centred sideways and growing up from the art’s bottom edge, whatever the scale', () => {
     const rule = /button\.cv-target::before\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/width:\s*max\(100%,\s*44px\)/);
     expect(rule).toMatch(/height:\s*max\(100%,\s*44px\)/);
-    expect(rule).toMatch(/top:\s*50%/);
+    expect(rule).toMatch(/bottom:\s*0/);
     expect(rule).toMatch(/left:\s*50%/);
-    expect(rule).toMatch(/translate\(-50%,\s*-50%\)/);
+    expect(rule).toMatch(/translateX\(-50%\)/);
     // A 16 scene-pixel target at scale 2 is 32 CSS px: the pad makes its hit box 44.
     const hit = (scenePx: number, s: number): number => Math.max(scenePx * s, 44);
     expect(hit(16, 2)).toBe(44);

@@ -2,6 +2,7 @@
  * The Forge as a canvas (`ForgeCanvas`, the rule "A place is a canvas"): what is in the scene and what a click on each thing opens.
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
+import { creatureName } from '../game';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderRequest } from '../api';
@@ -279,6 +280,16 @@ describe('the Forge canvas: the right drawer is for the one thing clicked', () =
     expect(byName(p.root, 'button', /Anvil 1: .*No kit|no kit/i).length).toBeGreaterThan(0);
   });
 
+  it('the smith at an anvil stands under a plate with its level and its name', () => {
+    const visit = withAnvils(plain, [sampleAnvil('a1', a.id, [sampleOrder('o1', BP, 3)])]);
+    const p = draw(visit);
+    const anvil = target(p, /^Anvil 1/);
+    const plate = byClass(anvil.parentNode ?? anvil, 'cv-plate')[0];
+    const text = plate === undefined ? '' : visibleText(plate);
+    expect(text).toContain(String(a.level));
+    expect(text).toContain(creatureName(a));
+  });
+
   it('an anvil nobody smiths at opens on who smiths; a tap on a creature posts it and goes back to the anvil', () => {
     const calls: Calls = { actions: [], orders: [], market: [], posts: [] };
     const visit = withAnvils(plain, [sampleAnvil('a1', null, [])]);
@@ -486,7 +497,7 @@ describe('the Forge canvas: the sealed crate', () => {
     expect(crate.getAttribute('aria-label')).toBe(
       'The sealed crate: 2 pieces, something epic inside. Open it',
     );
-    expect(byClass(crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
+    expect(byClass(crate.parentNode ?? crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
     expect(byClass(p.root, 'vy-bubble').some((el) => el.textContent.includes('2'))).toBe(true);
   });
 

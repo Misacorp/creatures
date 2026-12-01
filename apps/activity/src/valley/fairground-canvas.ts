@@ -95,9 +95,6 @@ export const plateRows = (s: number): number => Math.ceil(PLATE_ROW_PX / s);
 /** The rows of bare grass kept for the corner buttons at scale `s`. */
 export const bandRows = (s: number): number => Math.ceil(TOOLS_PX / s);
 
-/** `plateWidth` now lives in `place-plates.ts`; kept here for its importers. */
-export { plateWidth };
-
 /** Where the entered creatures of a stall stand: the top-left of each slot's creature, from the stall's top-left. */
 export function slotSpots(event: Pick<StallEvent, 'team'>): { x: number; y: number }[] {
   return (event.team === 3 ? TEAM_AT : SINGLE_AT).map((x) => ({ x, y: COUNTER_FEET - CREATURE }));

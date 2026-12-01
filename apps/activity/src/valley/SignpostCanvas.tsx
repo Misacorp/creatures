@@ -10,6 +10,7 @@
  * the new-seat step), the left drawer for the collections that belong to no one spot (the packs of every seat, the project board). A phone
  * shows the open panel as its own page. Every action is the game's and the server decides.
  */
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
 import type { Creature, ValleyVisit } from '../api';
 import { creatureName } from '../game';
 import { dropOutcome } from '../slot-outcome';
@@ -43,7 +44,6 @@ import { signpostMapPlaces } from './signpost-map';
 import { fitPreview, packLine, placeName, seatPrice } from './signpost-view';
 
 /** The id of the card a hand drops a creature on to help build (the project board's communal seat). */
-const COMMUNAL_DROP = 'communal:signpost';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
@@ -118,13 +118,15 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
   const creatureOf = (id: string | null): Creature | undefined =>
     id === null ? undefined : creatures.find((c) => c.id === id);
 
+  const signpostPost = cornerState(visit, 'signpost', commons, creatures).post;
   const drop = useCanvasDrop({
     busy,
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === COMMUNAL_DROP && commons !== undefined) {
-        void commons.post('signpost', creatureId);
-        return dropOutcome('valid', null, null, '');
+      if (seatId === communalDrop('signpost')) {
+        return helperDrop('signpost', creatureId, signpostPost, commons)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
       const seat = visit.seats.find((s) => s.id === seatId);
       if (seat === undefined || seat.creatureId === creatureId) {
@@ -297,8 +299,8 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
         acorns,
         busy,
         commons,
-        dropId: COMMUNAL_DROP,
-        over: drop.over === COMMUNAL_DROP,
+        dropId: communalDrop('signpost'),
+        over: drop.over === communalDrop('signpost'),
         hub: false,
         from: left.from,
         onClose: closeLeft,
@@ -344,7 +346,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
             id: 'board',
             name: 'The project board. Open',
             picture: <Pic sprite={PLANS_PROP} scale={2} />,
-            label: 'Board',
+            label: 'Project board',
             expanded: left?.kind === 'board',
             onOpen: (opener: Opener) => {
               openLeft({ kind: 'board', from: opener });

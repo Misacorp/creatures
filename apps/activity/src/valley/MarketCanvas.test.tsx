@@ -16,11 +16,26 @@ import {
   type Page,
 } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
+import { communalDrop } from './builders-corner';
 import { MarketCanvas, type MarketActions, type MarketStart } from './MarketCanvas';
 import { sampleCommons, withCommons } from './commons-sample';
 import { presetMarket, withMarket, withMarketPlace } from './market-sample';
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
+
+// The tray's drop handler, caught as the canvas gives it to `useCanvasDrop`, so a test can drop a creature on a seat id.
+type DropOpts = { onDrop: (creatureId: string, seatId: string | null) => unknown };
+const caught: { drop: DropOpts['onDrop'] | null } = { drop: null };
+vi.mock('./Tray', async (original) => {
+  const real = await original<typeof import('./Tray')>();
+  return {
+    ...real,
+    useCanvasDrop: (opts: DropOpts & Parameters<typeof real.useCanvasDrop>[0]) => {
+      caught.drop = opts.onDrop;
+      return real.useCanvasDrop(opts);
+    },
+  };
+});
 
 let page: Page | null = null;
 beforeEach(() => {
@@ -270,15 +285,17 @@ describe('the Market canvas once it is built', () => {
 
   it("says the broker's rate and bonus, and a stuck anvil's wait, with its rates and next step in the same step", () => {
     const { page: p } = draw('broker stuck', { detail: true });
-    const line = byClass(p.root, 'sp-note').find((n) => /Swaps/.test(visibleText(n)));
-    if (line === undefined) throw new Error('no line');
-    // The rate is any-shard icons with numbers (12 for 5), never "shards".
-    expect(badgesIn(line).slice(0, 2)).toEqual([
+    // The rate is the table's row, not said again in a sentence: any-shard icons with numbers (12 for 5), never "shards".
+    const rate = byClass(p.root, 'data-row').find((r) => /^Rate/.test(visibleText(r)));
+    if (rate === undefined) throw new Error('no rate row');
+    expect(badgesIn(rate).slice(0, 2)).toEqual([
       ['Shards of any kind', '12'],
       ['Shards of any kind', '5'],
     ]);
-    expect(visibleText(line)).toMatch(/Swaps 12 for 5, with a 15% chance of one extra/);
-    expect(visibleText(line)).not.toMatch(/shards/i);
+    expect(byClass(p.root, 'sp-note').some((n) => /Swaps/.test(visibleText(n)))).toBe(false);
+    // What the table cannot say: the anvil it waits for.
+    const wait = byClass(p.root, 'sp-note').find((n) => /Waiting for a spare/.test(visibleText(n)));
+    expect(wait).toBeDefined();
     const text = visibleText(p.root);
     expect(text).toMatch(/Rate/);
     expect(text).toMatch(/Next step/);
@@ -296,7 +313,7 @@ describe('the Market canvas once it is built', () => {
   it('sets what it trades toward in a step of the broker’s panel: an element, or back to the orders', () => {
     const { page: p, calls } = draw('open with a broker', { detail: true });
     p.click(button(p, /Trades toward: What the orders need/));
-    expect(visibleText(p.root)).toMatch(/It never trades the few shards you keep/);
+    expect(visibleText(p.root)).toMatch(/The few shards you keep for the Forge are never traded/);
     const grove = byClass(p.root, 'choice').find((c) =>
       /^Grove Shard/.test(badgesIn(c)[0]?.[0] ?? ''),
     );
@@ -366,7 +383,7 @@ describe('the Market canvas once it is built', () => {
 
   it('starts with a panel open when asked (the workbench shots)', () => {
     expect(visibleText(draw('master broker', { toward: true }).page.root)).toMatch(
-      /Also keeps a small stock/,
+      /kept in small stock/,
     );
     expect(visibleText(draw('open with a broker', { detail: true }).page.root)).toMatch(
       /Bonus shard/,
@@ -374,5 +391,18 @@ describe('the Market canvas once it is built', () => {
     expect(visibleText(draw('open with a broker', { picker: true }).page.root)).toMatch(
       /Who trades at the Market/,
     );
+  });
+});
+
+describe('the Market canvas: a creature dropped from the tray', () => {
+  it.each([
+    ['the helper spot', communalDrop('market'), true],
+    ['nothing (cancelled)', null, false],
+    ['bare ground', 'nowhere', false],
+  ] as const)('on %s posts the right call', (_name, seatId, helps) => {
+    const { calls } = draw('being built');
+    caught.drop?.('c-new', seatId);
+    expect(calls.helpers).toEqual(helps ? [{ place: 'market', creatureId: 'c-new' }] : []);
+    expect(calls.posts).toEqual([]);
   });
 });

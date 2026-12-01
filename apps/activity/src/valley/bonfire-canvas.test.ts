@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { bonfireBlocks, bonfireFit, bonfireSceneDraw, fireTarget } from './bonfire-canvas';
-import { fireSpots, FIRE_BOX, GRAND_BOX, GROUND_MARGIN, moreSpot } from './bonfire-cast';
+import {
+  fireSpots,
+  FIRE_BOX,
+  GRAND_BOX,
+  GROUND_MARGIN,
+  moreSpot,
+  MORE_TARGET_CSS,
+} from './bonfire-cast';
 import { ART_Y, SCALE, modeFor, placeLayout, placeScale } from './place-layout';
 import { groundArea, resettlePlaced, settleOnGround } from './place-ground';
 import { CLUSTER_PAD, SKY_BELOW_ART_TOP, edgeDressing } from './place-scene';
@@ -15,7 +22,7 @@ import {
   pileSize,
 } from './builders-corner';
 import { cornerSize, cornerSprite } from './builders-corner-art';
-import { PLATE_ROW_PX, plateGap, standBounds } from './place-plates';
+import { PLATE_MAX_CSS, PLATE_ROW_PX, plateGap, standBounds } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
 
 const SIZES: [number, number][] = [
@@ -126,6 +133,67 @@ describe('the Bonfire canvas: the layout', () => {
       const more = moreSpot(lay.box, g.s, grand);
       for (const spot of spots) expect(more.y).toBeGreaterThan(spot.y + gap.y - 16);
       expect(bounds.y).toBeLessThanOrEqual(lay.box.y);
+    }
+  });
+
+  it('never lets two seated plates (120 px wide, a row under the feet) intersect, at 390, 412 and 1100', () => {
+    for (const grand of [false, true]) {
+      for (const [w, h] of [
+        [390, 780],
+        [412, 780],
+        [1100, 780],
+      ] as const) {
+        const g = geometry(w, h, grand, false);
+        const lay = placeLayout(g, bonfireFit(grand, false));
+        const many = Array.from({ length: 9 }, (_, i) => ({
+          creature: {
+            id: `c${String(i)}`,
+            species: 'sproutle',
+            level: 1,
+            shiny: false,
+            nickname: null,
+          },
+          gained: 0,
+          warm: false,
+        }));
+        const spots = fireSpots(many, lay.box, g, { grand });
+        const plate = (p: { x: number; y: number }) => ({
+          left: p.x + 8 - PLATE_MAX_CSS / g.s / 2,
+          right: p.x + 8 + PLATE_MAX_CSS / g.s / 2,
+          top: p.y + 16,
+          bottom: p.y + 16 + Math.ceil(PLATE_ROW_PX / g.s),
+        });
+        for (const [i, a] of spots.entries()) {
+          for (const b of spots.slice(i + 1)) {
+            const pa = plate(a);
+            const pb = plate(b);
+            const apart =
+              pa.right <= pb.left ||
+              pb.right <= pa.left ||
+              pa.bottom <= pb.top ||
+              pb.bottom <= pa.top;
+            expect(apart, `${String(w)} grand=${String(grand)} seats ${String(i)}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps the whole "+N more" button (its full height) inside the scene, at every size', () => {
+    for (const grand of [false, true]) {
+      for (const [w, h] of [
+        [390, 780],
+        [412, 780],
+        [1100, 780],
+        [1440, 800],
+        [1920, 1000],
+      ] as const) {
+        const g = geometry(w, h, grand, false);
+        const lay = placeLayout(g, bonfireFit(grand, false));
+        const more = moreSpot(lay.box, g.s, grand);
+        const bottom = more.y + Math.ceil(MORE_TARGET_CSS / g.s);
+        expect(bottom, `${String(w)}x${String(h)} grand=${String(grand)}`).toBeLessThanOrEqual(g.H);
+      }
     }
   });
 

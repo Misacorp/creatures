@@ -3,6 +3,7 @@
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { creatureName } from '../game';
 import { SAMPLE_GEAR, SAMPLE_STATE } from '../creature-card-sample';
 import {
   byClass,
@@ -17,7 +18,7 @@ import { homeInput } from '../workbench/home-sample';
 import type { CommonsActions } from './CommonsBoard';
 import { buildingPlace, openPlace, sampleCommons, withCommons } from './commons-sample';
 import { PaddockCanvas, type PaddockStart } from './PaddockCanvas';
-import { YARD_DROP, paddockDrop } from './paddock-canvas';
+import { PADDOCK_EVERYONE, YARD_DROP, paddockDrop } from './paddock-canvas';
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
 
@@ -177,9 +178,11 @@ describe('the Paddock canvas: the scene', () => {
     ).toBe(true);
     // A helper is not in the meadow as well.
     expect(byClass(helped.root, 'fi-hammer')).toHaveLength(1);
-    expect(labels(helped).filter((n) => /at home in the Paddock/.test(n))).toHaveLength(
-      free.length - 1,
-    );
+    // The rest roam the open ground in front of the rails, as many as fit (the others are "+N more").
+    const roaming = labels(helped).filter((n) => /at home in the Paddock/.test(n));
+    expect(roaming.length).toBeGreaterThanOrEqual(2);
+    expect(roaming.length).toBeLessThanOrEqual(free.length - 1);
+    expect(roaming.some((n) => n.startsWith(`${creatureName(a)},`))).toBe(false);
   });
 
   it('keeps the corner while the project builds for its days, drops it at the top level', () => {
@@ -350,11 +353,26 @@ describe('the Paddock canvas: what a click opens', () => {
     expect(byName(p.root, 'button', /^Confirm/)).toHaveLength(1);
   });
 
-  it('the Creatures button opens the Creatures page in the left drawer, and the gate’s catches are not repeated there', () => {
+  it('the Creatures button opens the left drawer: the list of everyone (A), or the Creatures page (B), and the gate’s catches are not repeated there', () => {
     const p = draw(home, { waiting: 1 });
     p.click(target(p, /^Creatures:|show all your creatures/));
-    expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
+    if (PADDOCK_EVERYONE === 'A') {
+      expect(p.root.querySelectorAll('[role="option"]').length).toBe(home.creatures.length);
+      expect(visibleText(p.root)).toMatch(/At home in the Paddock/);
+    } else {
+      expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
+    }
     expect(visibleText(p.root)).not.toMatch(/Waiting catches/);
+  });
+
+  it('a tap on someone in the list opens that creature’s card in the right drawer, as at the Bonfire (A)', () => {
+    if (PADDOCK_EVERYONE !== 'A') return;
+    const p = draw(home, {});
+    p.click(target(p, /^Creatures:|show all your creatures/));
+    const row = p.root.querySelector('[role="option"]');
+    if (row === null) throw new Error('no row');
+    p.click(row);
+    expect(visibleText(p.root)).toMatch(/Open its page/);
   });
 
   it('the builders’ table opens the project board in the left drawer', () => {

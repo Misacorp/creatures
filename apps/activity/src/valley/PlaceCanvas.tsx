@@ -23,6 +23,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { Alert } from '../ui/Alert';
+import { CloseGlyph } from '../ui/Drawer';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
@@ -168,6 +169,7 @@ function Page({
   return (
     <section
       class="pc-page"
+      data-keepback={panel.keepBack === true ? 'yes' : undefined}
       aria-label={panel.title}
       data-side={side}
       ref={(el) => {
@@ -177,7 +179,13 @@ function Page({
       onKeyDown={closeOnEscape(panel)}
     >
       {panel.wizard === true ? (
-        <h2 class="pc-page-title">{panel.title}</h2>
+        // The drawer's head on a phone too: the title and the X (the first step's Back would only repeat the HUD's back arrow).
+        <div class="side-panel-head pc-page-head">
+          <h2 class="pc-page-title">{panel.title}</h2>
+          <button type="button" class="side-panel-close" aria-label="Close" onClick={panel.onClose}>
+            <CloseGlyph />
+          </button>
+        </div>
       ) : (
         <DrillHead
           title={panel.title}
@@ -212,10 +220,9 @@ export function panFor(t0: number, t1: number, lo: number, hi: number, margin = 
 }
 
 /**
- * The pan that keeps what was clicked (`here`, in the stage's own x) clear of the drawers (`lo` to `hi`) and, as far as that allows, the
- * whole builders' corner (`crowd`) too. What was clicked comes first: it is never pushed out of the clear stretch for the corner. The
- * corner is brought in only when it fits the clear stretch (with `margin` each side); with nothing clicked (a creature picked from the
- * tray) the corner alone decides.
+ * The pan that keeps what was clicked (`here`, in the stage's own x) clear of the drawers (`lo` to `hi`), and no further. With nothing
+ * clicked (a creature picked from the tray) the builders' corner (`crowd`) is kept clear instead, when it fits the clear stretch
+ * (with `margin` each side).
  */
 export function panWith(
   here: { from: number; to: number } | null,
@@ -224,15 +231,25 @@ export function panWith(
   hi: number,
   margin = 12,
 ): number {
-  const own = here === null ? 0 : panFor(here.from, here.to, lo, hi, margin);
-  if (crowd === null || crowd.to - crowd.from > hi - lo - 2 * margin) return own;
-  const want = panFor(crowd.from, crowd.to, lo, hi, margin);
-  if (want === 0) return own;
-  if (here === null) return want;
-  // Keep the clicked thing inside the clear stretch, with its margin, while the corner is brought as close as it can be.
-  const low = lo + margin - here.from;
-  const high = hi - margin - here.to;
-  return low > high ? own : Math.min(high, Math.max(low, want));
+  // What was clicked decides alone: the pan goes only as far as keeps it clear, never further, so it pushes no other target out of
+  // sight (the School's stage and seats, with the helper's spot tapped). The corner decides only when nothing was clicked.
+  if (here !== null) return panFor(here.from, here.to, lo, hi, margin);
+  if (crowd === null || crowd.to - crowd.from > hi - lo - 2 * margin) return 0;
+  return panFor(crowd.from, crowd.to, lo, hi, margin);
+}
+
+/**
+ * Whether a name plate (`span`, in the stage's own x before any pan) is cut by the stage's edge (`0` to `width`) once the scene is
+ * panned by `pan`: the stage clips what lies outside it, and half a plate says nothing, so such a plate is hidden whole, as a plate
+ * the scene cannot hold is (`plateClamp`). The pan itself never gives way to a plate: what was clicked stays clear of the drawer (UX
+ * walker, the School's helper: the "Seat" plate was cut at the left edge).
+ */
+export function plateIsCut(
+  span: { from: number; to: number },
+  pan: number,
+  width: number,
+): boolean {
+  return span.from + pan < 0 || span.to + pan > width;
 }
 
 /**
@@ -292,7 +309,14 @@ function useScenePan(
                 to: Math.max(...spans.map((x) => x.to)),
               };
             })();
-      setPan(panWith(here, crowd, lo, hi));
+      const next = panWith(here, crowd, lo, hi);
+      for (const plate of Array.from(root.querySelectorAll<HTMLElement>('.cv-plate-over'))) {
+        if (plate.getAttribute('data-clipped') !== null) continue;
+        if (plate.getAttribute('data-on-look') !== null) continue;
+        if (plateIsCut(mine(plate), next, box.width)) plate.setAttribute('data-cut', 'yes');
+        else plate.removeAttribute('data-cut');
+      }
+      setPan(next);
     };
     measure();
     // The scene draws its targets once it has its size, which can be after a drawer opened at the start: measure again as they appear.
@@ -505,6 +529,8 @@ export function CanvasTarget({
   plateClamp?: ClampBox;
   children?: ComponentChildren;
 }) {
+  // The plate is the button's sibling, not its child: the target's own stacking level (`--z`) is the button's, so a plate paints above
+  // every other target's art and hit pad (UX walker: "15 Cindle" under a neighbour's button).
   const nudge =
     plate !== undefined && plateClamp !== undefined
       ? clampPlate(
@@ -535,28 +561,32 @@ export function CanvasTarget({
         }}
       >
         {children}
-        {plate !== undefined && (
-          <span
-            class="cv-plate"
-            aria-hidden="true"
-            data-on-look={plateShow === 'onLook' ? 'yes' : undefined}
-            data-clipped={nudge.hidden ? 'yes' : undefined}
-            ref={cssVars({
-              '--py': `${String((plateAt ?? h) * g.s)}px`,
-              '--plate-dx': `${String(((plateX ?? 0) + nudge.dx) * g.s)}px`,
-            })}
-          >
-            <Nameplate
-              size="sm"
-              level={plateMeta?.level}
-              gain={plateMeta?.gain}
-              owner={plateMeta?.owner}
-            >
-              {plate === '' ? undefined : plate}
-            </Nameplate>
-          </span>
-        )}
       </button>
+      {plate !== undefined && (
+        <span
+          class="cv-plate cv-plate-over"
+          aria-hidden="true"
+          onClick={(event) => {
+            const button = event.currentTarget.previousElementSibling;
+            if (button instanceof HTMLButtonElement) button.click();
+          }}
+          data-on-look={plateShow === 'onLook' ? 'yes' : undefined}
+          data-clipped={nudge.hidden ? 'yes' : undefined}
+          ref={cssVars({
+            '--py': `${String((plateAt ?? h) * g.s)}px`,
+            '--plate-dx': `${String(((plateX ?? 0) + nudge.dx) * g.s)}px`,
+          })}
+        >
+          <Nameplate
+            size="sm"
+            level={plateMeta?.level}
+            gain={plateMeta?.gain}
+            owner={plateMeta?.owner}
+          >
+            {plate === '' ? undefined : plate}
+          </Nameplate>
+        </span>
+      )}
     </At>
   );
 }

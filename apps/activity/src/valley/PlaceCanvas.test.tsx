@@ -11,6 +11,7 @@ import {
   PlaceCanvas,
   SeatTarget,
   panFor,
+  plateIsCut,
   panWith,
   type CanvasPanel,
   type CanvasToolSpec,
@@ -65,6 +66,18 @@ describe('PlaceCanvas', () => {
     expect(visibleText(p.root)).toMatch(/the scene/);
   });
 
+  it('a phone: a wizard panel’s page has the drawer’s head, the title and an X (a Back goes only where keepBack says)', () => {
+    const wizard: CanvasPanel = { ...panel('Anvil 1'), wizard: true };
+    const p = draw(false, null, wizard);
+    const head = byClass(p.root, 'pc-page-head')[0];
+    expect(head).toBeDefined();
+    expect(byClass(p.root, 'side-panel-close')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-page')[0]?.getAttribute('data-keepback')).toBeNull();
+    p.unmount();
+    const kept = draw(false, null, { ...wizard, keepBack: true });
+    expect(byClass(kept.root, 'pc-page')[0]?.getAttribute('data-keepback')).toBe('yes');
+  });
+
   it('a phone with only a left panel shows it as the page; none open shows no page', () => {
     const left = draw(false, panel('Bag'), null);
     expect(byClass(left.root, 'pc-page')[0]?.getAttribute('data-side')).toBe('left');
@@ -112,8 +125,8 @@ describe('a group of targets (the builders corner)', () => {
     const corner = { from: 580, to: 1060 };
     const creature = { from: 300, to: 380 };
     expect(panFor(creature.from, creature.to, 0, 716)).toBe(0);
-    // Brought in as far as the creature stays clear of the other edge (12 px in), the corner is then least covered.
-    expect(panWith(creature, corner, 0, 716)).toBe(12 - creature.from);
+    // What was clicked decides alone: the creature is clear, so the scene does not move for the corner.
+    expect(panWith(creature, corner, 0, 716)).toBe(0);
     // Opened with nothing to follow (the tray, a drop): the corner alone is kept clear.
     expect(panWith(null, corner, 0, 716)).toBe(716 - 12 - 1060);
     // Already clear: no pan, and the scene never moves for a corner that is not there.
@@ -150,6 +163,15 @@ describe('a group of targets (the builders corner)', () => {
   });
 });
 
+describe('plateIsCut', () => {
+  it('is true only when the panned plate leaves the stage', () => {
+    expect(plateIsCut({ from: 30, to: 90 }, 0, 900)).toBe(false);
+    expect(plateIsCut({ from: 30, to: 90 }, -40, 900)).toBe(true);
+    expect(plateIsCut({ from: 800, to: 860 }, 50, 900)).toBe(true);
+    expect(plateIsCut({ from: 800, to: 860 }, 40, 900)).toBe(false);
+  });
+});
+
 describe('CanvasTarget', () => {
   it('draws its plate (the cue) as text under it, and no plate for a thing that has none', () => {
     const g = sceneGeometry(390, 640, 3);
@@ -174,6 +196,10 @@ describe('CanvasTarget', () => {
     expect(plates).toHaveLength(1);
     expect(plates[0]?.textContent).toBe('Plans');
     expect(plates[0]?.getAttribute('aria-hidden')).toBe('true');
+    // Beside its button, not inside it: the button's stacking level must not hold the plate under a neighbour's target.
+    const button = byName(p.root, 'button', /^The plans/)[0];
+    expect(plates[0]?.parentNode).toBe(button?.parentNode);
+    expect(byClass(button as FakeElement, 'cv-plate')).toHaveLength(0);
   });
 
   it('is a real button with a name, clicks with its opener, and a slot is dashed', () => {
