@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCALE_MAX, SCALE_MIN } from './bonfire-canvas';
 import { CORNER, TABLE_BOX } from './builders-corner';
+import { cornerGround } from './builders-corner-art';
 import {
   BROKER_AT,
   FRONT_FEET,
@@ -122,7 +123,11 @@ describe('the Market canvas: the scene', () => {
     const scaffolded = marketSceneDraw(6, null, true)(g);
     expect(scaffolded.length).toBe(plain.length + 1);
     const withCorner = marketSceneDraw(0, { material: 'timber', size: 's' }, true)(g);
-    expect(withCorner.length).toBeGreaterThan(plain.length);
+    // The corner stands on its one worksite patch (it used to be many dirt tiles, so count no pieces).
+    const patch = JSON.stringify(cornerGround(CORNER.w).sprite.rows);
+    const isPatch = (p: { sprite: { rows: unknown } }) => JSON.stringify(p.sprite.rows) === patch;
+    expect(plain.some(isPatch)).toBe(false);
+    expect(withCorner.some(isPatch)).toBe(true);
     // Grass reaches every edge.
     const maxX = Math.max(...plain.map((p) => p.x + (p.sprite.rows[0]?.length ?? 0)));
     const maxY = Math.max(...plain.map((p) => p.y + p.sprite.rows.length));
