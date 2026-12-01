@@ -54,6 +54,11 @@
 }
 
 .pc-root {
+  /*
+    The one width of a drawer. The combat session's `--pc-clear-left` and `--pc-clear-right` rules are keyed on the same width: once
+    merged they should read `var(--pc-side-w)`, not a number of their own.
+  */
+  --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -187,8 +192,7 @@
   bottom: 0;
   z-index: 10;
   /* The one width of a drawer: a comfortable column, never a third of a big window (Misa, 2026-11-16). */
-  width: 22rem;
-  max-width: 40%;
+  width: var(--pc-side-w);
   min-height: 0;
   display: flex;
   flex-direction: column;

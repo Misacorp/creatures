@@ -324,6 +324,7 @@ export function ValleyFrame({
               acorns={acorns}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={market}
               {...(commons === undefined ? {} : { commons })}
               trayInput={tray}
@@ -348,6 +349,7 @@ export function ValleyFrame({
               purse={visitor.purse}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={visitor.actions}
               {...(visitor.start === undefined ? {} : { start: visitor.start })}
               onOpenPaddock={() => {
@@ -370,6 +372,8 @@ export function ValleyFrame({
               zone={school.zone}
               actions={school.actions}
               trayInput={tray}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               onOpenPaddock={() => {
                 onOpen('paddock');
               }}
