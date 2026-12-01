@@ -142,10 +142,9 @@ describe('every scene scales by a whole number (row 17 check)', () => {
       expect(Number.isInteger(bandScale(w)), `band ${String(w)}`).toBe(true);
       for (const h of heights) {
         for (const name of ['bonfire', 'school', 'visitor', 'market'] as const) {
-          expect(
-            Number.isInteger(soonScale(w, h, name)),
-            `${name} ${String(w)}x${String(h)}`,
-          ).toBe(true);
+          expect(Number.isInteger(soonScale(w, h, name)), `${name} ${String(w)}x${String(h)}`).toBe(
+            true,
+          );
         }
         const g = sceneGeometry(w, h, sceneScale(w));
         expect(Number.isInteger(g.s) && Number.isInteger(g.W) && Number.isInteger(g.H)).toBe(true);

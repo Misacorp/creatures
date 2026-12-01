@@ -133,11 +133,11 @@ describe('the School canvas: the tray and the errors', () => {
     expect(byName(p.root, 'button', /Open in the Paddock/)).toHaveLength(1);
   });
 
-  it('shows the server’s error under the scene while no drawer is open', () => {
+  it('shows the server’s error under the scene, and still once with a drawer or page open', () => {
     const p = draw(sampleSchool({ wouldLearn: [a.id] }), { error: 'The seat is taken.' });
     expect(visibleText(byClass(p.root, 'pc-error')[0] as FakeElement)).toMatch(/The seat is taken/);
     p.click(target(p, /^The lectern/));
-    expect(byClass(p.root, 'pc-error')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
   });
 });
 

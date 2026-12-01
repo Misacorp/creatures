@@ -829,13 +829,16 @@ const STAGE_CONTROLS_PX = 50;
 const ARENA_ROWS = 112 + 48;
 const ARENA_COLS = 192;
 
-/** The widest the arena is drawn (CSS px) in a stage `width` by `height`: the largest whole scale that fits, never under today's. */
+/**
+ * The widest the arena is drawn (CSS px) in a stage `width` by `height`: the largest whole scale that fits, never under today's
+ * width-filling size, except where the height cannot hold that: then the arena shrinks so the rows under it (the caption, the pips,
+ * the replay's controls) always stay in view (a short pop-out window).
+ */
 export function stageWidth(width: number, height: number, controls = false): number {
-  const s = Math.min(
-    Math.floor(width / ARENA_COLS),
-    Math.floor((height - STAGE_UNDER_PX - (controls ? STAGE_CONTROLS_PX : 0)) / ARENA_ROWS),
-  );
-  return Math.max(s * ARENA_COLS, Math.min(width, 576));
+  const room = height - STAGE_UNDER_PX - (controls ? STAGE_CONTROLS_PX : 0);
+  const s = Math.min(Math.floor(width / ARENA_COLS), Math.floor(room / ARENA_ROWS));
+  const byHeight = Math.max(0, Math.floor((room * ARENA_COLS) / ARENA_ROWS));
+  return Math.min(Math.max(s * ARENA_COLS, Math.min(width, 576)), byHeight);
 }
 
 /** The show as a stage: no frame; with `fill` the arena takes the largest whole scale the stage's box has room for. */

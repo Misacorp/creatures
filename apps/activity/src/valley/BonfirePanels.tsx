@@ -18,7 +18,6 @@ import type { Resting } from './bonfire-cast';
 import { PanelBody } from './PlaceCanvas';
 import { CreatureDrawer, type HelperPost } from './place-panels';
 
-
 /** One creature's line in the list of everyone resting: its XP this visit, and that it is warming up while it catches up. */
 export function restingNote(gained: number, warm: boolean): string {
   const xp = gained > 0 ? `+${String(gained)} XP this visit` : 'Resting';

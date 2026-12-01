@@ -375,7 +375,7 @@ export function SchoolCanvas({
         scene={scene}
         left={leftPanel}
         right={rightPanel}
-        error={right === null && left === null ? error : null}
+        error={error}
         below={
           <CanvasTray
             creatures={creatures}
