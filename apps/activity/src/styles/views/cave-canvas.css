@@ -23,7 +23,7 @@
   overflow: hidden;
   /*
     The cave's room: as wide as the map and its walls need, never wider than the scene. On a phone it is the whole scene; on a wide window the
-    side walls and the top wall stand close to the map and the rock beyond them is plain dark, not a wide empty floor. `--cave-map-w` is the
+    side walls and the top wall stand close to the map and the rock beyond them is the same floor, dimmed, not a wide bright floor. `--cave-map-w` is the
     map's drawn width (set by the scene once it has measured the map; absent in a fight, where the room is the whole scene).
   */
   --cave-room-w: min(100%, calc(var(--cave-map-w, 9999px) + 2 * (32px * var(--cave-s, 1)) + 4rem));
@@ -81,9 +81,9 @@
   transform: scaleX(-1);
 }
 
-/* Beyond the room's walls (a wide window) the rock is plain dark: a shadow as wide as the scene, drawn outwards (the right wall is mirrored, so is its shadow). */
+/* Beyond the room's walls (a wide window) the rock is the same floor tile under a dark veil (62%): a shadow as wide as the scene, drawn outwards (the right wall is mirrored, so is its shadow). */
 .cave-scene > :is(.cave-wall-left, .cave-wall-right) {
-  box-shadow: -50vw 0 0 50vw #0a0812;
+  box-shadow: -50vw 0 0 50vw rgb(8 6 16 / 0.62);
 }
 
 /* The stage of a fight and the room's rests: the fight sits on the rock close under the frame, the walls stay at the edges. */

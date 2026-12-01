@@ -23,7 +23,6 @@
 :is(.rc-scene, .pc-caption) .rc-now-button:is(:hover, :active),
 .rc-tray .vy-mon,
 .rc-tray .vy-mon:is(:hover, :active) {
-  min-height: 0;
   padding: 0;
   background: transparent;
   border: 0;
@@ -32,6 +31,14 @@
   filter: none;
   transform: none;
   color: var(--bone);
+}
+
+/* The plate, the boss and the tray's creatures have no minimum height. The moves and the now line are left out: they keep their 44 px (below). */
+.rc-scene :is(.rc-plate, .rc-boss-art),
+.rc-scene :is(.rc-plate, .rc-boss-art):is(:hover, :active),
+.rc-tray .vy-mon,
+.rc-tray .vy-mon:is(:hover, :active) {
+  min-height: 0;
 }
 
 .rc-scene {

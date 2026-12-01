@@ -91,21 +91,10 @@ export function NowText({
 }
 
 /**
- * The frame of a canvas scene (the raid's, the Cave's): up to three plates that open the left drawer. With `now` the now line sits under
- * them as a caption on the scene, a polite live region (a tap on it opens what it names), the Cave's way; the raid leaves `now` out and
- * gives its line to `PlaceCanvas`'s `caption`. `label` names the plates for assistive technology.
+ * The frame of a canvas scene (the raid's, the Cave's): up to three plates that open the left drawer. The now line is not here: it is
+ * `PlaceCanvas`'s `caption`, a 44 px button over the scene's top row. `label` names the plates for assistive technology.
  */
-export function SceneTop({
-  label,
-  plates,
-  now,
-  onNow,
-}: {
-  label: string;
-  plates: readonly ScenePlate[];
-  now?: { id: string; text: string; tap: unknown };
-  onNow?: (button: HTMLElement) => void;
-}) {
+export function SceneTop({ label, plates }: { label: string; plates: readonly ScenePlate[] }) {
   return (
     <div class="rc-top">
       <ul class="rc-plates" aria-label={label}>
@@ -126,11 +115,6 @@ export function SceneTop({
           </li>
         ))}
       </ul>
-      {now !== undefined && onNow !== undefined && (
-        <div class="rc-now" role="status" aria-live="polite" data-now={now.id}>
-          <NowText now={now} onNow={onNow} />
-        </div>
-      )}
     </div>
   );
 }

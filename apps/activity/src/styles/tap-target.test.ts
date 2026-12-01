@@ -20,8 +20,11 @@ describe('the 44 px tap target', () => {
     );
   });
 
-  it('keeps the rows of a wrapping chip row a tap box apart, so a chip never covers the one above it', () => {
-    expect(css).toMatch(/p\.idc-badge,\s*span\.find-row-tags \{[^}]*row-gap: 1\.75rem;/s);
+  it('caps the tap box of a chip in a row that can wrap, so it never covers the chip above', () => {
+    expect(css).toMatch(
+      /\.idc-badge \.gtag-chip::before,\s*\.find-row-tags \.gtag-chip::before \{[^}]*height: max\(100%, 2\.25rem\);/s,
+    );
+    expect(css).not.toContain('row-gap: 1.75rem');
   });
 
   it('is used by the scene plates', () => {
@@ -52,5 +55,26 @@ describe('a silenced Knack stays struck through', () => {
     expect(css).toMatch(
       /\.slot-knack\.silenced \.slot-knack-word \{\s*text-decoration: line-through;/,
     );
+  });
+});
+
+describe('the raid frame keeps its 44 px on hover and press', () => {
+  it('no raid rule sets a smaller min-height or min-width on a move or the now line while hovered or pressed', () => {
+    const raid = read('src/styles/views/raid-canvas.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, head = '', body = ''] of raid.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const hits = head
+        .split(',')
+        .some((part) => /(rc-move|rc-now-button)/.test(part) && /:(hover|active)/.test(part));
+      if (!hits) continue;
+      for (const [, name = '', value = ''] of body.matchAll(
+        /(min-height|min-width)\s*:\s*([^;]+);/g,
+      )) {
+        // A rule that resets the size to nothing is the bug: the tile shrinks under the pointer. Only 2.75rem (44 px) or more is allowed.
+        const rem = /^([\d.]+)rem$/.exec(value.trim());
+        expect(rem !== null && Number(rem[1]) >= 2.75, `${head.trim()} { ${name}: ${value} }`).toBe(
+          true,
+        );
+      }
+    }
   });
 });
