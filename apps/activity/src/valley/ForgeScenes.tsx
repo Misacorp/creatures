@@ -316,7 +316,7 @@ export function ForgeInside({
         h={lay.furnace.h}
         label="The furnace: the fire and the project board. Open"
         plate="Furnace"
-        plateAt={lay.furnace.h}
+        plateAt={lay.furnace.h - 6}
         plateX={FURNACE_PLATE_X}
         expanded={open.left === 'board'}
         onClick={(opener) => {

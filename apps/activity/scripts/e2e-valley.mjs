@@ -1096,7 +1096,12 @@ const expectTopmost = async (locator, what) => {
     (el, ats) =>
       ats
         .map((at) => document.elementFromPoint(at.x, at.y))
-        .filter((top) => top === null || !(top === el || el.contains(top)))
+        // A target's own plate is its button's sibling in the same `.cv-at` (it paints above every other target): that is not covering.
+        .filter(
+          (top) =>
+            top === null ||
+            !(top === el || el.contains(top) || el.closest('.cv-at')?.contains(top) === true),
+        )
         .map((top) => `${top?.tagName ?? 'nothing'}.${String(top?.className)}`)
         .filter((v, i, all) => all.indexOf(v) === i),
     points,
@@ -2325,8 +2330,10 @@ try {
       await expectTopmost(sceneTarget('The furnace'), 'the furnace');
       // Every clickable thing has its name plate (the cue), and the room fills the window (the scene is as wide as the stage).
       const bare = await page
-        .locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))')
-        .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+        .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .evaluateAll((els) =>
+          els.map((e) => e.querySelector('button')?.getAttribute('aria-label')),
+        );
       if (bare.length > 0) throw new Error(`clickable things without a plate: ${bare.join(' | ')}`);
       await page.waitForTimeout(300);
       await shot('layout-forge-rest');
@@ -2623,7 +2630,11 @@ try {
       await waitFor(crate);
       await expectNoScroll();
       await expectTopmost(crate, 'the sealed crate');
-      if ((await page.locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))').count()) > 0)
+      if (
+        (await page
+          .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+          .count()) > 0
+      )
         throw new Error('a clickable thing in the Forge has no plate');
       await page.waitForTimeout(400);
       await shot('crate-sealed');
@@ -5012,7 +5023,11 @@ try {
   /** The frame never scrolls and every thing you can tap has a plate. */
   const fairChecks = async () => {
     await expectNoScroll();
-    if ((await page.locator('.vy-in-fairground button.cv-target:not(:has(.cv-plate))').count()) > 0)
+    if (
+      (await page
+        .locator('.vy-in-fairground .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .count()) > 0
+    )
       throw new Error('a clickable thing in the Fairground has no plate');
     if ((await page.locator('.pc-host .vy-page, .pc-host .vy-act').count()) > 0)
       throw new Error('the Fairground has a page or a pinned action under its scene');

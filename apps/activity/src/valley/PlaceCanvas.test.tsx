@@ -11,6 +11,7 @@ import {
   PlaceCanvas,
   SeatTarget,
   panFor,
+  panKeepingPlates,
   panWith,
   type CanvasPanel,
   type CanvasToolSpec,
@@ -147,6 +148,20 @@ describe('a group of targets (the builders corner)', () => {
       />,
     );
     expect(byName(p.root, 'button', /^Table/)[0]?.getAttribute('data-pan-group')).toBe('corner');
+  });
+});
+
+describe('panKeepingPlates', () => {
+  it('holds a pan back so no plate leaves the stage, and leaves a plate already outside alone', () => {
+    const plates = [
+      { from: 30, to: 90 },
+      { from: 800, to: 860 },
+    ];
+    expect(panKeepingPlates(-100, plates, 900)).toBe(-28);
+    expect(panKeepingPlates(-10, plates, 900)).toBe(-10);
+    expect(panKeepingPlates(200, plates, 900)).toBe(38);
+    expect(panKeepingPlates(-100, [{ from: -20, to: 40 }], 900)).toBe(-100);
+    expect(panKeepingPlates(-100, [], 900)).toBe(-100);
   });
 });
 

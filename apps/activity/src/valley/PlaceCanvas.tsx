@@ -231,6 +231,24 @@ export function panWith(
 }
 
 /**
+ * `pan` held back so that no name plate (`plates`, in the stage's own x before any pan) leaves the stage (`0` to `width`): the stage
+ * clips what lies outside it, and a half plate says nothing (UX walker, the School's helper: the "Seat" plate cut at the left edge).
+ * A plate already outside without any pan is left alone, and so is a pan that would move no plate out.
+ */
+export function panKeepingPlates(
+  pan: number,
+  plates: readonly { from: number; to: number }[],
+  width: number,
+  margin = 2,
+): number {
+  if (plates.length === 0) return pan;
+  const least = margin - Math.min(...plates.map((x) => x.from));
+  const most = width - margin - Math.max(...plates.map((x) => x.to));
+  if (least > 0 || most < 0 || least > most) return pan;
+  return Math.min(most, Math.max(least, pan));
+}
+
+/**
  * The sideways pan of a scene under drawers (`panFor`): the thing that opened the right drawer is kept clear of it first, else the
  * thing that opened the left one. Measured in layout (before the paint, so nothing jumps) and only on a wide window. The wrapper's
  * own box does not move, so the measure takes the current pan off the opener's place.
@@ -287,7 +305,13 @@ function useScenePan(
                 to: Math.max(...spans.map((x) => x.to)),
               };
             })();
-      setPan(panWith(here, crowd, lo, hi));
+      const plates = Array.from(root.querySelectorAll<HTMLElement>('.cv-plate-over'))
+        .filter(
+          (el) =>
+            el.getAttribute('data-clipped') === null && el.getAttribute('data-on-look') === null,
+        )
+        .map(mine);
+      setPan(panKeepingPlates(panWith(here, crowd, lo, hi), plates, box.width));
     };
     measure();
     // The scene draws its targets once it has its size, which can be after a drawer opened at the start: measure again as they appear.
