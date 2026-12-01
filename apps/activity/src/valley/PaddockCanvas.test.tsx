@@ -3,6 +3,7 @@
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { creatureName } from '../game';
 import { SAMPLE_GEAR, SAMPLE_STATE } from '../creature-card-sample';
 import {
   byClass,
@@ -17,6 +18,7 @@ import { homeInput } from '../workbench/home-sample';
 import type { CommonsActions } from './CommonsBoard';
 import { buildingPlace, openPlace, sampleCommons, withCommons } from './commons-sample';
 import { PaddockCanvas, type PaddockStart } from './PaddockCanvas';
+import { PADDOCK_EVERYONE, YARD_DROP, paddockDrop } from './paddock-canvas';
 import { sampleValley } from './signpost-sample';
 import { trayStates } from './tray-state';
 
@@ -64,6 +66,7 @@ function draw(
     calls?: Calls;
     start?: PaddockStart;
     onEvolve?: (species: string) => void;
+    error?: string;
     creatures?: typeof free;
     row?: boolean;
   } = {},
@@ -82,6 +85,7 @@ function draw(
     <PaddockCanvas
       visit={visit}
       acorns={100}
+      {...(options.error === undefined ? {} : { error: options.error })}
       {...(options.row === true
         ? { trayInput: { trips: [], jobs: null, now: 0, ...trayStates(visit) } }
         : {})}
@@ -151,14 +155,15 @@ describe('the Paddock canvas: the scene', () => {
     expect(labels(one).some((n) => /^The gate, 1 newcomer waits/.test(n))).toBe(true);
   });
 
-  it('draws the builders’ corner only while the Paddock has a project being built, with the helper spot as a dashed outline while nobody helps', () => {
+  it('draws the builders’ corner only while the Paddock has a project being built, with the helper spot as the ground marker (no dashed box) while nobody helps', () => {
     const none = draw(home);
     expect(labels(none).some((n) => /^The helper spot/.test(n))).toBe(false);
     expect(labels(none).some((n) => /^The builders' table/.test(n))).toBe(false);
     none.unmount();
     page = null;
     const open = draw(withCommons(home), { withActions: true });
-    expect(target(open, /^The helper spot/).getAttribute('class')).toMatch(/cv-slot/);
+    expect(target(open, /^The helper spot/).getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(byClass(open.root, 'vy-spot-marker').length).toBeGreaterThan(0);
     expect(labels(open).some((n) => /^The builders' table/.test(n))).toBe(true);
     open.unmount();
     page = null;
@@ -173,9 +178,11 @@ describe('the Paddock canvas: the scene', () => {
     ).toBe(true);
     // A helper is not in the meadow as well.
     expect(byClass(helped.root, 'fi-hammer')).toHaveLength(1);
-    expect(labels(helped).filter((n) => /at home in the Paddock/.test(n))).toHaveLength(
-      free.length - 1,
-    );
+    // The rest roam the open ground in front of the rails, as many as fit (the others are "+N more").
+    const roaming = labels(helped).filter((n) => /at home in the Paddock/.test(n));
+    expect(roaming.length).toBeGreaterThanOrEqual(2);
+    expect(roaming.length).toBeLessThanOrEqual(free.length - 1);
+    expect(roaming.some((n) => n.startsWith(`${creatureName(a)},`))).toBe(false);
   });
 
   it('keeps the corner while the project builds for its days, drops it at the top level', () => {
@@ -221,7 +228,7 @@ describe('the Paddock canvas: the creature row (variation A)', () => {
     const p = draw(home, { row: true });
     for (const mon of byClass(p.root, 'vy-mon')) {
       const label = mon.getAttribute('aria-label') ?? '';
-      expect(label).toContain('Opens its page.');
+      expect(label).toContain('Shows its card.');
       expect(label).not.toContain('Opens the Paddock');
     }
   });
@@ -229,6 +236,39 @@ describe('the Paddock canvas: the creature row (variation A)', () => {
   it('leaves the row out when the game gives it no creature states', () => {
     const p = draw(home);
     expect(byClass(p.root, 'vy-tray')).toHaveLength(0);
+  });
+});
+
+describe('the Paddock canvas: the shared parts', () => {
+  it('shows the place’s error in the flow under the scene, on the shared host root', () => {
+    const p = draw(home, { error: 'The post did not go through.' });
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-host')).toHaveLength(1);
+    expect(byClass(p.root, 'pk-root')).toHaveLength(0);
+  });
+
+  it('the helper spot takes a dragged creature as the helper (data-seat communal:paddock)', () => {
+    const p = draw(withCommons(home), { withActions: true });
+    expect(target(p, /^The helper spot/).getAttribute('data-seat')).toBe('communal:paddock');
+  });
+});
+
+describe('the Paddock canvas: what a drop means', () => {
+  const communal = [{ place: 'market', creatureId: 'm1' }];
+  it('a drop on the helper spot posts the creature as the helper, it never sends it home (U10)', () => {
+    expect(paddockDrop('c1', 'communal:paddock', null, communal)).toEqual({ kind: 'help' });
+    expect(paddockDrop('c1', 'communal:paddock', 'c1', communal)).toEqual({
+      kind: 'none',
+      cancelled: false,
+    });
+  });
+  it('a drop in the yard brings a posted creature home, and does nothing for a free one', () => {
+    expect(paddockDrop('m1', YARD_DROP, null, communal)).toEqual({ kind: 'home', place: 'market' });
+    expect(paddockDrop('c1', YARD_DROP, null, communal)).toEqual({
+      kind: 'none',
+      cancelled: false,
+    });
+    expect(paddockDrop('c1', null, null, communal)).toEqual({ kind: 'none', cancelled: true });
   });
 });
 
@@ -313,11 +353,26 @@ describe('the Paddock canvas: what a click opens', () => {
     expect(byName(p.root, 'button', /^Confirm/)).toHaveLength(1);
   });
 
-  it('the Creatures button opens the Creatures page in the left drawer, and the gate’s catches are not repeated there', () => {
+  it('the Creatures button opens the left drawer: the list of everyone (A), or the Creatures page (B), and the gate’s catches are not repeated there', () => {
     const p = draw(home, { waiting: 1 });
     p.click(target(p, /^Creatures:|show all your creatures/));
-    expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
+    if (PADDOCK_EVERYONE === 'A') {
+      expect(p.root.querySelectorAll('[role="option"]').length).toBe(home.creatures.length);
+      expect(visibleText(p.root)).toMatch(/At home in the Paddock/);
+    } else {
+      expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
+    }
     expect(visibleText(p.root)).not.toMatch(/Waiting catches/);
+  });
+
+  it('a tap on someone in the list opens that creature’s card in the right drawer, as at the Bonfire (A)', () => {
+    if (PADDOCK_EVERYONE !== 'A') return;
+    const p = draw(home, {});
+    p.click(target(p, /^Creatures:|show all your creatures/));
+    const row = p.root.querySelector('[role="option"]');
+    if (row === null) throw new Error('no row');
+    p.click(row);
+    expect(visibleText(p.root)).toMatch(/Open its page/);
   });
 
   it('the builders’ table opens the project board in the left drawer', () => {

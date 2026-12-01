@@ -120,6 +120,7 @@ export function StallOfferTile({
       {open && (
         <ActionButton
           label="Buy"
+          quiet
           wide
           detail={blocked ?? undefined}
           disabled={busy || blocked !== null}

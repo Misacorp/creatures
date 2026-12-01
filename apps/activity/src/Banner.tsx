@@ -1,12 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
-import { bannerArt, bannerScale, shinyPalette } from './art';
+import { bannerArt, bannerScale } from './art';
 import { cssVars } from './css-vars';
 import { useElementWidth } from './hooks';
 import { SmallCreature } from './SmallCreature';
 import { Sprite } from './sprites/Sprite';
-import { BANNER_SIZE, creatureSpriteOrFallback } from './sprites/creature-sprites';
+import { BANNER_SIZE } from './sprites/creature-sprites';
 import type { CreatureInfo } from './creature-info';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The creature that walks across a banner: how far along (0 to 1) and who it is. */
 interface Walker {
@@ -39,15 +40,8 @@ export function Banner({
   const width = useElementWidth(slot, 320);
   const scale = bannerScale(width);
   const walkerScale = Math.max(2, Math.floor(scale * 0.6));
-  const palette = walker !== undefined && walker.shiny ? shinyPalette(walker.species) : undefined;
   const sprite =
-    walker === undefined ? null : (
-      <Sprite
-        sprite={creatureSpriteOrFallback(walker.species)}
-        scale={walkerScale}
-        {...(palette === undefined ? {} : { palette })}
-      />
-    );
+    walker === undefined ? null : <CreatureFigure creature={walker} scale={walkerScale} />;
   return (
     <div class="banner" ref={slot}>
       <div

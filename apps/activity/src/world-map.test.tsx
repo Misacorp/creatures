@@ -167,4 +167,34 @@ describe('WorldMap', () => {
     p.key(second, 'ArrowLeft');
     expect(first.focused).toBe(1);
   });
+
+  it('centred, moves the land east by whole grass tiles and keeps the sea at the west edge (a wide window only)', () => {
+    const lead = (width: number, centre: boolean): string => {
+      const p = createPage();
+      page = p;
+      p.draw(
+        <WorldMap
+          places={[]}
+          selected={null}
+          night={false}
+          onPick={() => undefined}
+          width={width}
+          scale={3}
+          fill
+          centre={centre}
+        />,
+      );
+      const map = p.root.querySelector<HTMLElement>('.world-map');
+      const value = map?.style.getPropertyValue('--wm-lead') ?? '';
+      p.unmount();
+      page = null;
+      return value;
+    };
+    const wide = Number.parseInt(lead(1920, true), 10);
+    expect(wide).toBeGreaterThan(300);
+    expect(wide % 24).toBe(0);
+    expect(lead(1920, false)).toBe('0px');
+    // A phone: the art is wider than the window, nothing to centre.
+    expect(lead(390, true)).toBe('0px');
+  });
 });

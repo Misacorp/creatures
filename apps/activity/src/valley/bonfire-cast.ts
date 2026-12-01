@@ -47,6 +47,8 @@ const HOUR_MS = 3_600_000;
 
 /** The fire's art is this wide: seats are placed from its top-left, and a creature on its right faces left. */
 const FIRE_MIDDLE = 28;
+/** How many scene pixels a seat may be held in from the scene's edge (see `seatRound`). */
+const EDGE_SLACK = 2;
 
 /** The player's creatures the server says are resting, in the server's order (an id the client does not hold is skipped). */
 export function restingOf(creatures: readonly Creature[], visit: ValleyVisit): Resting[] {
@@ -145,18 +147,19 @@ export const GRAND_BOX = { width: 64, height: 50 };
 
 /**
  * The seats round the grand hearth, from its art's top-left, in the order they fill: the front (on the paved benches, under the
- * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches. Every seat
- * and its plate (up to `PLATE_MAX_PX` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
+ * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches (low, beside the front seat).
+ * The front three stand in a shallow arc, a plate's reserve (30 scene px at scale 4, a 390 px phone's) apart sideways, so that phone seats all three at the fire (a 360 px phone, at scale 3, seats the front one). Every seat
+ * and its plate (up to `PLATE_MAX_CSS` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
  * creature or plate is ever drawn over a lamp.
  */
 export const GRAND_SEATS: readonly { x: number; y: number }[] = [
   { x: 24, y: 58 },
-  { x: 50, y: 50 },
-  { x: -2, y: 50 },
+  { x: 54, y: 50 },
+  { x: -6, y: 50 },
   { x: 66, y: 20 },
   { x: -18, y: 20 },
-  { x: 74, y: 44 },
-  { x: -26, y: 44 },
+  { x: 80, y: 74 },
+  { x: -32, y: 74 },
 ];
 
 /** The two lamp posts of the grand art, from its top-left (scene pixels): nothing stands over them. */
@@ -183,18 +186,48 @@ export function fireSpots(
   scene: PlateScene,
   options: { grand?: boolean } = {},
 ): FireSpot[] {
+  // The seats come in pairs either side of the fire's middle, and the front seat is the odd one out: an even crowd leaves the front
+  // seat empty, so the cluster stands centred on the fire (UX walker, phone: two creatures stood front and right). Only while every
+  // creature still gets a seat; a crowd the scene cannot seat whole fills the seats in order, front first ("+N more" is under it).
+  if (fireside.length % 2 === 0) {
+    const paired = seatRound(fireside, art, scene, options, true);
+    if (paired.length === fireside.length) return paired;
+  }
+  return seatRound(fireside, art, scene, options, false);
+}
+
+/** `fireSpots` taking the seats in their order, from the second one on when `skipFront`. */
+function seatRound(
+  fireside: readonly Resting[],
+  art: { x: number; y: number },
+  scene: PlateScene,
+  options: { grand?: boolean },
+  skipFront: boolean,
+): FireSpot[] {
   const bounds = standBounds(scene);
   const gap = plateGap(scene.s);
   const grand = options.grand === true;
   const seats = grand ? GRAND_SEATS : FIRE_SEATS;
   const middle = grand ? GRAND_BOX.width / 2 : FIRE_MIDDLE;
   const out: FireSpot[] = [];
-  let next = 0;
+  let next = skipFront ? 1 : 0;
   for (const r of fireside) {
     for (; next < seats.length; next += 1) {
       const seat = seats[next];
       if (seat === undefined) break;
-      const at = { x: art.x + seat.x, y: art.y + seat.y };
+      // A seat a scene pixel or two past the edge (the art's rounding to a whole pixel is not the same either side) is held just inside, so
+      // a pair either side of the fire both fit or neither does.
+      const lastX = bounds.x + bounds.width - 1;
+      const wanted = art.x + seat.x;
+      const at = {
+        x:
+          wanted < bounds.x && bounds.x - wanted <= EDGE_SLACK
+            ? bounds.x
+            : wanted > lastX && wanted - lastX <= EDGE_SLACK
+              ? lastX
+              : wanted,
+        y: art.y + seat.y,
+      };
       const inside =
         at.x >= bounds.x &&
         at.x < bounds.x + bounds.width &&
@@ -236,8 +269,8 @@ export function moreSpot(
   };
 }
 
-/** CSS px the "+N more" button takes (its 32 px and a little air): the scene keeps this much room under the front seat's plate for it. */
-export const MORE_CSS = 40;
+/** CSS px tall the "+N more" button is drawn (the least a phone target is); the scene keeps room under the front seat's plate for all of it (`underFront`). */
+export const MORE_TARGET_CSS = 44;
 
 /** How many resting creatures are not drawn round the fire. */
 export function moreCount(total: number, drawn: number): number {

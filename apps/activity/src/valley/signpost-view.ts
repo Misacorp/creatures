@@ -144,6 +144,42 @@ export function perDayText(n: number): string {
   return n >= 10 ? String(Math.round(n)) : String(Math.round(n * 10) / 10);
 }
 
+/**
+ * How a scout is sent and how its sheet reads, a taste call that is Misa's (audit, 2026-11-30, VW12): `A`, three steps (the place, the
+ * scout, then one screen with the one gold button that sends, a new seat's price on it); `B`, two (the place, then the scout list with the
+ * gold button under it); `C`, as it was (the place, the scout, the seat, the kit, a table that reads it all back; unnamed icons, per-day
+ * decimals). A and B send on the scout's own seat, else the first free one, else buy a seat with the send; the kit is the seat's own and
+ * is changed on the scout's sheet. A and B also show what a full pack brings in whole numbers. One switch.
+ */
+export type ScoutFlow = 'A' | 'B' | 'C';
+export const SCOUT_FLOW = 'A' as ScoutFlow;
+
+/**
+ * Whether the scout sheet puts a name beside each resource icon. Off (icons only) is Misa's standing rule (2026-11-06, "costs show the
+ * resource's icon"); on is a taste call for him. One switch.
+ */
+export const SCOUT_ICON_NAMES = false as boolean;
+
+/**
+ * What a full pack brings as it reads (A and B): a whole number from 0.6 up ("125", "1"), under that "1 in 3 packs" (a find that comes
+ * about every third pack), never a decimal.
+ */
+export function perTripText(n: number): string {
+  if (n <= 0) return 'none';
+  if (n >= 0.6) return String(Math.round(n));
+  return `1 in ${String(Math.min(99, Math.round(1 / n)))} packs`;
+}
+
+/** What a seat brings in one full pack (the day's finds over the days a pack takes to fill), as label and number rows. */
+export function perTripRows(seat: ValleySeatView): SeatRow[] {
+  const days = seat.store.capHours / 24;
+  return perDayRows(seat).map((row, i) => {
+    const d = seat.perDay;
+    const perDay = [d.scrap, d.shards, d.creatures, d.gear, d.blueprints, d.pages][i] ?? 0;
+    return { ...row, value: perTripText(perDay * days) };
+  });
+}
+
 /** What a seat brings a day (V-RET-9), as label and number rows, scrap and shards first, the rare finds last. */
 export function perDayRows(seat: ValleySeatView): SeatRow[] {
   const d = seat.perDay;

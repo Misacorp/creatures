@@ -19,15 +19,38 @@
   margin-top: 0;
 }
 
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .fc-root) {
+/*
+  A place's root div (`class="pc-host"`; it holds the canvas, the tray and the drag ghost): the column that fills the place's section
+  under the HUD. One rule for every place, in place of each place's own root class and its page-wrapper copy.
+*/
+.pc-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.vy-page > div:not([hidden]):has(> .pc-host) {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
+/* The server's last error, or a notice, under the scene in the flow above the tray (`PlaceCanvas` `error`, `notice`). */
+.pc-error {
+  padding: 0.25rem 0.5rem;
+  background: var(--dusk);
+}
+
 .pc-root {
+  /*
+    The one width of a drawer. The combat session's `--pc-clear-left` and `--pc-clear-right` rules are keyed on the same width: once
+    merged they should read `var(--pc-side-w)`, not a number of their own.
+  */
+  --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -90,6 +113,42 @@
   gap: 1.5rem;
 }
 
+/* The tools in the right corner (`CanvasTools` `at="end"`): the plates run to the left, so a long name never leaves the screen. */
+.pc-tools.pc-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tool-cols, 3), auto);
+  gap: 1.75rem 1.5rem;
+  align-items: start;
+  justify-items: start;
+}
+
+.pc-tools[data-at='end'] {
+  left: auto;
+  right: 0.375rem;
+  align-items: flex-end;
+}
+
+.pc-tools[data-at='end'] .pc-tool .cv-plate {
+  left: auto;
+  right: 0;
+}
+
+/* The ground pieces every place's seats share (`place-markers.tsx`): a chalk ring, gold-tinted when lit. */
+.vy-spot-marker {
+  pointer-events: none;
+}
+
+.vy-spot-marker .vy-spot-lit,
+.vy-spot-marker.vy-spot-hover .vy-spot-rest,
+.vy-spot-marker:has(+ .cv-at:hover) .vy-spot-rest {
+  display: none;
+}
+
+.vy-spot-marker.vy-spot-hover .vy-spot-lit,
+.vy-spot-marker:has(+ .cv-at:hover) .vy-spot-lit {
+  display: inline;
+}
+
 .pc-tools .pc-tool {
   position: relative;
   top: auto;
@@ -133,8 +192,7 @@
   bottom: 0;
   z-index: 10;
   /* The one width of a drawer: a comfortable column, never a third of a big window (Misa, 2026-11-16). */
-  width: 22rem;
-  max-width: 40%;
+  width: var(--pc-side-w);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -160,7 +218,8 @@
 }
 
 /* A drawer's first step has only the X: its Back would only close the drawer (Misa, 2026-11-15). A step that goes back to another panel keeps it. */
-.pc-side:not([data-keepback]) .drill-head[data-leaves] .drill-back {
+.pc-side:not([data-keepback]) .drill-head[data-leaves] .drill-back,
+.pc-page:not([data-keepback]) .drill-head[data-leaves] .drill-back {
   display: none;
 }
 
@@ -175,6 +234,17 @@
 
 .pc-page:focus {
   outline: none;
+}
+
+/* The page's head is the drawer's: the title and the X in one row. */
+.pc-page-head {
+  flex: none;
+  padding: 0;
+}
+
+.pc-page-head .pc-page-title {
+  flex: 1;
+  min-width: 0;
 }
 
 /* What the page is about, above a wizard's own head (the drawer's heading on a wide window). */
@@ -245,8 +315,17 @@
 }
 
 /* --- Targets in the scene --- */
-.cv-at {
+/*
+  A target's stacking level (`--z`, the depth order) belongs to its button, not to the wrapper, so the wrapper is no stacking context and
+  its name plate (a sibling of the button) paints in the scene's own: above every other target's art and hit pad.
+*/
+.vy-at.cv-at {
   pointer-events: auto;
+  z-index: auto;
+}
+
+.cv-at > button.cv-target {
+  z-index: var(--z, auto);
 }
 
 button.cv-target,
@@ -276,29 +355,65 @@ button.cv-target:is(:hover, :active) {
   position: absolute;
   left: calc(50% + var(--plate-dx, 0px));
   top: var(--py, 100%);
-  z-index: 3;
+  z-index: 1000000;
   transform: translateX(-50%);
   white-space: nowrap;
   line-height: 1.1;
   pointer-events: none;
 }
 
+/* A plate that always shows takes the tap too (it is above its neighbours' pads), and gives it to its own button. */
+.cv-plate.cv-plate-over:not([data-on-look]) {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .cv-plate .nameplate {
   max-width: 7.5rem;
+}
+
+/*
+  A plate that shows only on a look (`CanvasTarget` `plateShow="onLook"`): hovered, keyboard-focused or expanded (its drawer is open).
+  A plate the scene cannot hold whole (`plateClamp`) is hidden.
+*/
+.cv-plate[data-on-look] {
+  display: none;
+}
+
+.cv-at:has(> button.cv-target:is(:hover, :focus-visible, [aria-expanded='true']))
+  > .cv-plate[data-on-look] {
+  display: block;
+  z-index: 1000001;
+}
+
+/* A plate the pan leaves half outside the stage (`plateIsCut`) is hidden whole. */
+.cv-plate[data-cut] {
+  visibility: hidden;
+}
+
+.cv-plate[data-clipped] {
+  display: none !important;
+}
+
+/*
+  Every target's hit box is at least 44 x 44 CSS px (Misa's rule) on any screen: an invisible pad centred on the art's box, so a small
+  target (a 16 px thing at scale 2) takes the tap of a finger. The art and the plate stay where they are. The pad grows sideways and
+  upwards from the art's bottom edge, never below it: a neighbour in front (a higher stacking level) must not lie over a plate, which
+  hangs under its own art (UX walker, the Paddock: "15 Cindle" covered by a neighbour's button).
+*/
+button.cv-target::before {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translateX(-50%);
+  content: '';
 }
 
 /* A creature is carried over it. */
 button.cv-target.cv-over {
   box-shadow: inset 0 0 0 2px var(--gold);
-}
-
-.fc-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 /* The outline of something not there yet: dashed, the price inside. */

@@ -2,28 +2,30 @@
  * The Paddock's scene as a canvas (`PaddockCanvas.tsx`; the rule is "A place is a canvas" in `ux-patterns.md`): the yard fills the window
  * and the creatures at home roam in it, each one a tap. The gate (the open side at the bottom right of the rails) is where the newcomers
  * wait, one tap for all of them, and, while the Paddock has a project being built, the builders' corner (`builders-corner.ts`) stands
- * clearly apart from the yard. Pure: the scene's size goes in, scale, placements and boxes come out. The ground, the sky and the dressing
- * at the edges are the Bonfire's (`bonfire-canvas.ts`, `place-scene.ts`); only the working area differs.
+ * clearly apart from the yard. Pure: the scene's size goes in, scale, placements and boxes come out. The layout (scale, where the art and
+ * the corner stand) is the one solver of `place-layout.ts` and the ground (shared horizon, trees, dressing) is `place-scene.ts`'s
+ * `placeGround`, as at the fire; the Paddock says only its working area (`paddockFit`).
  *
- * The working area, in art pixels from the paddock art's top-left (`ring`): the meadow the creatures roam (`PADDOCK_ROAM_AREA`, mostly
- * in front of and beside the rails), the gate's newcomers on its right and the front row's plates and the "Creatures" button under it. The
- * corner stands beside it at the bottom right on a window wide enough for both (`'beside'`), else under it (`'below'`, a phone), else
- * nowhere (`'none'`: no project, the yard uses the whole height). The scale is the largest whole number that shows the working area.
+ * The working area, in art pixels from the paddock art's top-left: a little meadow left of the rails, the rails, the gate's newcomers
+ * on their right and the front row's plates and the "Creatures" sign under it. The yard the creatures roam (`yardFor`) is the working
+ * area's ground: below the horizon, inside the trees that stand just outside it, down to the sign.
  */
 import type { Creature, ValleyVisit } from '../api';
 import { destinationName } from '../trip-view';
 import type { SceneGeometry } from './SceneFrame';
-import { ART_Y, SCALE_MAX, SCALE_MIN, edgeDressing } from './bonfire-canvas';
 import { buildName } from './commons-view';
 import { isAtHome, isHelping, isScouting, isSmithing, isTrading } from './tray-state';
-import { CORNER, cornerPlacements, type Pile } from './builders-corner';
-import { CREATURE_PX, PADDOCK_ROAM_AREA } from './place-cast';
+import { communalDrop, cornerPlacements, type Pile } from './builders-corner';
+import { CREATURE_PX } from './place-cast';
 import { propArt, propSize } from './place-prop-art';
-import { PLATE_ROW_PX } from './place-plates';
-import { artSize, grassTo, skyBackdrop, treesAround, type ArtBox } from './place-scene';
+import { PLATE_ROW_PX, standBounds } from './place-plates';
+import { groundArea } from './place-ground';
+import { placeLayout, type PlaceFit, type PlaceLayout } from './place-layout';
+import { artSize, groundBlocks, placeGround } from './place-scene';
 import { scaffoldFor } from './scaffold';
+import { crowdSlots } from './valley-logic';
 import { glowSprite } from './valley-places';
-import type { Placement } from './valley-art';
+import type { Placement, Rect } from './valley-art';
 
 /**
  * Which way the Paddock is laid out (Misa's call, 2026-11-15, kept as one switch): `'A'` has the creature row under the scene (the shared
@@ -32,16 +34,19 @@ import type { Placement } from './valley-art';
  */
 export const PADDOCK_VARIATION = 'A' as 'A' | 'B';
 
+/**
+ * The Paddock's left drawer (U22, a taste call that is Misa's, audit 2026-11-30): `A`, the list of everyone, built as the Bonfire's is
+ * (`EveryoneList`: picture, name, level and where it is; a tap opens its card in the right drawer); `B`, as it was, the whole Creatures
+ * page (`Collection`: find, sort, the catches and every creature's page). One switch for the drawer.
+ */
+export type PaddockEveryone = 'A' | 'B';
+export const PADDOCK_EVERYONE = 'A' as PaddockEveryone;
+
 /** Whether the Paddock shows the creature row under its scene (variation A). */
 export const PADDOCK_HAS_ROW = PADDOCK_VARIATION === 'A';
 
-/** Scene pixels the corner stands from the ring, beside it, and under the button, below it. */
-const GAP_BESIDE = 10;
+/** Scene pixels the corner stands under the working area (the solver's own gap). */
 const GAP_BELOW = 2;
-/** Scene pixels the working area keeps from each side edge. */
-const EDGE = 6;
-/** The share of a window's spare height that goes above the rails; the rest is meadow. */
-const SPARE_ABOVE = 0.15;
 
 /** How many newcomers wait drawn at the gate, at most (the gate's drawer has all of them). */
 export const MAX_AT_GATE = 2;
@@ -64,28 +69,6 @@ export function gateTarget(): { x: number; y: number; w: number; h: number } {
   return { x: a.width - 4, y: a.height - 24, w: CREATURE_PX + 4, h: CREATURE_PX * MAX_AT_GATE + 4 };
 }
 
-/** The working area round the art: its sides and the feet of the meadow's front row, in art pixels from the art's top-left. */
-interface Ring {
-  left: number;
-  right: number;
-  narrow: number;
-  frontFeet: number;
-}
-
-function ring(): Ring {
-  const left = PADDOCK_ROAM_AREA.x;
-  const right = Math.max(
-    PADDOCK_ROAM_AREA.x + PADDOCK_ROAM_AREA.width + CREATURE_PX,
-    art().width - 2 + CREATURE_PX,
-  );
-  return {
-    left,
-    right,
-    narrow: right - left,
-    frontFeet: PADDOCK_ROAM_AREA.y + PADDOCK_ROAM_AREA.height + CREATURE_PX,
-  };
-}
-
 /**
  * The yard's gate sign (the art library's `paddock-gate-sign`, Misa's pick C, the arched gate top: 16x16, base row 15): the object the
  * "Creatures" button is. It stands centred under the meadow, under its front row's plates, and its whole box is the button, the plate
@@ -97,185 +80,107 @@ export const SIGN_SIZE = propSize('paddockGateSign');
 export const underFront = (s: number): number =>
   Math.ceil(PLATE_ROW_PX / s) + 1 + SIGN_SIZE.height + Math.ceil(PLATE_ROW_PX / s) + 2;
 
-export type CornerMode = 'none' | 'beside' | 'below';
-
-function besideWidth(): number {
-  const r = ring();
-  return r.right + GAP_BESIDE + CORNER.w - r.left + 2 * EDGE;
-}
-
-/** Where the corner stands in a scene `width` scene pixels wide. */
-export function modeFor(width: number, corner: boolean): CornerMode {
-  if (!corner) return 'none';
-  return width >= besideWidth() ? 'beside' : 'below';
-}
-
-function needed(mode: CornerMode, s: number): { w: number; h: number } {
-  const r = ring();
-  const ringW = r.narrow + 2 * EDGE;
-  const ringH = ART_Y + r.frontFeet + underFront(s) + 2;
-  if (mode === 'beside') return { w: besideWidth(), h: ringH };
-  if (mode === 'none') return { w: ringW, h: ringH };
-  return {
-    w: Math.max(ringW, CORNER.w + 2 * EDGE),
-    h: ringH + GAP_BELOW + CORNER.feet + Math.ceil(PLATE_ROW_PX / s) + 2,
-  };
-}
-
 /**
- * The scene's one pixel scale (as the Bonfire's): the largest whole number from `SCALE_MIN` to `SCALE_MAX` at which the working area fits
- * both ways. It depends on the window and on whether there is a corner, never on who is at home, so the scene keeps its size.
+ * The working area round the art, in art pixels from its top-left: a little meadow left of the rails, the rails, and the gate's
+ * newcomers at their right (a creature's width past the gate's x). `narrow` is the rails with the gate: what a phone must show.
  */
-export function paddockScale(width: number, height: number, corner: boolean): number {
-  for (let s = SCALE_MAX; s > SCALE_MIN; s -= 1) {
-    const w = Math.ceil(width / s);
-    const h = Math.ceil(height / s);
-    const need = needed(modeFor(w, corner), s);
-    if (w >= need.w && h >= need.h) return s;
-  }
-  return SCALE_MIN;
-}
-
-export interface PaddockLayout {
-  mode: CornerMode;
-  /** The paddock art's box in scene pixels. */
-  box: ArtBox;
-  /** The corner's top-left in scene pixels (null with no corner). */
-  corner: { x: number; y: number } | null;
-  /** The working area's left and right edges in scene pixels, corner included. */
-  extent: { left: number; right: number };
-}
-
-/** Where everything stands in a scene of `g`'s size: the working area is centred sideways; the corner at the bottom of a phone's screen. */
-export function paddockLayout(
-  g: Pick<SceneGeometry, 'W' | 'H' | 'cx' | 's'>,
-  corner: boolean,
-): PaddockLayout {
-  const r = ring();
+export function paddockFit(corner: boolean): PlaceFit {
   const a = art();
-  const mode = modeFor(g.W, corner);
-  const need = needed(mode, g.s);
-  const underRing = r.frontFeet + underFront(g.s);
-  const cornerY = g.H - (CORNER.feet + Math.ceil(PLATE_ROW_PX / g.s) + 2) - 2;
-  // The yard stands high: the room a taller window has goes to the meadow under it (`meadowFor`), not above the rails.
-  const y =
-    mode === 'below'
-      ? ART_Y + Math.floor(Math.max(0, cornerY - GAP_BELOW - ART_Y - underRing) * SPARE_ABOVE)
-      : ART_Y + Math.floor(Math.max(0, g.H - need.h) * SPARE_ABOVE);
-  const groupW = r.right + GAP_BESIDE + CORNER.w - r.left;
-  // The art's middle is not the working area's: the meadow reaches further left of the rails than the gate does right of them.
-  const x =
-    mode === 'beside'
-      ? g.cx - Math.floor(groupW / 2) - r.left
-      : g.cx - Math.floor((r.left + r.right) / 2);
-  const box: ArtBox = { x, y, ...a };
-  let at: { x: number; y: number } | null = null;
-  if (mode === 'beside') {
-    at = { x: x + r.right + GAP_BESIDE, y: y + r.frontFeet - CORNER.feet };
-  } else if (mode === 'below') {
-    at = { x: g.cx - Math.floor(CORNER.w / 2), y: Math.max(cornerY, y + underRing + GAP_BELOW) };
-  }
+  const left = -8;
+  const right = a.width - 2 + CREATURE_PX;
   return {
-    mode,
-    box,
-    corner: at,
-    extent: {
-      left: Math.min(x + r.left, at?.x ?? Number.POSITIVE_INFINITY),
-      right: Math.max(x + r.right, at === null ? Number.NEGATIVE_INFINITY : at.x + CORNER.w),
+    corner,
+    area: {
+      left,
+      right,
+      narrow: right - left,
+      frontFeet: 8 + 46 + CREATURE_PX,
+      art: a,
+      under: underFront,
     },
   };
 }
 
-/** The paddock's own meadow in scene pixels (from the art's top-left): in front of and beside the rails, as the old scene had it. */
-export function meadowAt(box: { x: number; y: number }): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  return {
-    x: box.x + PADDOCK_ROAM_AREA.x,
-    y: box.y + PADDOCK_ROAM_AREA.y,
-    width: PADDOCK_ROAM_AREA.width,
-    height: PADDOCK_ROAM_AREA.height,
-  };
+/** The layout of the Paddock's scene: the shared solver with the Paddock's working area. */
+export function paddockLayout(
+  g: Pick<SceneGeometry, 'W' | 'H' | 'cx' | 's'>,
+  corner: boolean,
+): PlaceLayout {
+  return placeLayout(g, paddockFit(corner));
 }
 
+type YardLayout = Pick<PlaceLayout, 'mode' | 'ring' | 'corner' | 'horizon' | 'box'>;
+
 /**
- * The meadow the creatures roam in a scene of `g`'s size: the paddock's own, as wide as the working area and with the room a taller window has under it, down to the
- * "Creatures" button (which stands under its front row) or, with the corner under it, down to the corner.
+ * The art row under the rails' lowest visible row (the fence art is 64 x 51; its lowest rail ends on row 37): a creature whose top is on
+ * this row or lower stands wholly on open ground in front of the rails, never over them.
  */
-export function meadowFor(
-  g: Pick<SceneGeometry, 'H' | 's'>,
-  lay: Pick<PaddockLayout, 'mode' | 'box' | 'corner'>,
-): { x: number; y: number; width: number; height: number } {
-  const base = meadowAt(lay.box);
-  const limit =
-    (lay.mode === 'below' && lay.corner !== null ? lay.corner.y - GAP_BELOW : g.H - 2) -
-    underFront(g.s);
-  // The whole working area's width, from the meadow's left edge to a sprite short of the gate (the roaming stops there anyway).
-  const r = ring();
-  return {
-    x: base.x,
-    y: base.y,
-    width: Math.max(base.width, r.right - r.left - CREATURE_PX),
-    height: Math.max(base.height, limit - CREATURE_PX - base.y),
-  };
-}
+const RAILS_END_ROW = 38;
 
 /**
- * The yard the creatures roam, in scene pixels (the top-left a creature may stand at): the whole width of the scene inside `bounds` (which
- * the caller cuts short of the gate) and the whole height from the paddock art's top (feet on the grass) down to the row the "Creatures"
- * sign stands under, so a wide window's meadow is not an empty field with the creatures bunched at its left. With the corner beside the
- * yard the yard ends a sprite short of it; with the corner under it the yard ends above it (`meadowFor`).
+ * The yard the creatures roam, in scene pixels (the top-left a creature may stand at): the working area's width (the trees stand just
+ * outside it), from the ground (`groundArea`: never above the horizon) down to the row the "Creatures" sign stands under, so a taller
+ * window's meadow is for the creatures. With the corner beside the yard the yard ends a sprite short of it; with the corner under it
+ * the yard ends above it. `stop` cuts the yard short (a sprite short of the gate where newcomers wait).
  */
 export function yardFor(
-  g: Pick<SceneGeometry, 'H' | 's'>,
-  lay: Pick<PaddockLayout, 'mode' | 'box' | 'corner'>,
-  bounds: { x: number; y: number; width: number; height: number },
-): { x: number; y: number; width: number; height: number } {
-  const base = meadowFor(g, lay);
-  const top = Math.max(bounds.y, lay.box.y);
-  let right = bounds.x + bounds.width;
-  if (lay.mode === 'beside' && lay.corner !== null) {
-    right = Math.min(right, lay.corner.x - CREATURE_PX);
-  }
+  g: Pick<SceneGeometry, 'W' | 'H' | 's' | 'top'>,
+  lay: YardLayout,
+  stop: number = Infinity,
+): Rect {
+  const bounds = standBounds(g);
+  const ground = groundArea(g, lay.horizon);
+  // The pen's open ground is the meadow in front of its rails: the whole creature starts under the lowest rail, never over a rail.
+  const open = lay.box.y + RAILS_END_ROW;
+  const top = Math.max(ground.y, open);
+  const floor =
+    (lay.mode === 'below' && lay.corner !== null ? lay.corner.y - GAP_BELOW : g.H - 2) -
+    underFront(g.s);
+  const x = Math.max(bounds.x, lay.ring.left);
+  const right = Math.min(bounds.x + bounds.width, lay.ring.right - CREATURE_PX + 1, stop);
   return {
-    x: bounds.x,
+    x,
     y: top,
-    width: Math.max(1, right - bounds.x),
-    height: Math.max(1, base.y + base.height - top),
+    width: Math.max(1, right - x),
+    height: Math.max(1, floor - CREATURE_PX - top),
   };
 }
 
-/** The gate sign's top and its middle: under the meadow's front row and its plates, in scene pixels. The sign is the "Creatures" button. */
-export function creaturesSpot(
-  meadow: { x: number; y: number; width: number; height: number },
-  s: number,
-): { x: number; y: number } {
-  return {
-    x: meadow.x + Math.floor(meadow.width / 2),
-    y: meadow.y + meadow.height + CREATURE_PX + Math.ceil(PLATE_ROW_PX / s) + 1,
-  };
+/** How many creatures fit in `yard` a plate's gap apart: the others are "+N more". */
+export function yardFits(yard: Rect, gap: { x: number; y: number }): number {
+  return crowdSlots(yard, gap).length;
 }
 
-/** The sign's box in scene pixels (its art's top-left and size): the "Creatures" button's box. */
+/** The gate sign's top-left and size in scene pixels: centred under the working area, under the yard's front row and its plates. */
 export function signBox(
-  g: Pick<SceneGeometry, 'H' | 's'>,
-  lay: Pick<PaddockLayout, 'mode' | 'box' | 'corner'>,
+  g: Pick<SceneGeometry, 'W' | 'H' | 's' | 'top'>,
+  lay: YardLayout,
 ): { x: number; y: number; w: number; h: number } {
-  const spot = creaturesSpot(meadowFor(g, lay), g.s);
+  const yard = yardFor(g, lay);
+  const middle = lay.ring.left + Math.floor((lay.ring.right - lay.ring.left) / 2);
   return {
-    x: spot.x - Math.floor(SIGN_SIZE.width / 2),
-    y: spot.y,
+    x: middle - Math.floor(SIGN_SIZE.width / 2),
+    y: yard.y + yard.height + CREATURE_PX + Math.ceil(PLATE_ROW_PX / g.s) + 1,
     w: SIGN_SIZE.width,
     h: SIGN_SIZE.height,
   };
 }
 
+/** What a creature may not stand over in the Paddock: the shared ground's trees and dressing, the corner, and the gate sign. */
+export function paddockBlocks(
+  g: Pick<SceneGeometry, 'W' | 'H' | 's' | 'top'>,
+  lay: PlaceLayout,
+): Rect[] {
+  const sign = signBox(g, lay);
+  return groundBlocks(g, lay, {
+    trees: 'ring',
+    solids: [{ x: sign.x, y: sign.y, width: sign.w, height: sign.h }],
+  });
+}
+
 /**
- * The scene: grass and sky to every edge, the edges dressed, the trees round the yard, the paddock's art with the scaffolding rising
- * round it as its project fills (`steps`, V-COM-6; 0 for none), the gate sign under the meadow and the builders' corner (its pile as `corner` says) while there is one.
+ * The scene: the shared ground, the paddock's art with the scaffolding rising round it as its project fills (`steps`, V-COM-6; 0 for
+ * none), the gate sign under the meadow and the builders' corner (its pile as `corner` says) while there is one.
  */
 export function paddockSceneDraw(steps: number, corner: Pile | null) {
   return (g: SceneGeometry): Placement[] => {
@@ -283,10 +188,7 @@ export function paddockSceneDraw(steps: number, corner: Pile | null) {
     const { box } = lay;
     const sign = signBox(g, lay);
     return [
-      ...grassTo(g),
-      ...skyBackdrop(g, box.y - g.top),
-      ...edgeDressing(g, box, lay.extent),
-      ...treesAround(box.x, box.y, box),
+      ...placeGround(g, lay, { trees: 'ring' }),
       ...(lay.corner === null
         ? []
         : cornerPlacements(
@@ -321,6 +223,33 @@ export function roamersOf(
       !isHelping(c, visit) &&
       !isTrading(c, visit),
   );
+}
+
+/** The yard's drop id: a hand lets a creature go anywhere over the scene (not under a drawer) and it comes home. */
+export const YARD_DROP = 'yard';
+
+/** What a creature of the tray, dropped on `dropId`, means in the Paddock. */
+export type PaddockDrop =
+  { kind: 'help' } | { kind: 'home'; place: string } | { kind: 'none'; cancelled: boolean };
+
+/**
+ * The drop's meaning: on the helper spot (`communal:paddock`) a creature is posted as the helper (the old yard rule took the spot for
+ * part of the yard and sent the creature home); into the yard a creature posted at a place's builders' seat comes home.
+ */
+export function paddockDrop(
+  creatureId: string,
+  dropId: string | null,
+  helperId: string | null,
+  communal: readonly { place: string; creatureId: string | null }[],
+): PaddockDrop {
+  if (dropId === communalDrop('paddock')) {
+    return creatureId === helperId ? { kind: 'none', cancelled: false } : { kind: 'help' };
+  }
+  if (dropId !== YARD_DROP) return { kind: 'none', cancelled: true };
+  const posted = communal.find((c) => c.creatureId === creatureId);
+  return posted === undefined
+    ? { kind: 'none', cancelled: false }
+    : { kind: 'home', place: posted.place };
 }
 
 /** Where a creature is, in a few words, for its drawer ("At home in the Paddock", "Scouting at the Cave"). */

@@ -92,6 +92,16 @@ export function brokerLine(seat: Broker): Say {
   return rate;
 }
 
+/**
+ * What the broker's numbers (`brokerRows`) do not say: that it is away in the raid, or what it waits for. Null when it just trades.
+ */
+export function brokerStatus(seat: Broker): Say | null {
+  if (seat.creatureId === null) return null;
+  if (seat.paused !== null) return ['In the raid. It trades again when the finale is over.'];
+  if (seat.blocked === null) return null;
+  return ['Waiting for a spare ', anyShardMark(), ' to trade for ', shardMark(seat.blocked), '.'];
+}
+
 /** A row of the broker's numbers: a label and a value that may hold shard icons. */
 export interface BrokerRow {
   label: string;

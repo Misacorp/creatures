@@ -827,6 +827,20 @@ export function Game({
     },
   };
 
+  // The server's last error, apart from the other notices: a canvas place shows it once, in its own error line (`ValleyFrame`).
+  const errorNotice =
+    error === null ? null : (
+      <Alert
+        key={error}
+        level="alert"
+        onDismiss={() => {
+          setError(null);
+        }}
+      >
+        {error}
+      </Alert>
+    );
+
   const notices = (
     <>
       <WipeNotice key={devNonce} cancelled={game.cancelled} creatures={game.creatures} />
@@ -838,17 +852,6 @@ export function Game({
             void run(() => dismissLevelReset()).then(showState);
           }}
         />
-      )}
-      {error !== null && (
-        <Alert
-          key={error}
-          level="alert"
-          onDismiss={() => {
-            setError(null);
-          }}
-        >
-          {error}
-        </Alert>
       )}
       {notice !== null && (
         <Alert
@@ -997,6 +1000,10 @@ export function Game({
             commons={commonsActions}
             acorns={game.balances.bait}
             studying={students}
+            error={error}
+            onDismissError={() => {
+              setError(null);
+            }}
             trayInput={{
               trips: game.expeditions,
               jobs: gear === null ? null : gear.jobs,
@@ -1313,6 +1320,7 @@ export function Game({
         onLeave={leavePlace}
         onBook={select}
         notices={notices}
+        errorNotice={errorNotice}
         away={null}
         settings={settingsPage}
       >

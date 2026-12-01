@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createPage, type Page } from '../test-dom';
-import { useRoamers, type Person } from './use-roamers';
+import { startSlot, useRoamers, type Person } from './use-roamers';
 
 type Walker = Person<(typeof CREATURES)[number]>;
 
@@ -61,5 +61,33 @@ describe('useRoamers held by a hand', () => {
     const after = roam(30, { id: 'a', x: 150, y: 60 }).find((p) => p.key === 'b');
     expect(before).toBeDefined();
     expect(after).toBeDefined();
+  });
+});
+
+describe('startSlot', () => {
+  const grid = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 0, y: 5 },
+    { x: 10, y: 5 },
+  ];
+
+  it('with more creatures than columns fills the rows in turn, every column in use', () => {
+    const spots = [0, 1, 2, 3, 4, 5].map((i) => startSlot(grid, i, 6));
+    expect(spots.slice(0, 2)).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ]);
+    expect(spots.slice(2, 4)).toEqual([
+      { x: 0, y: 5 },
+      { x: 10, y: 5 },
+    ]);
+    // Past the last row it stays on the last row, never off the grid.
+    expect(spots[4]).toEqual({ x: 0, y: 5 });
+    expect(spots[5]).toEqual({ x: 10, y: 5 });
+  });
+
+  it('has no spot when there are no slots', () => {
+    expect(startSlot([], 0, 3)).toBeUndefined();
   });
 });

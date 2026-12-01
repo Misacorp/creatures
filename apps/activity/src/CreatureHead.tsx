@@ -13,14 +13,13 @@ import {
 } from './game';
 import { glyphOrUnknown } from './glyphs';
 import { Sprite } from './sprites/Sprite';
-import { wornSprite } from './worn-gear';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { elementIcon } from './sprites/element-icons';
 import { ElementChip } from './sprites/ElementChip';
 import { ArmchairIcon } from './ui/ArmchairIcon';
 import { Tag } from './ui/Tag';
 import { HonourRibbon, useHonour } from './valley/HonourRibbon';
 import { honourName, honourTitle } from './valley/honours-view';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The species name as a tag, only for a creature whose nickname says something else (any case). */
 function showsSpecies(creature: Creature): boolean {
@@ -159,16 +158,12 @@ export function CreatureHead({
   return (
     <div class={`cc-head${scale > 4 ? ' cc-big' : ''}`}>
       <div class={`portrait${sparkleFrame ? ' sparkle-frame' : ''}`}>
-        <Sprite
-          sprite={
-            wornSprite(creature.species, creature.gear) ??
-            creatureSpriteOrFallback(creature.species)
-          }
+        <CreatureFigure
+          creature={creature}
           scale={scale}
           bob
-          life={{ seed: creature.id, shiny: creature.shiny }}
+          life
           alt={portraitAlt(name, creature.shiny)}
-          {...(shinyColours === undefined ? {} : { palette: shinyColours })}
         />
         {sparkleFrame && (
           <>

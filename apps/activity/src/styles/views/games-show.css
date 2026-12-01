@@ -273,8 +273,11 @@
   white-space: normal;
 }
 
+/* Nothing to say: the two lines of room stay (the layout never jumps) but the box is not drawn, so no empty panel stands under the arena. */
 .gs-say.is-empty {
   animation: none;
+  background: none;
+  box-shadow: none;
 }
 
 @keyframes gs-say-in {
@@ -423,16 +426,17 @@
   min-width: 1.125rem;
   padding: 0 0.125rem;
   align-self: center;
-  background: var(--medal, var(--line));
+  /* A place without a medal is bone on night (over 4.5:1 in every look); a medal's gold, silver and bronze take ink. */
+  background: var(--medal, var(--night));
   box-shadow: 0 0 0 1px var(--ink);
-  color: var(--ink);
+  color: var(--bone);
   font-size: var(--fs-row);
   line-height: 1.125rem;
   text-align: center;
 }
 
-.gs-slot.is-place-4 .gs-place {
-  color: var(--bone);
+.gs-slot.is-medal .gs-place {
+  color: var(--ink);
 }
 
 .gs-slot.is-medal .gs-place {

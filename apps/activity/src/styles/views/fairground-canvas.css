@@ -1,27 +1,10 @@
 /*
-  The Fairground as a canvas (`valley/FairgroundCanvas.tsx`): the shell, drawers and targets are `canvas.css`'s (`pc-`, `cv-`). Here:
-  its root (the same column as the Market's), the posters on the stalls' back walls, the bonus ribbon, the corner buttons, the show's
-  stage, and the text of the panels (rules, schedule, standings).
+  The Fairground as a canvas (`valley/FairgroundCanvas.tsx`): the shell, the root column (`pc-host`), drawers, targets, corner buttons and
+  the error line are `canvas.css`'s (`pc-`, `cv-`). Here: the posters on the stalls' back walls, the bonus ribbon, the show's stage, and
+  the text of the panels (rules, schedule, standings).
 */
-.fg-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 .fg-wait {
   padding: 0.75rem;
-}
-
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .fg-root) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 /* The poster: the event's own scene strip on a small canvas over the stall's back wall, hard edged. */
@@ -57,7 +40,20 @@
   justify-content: center;
   padding: 0.75rem 0.5rem;
   overflow: hidden;
+  /*
+    The show is a fixed picture: on a phone or a short window it leaves room above and below (and beside it on a wide one). That room is the
+    show's own field, not a dark void: the day sky over the grass, the horizon behind the middle of the show (the colours of the show's own
+    sky and lawn, `games-show`).
+  */
+  --fg-sky: #78c2f2;
+  --fg-lawn: #57ad52;
+  background: linear-gradient(to bottom, var(--fg-sky) 0 54%, var(--fg-lawn) 54% 100%);
+}
+
+/* What the show says under the arena (the commentary, the pips, the controls) is on a night plate, so it reads on the lawn. */
+.fg-stage :is(.gs-foot, .gs-say:not(.is-empty), .controls) {
   background: var(--night);
+  box-shadow: 0 0 0 var(--px) var(--ink);
 }
 
 /* The standings drawer is open on a wide window: the stage keeps clear of it (a drawer lies over the stage's edge). */
@@ -86,12 +82,6 @@
 
 .fg-standings .gs-board {
   min-height: 0;
-}
-
-/* An error under the scene, in the flow above the tray. */
-.fg-error {
-  padding: 0.25rem 0.5rem;
-  background: var(--dusk);
 }
 
 /* A stall's drawer: the event card, then its story line. */

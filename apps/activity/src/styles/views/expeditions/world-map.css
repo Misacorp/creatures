@@ -76,6 +76,8 @@
 .world-map-places {
   position: absolute;
   inset: 0;
+  /* Centred (`WorldMap` `centre`): the places move east with the art. */
+  left: var(--wm-lead, 0px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -466,4 +468,29 @@
 .wm-marker.locked .wm-pin {
   opacity: 0.55;
   filter: grayscale(0.7);
+}
+
+/* The ground a box taller than the map's art gets above and below it (`WorldMap` `fill`): cut to the room there is, so it never scrolls. */
+.world-map-ground {
+  position: absolute;
+  left: 0;
+  top: calc(var(--wm-room) * -1);
+  width: calc(var(--wm-w) + var(--wm-more, 0px));
+  height: calc(var(--wm-h) + var(--wm-room) * 2);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The art stands over the ground under it (centred, east of the sea by `--wm-lead`). */
+.world-map-stage > .world-map-canvas {
+  position: relative;
+  left: var(--wm-lead, 0px);
+}
+
+.world-map-ground canvas {
+  position: absolute;
+  left: 0;
+  top: calc(var(--wm-cut) * -1);
+  display: block;
+  image-rendering: pixelated;
 }

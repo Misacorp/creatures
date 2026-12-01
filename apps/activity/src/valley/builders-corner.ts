@@ -13,9 +13,15 @@
  * The helper's spot has clear ground of its own: the pile is behind it, a row above its flag, never touching it (the Art session: a flag
  * in front of a pile reads as a tree).
  */
-import { TILE, type Placement } from './valley-art';
+import type { Creature, ValleyVisit } from '../api';
+import type { CommonsActions } from './CommonsBoard';
+import { commonsOf, percentFilled, placeOf } from './commons-view';
+import { scaffoldSteps } from './scaffold';
+import { type Placement } from './valley-art';
 import {
   PILE_MATERIALS,
+  cornerGround,
+  cornerGroundAt,
   cornerSize,
   cornerSprite,
   type CornerPiece,
@@ -71,12 +77,9 @@ export interface Pile {
 /** The corner's ground and pieces as placements, back to front, from its top-left at (`x`, `y`) in scene pixels. */
 export function cornerPlacements(x: number, y: number, pile: Pile): Placement[] {
   const out: Placement[] = [];
-  const ground = cornerSprite('ground');
-  for (let row = 0; row < CORNER.h / TILE; row += 1) {
-    for (let col = 0; col < CORNER.w / TILE; col += 1) {
-      out.push({ sprite: ground, x: x + col * TILE, y: y + row * TILE });
-    }
-  }
+  const ground = cornerGround(CORNER.w);
+  const patch = cornerGroundAt(CORNER, ground);
+  out.push({ sprite: ground.sprite, x: x + patch.x, y: y + patch.y });
   const name: CornerPiece = `pile-${pile.material}-${pile.size}`;
   const size = cornerSize(name);
   out.push({
@@ -114,4 +117,78 @@ export function cornerPieceBoxes(): {
     };
   });
   return [...fixed, ...piles, { piece: 'help-flag', ...FLAG_AT, ...cornerSize('help-flag') }];
+}
+
+/** The drop id of a place's helper spot (a creature carried onto it is posted as the place's helper): `communal:<place>`, the same everywhere. */
+export const communalDrop = (place: string): string => `communal:${place}`;
+
+/**
+ * A creature dropped on `place`'s helper spot: refused when it already is the helper (nothing to move), otherwise posted there
+ * through the game's own action. True when it was posted. `post` is the place's `cornerState` post; `commons` the actions when
+ * `post` is not at hand.
+ */
+export function helperDrop(
+  place: string,
+  creatureId: string,
+  post: { creatureId: string | null } | undefined,
+  commons: Pick<CommonsActions, 'post'> | undefined,
+): boolean {
+  if (commons === undefined || post?.creatureId === creatureId) return false;
+  void commons.post(place, creatureId);
+  return true;
+}
+
+/** The helper's post as the helper drawer takes it: who helps now and what a tap there may do. */
+export interface CornerPost {
+  /** The creature that helps now, or null. */
+  creatureId: string | null;
+  actions: CommonsActions;
+}
+
+/** What a place's builders' corner shows: see `cornerState`. */
+export interface CornerState {
+  /** The pile of materials, or null while no corner stands. */
+  pile: Pile | null;
+  /** The creature at the helper spot, if one is posted and still in the stable. */
+  helper: Creature | undefined;
+  /** The helper's post (undefined without the commons, or while the place is not in them). */
+  post: CornerPost | undefined;
+  /** The scaffolding steps rising on the place's art while its project fills (0 for none). */
+  steps: number;
+}
+
+/**
+ * What the builders' corner of `place` shows (the one show rule): it stands while a project is being built (open for gifts, or building
+ * its days) below the top level, and while a helper is posted whatever the level, so that helper is never out of sight; it needs the
+ * commons (`commons`, the actions) and the place's row. The pile grows with the project and changes with the level's material; the
+ * scaffolding rises on the art while the project is open (a place with its own scaffold rule, the Market's unbuilt stall, adds to this).
+ */
+export function cornerState(
+  visit: ValleyVisit | null | undefined,
+  place: string,
+  commons: CommonsActions | undefined,
+  creatures: readonly Creature[],
+): CornerState {
+  const block = commonsOf(visit);
+  const row = placeOf(block, place);
+  const helperId = block?.communal.find((c) => c.place === place)?.creatureId ?? null;
+  const helper = helperId === null ? undefined : creatures.find((c) => c.id === helperId);
+  const post: CornerPost | undefined =
+    commons === undefined || row === undefined
+      ? undefined
+      : { creatureId: helper?.id ?? null, actions: commons };
+  const building =
+    row !== undefined &&
+    (((row.state === 'open' || row.state === 'building') && row.level < row.max) ||
+      helperId !== null);
+  const steps =
+    row?.state === 'open' && row.level < row.max ? scaffoldSteps(percentFilled(row) / 100) : 0;
+  const pile =
+    post !== undefined && building
+      ? {
+          material: pileMaterial(row?.level ?? 1),
+          size: pileSize(row === undefined ? 0 : percentFilled(row)),
+        }
+      : null;
+  return { pile, helper, post, steps };
 }

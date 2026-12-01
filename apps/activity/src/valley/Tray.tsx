@@ -15,14 +15,21 @@ import { glyphOrUnknown } from '../glyphs';
 import { Sprite } from '../sprites/Sprite';
 import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { PACK_ART } from '../sprites/pack-art';
-import { elementName } from '../game';
+import { creatureName, elementName } from '../game';
 import { partnerWords, type PartnerPaint } from '../reaction-partners';
 import { GameIcon } from '../ui/GameIcon';
 import { partnerTouchProps } from '../ui/partner-touch';
 import { partnerClasses } from '../ui/slot-cue';
 import { Nameplate } from '../ui/Nameplate';
+import { TOUCH_HOLD_MS, type Point } from '../dnd-core';
+import { busyReason } from '../gear-view';
+import type { DropOutcome } from '../slot-outcome';
+import { DragGhost } from '../ui/DragGhost';
+import { LiveRegion } from '../ui/LiveRegion';
+import { useDragDrop, type DragDrop } from '../use-drag-drop';
 import { UpArrow } from './parts';
-import { trayBadge, type TrayBadge, type TrayInput } from './tray-state';
+import { seatAt } from './seat-parts';
+import { trayBadge, trayFor, type TrayBadge, type TrayInput } from './tray-state';
 
 /** The mark on a creature: one shape per state; nothing for a free one. */
 function Mark({ badge }: { badge: TrayBadge }) {
@@ -289,5 +296,124 @@ export function Tray({
       </div>
       {more && <span class="vy-tray-more" aria-hidden="true" />}
     </section>
+  );
+}
+
+/**
+ * What a canvas place's hand needs (`useCanvasDrop`): the root element that holds the scene and the tray (`stripRef`, for the
+ * hit test and the edge scroll), the drag itself, and the seat a carried creature is over. Spread `host` on the place's root
+ * (`class="pc-host"`): it carries the ref and the `data-over` mark.
+ */
+export interface CanvasDrop {
+  drag: DragDrop<string>;
+  stripRef: { current: HTMLDivElement | null };
+  /** The id of the seat a carried creature is over, or null. */
+  over: string | null;
+  host: {
+    ref: { current: HTMLDivElement | null };
+    'data-over': string | undefined;
+  };
+}
+
+/**
+ * The hand of a canvas place: a creature of the tray is carried onto a seat (`CanvasTarget` `seat`, found by `locate`, default the
+ * `[data-seat]` under the point). `onDrop` gets the seat's id (null: dropped off any seat, or cancelled) and answers with the outcome;
+ * a drag never opens a drawer. Pointer-events only, with the touch hold the valley uses everywhere.
+ */
+export function useCanvasDrop({
+  busy,
+  locate = (p) => seatAt(p.x, p.y),
+  onDrop,
+}: {
+  busy: boolean;
+  locate?: (point: Point) => string | null;
+  onDrop: (creatureId: string, seatId: string | null) => DropOutcome<unknown>;
+}): CanvasDrop {
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const drag = useDragDrop<string>({
+    disabled: busy,
+    stripRef,
+    touchHoldMs: TOUCH_HOLD_MS,
+    locate,
+    onDrop,
+  });
+  const over = drag.drag?.over ?? null;
+  return {
+    drag,
+    stripRef,
+    over,
+    host: {
+      ref: stripRef,
+      'data-over': over ?? undefined,
+    },
+  };
+}
+
+/**
+ * The creature tray of a canvas place, drawn as the places draw it: the tray (the valley's order, `trayFor`), the ghost of the
+ * creature a hand carries, and a line for assistive technology. Give it `drag` from `useCanvasDrop` to let a hand carry a creature.
+ * `filterBusy` leaves out creatures that are busy or away (the places where only a free creature can be posted).
+ */
+export function CanvasTray({
+  creatures,
+  input,
+  label,
+  drag,
+  filterBusy = false,
+  oneRow = false,
+  marks,
+  dropId,
+  partner,
+  tapLabel,
+  live,
+  onPick,
+}: {
+  creatures: readonly Creature[];
+  input: TrayInput;
+  label: string;
+  /** From `useCanvasDrop`: absent, no creature can be picked up. */
+  drag?: DragDrop<string>;
+  filterBusy?: boolean;
+  oneRow?: boolean;
+  marks?: (creature: Creature) => TrayMark;
+  dropId?: string;
+  partner?: TrayPartner | undefined;
+  tapLabel?: string;
+  /** Text for assistive technology, announced politely when it changes (the Market's broker line). */
+  live?: ComponentChildren;
+  /** A tap on a creature: the Paddock, as everywhere in the valley. */
+  onPick: (id: string) => void;
+}) {
+  const ordered = trayFor(
+    filterBusy ? creatures.filter((c) => busyReason(c) === null) : creatures,
+    input,
+  );
+  const carried = creatures.find((c) => c.id === drag?.drag?.creatureId);
+  return (
+    <>
+      <Tray
+        creatures={ordered}
+        input={input}
+        label={label}
+        onPick={onPick}
+        oneRow={oneRow}
+        {...(drag === undefined ? {} : { drag })}
+        {...(marks === undefined ? {} : { marks })}
+        {...(dropId === undefined ? {} : { dropId })}
+        {...(partner === undefined ? {} : { partner })}
+        {...(tapLabel === undefined ? {} : { tapLabel })}
+      />
+      {drag !== undefined && (
+        <DragGhost
+          ghostRef={drag.ghostRef}
+          creature={
+            carried === undefined
+              ? undefined
+              : { species: carried.species, name: creatureName(carried) }
+          }
+        />
+      )}
+      {live !== undefined && live !== null && <LiveRegion>{live}</LiveRegion>}
+    </>
   );
 }

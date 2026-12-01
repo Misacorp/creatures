@@ -7,12 +7,11 @@ import type { GearActions } from './gear-actions';
 import type { GearItem } from './gear-types';
 import { detailLines, setPiecesWith } from './gear-view';
 import { ItemCard } from './ItemCard';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Accordion } from './ui/Accordion';
 import { DrillHead } from './ui/DrillHead';
 import { DropChevron } from './ui/DropChevron';
 import { CreatureList } from './ui/CreatureList';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /**
  * The "Equip on" row: a trigger that looks and acts like a dropdown, showing who wears the item (their
@@ -46,9 +45,7 @@ function EquipOn({
         disabled={busy}
         onClick={onOpen}
       >
-        {wearer !== undefined && (
-          <Sprite sprite={creatureSpriteOrFallback(wearer.species)} scale={2} />
-        )}
+        {wearer !== undefined && <CreatureFigure creature={wearer} scale={2} />}
         <span id={valueId} class={wearer === undefined ? 'equip-name equip-empty' : 'equip-name'}>
           {wearer === undefined ? 'Choose a creature' : creatureName(wearer)}
         </span>

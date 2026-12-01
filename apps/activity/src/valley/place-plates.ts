@@ -2,7 +2,7 @@
  * Where creatures may stand in a scene so that their nameplates never overlap and never leave the scene (the rule
  * of `ux-patterns.md`, "Creatures in a scene stand by their feet"): the gap between two creatures is the larger of
  * a sprite and their plates, a spot keeps its whole plate inside the scene, and a scene shows only as many
- * creatures as fit that way at its width (fewer on a phone). A plate is drawn at most `PLATE_MAX_PX` CSS px wide
+ * creatures as fit that way at its width (fewer on a phone). A plate is drawn at most `PLATE_MAX_CSS` CSS px wide
  * (a longer name is cut with an ellipsis), so the rule needs no text measuring. Pure; scene pixels throughout.
  */
 import type { Cast, Stand } from './place-cast';
@@ -10,8 +10,21 @@ import { CREATURE_PX } from './place-cast';
 import type { Rect } from './valley-art';
 import { crowdSlots, type Gap } from './valley-logic';
 
-/** The widest a nameplate is drawn (CSS px, `.vy-feet-plate .nameplate`); a longer name ends in an ellipsis. */
-export const PLATE_MAX_PX = 96;
+/**
+ * The widest a nameplate is drawn (CSS px; 7.5 rem, `.cv-plate .nameplate` in `canvas.css`, a test keeps the two equal); a longer
+ * name ends in an ellipsis. The one number every place reserves room by (the old 96 let seats and plates overlap; fewer creatures fit round the fire on a phone now, and "+N more" grows).
+ */
+export const PLATE_MAX_CSS = 120;
+/** How wide a character of a plate is, and its side padding, in CSS px (an estimate for plates that say a known text). */
+const PLATE_CHAR_CSS = 7;
+const PLATE_PAD_CSS = 10;
+
+/** How wide a plate saying `text` is, in scene pixels at scale `s` (a long name is cut at the plate's greatest width). */
+export function plateWidth(text: string, s: number): number {
+  const css = Math.min(PLATE_MAX_CSS, [...text].length * PLATE_CHAR_CSS + PLATE_PAD_CSS);
+  return Math.ceil(css / s);
+}
+
 /** CSS px under a creature's feet that its plate takes: the gap to the feet and the plate's height. */
 export const PLATE_ROW_PX = 18;
 
@@ -27,14 +40,14 @@ export interface PlateScene {
 /** How far apart two creatures stand, sideways and downwards: a sprite, or the plates, whichever is more. */
 export function plateGap(s: number): { x: number; y: number } {
   return {
-    x: Math.max(CREATURE_PX, Math.ceil(PLATE_MAX_PX / s)),
+    x: Math.max(CREATURE_PX, Math.ceil(PLATE_MAX_CSS / s)),
     y: CREATURE_PX + Math.ceil(PLATE_ROW_PX / s),
   };
 }
 
 /** The room a creature's top-left keeps from the scene's side edges so its plate stays inside. */
 export function plateInset(s: number): number {
-  return Math.max(0, Math.ceil(PLATE_MAX_PX / s / 2) - CREATURE_PX / 2);
+  return Math.max(0, Math.ceil(PLATE_MAX_CSS / s / 2) - CREATURE_PX / 2);
 }
 
 /** Where a creature's top-left may be in `scene`: its sprite and plate fully inside. */
