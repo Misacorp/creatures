@@ -364,15 +364,17 @@ button.cv-target:is(:hover, :focus-visible, [aria-expanded='true']) .cv-plate[da
 
 /*
   Every target's hit box is at least 44 x 44 CSS px (Misa's rule) on any screen: an invisible pad centred on the art's box, so a small
-  target (a 16 px thing at scale 2) takes the tap of a finger. The art and the plate stay where they are.
+  target (a 16 px thing at scale 2) takes the tap of a finger. The art and the plate stay where they are. The pad grows sideways and
+  upwards from the art's bottom edge, never below it: a neighbour in front (a higher stacking level) must not lie over a plate, which
+  hangs under its own art (UX walker, the Paddock: "15 Cindle" covered by a neighbour's button).
 */
 button.cv-target::before {
   position: absolute;
-  top: 50%;
+  bottom: 0;
   left: 50%;
   width: max(100%, 44px);
   height: max(100%, 44px);
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   content: '';
 }
 

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { bonfireBlocks, bonfireFit, bonfireSceneDraw, fireTarget } from './bonfire-canvas';
-import { fireSpots, FIRE_BOX, GRAND_BOX, GROUND_MARGIN, moreSpot } from './bonfire-cast';
+import {
+  fireSpots,
+  FIRE_BOX,
+  GRAND_BOX,
+  GROUND_MARGIN,
+  moreSpot,
+  MORE_TARGET_CSS,
+} from './bonfire-cast';
 import { ART_Y, SCALE, modeFor, placeLayout, placeScale } from './place-layout';
 import { groundArea, resettlePlaced, settleOnGround } from './place-ground';
 import { CLUSTER_PAD, SKY_BELOW_ART_TOP, edgeDressing } from './place-scene';
@@ -126,6 +133,24 @@ describe('the Bonfire canvas: the layout', () => {
       const more = moreSpot(lay.box, g.s, grand);
       for (const spot of spots) expect(more.y).toBeGreaterThan(spot.y + gap.y - 16);
       expect(bounds.y).toBeLessThanOrEqual(lay.box.y);
+    }
+  });
+
+  it('keeps the whole "+N more" button (its full height) inside the scene, at every size', () => {
+    for (const grand of [false, true]) {
+      for (const [w, h] of [
+        [390, 780],
+        [412, 780],
+        [1100, 780],
+        [1440, 800],
+        [1920, 1000],
+      ] as const) {
+        const g = geometry(w, h, grand, false);
+        const lay = placeLayout(g, bonfireFit(grand, false));
+        const more = moreSpot(lay.box, g.s, grand);
+        const bottom = more.y + Math.ceil(MORE_TARGET_CSS / g.s);
+        expect(bottom, `${String(w)}x${String(h)} grand=${String(grand)}`).toBeLessThanOrEqual(g.H);
+      }
     }
   });
 

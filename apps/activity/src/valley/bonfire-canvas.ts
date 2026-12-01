@@ -7,7 +7,7 @@
  * shared horizon, the dressing at the edges of a wide window, the trees round the ring) is `place-scene.ts`'s `placeGround`.
  */
 import type { SceneGeometry } from './SceneFrame';
-import { FIRE_BOX, GRAND_BOX, MORE_CSS } from './bonfire-cast';
+import { FIRE_BOX, GRAND_BOX, MORE_TARGET_CSS } from './bonfire-cast';
 import { cornerPlacements, type Pile } from './builders-corner';
 import { PLATE_ROW_PX } from './place-plates';
 import { SCALE, placeLayout, type PlaceFit, type PlaceLayout, type WorkArea } from './place-layout';
@@ -21,7 +21,8 @@ export const SCALE_MIN = SCALE.min;
 export const SCALE_MAX = SCALE.max;
 
 /** Scene pixels under the front seat's feet that its plate and the "+N more" button take at scale `s`. */
-const underFront = (s: number): number => Math.ceil((PLATE_ROW_PX + MORE_CSS) / s);
+export const underFront = (s: number): number =>
+  Math.ceil(PLATE_ROW_PX / s) + 2 + Math.ceil(MORE_TARGET_CSS / s) + 1;
 
 /**
  * The seats' ring round the fire, in art pixels from its top-left: the creatures' sides and the front seat's feet. `narrow` is the

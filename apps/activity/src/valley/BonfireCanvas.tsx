@@ -43,6 +43,7 @@ import {
   moreCount,
   moreLabel,
   moreSpot,
+  MORE_TARGET_CSS,
   restingOf,
   visitorsOf,
   type FireSpot,
@@ -581,7 +582,7 @@ function BonfireInside({
           x={moreAt.x - 14}
           y={moreAt.y}
           w={28}
-          h={Math.ceil(44 / g.s)}
+          h={Math.ceil(MORE_TARGET_CSS / g.s)}
           z={PLATES_Z}
           label={`${moreLabel(more)}: show everyone resting`}
           plate={moreLabel(more)}

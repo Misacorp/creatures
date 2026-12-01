@@ -24,3 +24,11 @@ describe('the width of a plate', () => {
     expect(plateWidth('x'.repeat(100), 3)).toBe(Math.ceil(PLATE_MAX_CSS / 3));
   });
 });
+
+describe('a target’s hit pad', () => {
+  it('never reaches below the art’s bottom edge, where the plate hangs (a neighbour in front must not cover it)', () => {
+    const rule = /button\.cv-target::before\s*\{([^}]*)\}/.exec(CANVAS_CSS)?.[1] ?? '';
+    expect(rule).toMatch(/bottom:\s*0/);
+    expect(rule).not.toMatch(/\btop:/);
+  });
+});
