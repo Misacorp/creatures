@@ -2,7 +2,7 @@
  * The Cave canvas's scene (`docs/design/dungeon-canvas.md`; concept C, "the map is the scene"): today's map drawn as the scene itself, every
  * room a button with a name plate under it, the run so far lit, the team standing on the room it is in with one gold plate. Before a run
  * the team stands at the cave mouth (a stand-in arch) with an "Enter" plate. The frame is the raid scene's (`SceneTop`: plates for the
- * left drawer, the now line as a caption). A room's fight takes the place of the map (`stage`), as a stage takes the raid's arena.
+ * left drawer, the now line is the canvas's caption). A room's fight takes the place of the map (`stage`), as a stage takes the raid's arena.
  *
  * The map keeps its proportions and is as big as the box allows. When that would be too small to read (the Undercroft's many floors)
  * it keeps a readable size and the box is dragged up and down (`useDragScroll`, a finger scrolls it natively, `PanHint` says so),
@@ -29,10 +29,9 @@ import { useWide } from '../ui/wide-layout';
 import type { TrayDrag } from '../valley/Tray';
 import { cssVars } from '../css-vars';
 import { PlaceCanvas } from '../valley/PlaceCanvas';
-import { SceneTop, type ScenePlate } from '../raid-canvas/RaidScene';
+import { NowText, SceneTop, type ScenePlate } from '../raid-canvas/RaidScene';
 import { caveSize, caveSprite, caveVars } from './cave-art';
 import { mapSize, startOffset, type MapSize } from './map-size';
-import type { NowLine } from './now-line';
 
 /** A creature as the scene draws it: a sprite with its name, level and (in a run) its HP. */
 export interface SceneCreature {
@@ -68,8 +67,6 @@ export interface CaveMouth {
 export interface CaveSceneProps {
   /** `setup`, `run`, `playing` or `over`: a hook for the scene's look and for tests. */
   state: string;
-  now: NowLine;
-  onNow: (button: HTMLElement) => void;
   plates: readonly ScenePlate[];
   /** The day's map, or null when the server sent none. */
   map: DungeonMapView | null;
@@ -440,7 +437,7 @@ export function CaveScene(p: CaveSceneProps) {
       <span class="cave-wall cave-wall-top" aria-hidden="true" />
       <span class="cave-wall cave-wall-left" aria-hidden="true" />
       <span class="cave-wall cave-wall-right" aria-hidden="true" />
-      <SceneTop label="Cave overviews" plates={p.plates} now={p.now} onNow={p.onNow} />
+      <SceneTop label="Cave overviews" plates={p.plates} />
       {p.stage !== undefined && p.stage !== null ? (
         <div class="rc-stage">{p.stage}</div>
       ) : (
@@ -478,6 +475,11 @@ export function CaveLoading() {
   return (
     <PlaceCanvas
       label="Cave"
+      caption={
+        <div class="rc-now" data-now="loading">
+          <NowText now={{ text: 'Loading the cave...', tap: null }} onNow={() => undefined} />
+        </div>
+      }
       left={null}
       right={null}
       scene={
@@ -489,12 +491,7 @@ export function CaveLoading() {
           <span class="cave-wall cave-wall-top" aria-hidden="true" />
           <span class="cave-wall cave-wall-left" aria-hidden="true" />
           <span class="cave-wall cave-wall-right" aria-hidden="true" />
-          <SceneTop
-            label="Cave overviews"
-            plates={[]}
-            now={{ id: 'loading', text: 'Loading the cave...', tap: null }}
-            onNow={() => undefined}
-          />
+          <SceneTop label="Cave overviews" plates={[]} />
         </div>
       }
     />

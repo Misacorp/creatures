@@ -18,6 +18,7 @@ import {
   type DropOutcome,
   type DropTarget,
 } from '../slot-outcome';
+import { TRAY_SLOT, TRAY_TARGET } from '../valley/tray-drop';
 import type { CaveView } from './hold';
 import type { NowTap } from './now-line';
 
@@ -113,9 +114,7 @@ export function nowTapPanel(
  */
 export const TRAY_SEAT = 'cave-tray';
 export const MOUTH_SEAT = 'cave-mouth';
-export const TRAY_SLOT = -1;
 export const MOUTH_SLOT = -2;
-export const TRAY_TARGET: DropTarget = { kind: 'slot', slot: TRAY_SLOT };
 export const MOUTH_TARGET: DropTarget = { kind: 'slot', slot: MOUTH_SLOT };
 
 /** The place of the row a seat id names, or null (the tray, the mouth, off any seat). */

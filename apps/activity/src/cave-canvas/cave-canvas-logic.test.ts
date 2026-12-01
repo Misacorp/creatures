@@ -14,11 +14,11 @@ import { caveCanvasOn } from './flag';
 import { heldOf, release, runEndedForPhase, shownRun, type CaveView } from './hold';
 import { mapSize, startOffset } from './map-size';
 import { nowLine, playingRoom, roomPlace } from './now-line';
+import { TRAY_TARGET } from '../valley/tray-drop';
 import { routeRows } from './route';
 import { allNodes, roomContext, sceneMapOf } from './scene-model';
 import {
   MOUTH_TARGET,
-  TRAY_TARGET,
   autoKey,
   autoPanel,
   nowTapPanel,

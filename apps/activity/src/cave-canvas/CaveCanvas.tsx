@@ -11,7 +11,6 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { creatureName } from '../game';
-import { glyphOrUnknown } from '../glyphs';
 import { placeTotal } from '../dungeon-playback';
 import { placedCount, slotIndexOf, unplace, type Slots } from '../dungeon-team';
 import { blockedText, isRetryOffer } from '../dungeon-text';
@@ -22,8 +21,8 @@ import type {
   DungeonRunSummary,
   DungeonToday,
 } from '../dungeon-types';
-import { Sprite } from '../sprites/Sprite';
 import { TeamCreaturePage, type TeamConfigure } from '../TeamCreaturePage';
+import { NowText, type ScenePlate } from '../raid-canvas/RaidScene';
 import { PlaceCanvas, openerOf, type CanvasPanel, type Opener } from '../valley/PlaceCanvas';
 import { CanvasTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
 import { usePlaceDrawers } from '../valley/use-place-drawers';
@@ -31,7 +30,6 @@ import type { TrayInput } from '../valley/tray-state';
 import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
 import { useDungeonSetup } from '../use-dungeon-setup';
-import type { ScenePlate } from '../raid-canvas/RaidScene';
 import { CavePlayback } from './CavePlayback';
 import { CaveScene, type CaveMouth, type SceneCreature } from './CaveScene';
 import { shownRun, type CaveView } from './hold';
@@ -91,22 +89,12 @@ export interface CaveCanvasProps {
   start?: { right?: RightPanel; left?: LeftPanel; closed?: true; touch?: string } | undefined;
 }
 
-/** The mark of a tray creature: on the team, away, or none. */
-// TODO(merge): stream B adds built-in `board`/`out` marks to valley/Tray; switch this (and `rc-tray-mark`) to them.
+/** The mark of a tray creature: the tray's own check when it is on the team, else none. */
 function trayMark(c: Creature, onTeam: boolean): TrayMark {
   const base = `${creatureName(c)}, level ${String(c.level)}.`;
-  if (onTeam) {
-    return {
-      state: 'raid-board',
-      label: `${base} On the team. Opens it.`,
-      mark: (
-        <span class="rc-tray-mark" aria-hidden="true">
-          <Sprite sprite={glyphOrUnknown('check')} scale={2} />
-        </span>
-      ),
-    };
-  }
-  return { state: 'free', label: `${base} Opens it. Drag it to the cave mouth.`, mark: null };
+  return onTeam
+    ? { state: 'board', label: `${base} On the team. Opens it.` }
+    : { state: 'free', label: `${base} Opens it. Drag it to the cave mouth.` };
 }
 
 export function CaveCanvas(props: CaveCanvasProps) {
@@ -476,6 +464,11 @@ export function CaveCanvas(props: CaveCanvasProps) {
     <div class="pc-host" {...hand.host}>
       <PlaceCanvas
         label="Cave"
+        caption={
+          <div class="rc-now" data-now={now.id}>
+            <NowText now={now} onNow={onNow} />
+          </div>
+        }
         left={leftPanel}
         right={rightPanel}
         scene={
@@ -483,8 +476,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
             state={
               isSetup ? 'setup' : fighting ? 'playing' : view.kind === 'results' ? 'over' : 'run'
             }
-            now={now}
-            onNow={onNow}
             plates={plates}
             map={scene.map}
             undercroft={scene.undercroft}

@@ -4,7 +4,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MOUTH_SEAT, MOUTH_TARGET, TRAY_SEAT, TRAY_TARGET, seatSlot, seatTarget } from './taps';
+import { TRAY_TARGET } from '../valley/tray-drop';
+import { MOUTH_SEAT, MOUTH_TARGET, TRAY_SEAT, seatSlot, seatTarget } from './taps';
 
 const read = (path: string): string => readFileSync(`src/${path}`, 'utf8');
 
@@ -23,6 +24,8 @@ describe('the Cave uses the shared canvas parts', () => {
     expect(canvas).toContain('usePlaceDrawers<');
     expect(canvas).not.toMatch(/useState<\{ panel: (Right|Left)Panel/);
     expect(canvas).toContain('class="pc-host"');
+    expect(canvas).toContain('caption={');
+    expect(canvas).not.toContain('onNow={onNow}\n          \n');
     expect(read('styles/views/cave-canvas.css').replace(/\/\*[^]*?\*\//g, '')).not.toMatch(
       /\.pc-root|:has\(/,
     );
