@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: Valley UX round: where a drawer shows less, and a gold button is the positive action
+
+ID: `2026-12-01-valley-ux-round-where-a-drawer` · Status: current
+
+**Decision.** (1) The Paddock's roamers stand on the open ground in front of the pen's rails (never over a rail, a tree or the sky), spread over the yard's columns, and stop a sprite short of the gate's tap. (2) A drawer step says a thing once: the broker's rate and bonus are the table's rows (a note only for "in the raid" or "waiting for a shard"); the Market's "Trade toward" choices share one note; a creature at the fire shows no "Resting" lines beside its lounging badge; the lectern's "learns by morning" rule is said once. (3) A step has one gold action and it is the positive one: the Prize Stall's Buy rows and the School's "Take off the seat" are plain (`ActionButton quiet`). A price inside a gold button sits on its own ink chip. (4) A Fairground replay does not open the Standings drawer (it has nothing live to list), and the empty commentary line draws no box. (5) A phone's first wizard step has the drawer's head with an X and no Back under the HUD's back arrow; a step that goes back to another panel keeps its Back.
+
+**Reasoning.** Misa's standing rules (UX audit VW04, VW10, VL10, VL03, VW08): creatures live on ground, a sentence appears once, one gold button per step, and phones and desktops share one drawer shape. Small calls picked by the agent for Misa to glance at; the pen's interior is too small for more than two plates, so the open meadow in front of it is the yard.
+
 ## 2026-12-01: One plate format: level and name; the project board is "Project board" everywhere
 
 ID: `2026-12-01-one-plate-format-level-and-name` · Status: current

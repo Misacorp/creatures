@@ -244,7 +244,16 @@ export function ForgeInside({
           </span>
         );
       })}
-      {waiting > 0 && <Bubble g={g} x={lay.crate.x} y={lay.crate.y} glyph="gift" count={waiting} />}
+      {/* The floor's flag stands low on the crate: above it is the plate of the anvil beside it (UX audit VW06). */}
+      {waiting > 0 && (
+        <Bubble
+          g={g}
+          x={lay.crate.x}
+          y={lay.crate.y + Math.round(lay.crate.h * 0.45)}
+          glyph="gift"
+          count={waiting}
+        />
+      )}
       {crateFailed !== null && crateRun === null && (
         <At
           x={g.X(lay.sealed.x + lay.sealed.w / 2)}

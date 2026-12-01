@@ -65,8 +65,7 @@ export function CrateProp({
       </At>
       {phase === 'idle' && (
         <>
-          {/* The count flag stands on the crate itself, not above it: above is the second anvil's plate (UX audit VW06). */}
-          <At x={g.X(box.x + 2)} y={g.Y(box.y + Math.round(box.h * 0.7))} class="vy-over">
+          <At x={g.X(box.x + 2)} y={g.Y(box.y)} class="vy-over">
             <span
               class="vy-region-box"
               ref={cssVars({ '--pw': `${String(PROP * g.s)}px`, '--ph': '0px' })}
