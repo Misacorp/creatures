@@ -2105,19 +2105,27 @@ try {
       await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
       await waitFor(drawer.getByRole('heading', { name: 'Who scouts here?' }));
       await shot('signpost-step-who');
+      // `SCOUT_FLOW`: A picks the scout and lands on the one send screen; B chooses it with the send button under the list; C (as it was)
+      // goes on to the seat, the kit and the confirm table.
+      await shot('signpost-step-who-list');
       await drawer
         .getByRole('option')
+        .or(drawer.getByRole('radio'))
         .filter({ hasText: /Sproutle/ })
         .first()
         .click();
-      // Sproutle has no seat yet: which seat (the free one), then the kit, then the confirm.
-      await waitFor(drawer.getByRole('heading', { name: 'Which seat?' }));
-      await shot('signpost-step-seat');
-      await drawer.getByRole('button', { name: /^Seat 1/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
-      await shot('signpost-step-kit');
-      await drawer.getByRole('button', { name: /^No kit/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
+      const seatHeading = drawer.getByRole('heading', { name: 'Which seat?' });
+      const sendButton = drawer.getByRole('button', { name: /^Send Sproutle to Ember Caves/ });
+      await seatHeading.or(sendButton).first().waitFor({ state: 'visible', timeout: 10000 });
+      if (await seatHeading.isVisible()) {
+        await shot('signpost-step-seat');
+        await drawer.getByRole('button', { name: /^Seat 1/ }).click();
+        await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
+        await shot('signpost-step-kit');
+        await drawer.getByRole('button', { name: /^No kit/ }).click();
+        await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
+      }
+      await page.waitForTimeout(300);
       await shot('signpost-step-ready');
       const [first, second] = baseState.creatures;
       if (scoutCalls.some(([kind]) => kind === 'seat')) throw new Error('sent before the confirm');
