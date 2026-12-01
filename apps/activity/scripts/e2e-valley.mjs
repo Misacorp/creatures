@@ -1046,7 +1046,7 @@ if (look !== null) {
   // The staging build's own switch (`dev/look-prefs.ts`): the look is remembered under this key and applied at start-up.
   await page.addInitScript((id) => {
     try {
-      localStorage.setItem('dev-look', id);
+      window.localStorage.setItem('dev-look', id);
     } catch {
       // No storage: the walk runs in the shipped look.
     }
