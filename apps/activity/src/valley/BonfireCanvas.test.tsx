@@ -13,7 +13,8 @@ import {
   type Page,
 } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
-import { BonfireCanvas, HELPER_DROP } from './BonfireCanvas';
+import { BonfireCanvas } from './BonfireCanvas';
+import { communalDrop } from './builders-corner';
 import type { CommonsActions } from './CommonsBoard';
 import { buildingPlace, openPlace, sampleCommons, withCommons } from './commons-sample';
 import { sampleValley } from './signpost-sample';
@@ -182,7 +183,7 @@ describe('the Bonfire canvas: the creature tray', () => {
     const p = draw(withCommons(resting), true);
     expect(byClass(p.root, 'vy-tray').length).toBeGreaterThan(0);
     const seat = target(p, /^The helper spot/);
-    expect(seat.getAttribute('data-seat')).toBe(HELPER_DROP);
+    expect(seat.getAttribute('data-seat')).toBe(communalDrop('bonfire'));
   });
 });
 

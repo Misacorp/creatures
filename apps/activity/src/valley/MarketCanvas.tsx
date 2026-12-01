@@ -38,7 +38,7 @@ import { NO_TAG_STATE } from './CreatureSummary';
 import { SceneFrame, type SceneGeometry } from './SceneFrame';
 import { StandingCreature } from './StandingCreature';
 import { At } from './parts';
-import { communalDrop, cornerState } from './builders-corner';
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
 import { commonsOf, placeOf } from './commons-view';
 import { BROKER_AT, STALL_BOX, STALL_PLATE_AT, marketFit, marketSceneDraw } from './market-canvas';
 import { placeLayout, placeScale } from './place-layout';
@@ -152,9 +152,10 @@ export function MarketCanvas({
     busy,
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === communalDrop('market') && commons !== undefined) {
-        void commons.post('market', creatureId);
-        return dropOutcome('valid', null, null, '');
+      if (seatId === communalDrop('market')) {
+        return helperDrop('market', creatureId, post, commons)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
       if (built && seat !== null && seatId === seat.id && seat.creatureId !== creatureId) {
         void actions.post({ seatId, creatureId });

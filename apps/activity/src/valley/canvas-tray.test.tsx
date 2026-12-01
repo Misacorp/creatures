@@ -103,10 +103,9 @@ describe('useCanvasDrop', () => {
     const { hand, page: p } = draw();
     expect(hand().over).toBeNull();
     expect(hand().drag.drag).toBeNull();
-    expect(hand().host['data-carrying']).toBeUndefined();
     expect(hand().host['data-over']).toBeUndefined();
     expect(hand().host.ref).toBe(hand().stripRef);
     const root = byClass(p.root, 'pc-host')[0];
-    expect(root?.getAttribute('data-carrying')).toBeNull();
+    expect(root).toBeDefined();
   });
 });

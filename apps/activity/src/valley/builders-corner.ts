@@ -122,6 +122,22 @@ export function cornerPieceBoxes(): {
 /** The drop id of a place's helper spot (a creature carried onto it is posted as the place's helper): `communal:<place>`, the same everywhere. */
 export const communalDrop = (place: string): string => `communal:${place}`;
 
+/**
+ * A creature dropped on `place`'s helper spot: refused when it already is the helper (nothing to move), otherwise posted there
+ * through the game's own action. True when it was posted. `post` is the place's `cornerState` post; `commons` the actions when
+ * `post` is not at hand.
+ */
+export function helperDrop(
+  place: string,
+  creatureId: string,
+  post: { creatureId: string | null } | undefined,
+  commons: Pick<CommonsActions, 'post'> | undefined,
+): boolean {
+  if (commons === undefined || post?.creatureId === creatureId) return false;
+  void commons.post(place, creatureId);
+  return true;
+}
+
 /** The helper's post as the helper drawer takes it: who helps now and what a tap there may do. */
 export interface CornerPost {
   /** The creature that helps now, or null. */

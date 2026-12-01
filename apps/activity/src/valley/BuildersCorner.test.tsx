@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { byClass, byName, createPage, type Page } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
-import { BuildersCorner, CORNER_WORDS, cornerDropId, cornerWords } from './BuildersCorner';
+import { BuildersCorner, CORNER_WORDS, cornerWords } from './BuildersCorner';
 import { sceneGeometry } from './SceneFrame';
 
 let page: Page | null = null;
@@ -168,8 +168,7 @@ describe('the corner words', () => {
     expect(CORNER_WORDS['school']?.who).toBe('Who helps build the School?');
   });
 
-  it('give a place with no entry plain words, and the drop id is communal:<place>', () => {
+  it('give a place with no entry plain words', () => {
     expect(cornerWords('forge').who).toBe('Who helps build the forge?');
-    expect(cornerDropId('forge')).toBe('communal:forge');
   });
 });

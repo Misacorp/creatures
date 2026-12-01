@@ -9,6 +9,7 @@
  * its mastery (V-RET-9) in `ui/DataTable`s. Buying a seat or a kit is a keyed spend with one clear button and its cost (`ActionButton`).
  * The pure words are `signpost-view.ts`; every spend and move is the game's (the server decides).
  */
+import { communalDrop } from './builders-corner';
 import { useRef, useState } from 'preact/hooks';
 import type { ScoutKit, ValleySeatView } from '@creatures/game';
 import type { Creature, ValleyVisit } from '../api';
@@ -53,7 +54,6 @@ import {
 const REMOVE_ID = '';
 
 /** The id of the card a hand drops a creature on to help build (the project board's communal seat). */
-const COMMUNAL_DROP = 'communal:signpost';
 
 /** Why a price in Acorns cannot be paid; null when it can. */
 function shortReason(acorns: number, price: number): ShortOf | null {
@@ -132,7 +132,7 @@ export function SignpostSeats({
     locate: (p) => seatAt(p.x, p.y),
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === COMMUNAL_DROP && commons !== undefined) {
+      if (seatId === communalDrop('signpost') && commons !== undefined) {
         void commons.post('signpost', creatureId);
         return dropOutcome('valid', null, null, '');
       }
@@ -368,8 +368,8 @@ export function SignpostSeats({
           acorns={acorns}
           busy={busy}
           actions={commons}
-          dropId={COMMUNAL_DROP}
-          over={drag.drag?.over === COMMUNAL_DROP}
+          dropId={communalDrop('signpost')}
+          over={drag.drag?.over === communalDrop('signpost')}
           {...(start.commons === undefined ? {} : { start: start.commons })}
         />
       )}

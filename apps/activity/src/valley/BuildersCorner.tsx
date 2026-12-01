@@ -9,7 +9,14 @@ import { creatureName } from '../game';
 import { CanvasTarget, SeatTarget, type Opener } from './PlaceCanvas';
 import { At, Pic } from './parts';
 import { StandingCreature } from './StandingCreature';
-import { CORNER, CORNER_GROUP, FLAG_AT, HELPER_AT, TABLE_BOX } from './builders-corner';
+import {
+  CORNER,
+  CORNER_GROUP,
+  communalDrop,
+  FLAG_AT,
+  HELPER_AT,
+  TABLE_BOX,
+} from './builders-corner';
 import { cornerGround, cornerGroundAt, cornerSprite } from './builders-corner-art';
 import type { SpotMarker } from './place-markers';
 import { CREATURE_PX } from './place-cast';
@@ -66,11 +73,6 @@ export function cornerWords(place: string): CornerWords {
       back: `to the ${place}`,
     }
   );
-}
-
-/** The id a hand drops a creature on to help build at `place` (the helper seat's `data-seat`). */
-export function cornerDropId(place: string): string {
-  return `communal:${place}`;
 }
 
 /**
@@ -181,7 +183,7 @@ export function BuildersCorner({
           helper === undefined ? undefined : { name: creatureName(helper), level: helper.level }
         }
         emptyPlate="Helper"
-        seat={cornerDropId(place)}
+        seat={communalDrop(place)}
         over={over}
         group={CORNER_GROUP}
         labels={{

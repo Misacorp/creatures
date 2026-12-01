@@ -36,7 +36,7 @@ import { GraduationPanel, SeatPanel, TeacherPanel } from './SchoolPanels';
 import { StandingCreature } from './StandingCreature';
 import { CanvasTray, useCanvasDrop } from './Tray';
 import { At } from './parts';
-import { communalDrop, cornerState } from './builders-corner';
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
 import { commonsOf, hearthLine, placeOf } from './commons-view';
 import { HelperPanel, projectBoardPanel } from './place-panels';
 import { placeLayout, placeScale } from './place-layout';
@@ -190,10 +190,9 @@ export function SchoolCanvas({
     onDrop: (creatureId, target) => {
       if (target === null) return dropOutcome('none', null, null, 'Cancelled.');
       if (target === communalDrop('school')) {
-        if (post === undefined || helper?.id === creatureId)
-          return dropOutcome('none', null, null, '');
-        void post.actions.post('school', creatureId);
-        return dropOutcome('valid', null, null, '');
+        return helperDrop('school', creatureId, post, post?.actions)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
       const index = Number(/^school-seat-(\d+)$/.exec(target)?.[1]);
       const seat = view.seats.find((s) => s.index === index);

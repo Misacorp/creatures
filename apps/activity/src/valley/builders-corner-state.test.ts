@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { homeInput } from '../workbench/home-sample';
-import { communalDrop, cornerState, pileMaterial, pileSize } from './builders-corner';
+import { communalDrop, cornerState, helperDrop, pileMaterial, pileSize } from './builders-corner';
 import type { CommonsActions } from './CommonsBoard';
 import {
   buildingPlace,
@@ -93,5 +93,27 @@ describe('cornerState: the one show rule', () => {
     expect(at(1, 0.1)).toEqual({ material: 'timber', size: 's' });
     expect(at(2, 0.5)).toEqual({ material: 'timber', size: 'm' });
     expect(at(3, 0.8)).toEqual({ material: pileMaterial(3), size: 'l' });
+  });
+});
+
+describe('helperDrop', () => {
+  const calls: [string, string][] = [];
+  const commons = {
+    post: (place: string, id: string | null) => {
+      calls.push([place, String(id)]);
+      return Promise.resolve(true);
+    },
+  };
+
+  it('posts a creature that is not the helper, and refuses the helper itself or a missing commons', () => {
+    calls.length = 0;
+    expect(helperDrop('market', 'c1', { creatureId: 'c2' }, commons)).toBe(true);
+    expect(helperDrop('market', 'c1', undefined, commons)).toBe(true);
+    expect(helperDrop('market', 'c1', { creatureId: 'c1' }, commons)).toBe(false);
+    expect(helperDrop('market', 'c1', { creatureId: null }, undefined)).toBe(false);
+    expect(calls).toEqual([
+      ['market', 'c1'],
+      ['market', 'c1'],
+    ]);
   });
 });
