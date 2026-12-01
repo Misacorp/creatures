@@ -10,6 +10,7 @@
  * bottom row and the plate under it; beside the yard the corner's feet are level with the seats' feet.
  */
 import type { SpriteDef } from '../sprites/sprite-data';
+import { lowerMeadow } from './lower-meadow';
 import { cornerPlacements, type Pile } from './builders-corner';
 import { placeLayout, type PlaceFit } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
@@ -100,6 +101,7 @@ export function schoolSceneDraw(visit: YardVisit, corner: Pile | null) {
     return [
       // The yard is wider than the School, so the trees stand round the working area's ring, not the art's box.
       ...placeGround(g, lay, { trees: 'ring' }),
+      ...lowerMeadow(g, lay, box.y + STAGE_BOTTOM + Math.ceil(PLATE_ROW_PX / g.s)),
       ...(lay.corner === null
         ? []
         : cornerPlacements(

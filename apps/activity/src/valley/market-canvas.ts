@@ -6,6 +6,7 @@
  * given `marketFit`: the stall, the broker in front of its counter, the corner beside or under it); the ground is the shared one
  * (`placeGround`, `place-scene.ts`). Pure: the scene's size goes in, placements and boxes come out.
  */
+import { lowerMeadow } from './lower-meadow';
 import { propArt } from './place-prop-art';
 import { PLATE_ROW_PX } from './place-plates';
 import { cornerPlacements, type Pile } from './builders-corner';
@@ -59,6 +60,7 @@ export function marketSceneDraw(steps: number, corner: Pile | null, built: boole
     const { box } = lay;
     return [
       ...placeGround(g, lay, { trees: 'art' }),
+      ...lowerMeadow(g, lay, box.y + FRONT_FEET + Math.ceil(PLATE_ROW_PX / g.s)),
       ...(lay.corner === null
         ? []
         : cornerPlacements(

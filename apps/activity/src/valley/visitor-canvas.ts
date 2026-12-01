@@ -7,6 +7,7 @@
  * the edges dressed, the trees). Pure: the scene's size goes in, placements and boxes come out. The week's blueprint lies on the
  * counter only while it is for sale (not once bought, not while he is away).
  */
+import { lowerMeadow } from './lower-meadow';
 import { PLATE_ROW_PX } from './place-plates';
 import { placeLayout, type PlaceFit } from './place-layout';
 import { artSize, placeGround } from './place-scene';
@@ -60,6 +61,7 @@ export function visitorSceneDraw(here: boolean, blueprintForSale: boolean) {
     const { box } = lay;
     return [
       ...placeGround(g, lay, { trees: 'art' }),
+      ...lowerMeadow(g, lay, box.y + STALL.height + Math.ceil(PLATE_ROW_PX / g.s)),
       { sprite: glowSprite(visitorName(here)), x: box.x, y: box.y },
       ...(here && blueprintForSale
         ? [
