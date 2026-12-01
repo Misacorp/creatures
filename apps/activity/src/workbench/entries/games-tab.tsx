@@ -119,6 +119,7 @@ const eventCard: Entry = {
   covers: [
     'FavourIcons',
     'GoodFitMark',
+    'SuggestMark',
     'EventBadge',
     'BadgeShelf',
     'EventThumb',
