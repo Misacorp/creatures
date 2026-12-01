@@ -27,6 +27,8 @@ export type RightPanel =
   | { kind: 'room'; id: string }
   | { kind: 'enter' }
   | { kind: 'mine'; creatureId: string }
+  /** One of your creatures' own page, the next step of its drawer (`CreaturePageStep`). */
+  | { kind: 'page'; creatureId: string }
   | { kind: 'event' }
   | { kind: 'camp' }
   | { kind: 'descend' }

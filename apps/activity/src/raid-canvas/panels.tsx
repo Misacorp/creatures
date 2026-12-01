@@ -11,7 +11,7 @@ import { RuleCards } from '../BossCardV2';
 import type { Creature } from '../api';
 import type { ConfiguratorParts } from '../CreatureConfigurator';
 import { ForeignCreature } from '../creature-page/ForeignCreature';
-import { TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
+import { TeamCreaturePageStep, TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
 import { creatureName } from '../game';
 import { moveHelp } from '../move-help';
 import { usePopoverHost } from '../PopoverHost';
@@ -75,7 +75,6 @@ export interface PanelCtx {
   cancelSwap: (id: string) => void;
   setAbility: (id: ActionId) => void;
   setAutofire: (on: boolean) => void;
-  openPage: (creatureId: string) => void;
   /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
   onPickerOpen: (open: boolean) => void;
   openRight: (panel: RightPanel | null) => void;
@@ -93,7 +92,8 @@ const placeAt = (ctx: PanelCtx) => (slot: number) =>
 /** The title of a right-drawer panel (the drawer's heading, a phone page's too). */
 export function rightTitle(ctx: PanelCtx, panel: RightPanel): string {
   switch (panel.kind) {
-    case 'mine': {
+    case 'mine':
+    case 'page': {
       const c = ctx.owned.find((o) => o.id === panel.creatureId);
       return c === undefined ? 'Creature' : creatureName(c);
     }
@@ -114,6 +114,8 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
   switch (panel.kind) {
     case 'mine':
       return <MinePanel ctx={ctx} creatureId={panel.creatureId} />;
+    case 'page':
+      return <PagePanel ctx={ctx} creatureId={panel.creatureId} />;
     case 'theirs':
       return <TheirsPanel ctx={ctx} slot={panel.slot} />;
     case 'seat':
@@ -156,7 +158,7 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
           label: 'Creature page',
           withCreature: true,
           onAct: () => {
-            ctx.openPage(creature.id);
+            ctx.openRight({ kind: 'page', creatureId: creature.id });
           },
         },
         ...(ctx.canEdit && onBoard
@@ -173,6 +175,30 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
             ]
           : []),
       ]}
+    />
+  );
+}
+
+/** One of your creatures' own page, the next step of its drawer: the arrows flip through your creatures on the board, Back returns to the drawer. */
+function PagePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
+  const team = ctx.party.row.flatMap((slot) => {
+    const own = slot.creature;
+    if (own?.mine !== true || own.creatureId === undefined) return [];
+    const found = ctx.owned.find((c) => c.id === own.creatureId);
+    return found === undefined ? [] : [found];
+  });
+  const creature = ctx.owned.find((c) => c.id === creatureId);
+  return (
+    <TeamCreaturePageStep
+      creature={creature}
+      team={team}
+      configure={ctx.configure}
+      onFlip={(target) => {
+        ctx.openRight({ kind: 'page', creatureId: target.id });
+      }}
+      onBack={() => {
+        ctx.openRight({ kind: 'mine', creatureId });
+      }}
     />
   );
 }

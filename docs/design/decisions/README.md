@@ -514,6 +514,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
 - 2026-12-01 One look each for picked, drop here and recommended
 - 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell
 - 2026-12-01 One look each for receding and out, as shared tokens

@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The creature page is one drawer step; its pickers are steps inside it
+
+ID: `2026-12-01-the-creature-page-is-one-drawer` · Status: current
+
+**Decision.** (UX audit U02 and the rest of U01.) The creature's own page is one component, `creature-page/CreaturePageStep` (the Paddock's `CreatureStep`, moved; `valley/PaddockPanels` re-exports it under the old name). Inside a canvas drawer it is a step of that drawer: `CreaturePage` takes a `frame` (default `SHEET_FRAME`, the old full page), the step passes `stepFrame()`, and the page's top row (Back, flip arrows, Lounge) and everything under the card go into the frame's list, so a Knack, Talent Book or gear picker (and Evolve) replaces the page as a further step and only one Back shows (no stacked Backs, CG04). Back goes picker, page, drawer. The raid's and the Cave's "Creature page" button opens the right drawer's new `page` panel (`TeamCreaturePageStep`, with flip arrows through the team); the canvas takeover (`TeamCreaturePage` over the whole canvas) is gone from both. `TeamCreaturePage` and `EvolveDrawer` stay only for the old non-canvas pages (v1 raid, the old dungeon, the Creatures tab). The Knack still saves with the context `page` from the page. The page's own "Remove from team" button is not repeated: the creature's drawer, one Back away, has it.
+
+**Reasoning.** The same page opened three ways (a drawer step in the Paddock, a canvas takeover from the raid and the Cave, a left-drawer takeover) and its pickers were sheets over a drawer, which the canvas rule forbids. One component with a frame the host chooses keeps one page, one Back chain and no sheet over a drawer.
+
 ## 2026-12-01: One look each for picked, drop here and recommended
 
 ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current

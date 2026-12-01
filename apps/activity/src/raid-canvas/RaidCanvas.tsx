@@ -98,8 +98,6 @@ export interface RaidCanvasProps {
   actions: RaidCanvasActions;
   /** Misa's two open choices; any part left out takes the default (`defaultConfig`). */
   config?: Partial<RaidCanvasConfig> | undefined;
-  /** Opens one of your creatures' own page. */
-  onOpenPage: (creatureId: string) => void;
   /**
    * The reveal card over the scene (the finale's result), when there is one to show. It is given `watch`, which plays a stage of this
    * week on the scene (the Weekend drawer's Watch), so its Replay opens the canvas and not the old replay page.
@@ -260,7 +258,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           cancelSwap: actions.cancelSwap,
           setAbility: actions.setAbility,
           setAutofire: actions.setAutofire,
-          openPage: props.onOpenPage,
           onPickerOpen: setPickerOpen,
           openRight: (panel) => {
             setRight(panel === null ? null : { panel, from: null });
@@ -297,7 +294,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: right.panel.kind === 'mine' && pickerOpen,
+          wizard: right.panel.kind === 'page' || (right.panel.kind === 'mine' && pickerOpen),
           returnFocusTo: right.from,
           backLabel: 'to the raid',
         };
@@ -450,7 +447,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   const pinned =
     popoverSeat !== undefined
       ? idAt(Number(popoverSeat))
-      : right?.panel.kind === 'mine'
+      : right?.panel.kind === 'mine' || right?.panel.kind === 'page'
         ? right.panel.creatureId
         : right?.panel.kind === 'theirs'
           ? idAt(right.panel.slot)
@@ -511,7 +508,8 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
       const occupant = model.occupant;
       const bare = config.seatPlates === 'mine' && occupant !== null && !occupant.mine;
       const selected =
-        right?.panel.kind === 'mine' && slot.creature?.creatureId === right.panel.creatureId
+        (right?.panel.kind === 'mine' || right?.panel.kind === 'page') &&
+        slot.creature?.creatureId === right.panel.creatureId
           ? true
           : right?.panel.kind === 'theirs' && right.panel.slot === n
             ? true

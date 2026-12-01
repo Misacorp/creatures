@@ -10,15 +10,8 @@
  *
  * Nothing here decides anything: every choice is the game's action and the server answers.
  */
-import { useState } from 'preact/hooks';
 import type { Creature, GameState } from '../api';
-import type { GearState } from '../gear-types';
 import { WizardFooter } from '../ui/Wizard';
-import { EvolveContent } from '../EvolveDrawer';
-import { creatureName } from '../game';
-import { StepBody, StepHold } from './PanelStep';
-import { CreaturePage, type CardActions } from '../CreaturePage';
-import type { CreatureGames } from '../games-types';
 import { PendingCatches } from '../PendingCatches';
 import type { CatchChoiceActions } from '../find-view';
 import { PanelBody } from './PlaceCanvas';
@@ -73,82 +66,7 @@ export function CreatureHub({
   );
 }
 
-/** A creature's own page inside the right drawer, with the evolve screen it opens; Back returns to the hub (or closes when it was opened as the first step). */
-export function CreatureStep({
-  creature,
-  state,
-  gear,
-  busy,
-  actions,
-  loadGames,
-  onBack,
-  onAnswerCatch,
-}: {
-  creature: Creature;
-  state: GameState;
-  gear: GearState | null;
-  busy: boolean;
-  actions: CardActions;
-  loadGames?: ((creatureId: string) => Promise<CreatureGames>) | undefined;
-  onBack: () => void;
-  /** "Answer a waiting catch" on the page: the gate. */
-  onAnswerCatch: () => void;
-}) {
-  const [evolving, setEvolving] = useState(false);
-  const close = (): void => {
-    setEvolving(false);
-  };
-  // Evolve is a step of this panel (no sheet over a drawer): the page stays mounted under it, and Back returns to it.
-  const step = evolving ? (
-    <EvolveContent
-      creature={creature}
-      busy={busy}
-      onEvolve={(c, species) => {
-        setEvolving(false);
-        actions.onEvolve(c, species);
-      }}
-    >
-      {({ body, footer }) => (
-        <StepBody
-          title={`Evolve ${creatureName(creature)}`}
-          backLabel={`to ${creatureName(creature)}`}
-          onBack={close}
-          footer={footer}
-          focusBack
-        >
-          {body}
-        </StepBody>
-      )}
-    </EvolveContent>
-  ) : null;
-  return (
-    <StepHold
-      step={step}
-      list={
-        <PanelBody>
-          <CreaturePage
-            key={creature.id}
-            creature={creature}
-            state={state}
-            gear={gear}
-            busy={busy}
-            actions={{
-              ...actions,
-              onEvolve: () => {
-                setEvolving(true);
-              },
-            }}
-            focus={null}
-            backLabel="Back"
-            onBack={onBack}
-            onAnswerCatch={onAnswerCatch}
-            loadGames={loadGames}
-          />
-        </PanelBody>
-      }
-    />
-  );
-}
+export { CreaturePageStep as CreatureStep } from '../creature-page/CreaturePageStep';
 
 /** The gate's drawer: the waiting catches, as the Creatures page showed them. */
 export function GatePanel({

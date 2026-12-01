@@ -12,6 +12,8 @@ import type { RaidCanvasConfig } from './config';
 /** What the right drawer holds: the one thing tapped. */
 export type RightPanel =
   | { kind: 'mine'; creatureId: string }
+  /** One of your creatures' own page, the next step of its drawer (`CreaturePageStep`). */
+  | { kind: 'page'; creatureId: string }
   | { kind: 'theirs'; slot: number }
   | { kind: 'seat'; slot: number }
   | { kind: 'move'; moveId: string }
