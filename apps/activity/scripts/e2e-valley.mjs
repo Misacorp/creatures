@@ -5237,7 +5237,8 @@ try {
       await page.locator('.hc-stage .drill-back').first().click();
       await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
       {
-        // The cutaway fills the stage's height: it never pans up and down.
+        // The cutaway fills the stage's height: it never pans up and down. (This assumes the fixture house fits the stage by height at
+        // scale 2; the estate, taller than a stage at 2, pans up and down by design.)
         const tall = await page.evaluate(() => {
           const el = document.querySelector('.house-view');
           // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.

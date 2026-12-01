@@ -4,7 +4,7 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
-## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height and pans only sideways
+## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
 ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
 
