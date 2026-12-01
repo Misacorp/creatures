@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { ART_Y, SCALE, placeLayout, placeScale } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
 import { glowSprite } from './valley-places';
 import {
   BLUEPRINT_BOX,
-  SCALE_MAX,
-  SCALE_MIN,
   SIGN_BOX,
   STALL,
   VISITOR_BOX,
-  visitorBox,
-  visitorScale,
+  visitorFit,
   visitorSceneDraw,
 } from './visitor-canvas';
+
+const SCALE_MIN = SCALE.min;
+const SCALE_MAX = SCALE.max;
+const visitorScale = (w: number, h: number): number => placeScale(w, h, visitorFit);
+const visitorBox = (g: Parameters<typeof placeLayout>[0]) => placeLayout(g, visitorFit).box;
 
 const SIZES: [number, number][] = [
   [360, 520],
@@ -46,8 +49,7 @@ describe('the visitor canvas: the scale', () => {
       const next = s + 1;
       const fitsWidth = Math.ceil(w / next) >= STALL.width + 12;
       const fitsHeight =
-        Math.ceil(h / next) >=
-        Math.ceil(16 / next) + 20 + STALL.height + Math.ceil(PLATE_ROW_PX / next) + 3;
+        Math.ceil(h / next) >= ART_Y + STALL.height + Math.ceil(PLATE_ROW_PX / next) + 1;
       expect(fitsWidth && fitsHeight).toBe(false);
     }
   });
@@ -60,7 +62,7 @@ describe('the visitor canvas: the layout', () => {
       const box = visitorBox(g);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(g.W);
-      expect(box.y).toBeGreaterThanOrEqual(g.top);
+      expect(box.y).toBeGreaterThanOrEqual(Math.max(g.top, ART_Y));
       // The plates are under the stall's feet.
       expect((box.y + box.height) * g.s + PLATE_ROW_PX).toBeLessThanOrEqual(h + g.s);
       expect(Math.abs(box.x + box.width / 2 - g.cx)).toBeLessThanOrEqual(1);
