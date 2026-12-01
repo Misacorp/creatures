@@ -273,8 +273,11 @@
   white-space: normal;
 }
 
+/* Nothing to say: the two lines of room stay (the layout never jumps) but the box is not drawn, so no empty panel stands under the arena. */
 .gs-say.is-empty {
   animation: none;
+  background: none;
+  box-shadow: none;
 }
 
 @keyframes gs-say-in {

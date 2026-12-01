@@ -220,7 +220,8 @@ function Fair({
   // The stage opens on its standings on a wide window (a phone keeps the stage in view); they close when the stage does.
   useEffect(() => {
     if (staged) {
-      if (wide) openLeft({ kind: 'standings', from: null });
+      // A replay has no live standings to show: its drawer would stand open and empty.
+      if (wide && replay === null) openLeft({ kind: 'standings', from: null });
       if (right?.kind !== 'creature') closeRight();
       return undefined;
     }
