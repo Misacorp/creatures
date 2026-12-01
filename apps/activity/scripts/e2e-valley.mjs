@@ -4945,6 +4945,22 @@ try {
         if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
         await page.locator('.house-focus button.house-spot').nth(index).click();
         await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        if (width >= 960) {
+          // The room sits beside the drawer: the selected spot's box is whole and clear of it.
+          const drawerBox = await rightPanel.first().boundingBox();
+          const spotBox = await page
+            .locator('.house-focus button.house-spot')
+            .nth(index)
+            .boundingBox();
+          const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+          if (drawerBox === null || spotBox === null || room === null)
+            throw new Error('no drawer or spot to measure');
+          if (spotBox.x + spotBox.width > drawerBox.x + 1)
+            throw new Error('the open drawer covers the selected spot');
+          if (room.x + room.width > drawerBox.x + 12)
+            throw new Error(`the open drawer covers the room: ${JSON.stringify([room, drawerBox])}`);
+        }
         await page.keyboard.press('Escape');
         await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
         if ((await page.locator('.house-focus').count()) !== 1)

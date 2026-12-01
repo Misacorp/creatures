@@ -270,6 +270,9 @@ describe('a room in a canvas', () => {
     const mid = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage);
     expect(mid.roomLeft + 100).toBe(stage.width / 2);
     expect(mid.roomTop + 64).toBe(stage.height / 2);
+    // With a drawer's width reserved on the right, the room is centred in what the drawer leaves clear.
+    const beside = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage, 100);
+    expect(beside.roomLeft + 100).toBe((stage.width - 100) / 2);
     // A room at the plane's far corner is moved in until the plane's edge meets the stage's.
     const corner = aroundPlace({ x: 300, y: 336, w: 100, h: 64 }, plane, 2, stage);
     expect(corner.planeLeft).toBe(stage.width - plane.width * 2);

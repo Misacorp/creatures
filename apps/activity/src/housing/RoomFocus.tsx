@@ -286,11 +286,12 @@ export function aroundPlace(
   plane: { width: number; height: number },
   scale: number,
   stage: { width: number; height: number },
+  reserve = 0,
 ): { planeLeft: number; planeTop: number; roomLeft: number; roomTop: number } {
   const clamp = (v: number, full: number, view: number): number =>
     Math.min(0, Math.max(view - full, v));
   const planeLeft = clamp(
-    Math.round(stage.width / 2 - (at.x + at.w / 2) * scale),
+    Math.round((stage.width - reserve) / 2 - (at.x + at.w / 2) * scale),
     plane.width * scale,
     stage.width,
   );
@@ -312,10 +313,11 @@ function aroundAt(
   roomId: string,
   scale: number,
   stage: { width: number; height: number },
+  reserve: number,
 ): Record<string, string> {
   const at = around.rooms.find((r) => r.roomId === roomId);
   if (at === undefined) return {};
-  const p = aroundPlace(at, around, scale, stage);
+  const p = aroundPlace(at, around, scale, stage, reserve);
   return { '--rl': `${String(p.roomLeft)}px`, '--rt': `${String(p.roomTop)}px` };
 }
 
@@ -325,15 +327,17 @@ function HouseAround({
   roomId,
   scale,
   stage,
+  reserve,
 }: {
   around: SceneModel;
   roomId: string;
   scale: number;
   stage: { width: number; height: number };
+  reserve: number;
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
-    at === undefined ? { planeLeft: 0, planeTop: 0 } : aroundPlace(at, around, scale, stage);
+    at === undefined ? { planeLeft: 0, planeTop: 0 } : aroundPlace(at, around, scale, stage, reserve);
   return (
     <div
       class="house-around"
@@ -398,6 +402,21 @@ export function RoomFocus({
       ? canvasFocusScale(stage.width, stage.height, natural.width, natural.height, reserve)
       : 1;
   const model = natural;
+  // How wide the house is by itself: the sky and lawn go on a stage's width past it on both sides, so a room near either end can stand in
+  // the middle of what a drawer leaves clear without the picture's own edge showing.
+  const houseWidth = useMemo(
+    () =>
+      canvas
+        ? composeHouse(house, {
+            content: housing,
+            creatures: 'skip',
+            drawing: HOUSE_DRAWING,
+            phase,
+          }).width
+        : 0,
+    [house, phase, canvas],
+  );
+  const aroundWidth = houseWidth + 2 * sceneMinWidth(stage.width, canvasScale);
   const around = useMemo(
     () =>
       canvas && stage.width > 0 && stage.height > 0
@@ -406,7 +425,7 @@ export function RoomFocus({
             creatures: 'skip',
             drawing: HOUSE_DRAWING,
             phase,
-            minWidth: sceneMinWidth(stage.width, canvasScale),
+            minWidth: aroundWidth,
             minHeight: sceneMinWidth(stage.height, canvasScale),
           })
         : null,
@@ -416,7 +435,7 @@ export function RoomFocus({
       canvas,
       canvasScale,
       stage.width > 0 && stage.height > 0,
-      sceneMinWidth(stage.width, canvasScale),
+      aroundWidth,
       sceneMinWidth(stage.height, canvasScale),
     ],
   );
@@ -442,7 +461,13 @@ export function RoomFocus({
     >
       <div class="house-focus-view" ref={viewRef} data-audit-clip>
         {around !== null && (
-          <HouseAround around={around} roomId={roomId} scale={scale} stage={stage} />
+          <HouseAround
+            around={around}
+            roomId={roomId}
+            scale={scale}
+            stage={stage}
+            reserve={reserve}
+          />
         )}
         <div
           class="house-stage"
@@ -451,7 +476,7 @@ export function RoomFocus({
           ref={cssVars({
             '--hw': `${String(model.width * scale)}px`,
             '--hh': `${String(model.height * scale)}px`,
-            ...(around === null ? {} : aroundAt(around, roomId, scale, stage)),
+            ...(around === null ? {} : aroundAt(around, roomId, scale, stage, reserve)),
           })}
         >
           <SceneLayer
