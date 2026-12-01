@@ -1111,7 +1111,7 @@ const sceneTarget = (name) =>
   page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true');
 /** The expedition map's two corner buttons (the packs, the project board): the Signpost's way into the left drawer. */
 const mapTool = (name) =>
-  page.locator(`button.sg-map-tool[aria-label^="${name}"]`).locator('visible=true');
+  page.locator(`.pc-tools button.pc-tool[aria-label^="${name}"]`).locator('visible=true');
 /**
  * Misa's rule 6 (2026-11-15): no focus ring is ever visible in an art scene. With the keyboard (Tab back onto the target, so the
  * browser matches :focus-visible) the target has no outline and no ring shadow and shows the in-world cue (the gold arrow, `::after`);
@@ -2300,7 +2300,7 @@ try {
             [
               '.vy-body',
               '.vy-page',
-              '.fc-root',
+              '.pc-host',
               '.pc-root',
               '.pc-view',
               '.pc-stage',
@@ -4997,7 +4997,7 @@ try {
   };
   const dragFromTray = async (creatureId, to) => {
     const from = await page
-      .locator(`.fg-root section.vy-tray button[data-creature="${creatureId}"]`)
+      .locator(`.pc-host section.vy-tray button[data-creature="${creatureId}"]`)
       .boundingBox();
     const target = await to.boundingBox();
     if (from === null || target === null) throw new Error('no boxes to drag');
@@ -5014,7 +5014,7 @@ try {
     await expectNoScroll();
     if ((await page.locator('.vy-in-fairground button.cv-target:not(:has(.cv-plate))').count()) > 0)
       throw new Error('a clickable thing in the Fairground has no plate');
-    if ((await page.locator('.fg-root .vy-page, .fg-root .vy-act').count()) > 0)
+    if ((await page.locator('.pc-host .vy-page, .pc-host .vy-act').count()) > 0)
       throw new Error('the Fairground has a page or a pinned action under its scene');
   };
 
@@ -5088,7 +5088,7 @@ try {
       await fairCount('log-carry', 3);
       await shot('fair-open-entered');
       await dragFromTray(FAIR_IDS[4], fairStall('Log Carry'));
-      await waitFor(page.locator('.fg-error', { hasText: 'That team does not fit the event.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'That team does not fit the event.' }));
       await expectNoScroll();
       await shot('fair-drop-refused-full');
       if ((await fairIn('log-carry').count()) !== 3)
@@ -5115,7 +5115,7 @@ try {
       await page.mouse.move(2, 2);
       await shot('fair-locked');
       await dragFromTray(FAIR_IDS[3], fairStall('Pepper Panic'));
-      await waitFor(page.locator('.fg-error', { hasText: 'Entries are closed for this show.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'Entries are closed for this show.' }));
       if ((await fairIn('pepper-panic').count()) !== 0)
         throw new Error('a locked stall took a creature');
       // The stall still opens, its slots plain (nothing to pick for).
@@ -5132,7 +5132,7 @@ try {
     () => {},
     async () => {
       await openFair();
-      const stage = page.locator('.fg-root .fg-stage .games-show.is-stage');
+      const stage = page.locator('.pc-host .fg-stage .games-show.is-stage');
       await waitFor(stage);
       if ((await page.locator('.vy-in-fairground').count()) > 0)
         throw new Error('the scene is still drawn under the live show');

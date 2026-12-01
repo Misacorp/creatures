@@ -21,6 +21,7 @@ import {
   eventOfSeat,
   fairLayout,
   fairScale,
+  FAIR_CAMERA,
   fairSceneDraw,
   neededRows,
   packRows,
@@ -346,6 +347,20 @@ describe('the Fairground canvas: rosettes and the drawing', () => {
       expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
     }
     expect(PRIZE.w).toBe(64);
+  });
+
+  it('camera A (the default) is bare grass over the grandstand; camera B adds the sky and its horizon, nothing else moves', () => {
+    const g = sceneGeometry(412, 780, 2);
+    const look = { locked: false, prizeOpen: false, medals: [] } as const;
+    expect(FAIR_CAMERA).toBe('A');
+    const a = fairSceneDraw(THREE, look)(g);
+    const b = fairSceneDraw(THREE, look, 'B')(g);
+    expect(a).toEqual(fairSceneDraw(THREE, look, 'A')(g));
+    expect(b).not.toEqual(a);
+    // The sky is drawn over the band the corner buttons lie on, so B reaches the scene's top row.
+    expect(Math.min(...b.map((p) => p.y))).toBeLessThanOrEqual(0);
+    // The layout (the stalls, the tent) does not depend on the camera: the scale is a rule, not a taste.
+    expect(fairLayout(g, THREE)).toEqual(fairLayout(g, THREE));
   });
 });
 

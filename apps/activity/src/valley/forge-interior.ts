@@ -21,6 +21,7 @@
  */
 import type { Placement } from '../games/art/pixel';
 import { CHEST_PROP, ANVIL_PROP } from './forge-props';
+import { largestScale } from './place-layout';
 import { CELL_H, type Cell, type Pt } from './forge-canvas';
 import { PIECE_SIZE, interiorSprite, type InteriorPiece } from './forge-interior-art';
 import type { SceneGeometry } from './SceneFrame';
@@ -150,12 +151,10 @@ export const INTERIOR_SCALE_MAX = 8;
  * anvils there are, so the scene does not change size while you are in it. The edges of a window the room does not fill are tiled.
  */
 export function interiorScale(width: number, height: number): number {
-  const s = Math.min(
-    INTERIOR_SCALE_MAX,
-    Math.floor(width / ROOM.w),
-    Math.floor(height / ESSENTIAL_H),
-  );
-  return Math.max(1, s);
+  return largestScale(width, height, (s) => s * ROOM.w <= width && s * ESSENTIAL_H <= height, {
+    min: 1,
+    max: INTERIOR_SCALE_MAX,
+  });
 }
 
 /** The layout for `slots` cells (the anvils owned, plus one for the next to buy) in a scene of `g`'s size. */
@@ -204,6 +203,26 @@ export function doorPlateAt(): number {
   return PIECE_SIZE.door.h - 8;
 }
 
+/**
+ * The dressing (Art session, 2026-11-30): the look-alike props nothing opens (racks, barrels, sacks, the woodpile, the trough and the
+ * rest of what stands about the floor), drawn dimmer than the clickable things by palette, never by opacity
+ * (`interiorSprite` `dim`). The room's structure (wall, floor, windows, lantern, rug, benches, furnace, door) keeps its colours.
+ */
+export const DRESSING: ReadonlySet<InteriorPiece> = new Set<InteriorPiece>([
+  'shelf',
+  'tool-rack',
+  'hanging-tools',
+  'coal-heap',
+  'cat',
+  'woodpile',
+  'sacks',
+  'bucket',
+  'barrel',
+  'barrel-stack',
+  'quench-trough',
+  'gear-rack',
+]);
+
 /** The tiles of one piece along a row, from the first one at or before the left edge to the right edge. */
 function across(
   sprite: ReturnType<typeof interiorSprite>,
@@ -231,7 +250,7 @@ export function interiorSceneDraw(owned: number, slots: number, night: boolean) 
   return (g: SceneGeometry): Placement[] => {
     const lay = interiorLayout(g, slots);
     const sprite = (piece: InteriorPiece): ReturnType<typeof interiorSprite> =>
-      interiorSprite(piece, night);
+      interiorSprite(piece, night, DRESSING.has(piece));
     const out: Placement[] = [];
     out.push(
       ...across(sprite('back-wall'), PIECE_SIZE['back-wall'].w, lay.ox + WALL_SHIFT, g.W, lay.oy),

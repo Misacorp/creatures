@@ -10,6 +10,13 @@ import { CreatureDrawer } from './place-panels';
 import type { CanvasPanel, Opener } from './PlaceCanvas';
 import { trayBadge, type TrayInput } from './tray-state';
 
+/** The right drawer's state for a tray creature that was tapped (a place adds it to its `Right` kinds). */
+export interface TrayCard {
+  kind: 'creature';
+  creatureId: string;
+  from: Opener | null;
+}
+
 /** What a creature is doing now, in a few words ("Trading at the Market."): the tray's own sentence without the name and level. */
 export function doingOf(creature: Creature, input: TrayInput): string {
   const label = trayBadge(creature, input).label;

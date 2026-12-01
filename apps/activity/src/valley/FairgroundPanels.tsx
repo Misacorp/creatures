@@ -36,15 +36,6 @@ import { StepBody, StepHold } from './PanelStep';
 import { PanelBody } from './PlaceCanvas';
 import { useState } from 'preact/hooks';
 
-/** The error line of a panel: in the flow, never over the scene. */
-function ErrorLine({ error, onDismiss }: { error: string | null; onDismiss: () => void }) {
-  return error === null ? null : (
-    <Alert key={error} level="alert" onDismiss={onDismiss}>
-      {error}
-    </Alert>
-  );
-}
-
 export function StallPanel({
   event,
   next,
@@ -112,7 +103,11 @@ export function StallPanel({
         <PanelBody>
           <div class="dr-stack fg-stall">
             <DrillHead title="Your entry" backLabel="to the fair" onBack={onClose} leaves />
-            <ErrorLine error={error} onDismiss={onDismissError} />
+            {error !== null && (
+              <Alert key={error} level="alert" onDismiss={onDismissError}>
+                {error}
+              </Alert>
+            )}
             <ul class="ge-cards">
               <EventCard
                 event={event}
@@ -166,7 +161,11 @@ export function PrizePanel({
   return (
     <PanelBody>
       <div class="dr-stack">
-        <ErrorLine error={error} onDismiss={onDismissError} />
+        {error !== null && (
+          <Alert key={error} level="alert" onDismiss={onDismissError}>
+            {error}
+          </Alert>
+        )}
         <Ticking offset={offset}>
           {(now) => (
             <PrizeStall
