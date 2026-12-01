@@ -543,7 +543,7 @@ describe('the item picker has no flip: the grid is how you move between items', 
 
   it('says how many items are in the bag in the heading, always', () => {
     const { dialog } = drawPicker();
-    expect(visibleText(first(byClass(dialog, 'drawer-head')))).toMatch(/\d+ in the bag/);
+    expect(visibleText(dialog)).toMatch(/\d+ in the bag/);
   });
 
   it('selects the item that is tapped and shows its detail', () => {

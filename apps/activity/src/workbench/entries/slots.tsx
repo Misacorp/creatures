@@ -4,6 +4,9 @@ import { DungeonSetup } from '../../DungeonSetup';
 import { TreatTimesContext } from '../../TreatBox';
 import { DungeonTeam } from '../../DungeonTeam';
 import { CreatureConfigurator } from '../../CreatureConfigurator';
+import { TeamCreaturePanel } from '../../creature-page/TeamCreaturePanel';
+import type { TeamConfigure } from '../../TeamCreaturePage';
+import { SidePanel } from '../../ui/SidePanel';
 import type { CardActions } from '../../CreaturePage';
 import { teamSample } from '../../creature-page/team-sample';
 import { sampleSaveKnack, withV2 } from '../../creature-page/v2-sample';
@@ -395,6 +398,67 @@ const creatureConfigurator: Entry = {
     },
   ],
   render: (p) => <ConfiguratorDemo p={p} />,
+};
+
+/**
+ * The team creature drawer of a canvas place (the raid's "your creature", the Cave's team member): `TeamCreaturePanel` in a drawer's
+ * frame. A tap on a gear slot, a talent slot or the Knack opens its picker as a step of this drawer, with Back; the card comes back with
+ * its scroll. (No sheet over the drawer.)
+ */
+function TeamPanelDemo({ p }: { p: Props }) {
+  const scene = useMemo(teamSample, []);
+  const [knack, setKnack] = useState<string | null | undefined>(undefined);
+  const plain = scene.team[num(p, 'creature')] ?? scene.team[0];
+  if (plain === undefined) return null;
+  const dressed = withV2(plain, { knack: 0, learned: [0, 1], golden: [1] });
+  const creature = knack === undefined ? dressed : sampleSaveKnack(dressed, knack);
+  const configure: TeamConfigure = {
+    state: scene.state,
+    gear: scene.gear,
+    busy: false,
+    actions: {
+      ...NO_ACTIONS,
+      onKnack: (_creature, picked) => {
+        setKnack(picked);
+        return Promise.resolve('saved');
+      },
+    },
+    onAnswerCatch: noop,
+  };
+  return (
+    <div class="wb-drawer-stage">
+      <div class="pc-side pc-right">
+        <SidePanel title="Your creature" titleId="wb-team-panel-title" class="pc-panel">
+          <TeamCreaturePanel
+            creature={creature}
+            configure={configure}
+            parts={{ experience: true, stats: true, knack: true, gear: true, talents: true }}
+            notes={bool(p, 'note') ? <p class="muted small">Not on the board.</p> : undefined}
+            knackWhere="raid"
+            buttons={[
+              { label: 'Creature page', withCreature: true, onAct: noop },
+              { label: 'Remove from board', danger: true, withCreature: true, onAct: noop },
+            ]}
+          />
+        </SidePanel>
+      </div>
+    </div>
+  );
+}
+
+const teamCreaturePanel: Entry = {
+  name: 'TeamCreaturePanel',
+  file: 'apps/activity/src/creature-page/TeamCreaturePanel.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "One creature of a team in a canvas place's drawer (the raid's your creature, the Cave's team member), built once for both: the configurator with its pickers (gear, Talent Book, Knack) as steps of the same drawer, with Back, never a sheet over the drawer. The place gives it the parts, a note, and the buttons under the card (Creature page, Remove from the board or team). Tap Hat, a Talent slot or the Knack.",
+  controls: { creature: { kind: 'number', min: 0, max: 2 }, note: { kind: 'toggle' } },
+  defaults: { creature: 0, note: false },
+  presets: [
+    { name: 'In the raid drawer (a note above the card)', props: { note: true } },
+    { name: 'In the Cave drawer (no note)', props: {} },
+  ],
+  render: (p) => <TeamPanelDemo p={p} />,
 };
 
 /** The pre-run card with the team's configurator: tap a creature of the board. */
@@ -821,6 +885,7 @@ export const slotEntries: readonly Entry[] = [
   dropList,
   dropChevron,
   creatureConfigurator,
+  teamCreaturePanel,
   dungeonTeam,
   slotButton,
   placedCount,

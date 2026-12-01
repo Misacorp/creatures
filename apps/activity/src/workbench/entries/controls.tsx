@@ -6,6 +6,7 @@ import { CurrencyPile } from '../../CurrencyPile';
 import { ItemTile } from '../../ItemTile';
 import { ActionButton } from '../../ui/ActionButton';
 import { BulkBar } from '../../ui/BulkBar';
+import { CheckMark } from '../../ui/CheckMark';
 import { ChoiceButton, ChoiceList } from '../../ui/ChoiceList';
 import { CountStepper } from '../../ui/CountStepper';
 import { KeywordText } from '../../ui/KeywordText';
@@ -732,7 +733,20 @@ const countStepper: Entry = {
   render: (p) => <CountStepperDemo key={`${String(num(p, 'value'))}`} p={p} />,
 };
 
+const checkMark: Entry = {
+  name: 'CheckMark',
+  file: 'apps/activity/src/ui/CheckMark.tsx',
+  group: 'Controls',
+  description:
+    'The game\'s pixel check mark in the good green: "this one is picked" after a Knack\'s name, "in use" in the Talent Book. Never a text check character, which every device draws differently.',
+  controls: { scale: { kind: 'number', min: 1, max: 6 } },
+  defaults: { scale: 2 },
+  presets: [{ name: 'Normal size', props: {} }],
+  render: (p) => <CheckMark scale={num(p, 'scale')} />,
+};
+
 export const controlEntries: readonly Entry[] = [
+  checkMark,
   actionButton,
   bulkBar,
   selectCheck,

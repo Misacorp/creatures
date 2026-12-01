@@ -130,10 +130,10 @@ describe('the Knack section of the creature page', () => {
     const choices = byClass(dialog, 'choice');
     expect(
       choices.map((c) => visibleText(first(find(c, (e) => e.localName === 'strong')))),
-    ).toEqual(
-      [...v2.knownKnacks.map((k) => k.name), 'None'].map((name, i) =>
-        i === 0 ? `${name} ✓` : name,
-      ),
+    ).toEqual([...v2.knownKnacks.map((k) => k.name), 'None']);
+    // The saved one wears the game's pixel check, not a text mark.
+    expect(choices.map((c) => byClass(c, 'check-mark').length)).toEqual(
+      choices.map((_, i) => (i === 0 ? 1 : 0)),
     );
     expect(choices.map((c) => c.getAttribute('aria-pressed'))).toEqual(
       choices.map((_, i) => (i === 0 ? 'true' : 'false')),
@@ -252,8 +252,9 @@ describe('the Talent Book under combat v2', () => {
     expect(rows.length).toBeGreaterThanOrEqual(7);
     expect(rows[0]?.getAttribute('class')).toContain('in-use');
     expect(visibleText(first(byClass(rows[0] as FakeElement, 'book-slot-mark')))).toBe(
-      'In use, ✓ Slot 2',
+      'In use, Slot 2',
     );
+    expect(byClass(rows[0] as FakeElement, 'check-mark')).toHaveLength(1);
     expect(byClass(dialog, 'golden').length).toBeGreaterThan(0);
     // A golden entry also says it in words and a star, not only in colour.
     expect(byClass(dialog, 'golden-mark').length).toBeGreaterThan(0);
@@ -370,6 +371,7 @@ describe('the Knack part of the raid configurator', () => {
         busy={false}
         parts={parts}
         actions={actions}
+        knackWhere="raid"
       />,
     );
     return { root: page.root, page, actions, creature };
