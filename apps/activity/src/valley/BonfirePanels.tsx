@@ -1,24 +1,24 @@
 /**
  * What a click in the Bonfire's canvas opens (`BonfireCanvas.tsx` holds the state; the side rule is `PlaceCanvas`'s):
  *
- * - `RestingPanel` (right drawer, a page on a phone): one resting creature of the player's, summed up (`CreatureSummary`: its portrait,
- *   tags, experience, what it does and gains this visit; the drawer's title is its one name), and the one thing a creature at the fire
- *   can do: help build the hearth, or go back to resting when it already does. Nothing here decides anything: the post is the game's action and the server answers.
- * - `HelperPanel` (right drawer): the helper's seat, who helps at the builders' table: the creature list with a tap picking, or "Back to resting".
+ * - `FireCreature` (right drawer, a page on a phone): one creature of the player's, summed up by the shared `CreatureDrawer` (its
+ *   portrait, tags, experience, what it does and gains this visit; the drawer's title is its one name), and the one thing a creature at
+ *   the fire can do: help build the hearth, or go back to resting when it already does. Nothing here decides anything: the post is the
+ *   game's action and the server answers.
+ * - `HelperPanel` (right drawer, `place-panels.tsx`): the helper's seat, who helps at the builders' table.
  * - `RestingList` (left drawer): everyone resting with the visit's gain, each row a tap that opens that creature's right drawer.
  *
  * Every panel is a `PanelBody`; the helper's is a one-step `ui/Wizard` whose first step has no Back (the X is the way out).
  */
 import { baseOption } from '../roster-picker';
-import { CreatureSummary } from './CreatureSummary';
 import type { Creature, GameState } from '../api';
 import { CreatureList } from '../ui/CreatureList';
 import { WizardFooter } from '../ui/Wizard';
 import type { Resting } from './bonfire-cast';
 import { PanelBody } from './PlaceCanvas';
-import { HelperPanel, type HelperPost } from './place-panels';
+import { CreatureDrawer, HelperPanel, type HelperPost } from './place-panels';
 
-/** The helper's seat and its post now live with the other shared drawers (`place-panels.tsx`); the Bonfire's imports still find them here. */
+/** The helper's seat and its post live with the other shared drawers (`place-panels.tsx`); the Market's and the School's imports still find them here. */
 export { HelperPanel };
 export type { HelperPost };
 
@@ -28,17 +28,20 @@ export function restingNote(gained: number, warm: boolean): string {
   return warm ? `${xp}, warming up` : xp;
 }
 
-export function RestingPanel({
-  resting,
+export function FireCreature({
   creature,
+  resting,
+  where,
   tagState,
   helper,
   busy,
   onClose,
 }: {
-  resting: Resting;
-  /** The whole creature (the fire's cast holds only what a plate needs). */
   creature: Creature;
+  /** What it gained at the fire this visit; absent: it is not resting at the fire (the tray lists every free creature). */
+  resting: Resting | undefined;
+  /** Where it is, in a few words, when it is not resting at the fire. */
+  where: string;
   /** What the creature's tags read (lounging, first on server). */
   tagState: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   /** Absent: the hearth's project is not on offer (the flag's block has not come), so only the creature shows. */
@@ -46,36 +49,36 @@ export function RestingPanel({
   busy: boolean;
   onClose: () => void;
 }) {
-  const helping = helper?.creatureId === resting.creature.id;
+  const helping = helper?.creatureId === creature.id;
+  const doing = helping
+    ? 'Helping build the hearth'
+    : resting === undefined
+      ? where
+      : 'Resting at the fire';
   return (
-    <PanelBody
+    <CreatureDrawer
+      creature={creature}
+      state={tagState}
+      doing={doing}
+      gain={resting === undefined ? undefined : restingNote(resting.gained, resting.warm)}
       footer={
         helper === undefined ? undefined : (
           <WizardFooter
             label={helping ? 'Back to resting' : 'Help build the hearth'}
             busy={busy}
             onFinish={() => {
-              void helper.actions
-                .post('bonfire', helping ? null : resting.creature.id)
-                .then((ok) => {
-                  if (ok) onClose();
-                });
+              void helper.actions.post('bonfire', helping ? null : creature.id).then((ok) => {
+                if (ok) onClose();
+              });
             }}
           />
         )
       }
     >
-      <CreatureSummary
-        creature={creature}
-        state={tagState}
-        doing={helping ? 'Helping build the hearth' : 'Resting at the fire'}
-        gain={restingNote(resting.gained, resting.warm)}
-      >
-        {helper !== undefined && (
-          <p class="sp-note">A creature here helps build, a little each day.</p>
-        )}
-      </CreatureSummary>
-    </PanelBody>
+      {helper !== undefined && (
+        <p class="sp-note">A creature here helps build, a little each day.</p>
+      )}
+    </CreatureDrawer>
   );
 }
 

@@ -1111,7 +1111,7 @@ const sceneTarget = (name) =>
   page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true');
 /** The expedition map's two corner buttons (the packs, the project board): the Signpost's way into the left drawer. */
 const mapTool = (name) =>
-  page.locator(`button.sg-map-tool[aria-label^="${name}"]`).locator('visible=true');
+  page.locator(`.pc-tools button.pc-tool[aria-label^="${name}"]`).locator('visible=true');
 /**
  * Misa's rule 6 (2026-11-15): no focus ring is ever visible in an art scene. With the keyboard (Tab back onto the target, so the
  * browser matches :focus-visible) the target has no outline and no ring shadow and shows the in-world cue (the gold arrow, `::after`);
@@ -1960,6 +1960,15 @@ try {
       } else if (drawn !== baseState.creatures.length) {
         throw new Error(`${String(drawn)} drawn, no "+N more" for the rest`);
       }
+      // A tap on a tray creature opens that creature's card as the right drawer, as everywhere (U03): no other page.
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Creatures to post"] button').first().click();
+      await waitFor(rightPanel.locator('.cs-summary'));
+      if ((await page.getByRole('heading', { name: 'Paddock' }).count()) > 0)
+        throw new Error('a tray tap at the Bonfire left for the Paddock');
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-bonfire');
+      await page.keyboard.press('Escape');
     },
   );
 
@@ -2291,7 +2300,7 @@ try {
             [
               '.vy-body',
               '.vy-page',
-              '.fc-root',
+              '.pc-host',
               '.pc-root',
               '.pc-view',
               '.pc-stage',
@@ -3468,6 +3477,13 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
+      // A tap on a tray creature opens that creature's card in the right drawer, the same as at the Bonfire (U03).
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Your creatures"] button').first().click();
+      await waitFor(rightPanel.locator('.cs-summary'));
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-paddock');
     },
   );
 
@@ -3506,7 +3522,7 @@ try {
         await expectTopmost(fire, 'the builders table target');
         if ((await sceneTarget('The hearth').count()) > 0)
           throw new Error('the fire is a target while the builders corner stands');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         const plates = page.locator('.cv-plate .nameplate');
         for (let i = 0; i < (await plates.count()); i += 1)
           await expectTopmost(plates.nth(i), `plate ${String(i)} at the fire`);
@@ -3761,7 +3777,7 @@ try {
         const table = sceneTarget("The builders' table");
         await waitFor(table);
         await expectTopmost(table, 'the builders table target');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         if ((await sceneTarget('The shard stall').count()) > 0)
           throw new Error('the stall can be used before the Market is built');
         if ((await page.locator('button.cv-target[aria-label*="broker"]').count()) > 0)
@@ -3866,7 +3882,7 @@ try {
         await marketCanvasChecks();
         // Built: the stall (the exchange) and the broker's dashed seat in front of it; the builders' corner is gone with the project.
         const stall = sceneTarget('The shard stall');
-        const seat = page.locator('button.cv-target.cv-slot[aria-label^="The broker seat"]');
+        const seat = page.locator('button.cv-target[aria-label^="The broker seat"]');
         await waitFor(stall);
         await waitFor(seat);
         await expectTopmost(stall, 'the shard stall');
@@ -3900,7 +3916,7 @@ try {
         // The broker stands at its seat now, no empty outline; a tap opens it.
         const broker = page.locator('button.cv-target[aria-label*="the broker."]');
         await waitFor(broker);
-        if ((await page.locator('button.cv-target.cv-slot').count()) !== 0)
+        if ((await page.locator('button.cv-target[aria-label^="The broker seat"]').count()) !== 0)
           throw new Error('the broker seat is still an empty outline');
         await page.waitForTimeout(300);
         await shot('market-broker-posted');
@@ -3933,6 +3949,18 @@ try {
         await expectTopmost(rightPanel, 'the exchange');
         await shot('market-exchange');
         await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Creatures to post"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-market-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // A creature carried from the tray onto the broker takes its seat, and the drag never opens a drawer.
         const mover = page
           .locator('section[aria-label="Creatures to post"] button[data-creature]')
@@ -4255,6 +4283,17 @@ try {
         if (/until|Back Thursday/i.test(text)) throw new Error(`a countdown or away line: ${text}`);
         await page.waitForTimeout(300);
         await shot('visitor-here');
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Your creatures"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-visitor-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // The reroll: a click on him opens the picker (worn pieces first) in the right drawer, a page on a phone.
         await expectNoFocusOnClick(sceneTarget('The visitor'), 'the visitor');
         await waitFor(rightPanel);
@@ -4425,6 +4464,17 @@ try {
           throw new Error('a tap in the School has no plate, or decoration has one');
         await page.waitForTimeout(300);
         await shot('school-here');
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Creatures to send"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-school-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // The lectern opens the teacher: the days, the talent, who would learn it.
         await sceneTarget('The lectern').click();
         await waitFor(rightPanel);
@@ -4644,7 +4694,7 @@ try {
         const table = sceneTarget("The builders' table");
         await waitFor(table);
         await expectTopmost(table, 'the builders table target');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         await expectTopmost(sceneTarget('The helper spot'), 'the helper spot');
         await expectTopmost(sceneTarget('The lectern'), 'the lectern');
         if ((await schoolSeats().count()) !== 2) throw new Error('the corner took a seat away');
@@ -4947,7 +4997,7 @@ try {
   };
   const dragFromTray = async (creatureId, to) => {
     const from = await page
-      .locator(`.fg-root section.vy-tray button[data-creature="${creatureId}"]`)
+      .locator(`.pc-host section.vy-tray button[data-creature="${creatureId}"]`)
       .boundingBox();
     const target = await to.boundingBox();
     if (from === null || target === null) throw new Error('no boxes to drag');
@@ -4964,7 +5014,7 @@ try {
     await expectNoScroll();
     if ((await page.locator('.vy-in-fairground button.cv-target:not(:has(.cv-plate))').count()) > 0)
       throw new Error('a clickable thing in the Fairground has no plate');
-    if ((await page.locator('.fg-root .vy-page, .fg-root .vy-act').count()) > 0)
+    if ((await page.locator('.pc-host .vy-page, .pc-host .vy-act').count()) > 0)
       throw new Error('the Fairground has a page or a pinned action under its scene');
   };
 
@@ -5038,7 +5088,7 @@ try {
       await fairCount('log-carry', 3);
       await shot('fair-open-entered');
       await dragFromTray(FAIR_IDS[4], fairStall('Log Carry'));
-      await waitFor(page.locator('.fg-error', { hasText: 'That team does not fit the event.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'That team does not fit the event.' }));
       await expectNoScroll();
       await shot('fair-drop-refused-full');
       if ((await fairIn('log-carry').count()) !== 3)
@@ -5065,7 +5115,7 @@ try {
       await page.mouse.move(2, 2);
       await shot('fair-locked');
       await dragFromTray(FAIR_IDS[3], fairStall('Pepper Panic'));
-      await waitFor(page.locator('.fg-error', { hasText: 'Entries are closed for this show.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'Entries are closed for this show.' }));
       if ((await fairIn('pepper-panic').count()) !== 0)
         throw new Error('a locked stall took a creature');
       // The stall still opens, its slots plain (nothing to pick for).
@@ -5082,7 +5132,7 @@ try {
     () => {},
     async () => {
       await openFair();
-      const stage = page.locator('.fg-root .fg-stage .games-show.is-stage');
+      const stage = page.locator('.pc-host .fg-stage .games-show.is-stage');
       await waitFor(stage);
       if ((await page.locator('.vy-in-fairground').count()) > 0)
         throw new Error('the scene is still drawn under the live show');

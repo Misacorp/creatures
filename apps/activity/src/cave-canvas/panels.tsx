@@ -10,7 +10,7 @@ import { useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { BagFullNote } from '../ui/BagFullNote';
 import type { ConfiguratorParts } from '../CreatureConfigurator';
-import { TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
+import { TeamCreaturePageStep, TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
 import { DepthList, DepthPicker } from '../DepthPicker';
 import { DepthProgress } from '../DepthProgress';
 import { DungeonDescend } from '../DungeonDescend';
@@ -104,7 +104,6 @@ export interface PanelCtx {
   onSeeLast: () => void;
   /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
   onPickerOpen: (open: boolean) => void;
-  openPage: (creatureId: string) => void;
   closeRight: () => void;
   closeLeft: () => void;
   openRight: (panel: RightPanel) => void;
@@ -118,7 +117,8 @@ export const rightTitle = (ctx: PanelCtx, panel: RightPanel): string => {
     }
     case 'enter':
       return 'Enter the cave';
-    case 'mine': {
+    case 'mine':
+    case 'page': {
       const c = ctx.creatures.find((x) => x.id === panel.creatureId);
       return c === undefined ? 'Creature' : creatureName(c);
     }
@@ -182,6 +182,8 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       return <EnterPanel ctx={ctx} />;
     case 'mine':
       return <MinePanel ctx={ctx} creatureId={panel.creatureId} />;
+    case 'page':
+      return <PagePanel ctx={ctx} creatureId={panel.creatureId} />;
     case 'event': {
       const pending = ctx.run?.pending;
       if (ctx.run === null || pending?.kind !== 'event') return <Gone />;
@@ -395,6 +397,28 @@ function EnterPanel({ ctx }: { ctx: PanelCtx }) {
   );
 }
 
+/** One of your creatures' own page, the next step of its drawer: the arrows flip through the team, Back returns to the drawer. */
+function PagePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
+  const team = (
+    ctx.setup === null
+      ? (ctx.run?.team ?? []).map((m) => m.id)
+      : ctx.setup.slots.filter((id): id is string => id !== null)
+  ).flatMap((id) => ctx.creatures.filter((c) => c.id === id));
+  return (
+    <TeamCreaturePageStep
+      creature={ctx.creatures.find((c) => c.id === creatureId)}
+      team={team}
+      configure={ctx.configure}
+      onFlip={(target) => {
+        ctx.openRight({ kind: 'page', creatureId: target.id });
+      }}
+      onBack={() => {
+        ctx.openRight({ kind: 'mine', creatureId });
+      }}
+    />
+  );
+}
+
 /**
  * One of your creatures. Before the run: the configurator (Knack, talents, gear), its page, and on or off the team. In the run: the
  * creature as the run holds it (HP, the gear it wears, frozen when it joined) and, locked, the configurator.
@@ -425,7 +449,7 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
             label: 'Creature page',
             withCreature: true,
             onAct: () => {
-              ctx.openPage(creature.id);
+              ctx.openRight({ kind: 'page', creatureId: creature.id });
             },
           },
         ]),

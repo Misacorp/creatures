@@ -17,9 +17,11 @@ import type { Creature, ValleyVisit } from '../api';
 import type { CommonsActions } from './CommonsBoard';
 import { commonsOf, percentFilled, placeOf } from './commons-view';
 import { scaffoldSteps } from './scaffold';
-import { TILE, type Placement } from './valley-art';
+import { type Placement } from './valley-art';
 import {
   PILE_MATERIALS,
+  cornerGround,
+  cornerGroundAt,
   cornerSize,
   cornerSprite,
   type CornerPiece,
@@ -75,12 +77,9 @@ export interface Pile {
 /** The corner's ground and pieces as placements, back to front, from its top-left at (`x`, `y`) in scene pixels. */
 export function cornerPlacements(x: number, y: number, pile: Pile): Placement[] {
   const out: Placement[] = [];
-  const ground = cornerSprite('ground');
-  for (let row = 0; row < CORNER.h / TILE; row += 1) {
-    for (let col = 0; col < CORNER.w / TILE; col += 1) {
-      out.push({ sprite: ground, x: x + col * TILE, y: y + row * TILE });
-    }
-  }
+  const ground = cornerGround(CORNER.w);
+  const patch = cornerGroundAt(CORNER, ground);
+  out.push({ sprite: ground.sprite, x: x + patch.x, y: y + patch.y });
   const name: CornerPiece = `pile-${pile.material}-${pile.size}`;
   const size = cornerSize(name);
   out.push({

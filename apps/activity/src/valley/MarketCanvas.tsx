@@ -5,61 +5,49 @@
  *
  * What the Market is for is trading shards, so the scene is the stall and the broker. The stall (plate "Exchange") opens the shard
  * exchange in the right drawer; the broker stands in front of it (a tap opens the broker: what it does, its rates, who trades and what
- * it trades toward) or, with nobody posted, its seat is a dashed outline that opens the creature list. Before the Market is built there
+ * it trades toward) or, with nobody posted, its seat is a ground marker that opens the creature list. Before the Market is built there
  * is no stall to use: the whole place is a building site, the stall's frame rising in scaffolding as the project fills, and the
- * builders' corner (`builders-corner.ts`) beside it. The table opens the project board (left drawer); the helper's seat beside it (a
- * dashed outline while empty) picks who helps build (right drawer). Once the stall is built the corner goes with the last level (it
- * stays while a project is still open and while a helper is posted, so that helper is never out of sight).
+ * builders' corner (`BuildersCorner`, the one every place draws) beside it. The table opens the project board (left drawer); the helper's
+ * seat beside it picks who helps build (right drawer). Once the stall is built the corner goes with the last level (it stays while a
+ * project is still open and while a helper is posted, so that helper is never out of sight: `cornerState`).
  *
  * What a click opens follows the side rule (`PlaceCanvas`): the right drawer is for the one thing that was clicked (the stall, the
- * broker, the helper's seat), the left for the collection that belongs to no one spot (the project board). A phone shows the open
- * panel as its own page. The scene keeps one size and place for the whole visit; drawers lie over its edges.
+ * broker, the helper's seat, a tray creature's card), the left for the collection that belongs to no one spot (the project board). A
+ * phone shows the open panel as its own page. The scene keeps one size and place for the whole visit; drawers lie over its edges.
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
-import type { Creature, ValleyVisit } from '../api';
+import { useMemo } from 'preact/hooks';
+import type { Creature, GameState, ValleyVisit } from '../api';
 import { creatureName } from '../game';
-import { busyReason } from '../gear-view';
 import { dropOutcome } from '../slot-outcome';
-import { TOUCH_HOLD_MS } from '../dnd-core';
-import { useDragDrop } from '../use-drag-drop';
-import { DragGhost } from '../ui/DragGhost';
 import { sayText } from '../resource-count';
-import { Tray } from './Tray';
-import { trayFor, type TrayInput } from './tray-state';
-import { seatAt } from './seat-parts';
-import { CommonsBoard, type CommonsActions, type CommonsStart } from './CommonsBoard';
+import { CanvasTray, useCanvasDrop } from './Tray';
+import type { TrayInput } from './tray-state';
+import type { CommonsActions, CommonsStart } from './CommonsBoard';
 import { Exchange } from './Exchange';
-import { HelperPanel, type HelperPost } from './BonfirePanels';
 import { BrokerPanel, type BrokerStep, type MarketActions } from './MarketPanels';
-import { CanvasTarget, PanelBody, PlaceCanvas, type CanvasPanel, type Opener } from './PlaceCanvas';
-import { PLATES_Z } from './PlaceScene';
-import { SceneFrame, sceneGeometry, type SceneGeometry } from './SceneFrame';
-import { At, CreatureSprite, Pic } from './parts';
+import { BuildersCorner, cornerWords } from './BuildersCorner';
 import {
-  CORNER_GROUP,
-  FLAG_AT,
-  HELPER_AT,
-  TABLE_BOX,
-  pileMaterial,
-  pileSize,
-} from './builders-corner';
-import { cornerSprite } from './builders-corner-art';
-import { commonsOf, percentFilled, placeOf } from './commons-view';
-import {
-  BROKER_AT,
-  STALL_BOX,
-  STALL_PLATE_AT,
-  marketLayout,
-  marketScale,
-  marketSceneDraw,
-} from './market-canvas';
+  CanvasTarget,
+  PlaceCanvas,
+  SeatTarget,
+  type CanvasPanel,
+  type Opener,
+} from './PlaceCanvas';
+import { HelperPanel, projectBoardPanel } from './place-panels';
+import { NO_TAG_STATE } from './CreatureSummary';
+import { SceneFrame, type SceneGeometry } from './SceneFrame';
+import { StandingCreature } from './StandingCreature';
+import { At } from './parts';
+import { communalDrop, cornerState } from './builders-corner';
+import { commonsOf, placeOf } from './commons-view';
+import { BROKER_AT, STALL_BOX, STALL_PLATE_AT, marketFit, marketSceneDraw } from './market-canvas';
+import { placeLayout, placeScale } from './place-layout';
 import { brokerLine, brokerOf, marketState } from './market-view';
 import { CREATURE_PX } from './place-cast';
 import { SCAFFOLD_STEPS, scaffoldSteps } from './scaffold';
+import { trayCardPanel } from './tray-card';
+import { usePlaceDrawers } from './use-place-drawers';
 import { depthOf } from './valley-logic';
-
-/** The id of the helper's spot a hand drops a creature on to help build. */
-const COMMUNAL_DROP = 'communal:market';
 
 export type { MarketActions } from './MarketPanels';
 
@@ -81,7 +69,8 @@ export interface MarketStart {
 type Right =
   | { kind: 'stall'; from: Opener | null }
   | { kind: 'broker'; from: Opener | null; step: BrokerStep }
-  | { kind: 'helper'; from: Opener | null };
+  | { kind: 'helper'; from: Opener | null }
+  | { kind: 'creature'; id: string; from: Opener | null };
 
 /** The left drawer: the project board. */
 interface Left {
@@ -98,6 +87,7 @@ export function MarketCanvas({
   commons,
   trayInput,
   onOpenPaddock,
+  tagState = NO_TAG_STATE,
   start = {},
 }: {
   visit: ValleyVisit;
@@ -105,15 +95,17 @@ export function MarketCanvas({
   /** The player's Acorns (the `bait` balance). */
   acorns?: number;
   busy?: boolean;
-  /** The server's last error: the notice line is behind a drawer, so the exchange shows it itself. */
+  /** The server's last error: under the scene while no drawer is open; the exchange shows it itself inside its drawer. */
   error?: string | null;
   actions: MarketActions;
   /** The Market's project board while it is built (and its helper seat); absent leaves the stall with no project. */
   commons?: CommonsActions | undefined;
   /** The creature tray under the scene (a hand carries a creature from it onto the broker or the helper spot). */
   trayInput: TrayInput;
-  /** A tap on a tray creature: the Paddock, as everywhere in the valley. */
+  /** The button under a tapped tray creature's card: on to the Paddock. */
   onOpenPaddock: () => void;
+  /** What the tags on a tray creature's card read (lounging, first on server). */
+  tagState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   start?: MarketStart;
 }) {
   const state = marketState(visit);
@@ -123,60 +115,44 @@ export function MarketCanvas({
   const wanted =
     visit.anvils.find((anvil) => anvil.tinkering?.reason === 'shard')?.tinkering?.shardElement ??
     null;
-  const [right, setRight] = useState<Right | null>(() => {
-    if (start.exchange !== undefined && start.exchange !== false && built) {
-      return { kind: 'stall', from: null };
-    }
-    if (built && seat !== null) {
-      if (start.picker === true) return { kind: 'broker', from: null, step: 'who' };
-      if (start.toward === true) return { kind: 'broker', from: null, step: 'toward' };
-      if (start.detail === true) return { kind: 'broker', from: null, step: 'broker' };
-    }
-    return null;
-  });
-  const [left, setLeft] = useState<Left | null>(() =>
-    start.commons?.view !== undefined ? { from: null } : null,
-  );
+  const drawers = usePlaceDrawers<Right, Left>(() => ({
+    right: ((): Right | null => {
+      if (start.exchange !== undefined && start.exchange !== false && built) {
+        return { kind: 'stall', from: null };
+      }
+      if (built && seat !== null) {
+        if (start.picker === true) return { kind: 'broker', from: null, step: 'who' };
+        if (start.toward === true) return { kind: 'broker', from: null, step: 'toward' };
+        if (start.detail === true) return { kind: 'broker', from: null, step: 'broker' };
+      }
+      return null;
+    })(),
+    left: start.commons?.view !== undefined ? { from: null } : null,
+  }));
+  const { right, left } = drawers;
 
-  const block = commonsOf(visit);
-  const place = placeOf(block, 'market');
+  const place = placeOf(commonsOf(visit), 'market');
+  const words = cornerWords('market');
+  const stand = cornerState(visit, 'market', commons, creatures);
   // The scaffolding rises on the stall as the project fills (V-COM-6); while the server builds it (its days run) the frame stands whole.
   const steps =
-    place?.state === 'open' && place.level < place.max
-      ? scaffoldSteps(percentFilled(place) / 100)
-      : !built && place?.state === 'building'
-        ? Math.min(SCAFFOLD_STEPS - 1, scaffoldSteps(1))
-        : 0;
-  const helperId = block?.communal.find((c) => c.place === 'market')?.creatureId ?? null;
-  const helper = helperId === null ? undefined : creatures.find((c) => c.id === helperId);
-  const post: HelperPost | undefined =
-    commons === undefined || place === undefined
-      ? undefined
-      : { creatureId: helper?.id ?? null, actions: commons };
-  // The builders' corner stands while a project is being built (open for gifts, or building its days) below the top level, and while
-  // a helper is posted whatever the level, so that helper is never out of sight.
-  const building =
-    place !== undefined &&
-    (((place.state === 'open' || place.state === 'building') && place.level < place.max) ||
-      helperId !== null);
-  const corner = post !== undefined && building;
-  const material = pileMaterial(place?.level ?? 1);
-  const size = pileSize(place === undefined ? 0 : percentFilled(place));
+    !built && place?.state === 'building'
+      ? Math.min(SCAFFOLD_STEPS - 1, scaffoldSteps(1))
+      : stand.steps;
+  const { helper, post, pile } = stand;
+  const corner = pile !== null;
   const draw = useMemo(
-    () => marketSceneDraw(steps, corner ? { material, size } : null, built),
-    [steps, corner, material, size, built],
+    () => marketSceneDraw(steps, pile, built),
+    // The pile is a new object each time; what it says is its material and size.
+    [steps, pile?.material, pile?.size, built],
   );
   const broker = creatures.find((c) => c.id === seat?.creatureId);
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const drag = useDragDrop<string>({
-    disabled: busy,
-    stripRef: rootRef,
-    touchHoldMs: TOUCH_HOLD_MS,
-    locate: (pt) => seatAt(pt.x, pt.y),
+  const hand = useCanvasDrop({
+    busy,
     onDrop: (creatureId, seatId) => {
       if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === COMMUNAL_DROP && commons !== undefined) {
+      if (seatId === communalDrop('market') && commons !== undefined) {
         void commons.post('market', creatureId);
         return dropOutcome('valid', null, null, '');
       }
@@ -187,41 +163,27 @@ export function MarketCanvas({
       return dropOutcome('none', null, null, '');
     },
   });
-  const carried = creatures.find((c) => c.id === drag.drag?.creatureId);
-  const ordered = trayFor(
-    creatures.filter((c) => busyReason(c) === null),
-    trayInput,
-  );
-  const overSeat = drag.drag?.over ?? null;
-
-  const closeTop = (): void => {
-    if (right !== null) setRight(null);
-    else if (left !== null) setLeft(null);
-  };
 
   // --- The drawers' panels ---
 
-  const closeRight = (): void => {
-    setRight(null);
-  };
   let rightPanel: CanvasPanel | null = null;
   if (right?.kind === 'stall' && built) {
     rightPanel = {
       title: 'The shard stall',
       wizard: true,
       returnFocusTo: right.from,
-      backLabel: 'to the Market',
-      onClose: closeRight,
+      backLabel: words.back,
+      onClose: drawers.closeRight,
       children: (
         <Exchange
           visit={visit}
           busy={busy}
           error={error}
           initial={typeof start.exchange === 'string' ? start.exchange : wanted}
-          onClose={closeRight}
+          onClose={drawers.closeRight}
           onTrade={(request) => {
             void actions.exchange(request).then((ok) => {
-              if (ok) setRight(null);
+              if (ok) drawers.closeRight();
             });
           }}
         />
@@ -232,8 +194,8 @@ export function MarketCanvas({
       title: 'The broker',
       wizard: true,
       returnFocusTo: right.from,
-      backLabel: 'to the Market',
-      onClose: closeRight,
+      backLabel: words.back,
+      onClose: drawers.closeRight,
       children: (
         <BrokerPanel
           key={seat.creatureId ?? 'free'}
@@ -243,64 +205,57 @@ export function MarketCanvas({
           busy={busy}
           actions={actions}
           initial={right.step}
-          onClose={closeRight}
+          onClose={drawers.closeRight}
         />
       ),
     };
   } else if (right?.kind === 'helper' && post !== undefined) {
     rightPanel = {
-      title: 'The Market',
+      title: words.drawer,
       wizard: true,
       returnFocusTo: right.from,
-      backLabel: 'to the Market',
-      onClose: closeRight,
+      backLabel: words.back,
+      onClose: drawers.closeRight,
       children: (
         <HelperPanel
           visit={visit}
           creatures={creatures}
           helper={post}
-          onClose={closeRight}
+          onClose={drawers.closeRight}
           place="market"
-          title="Who helps build the Market?"
-          backLabel="to the Market"
+          title={words.who}
+          backLabel={words.back}
         />
       ),
     };
+  } else if (right?.kind === 'creature') {
+    const tapped = creatures.find((c) => c.id === right.id);
+    if (tapped !== undefined) {
+      rightPanel = trayCardPanel({
+        creature: tapped,
+        input: trayInput,
+        tagState,
+        from: right.from,
+        backLabel: words.back,
+        onPaddock: onOpenPaddock,
+        onClose: drawers.closeRight,
+      });
+    }
   }
 
-  let leftPanel: CanvasPanel | null = null;
-  if (left !== null && commons !== undefined) {
-    leftPanel = {
-      title: 'Project board',
-      returnFocusTo: left.from,
-      onClose: () => {
-        setLeft(null);
-      },
-      children: (
-        <PanelBody>
-          <div class="fc-hub">
-            <CommonsBoard
-              place="market"
-              host="panel"
-              visit={visit}
-              creatures={creatures}
-              acorns={acorns}
-              busy={busy}
-              actions={commons}
-              {...(start.commons?.view === undefined
-                ? {}
-                : {
-                    start: {
-                      view: start.commons.view,
-                      ...(start.commons.row === undefined ? {} : { row: start.commons.row }),
-                    },
-                  })}
-            />
-          </div>
-        </PanelBody>
-      ),
-    };
-  }
+  const leftPanel: CanvasPanel | null =
+    left !== null && commons !== undefined
+      ? projectBoardPanel('market', {
+          visit,
+          creatures,
+          acorns,
+          busy,
+          commons,
+          start: start.commons,
+          from: left.from,
+          onClose: drawers.closeLeft,
+        })
+      : null;
 
   // --- The scene ---
 
@@ -310,16 +265,11 @@ export function MarketCanvas({
       id="market"
       label="Market"
       draw={draw}
-      onLeave={closeTop}
-      scaleFor={(width, height) => marketScale(width, height, corner)}
+      onLeave={drawers.closeTop}
+      scaleFor={(width, height) => placeScale(width, height, marketFit(corner))}
     >
-      {(measured) => {
-        // A scene not measured yet (no size) is laid out as a phone's, so the targets are there from the first draw.
-        const g =
-          measured.W > 0 && measured.H > 0
-            ? measured
-            : sceneGeometry(390, 640, marketScale(390, 640, corner));
-        const lay = marketLayout(g, corner);
+      {(g) => {
+        const lay = placeLayout(g, marketFit(corner));
         return (
           <MarketInside
             g={g}
@@ -336,18 +286,18 @@ export function MarketCanvas({
               helper: right?.kind === 'helper',
             }}
             busy={busy}
-            overSeat={overSeat}
+            overSeat={hand.over}
             onStall={(opener) => {
-              setRight({ kind: 'stall', from: opener });
+              drawers.openRight({ kind: 'stall', from: opener });
             }}
             onBroker={(opener) => {
-              setRight({ kind: 'broker', from: opener, step: 'broker' });
+              drawers.openRight({ kind: 'broker', from: opener, step: 'broker' });
             }}
             onHelper={(opener) => {
-              setRight({ kind: 'helper', from: opener });
+              drawers.openRight({ kind: 'helper', from: opener });
             }}
             onBoard={(opener) => {
-              setLeft({ from: opener });
+              drawers.openLeft({ from: opener });
             }}
           />
         );
@@ -356,40 +306,27 @@ export function MarketCanvas({
   );
 
   return (
-    <div
-      class="mc-root"
-      ref={rootRef}
-      data-carrying={drag.drag === null ? undefined : 'yes'}
-      data-over={drag.drag?.over ?? undefined}
-    >
+    <div class="pc-host" {...hand.host}>
       <PlaceCanvas
         label="Market"
         scene={scene}
         left={leftPanel}
         right={rightPanel}
+        error={right === null && left === null ? error : null}
         below={
-          <Tray
-            creatures={ordered}
+          <CanvasTray
+            creatures={creatures}
             input={trayInput}
             label="Creatures to post"
-            onPick={onOpenPaddock}
-            drag={drag}
+            drag={hand.drag}
+            filterBusy
+            live={broker !== undefined && seat !== null ? sayText(brokerLine(seat)) : undefined}
+            onPick={(id) => {
+              drawers.openRight({ kind: 'creature', id, from: null });
+            }}
           />
         }
       />
-      <DragGhost
-        ghostRef={drag.ghostRef}
-        creature={
-          carried === undefined
-            ? undefined
-            : { species: carried.species, name: creatureName(carried) }
-        }
-      />
-      {broker !== undefined && seat !== null && (
-        <p class="visually-hidden" role="status">
-          {sayText(brokerLine(seat))}
-        </p>
-      )}
     </div>
   );
 }
@@ -432,37 +369,17 @@ function MarketInside({
   onBoard: (opener: Opener) => void;
 }) {
   const brokerAt = { x: stall.x + BROKER_AT.x, y: stall.y + BROKER_AT.y };
-  const helperAt =
-    corner === null ? null : { x: corner.x + HELPER_AT.x, y: corner.y + HELPER_AT.y };
-  const showSeat = built && seat !== null;
   return (
     <>
       {/* The people, then the targets over them: a plate is the one cue that a thing can be clicked. */}
-      {broker !== undefined && showSeat && (
+      {broker !== undefined && seat !== null && built && (
         <At
           x={g.X(brokerAt.x)}
           y={g.Y(brokerAt.y)}
           class="vy-stand"
           z={depthOf(brokerAt.x, brokerAt.y)}
         >
-          <CreatureSprite creature={broker} scale={g.s} idle={broker.id} />
-        </At>
-      )}
-      {/* The helper works at the table, facing it: the Forge's hammer-fall. */}
-      {helper !== undefined && helperAt !== null && (
-        <At
-          x={g.X(helperAt.x)}
-          y={g.Y(helperAt.y)}
-          class="vy-stand"
-          z={depthOf(helperAt.x, helperAt.y)}
-        >
-          <CreatureSprite creature={helper} scale={g.s} flip class="fi-hammer fi-d1" />
-        </At>
-      )}
-      {/* The empty spot's flag: a piece of the scene's art, no tap of its own (the dashed outline over it is the target). */}
-      {corner !== null && helper === undefined && (
-        <At x={g.X(corner.x + FLAG_AT.x)} y={g.Y(corner.y + FLAG_AT.y)}>
-          <Pic sprite={cornerSprite('help-flag')} scale={g.s} />
+          <StandingCreature creature={broker} scale={g.s} />
         </At>
       )}
       {built && (
@@ -480,67 +397,41 @@ function MarketInside({
         />
       )}
       {corner !== null && (
-        <CanvasTarget
+        <BuildersCorner
           g={g}
-          x={corner.x + TABLE_BOX.x}
-          y={corner.y + TABLE_BOX.y}
-          w={TABLE_BOX.w}
-          h={TABLE_BOX.h}
-          label={`The builders' table, ${built ? 'the Market is being added to' : 'the Market is being built'}. Open the project board`}
-          plate="Project"
-          group={CORNER_GROUP}
-          plateAt={TABLE_BOX.h + 1}
-          expanded={open.board}
-          onClick={onBoard}
+          at={corner}
+          place="market"
+          helper={helper}
+          open={{ board: open.board, helper: open.helper }}
+          over={overSeat}
+          busy={busy}
+          phase={built ? 'adding' : 'building'}
+          marker="helper"
+          onBoard={onBoard}
+          onHelper={onHelper}
         />
       )}
-      {showSeat && (
-        <CanvasTarget
+      {built && seat !== null && (
+        <SeatTarget
           g={g}
-          x={brokerAt.x}
-          y={brokerAt.y}
-          w={CREATURE_PX}
-          h={CREATURE_PX}
-          z={PLATES_Z + depthOf(brokerAt.x, brokerAt.y)}
-          slot={broker === undefined}
+          box={{ x: brokerAt.x, y: brokerAt.y, w: CREATURE_PX, h: CREATURE_PX }}
+          occupant={
+            broker === undefined ? undefined : { name: creatureName(broker), level: broker.level }
+          }
+          emptyPlate="Broker"
           seat={seat.id}
-          over={overSeat === seat.id}
-          label={
-            broker === undefined
-              ? 'The broker seat: nobody trades here. Choose a creature'
-              : `${creatureName(broker)}, level ${String(broker.level)}, the broker. ${sayText(brokerLine(seat))} Open the broker`
-          }
-          plate={broker === undefined ? 'Broker' : creatureName(broker)}
-          {...(broker === undefined ? {} : { plateMeta: { level: broker.level } })}
-          plateAt={CREATURE_PX + 1}
+          over={overSeat}
+          labels={{
+            free: 'The broker seat: nobody trades here. Choose a creature',
+            taken:
+              broker === undefined
+                ? ''
+                : `${creatureName(broker)}, level ${String(broker.level)}, the broker. ${sayText(brokerLine(seat))} Open the broker`,
+          }}
           expanded={open.broker}
-          disabled={busy}
+          marker="seat"
+          busy={busy}
           onClick={onBroker}
-        />
-      )}
-      {helperAt !== null && (
-        <CanvasTarget
-          g={g}
-          x={helperAt.x}
-          y={helperAt.y}
-          w={CREATURE_PX}
-          h={CREATURE_PX}
-          z={PLATES_Z + depthOf(helperAt.x, helperAt.y)}
-          slot={helper === undefined}
-          seat={COMMUNAL_DROP}
-          over={overSeat === COMMUNAL_DROP}
-          label={
-            helper === undefined
-              ? "The helper spot at the builders' table: nobody helps build. Choose a creature"
-              : `${creatureName(helper)}, level ${String(helper.level)}, helping build the Market at the builders' table. Change`
-          }
-          plate={helper === undefined ? 'Helper' : creatureName(helper)}
-          group={CORNER_GROUP}
-          {...(helper === undefined ? {} : { plateMeta: { level: helper.level } })}
-          plateAt={CREATURE_PX + 1}
-          expanded={open.helper}
-          disabled={busy}
-          onClick={onHelper}
         />
       )}
     </>

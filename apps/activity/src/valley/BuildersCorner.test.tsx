@@ -41,13 +41,13 @@ function draw(
 }
 
 describe('BuildersCorner', () => {
-  it('with nobody helping: the table, the flag, and a dashed helper seat dropped on as communal:<place>', () => {
+  it('with nobody helping: the table, the flag, and a marked helper seat dropped on as communal:<place>', () => {
     const p = draw('market', undefined);
     expect(
       byName(p.root, 'button', /^The builders' table, the Market is being built/),
     ).toHaveLength(1);
     const seat = byName(p.root, 'button', /^The helper spot/)[0];
-    expect(seat?.getAttribute('class')).toMatch(/cv-slot/);
+    expect(seat?.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(seat?.getAttribute('data-seat')).toBe('communal:market');
     expect(byClass(p.root, 'fi-hammer')).toHaveLength(0);
     expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['Project', 'Helper']);

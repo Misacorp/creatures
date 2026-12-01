@@ -263,7 +263,8 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
-- 2026-12-01 The raid canvas fits a phone without scrolling or panning
+- 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window
+- 2026-12-01 The raid canvas fits a phone without scrolling or panning (amended)
 - 2026-11-24 The raid board is centred; a board too wide for the screen opens centred unless your column would be off screen
 - 2026-11-17 \[Misa\] Raid screen picks: own seat plates, phone card first, stage rewards when the replay ends
 - 2026-11-16 The raid screen is a canvas behind combat v2 (client build) (amended)
@@ -513,7 +514,9 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
 - 2026-12-01 One look each for picked, drop here and recommended
+- 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell
 - 2026-12-01 One look each for receding and out, as shared tokens
 - 2026-12-01 Pickers open as drawer steps inside a canvas drawer, as sheets only from a page
 - 2026-11-27 \[Misa\] Reaction partners: dim the rest, partners wear v1's reaction ring
@@ -618,6 +621,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-01 Places share one look for work-site ground, empty spots and creature shadows
 - 2026-12-01 One place layout solver and ground for every place canvas
 - 2026-11-23 The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
 - 2026-11-20 Fairground: medals behind corner buttons, the Prize Stall and Rules are things in the scene \[Misa\]

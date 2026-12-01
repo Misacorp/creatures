@@ -188,7 +188,6 @@ function CanvasDemo({ p }: { p: Props }) {
             start={start}
             {...(sample.feed === undefined ? {} : { feed: sample.feed })}
             {...(sample.stageFetcher === undefined ? {} : { stageFetcher: sample.stageFetcher })}
-            onOpenPage={() => undefined}
             actions={{
               intent: (intent) => {
                 setView((now) => applyIntent(now, intent, sample.creatures));

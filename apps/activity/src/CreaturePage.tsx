@@ -12,7 +12,7 @@ import {
 import type { KnackWhere } from './combat-v2-api';
 import { creatureNeeds, evolveShortfall } from './creature-needs';
 import type { KnackSaved } from './creature-page/KnackPicker';
-import { SHEET_FRAME } from './creature-page/picker-frame';
+import { SHEET_FRAME, type PickerFrame } from './creature-page/picker-frame';
 import { expeditionRow } from './creature-page/stats-rows';
 import {
   CreatureConfigurator,
@@ -209,6 +209,7 @@ export function CreaturePage({
   backLabel = 'Creatures',
   teamAction,
   loadGames,
+  frame = SHEET_FRAME,
 }: {
   creature: Creature;
   state: GameState;
@@ -236,6 +237,12 @@ export function CreaturePage({
   teamAction?: { label: string; onAct: () => void } | undefined;
   /** Loads the creature's Valley Games medals and records (a block after its talents); absent: no block. */
   loadGames?: ((creatureId: string) => Promise<CreatureGames>) | undefined;
+  /**
+   * Where the pickers (gear, Talent Book, Knack) open: `SHEET_FRAME` (default: bottom sheets over this page) or, when the page is
+   * a step of a canvas drawer, `stepFrame()` (steps with Back). With a step frame the top row (Back, arrows, Lounge) is part of the
+   * page's list, so an open picker replaces it and only the picker's Back shows.
+   */
+  frame?: PickerFrame;
 }) {
   const id = `${cardDomId(creature.id)}-page`;
   const rootRef = useRef<HTMLElement>(null);
@@ -273,11 +280,101 @@ export function CreaturePage({
     }
   }, [id, focus]);
 
+  const inStep = frame !== SHEET_FRAME;
+  const topBar = (
+    <div class="cp-top">
+      <button type="button" class="ghost cp-back" onClick={onBack}>
+        <span aria-hidden="true">‹</span> {backLabel}
+      </button>
+      {flip !== undefined && <FlipNav flip={flip} />}
+      {canLounge(creature, state) && (
+        <button
+          type="button"
+          class="lounge-button"
+          disabled={busy}
+          onClick={() => {
+            actions.onLounge(creature);
+          }}
+        >
+          <ArmchairIcon /> Lounge
+        </button>
+      )}
+    </div>
+  );
+  // What follows the card: the games, About, Rename, the note and the team button. In a step frame they are part of the list, so an
+  // open picker replaces them with the card.
+  const rest = (
+    <>
+      {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
+
+      <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
+        {about !== null && (
+          <>
+            <p class="prose">{about.description}</p>
+            <ul class="tags traits" aria-label="Traits">
+              {about.traits.map((trait) => (
+                <li class="tag" key={trait}>
+                  {trait}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {personality !== null && <p class="muted prose">{personality}</p>}
+        <DataTable
+          class="sheet-facts"
+          rows={[
+            {
+              label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
+              value: (
+                <>
+                  <span class="stars" aria-hidden="true">
+                    {fusionStars(creature.fusionCount)}
+                  </span>{' '}
+                  {fusionProgressText(creature.fusionPoints)}
+                </>
+              ),
+            },
+            {
+              label: <GlossaryTag entry="ribbon">Ribbons</GlossaryTag>,
+              value: ribbonsHeldText(creature.ribbons),
+            },
+            ...explorerFacts(creature.explorer),
+          ]}
+        />
+      </Accordion>
+
+      <RenameForm creature={creature} busy={busy} onRename={actions.onRename} />
+      <NoteForm creature={creature} busy={busy} onNote={actions.onNote} />
+      {teamAction !== undefined && (
+        <p class="cp-team-action">
+          <button type="button" class="danger" disabled={busy} onClick={teamAction.onAct}>
+            <CreatureIcon creature={creature} />
+            {teamAction.label}
+          </button>
+        </p>
+      )}
+    </>
+  );
+  const framed: PickerFrame = inStep
+    ? {
+        place: (list, picker) =>
+          frame.place(
+            <>
+              {topBar}
+              {list}
+              {rest}
+            </>,
+            picker,
+          ),
+      }
+    : frame;
+
   return (
     <section
       id={id}
       ref={rootRef}
-      class="creature-page pix-panel"
+      class={inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}
       tabIndex={-1}
       aria-labelledby={`${id}-name`}
       onKeyDown={(event) => {
@@ -290,26 +387,9 @@ export function CreaturePage({
         onBack();
       }}
     >
-      <div class="cp-top">
-        <button type="button" class="ghost cp-back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> {backLabel}
-        </button>
-        {flip !== undefined && <FlipNav flip={flip} />}
-        {canLounge(creature, state) && (
-          <button
-            type="button"
-            class="lounge-button"
-            disabled={busy}
-            onClick={() => {
-              actions.onLounge(creature);
-            }}
-          >
-            <ArmchairIcon /> Lounge
-          </button>
-        )}
-      </div>
+      {inStep ? null : topBar}
 
-      <FlipArea flip={flip}>
+      <FlipArea flip={flip} class={inStep ? 'cp-stepped-area' : undefined}>
         <CreatureConfigurator
           chrome="bare"
           idBase={id}
@@ -320,7 +400,7 @@ export function CreaturePage({
           parts={PAGE_PARTS}
           actions={actions}
           knackWhere="page"
-          frame={SHEET_FRAME}
+          frame={framed}
           initialOpen={start}
           focusFallback={rootRef.current}
           statsExtra={[expeditionRow(creature)]}
@@ -377,55 +457,7 @@ export function CreaturePage({
           }
         />
 
-        {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
-
-        <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
-          {about !== null && (
-            <>
-              <p class="prose">{about.description}</p>
-              <ul class="tags traits" aria-label="Traits">
-                {about.traits.map((trait) => (
-                  <li class="tag" key={trait}>
-                    {trait}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {personality !== null && <p class="muted prose">{personality}</p>}
-          <DataTable
-            class="sheet-facts"
-            rows={[
-              {
-                label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
-                value: (
-                  <>
-                    <span class="stars" aria-hidden="true">
-                      {fusionStars(creature.fusionCount)}
-                    </span>{' '}
-                    {fusionProgressText(creature.fusionPoints)}
-                  </>
-                ),
-              },
-              {
-                label: <GlossaryTag entry="ribbon">Ribbons</GlossaryTag>,
-                value: ribbonsHeldText(creature.ribbons),
-              },
-              ...explorerFacts(creature.explorer),
-            ]}
-          />
-        </Accordion>
-
-        <RenameForm creature={creature} busy={busy} onRename={actions.onRename} />
-        <NoteForm creature={creature} busy={busy} onNote={actions.onNote} />
-        {teamAction !== undefined && (
-          <p class="cp-team-action">
-            <button type="button" class="danger" disabled={busy} onClick={teamAction.onAct}>
-              <CreatureIcon creature={creature} />
-              {teamAction.label}
-            </button>
-          </p>
-        )}
+        {inStep ? null : rest}
       </FlipArea>
     </section>
   );

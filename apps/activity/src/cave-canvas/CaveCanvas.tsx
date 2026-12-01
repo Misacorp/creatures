@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { creatureName } from '../game';
 import { placeTotal } from '../dungeon-playback';
-import { placedCount, slotIndexOf, unplace, type Slots } from '../dungeon-team';
+import { placedCount, type Slots } from '../dungeon-team';
 import { blockedText, isRetryOffer } from '../dungeon-text';
 import type {
   DungeonAct,
@@ -21,7 +21,7 @@ import type {
   DungeonRunSummary,
   DungeonToday,
 } from '../dungeon-types';
-import { TeamCreaturePage, type TeamConfigure } from '../TeamCreaturePage';
+import type { TeamConfigure } from '../TeamCreaturePage';
 import { NowText, type ScenePlate } from '../raid-canvas/RaidScene';
 import { PlaceCanvas, openerOf, type CanvasPanel, type Opener } from '../valley/PlaceCanvas';
 import { CanvasTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
@@ -136,7 +136,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
-  const [page, setPage] = useState<string | null>(null);
 
   // What stands open by itself follows the screen: a choice the run waits on, the result, the reason of a blocked day.
   const key = autoKey(auto);
@@ -217,7 +216,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
     onWatch: props.onWatch,
     onRetry: props.onRetry,
     onSeeLast: props.onSeeLast,
-    openPage: setPage,
     onPickerOpen: setPickerOpen,
     closeRight,
     closeLeft: drawers.closeLeft,
@@ -302,7 +300,8 @@ export function CaveCanvas(props: CaveCanvasProps) {
   const kits = useMemo(() => kitsOf(creatures, []), [creatures]);
   const partners = useReactionPartners({
     kits,
-    pinned: right?.panel.kind === 'mine' ? right.panel.creatureId : null,
+    pinned:
+      right?.panel.kind === 'mine' || right?.panel.kind === 'page' ? right.panel.creatureId : null,
     off: dragging !== null || fighting,
     initial: props.start?.touch ?? null,
   });
@@ -358,7 +357,10 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: rightIsWizard(right.panel) || (right.panel.kind === 'mine' && pickerOpen),
+          wizard:
+            rightIsWizard(right.panel) ||
+            right.panel.kind === 'page' ||
+            (right.panel.kind === 'mine' && pickerOpen),
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };
@@ -429,39 +431,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
         />
       </div>
     ) : null;
-
-  // A creature's own page replaces the canvas (as the page's team card does), and Back returns to it.
-  const paged = page === null ? undefined : creatures.find((c) => c.id === page);
-  if (props.configure !== undefined && paged !== undefined) {
-    const team = isSetup
-      ? setupState.slots.flatMap((id) => creatures.filter((c) => c.id === id))
-      : (run?.team ?? []).flatMap((m) => creatures.filter((c) => c.id === m.id));
-    return (
-      <TeamCreaturePage
-        creature={paged}
-        team={team}
-        configure={props.configure}
-        backLabel="Cave"
-        {...(isSetup && slotIndexOf(setupState.slots, paged.id) !== null
-          ? {
-              remove: {
-                label: 'Remove from team',
-                onAct: () => {
-                  setPage(null);
-                  setupState.change(unplace(setupState.slots, paged.id));
-                },
-              },
-            }
-          : {})}
-        onFlip={(target) => {
-          setPage(target.id);
-        }}
-        onBack={() => {
-          setPage(null);
-        }}
-      />
-    );
-  }
 
   return (
     <div class="pc-host" {...hand.host}>

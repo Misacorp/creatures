@@ -152,12 +152,9 @@
 @import './views/cave-canvas.css';
 @import './views/signpost-canvas.css';
 @import './views/bonfire-canvas.css';
-@import './views/paddock-canvas.css';
-@import './views/school-canvas.css';
 @import './views/art-focus.css';
 @import './views/crate.css';
 @import './views/commons.css';
-@import './views/market-canvas.css';
 @import './views/fairground-canvas.css';
 @import './views/visitor.css';
 @import './views/school.css';

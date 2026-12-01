@@ -60,6 +60,7 @@ function draw(
   preset: string,
   start: MarketStart = {},
   helper?: { place: string; creatureId: string },
+  error: string | null = null,
 ): { page: Page; calls: Calls } {
   const calls: Calls = { posts: [], toward: [], trades: [], gifts: 0, helpers: [] };
   const commons = withMarketPlace(sampleCommons(), preset);
@@ -99,6 +100,7 @@ function draw(
         creatures={free}
         acorns={900}
         busy={false}
+        error={error}
         actions={actions}
         commons={{
           give: () => {
@@ -139,7 +141,8 @@ describe('the Market canvas while the Market is being built', () => {
     const names = labels(p);
     expect(names.every((n) => n !== '')).toBe(true);
     expect(names.some((n) => /^The builders' table/.test(n))).toBe(true);
-    expect(target(p, /^The helper spot/).getAttribute('class')).toMatch(/cv-slot/);
+    expect(target(p, /^The helper spot/).getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(1);
     // No stall to use and no broker seat before it is built.
     expect(names.some((n) => /^The shard stall/.test(n))).toBe(false);
     expect(names.some((n) => /broker/i.test(n))).toBe(false);
@@ -204,12 +207,33 @@ describe('the Market canvas while the Market is being built', () => {
   });
 });
 
+describe('the Market canvas: the tray and the errors', () => {
+  it('a tap on a tray creature opens its card in the right drawer, with the way on to the Paddock', () => {
+    const { page: p } = draw('open with a broker');
+    const mon = byClass(byClass(p.root, 'pc-below')[0] as FakeElement, 'vy-mon')[0];
+    p.click(mon as FakeElement);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    expect(byName(p.root, 'button', /Open in the Paddock/)).toHaveLength(1);
+  });
+
+  it('shows the server’s error under the scene while no drawer is open, and not twice behind a drawer', () => {
+    const { page: p } = draw('open with a broker', {}, undefined, 'Not enough shards.');
+    expect(byClass(p.root, 'pc-error')).toHaveLength(1);
+    expect(visibleText(byClass(p.root, 'pc-error')[0] as FakeElement)).toMatch(/Not enough shards/);
+    p.click(target(p, /^The shard stall/));
+    expect(byClass(p.root, 'pc-error')).toHaveLength(0);
+    // The exchange keeps its own line inside the drawer.
+    expect(visibleText(p.root)).toMatch(/Not enough shards/);
+  });
+});
+
 describe('the Market canvas once it is built', () => {
-  it('shows the stall and the broker seat as a dashed outline while it is free, and no corner', () => {
+  it('shows the stall and the broker seat as a ground marker while it is free, and no corner', () => {
     const { page: p } = draw('open, free seat');
     expect(labels(p).some((n) => /^The shard stall/.test(n))).toBe(true);
     const seat = target(p, /^The broker seat/);
-    expect(seat.getAttribute('class')).toMatch(/cv-slot/);
+    expect(seat.getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(1);
     expect(labels(p).some((n) => /builders' table|helper spot/.test(n))).toBe(false);
     expect(byClass(p.root, 'cv-plate').length).toBe(targets(p).length);
     expect(visibleText(p.root)).not.toMatch(/Still needed/);

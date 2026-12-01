@@ -367,6 +367,27 @@ button.ghost.small {
   outline: none;
 }
 
+/*
+  The page as a step of a canvas drawer (`CreaturePageStep`): the drawer's body is the frame, so the page has none of its own, and
+  its picker steps (`PickerSteps`) take the height and scroll inside it.
+*/
+.creature-page.cp-stepped {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cp-stepped > .cp-stepped-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .cp-top {
   display: flex;
   margin: 0.25rem 0 0.5rem;

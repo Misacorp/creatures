@@ -103,10 +103,12 @@ describe('who rests at the fire', () => {
     const fireside = firesideOf(many, HOME_NOW);
     const art = { x: 40, y: 26 };
     const phone = fireSpots(fireside, art, { W: 130, H: 200, s: 3, top: 6 });
-    const wide = fireSpots(fireside, art, { W: 500, H: 200, s: 4, top: 4 });
+    const wide = fireSpots(fireside, art, { W: 400, H: 200, s: 6, top: 4 });
     expect(phone.length).toBeLessThanOrEqual(wide.length);
     expect(wide).toHaveLength(MAX_AT_FIRE);
-    expect(fireSpots(fireside, { x: 6, y: 24 }, { W: 68, H: 200, s: 5, top: 4 })).toHaveLength(
+    // A plate is reserved at its full 120 px, so at a scale of 4 the two seats beside the front one (24 scene pixels from it) are lost.
+    expect(fireSpots(fireside, art, { W: 500, H: 200, s: 4, top: 4 })).toHaveLength(5);
+    expect(fireSpots(fireside, { x: 11, y: 24 }, { W: 78, H: 200, s: 5, top: 4 })).toHaveLength(
       MAX_AT_FIRE,
     );
     expect(moreCount(12, phone.length)).toBe(12 - phone.length);
@@ -292,6 +294,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     { W: 233, H: 220, s: 3, top: 6 },
     { W: 275, H: 220, s: 4, top: 4 },
     { W: 360, H: 220, s: 4, top: 4 },
+    { W: 300, H: 260, s: 6, top: 4 },
   ];
   const box = (scene: { W: number; top: number }) => ({
     x: Math.floor(scene.W / 2) - GRAND_BOX.width / 2,
@@ -471,6 +474,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     { W: 233, H: 220, s: 3, top: 6 },
     { W: 275, H: 220, s: 4, top: 4 },
     { W: 360, H: 220, s: 4, top: 4 },
+    { W: 300, H: 260, s: 6, top: 4 },
   ];
   const box = (scene: { W: number; top: number }) => ({
     x: Math.floor(scene.W / 2) - GRAND_BOX.width / 2,
@@ -512,7 +516,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     }
   });
 
-  it('plates never overlap, everyone is inside the scene, the wide windows seat everyone', () => {
+  it('plates never overlap, everyone is inside the scene, the biggest scale seats everyone', () => {
     for (const scene of scenes) {
       const art = box(scene);
       const spots = fireSpots(many, art, scene, { grand: true });
@@ -526,7 +530,8 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
           expect(crowded(a, b, gap)).toBe(false);
         });
       });
-      expect(spots.length).toBeGreaterThanOrEqual(scene.W >= 275 ? MAX_AT_FIRE : 3);
+      // Plates are reserved at their full width: the grand hearth's close seats seat everyone from a scale of 6, fewer below it.
+      expect(spots.length).toBeGreaterThanOrEqual(scene.s >= 6 ? MAX_AT_FIRE : 1);
     }
   });
 

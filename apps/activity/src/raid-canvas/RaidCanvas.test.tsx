@@ -72,7 +72,6 @@ function draw(
       config={options.config ?? { creatureTap: 'drawer', seatPlates: 'mine' }}
       reveal={options.reveal}
       start={options.start}
-      onOpenPage={noop}
       actions={{
         intent: noop,
         askSwap: noop,
@@ -162,6 +161,21 @@ describe('the raid canvas', () => {
     const text = visibleText(byClass(p.root, 'pc-page')[0] as FakeElement);
     expect(text).toMatch(/Creature page/);
     expect(text).toMatch(/Remove from board/);
+  });
+
+  it('opens the creature page as the next step of the same drawer, and Back returns to the creature', () => {
+    const sample = sampleOf('placing');
+    const p = draw(sample);
+    p.click(seat(p, 1));
+    const open = byName(p.root, 'button', 'Creature page')[0] as FakeElement;
+    p.click(open);
+    // The page is a step of the drawer (no sheet, no takeover of the canvas): its own Back, and the scene stays.
+    expect(byClass(p.root, 'creature-page')).toHaveLength(1);
+    expect(byClass(p.root, 'cp-stepped')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(1);
+    p.click(byClass(p.root, 'cp-back')[0] as FakeElement);
+    expect(byClass(p.root, 'creature-page')).toHaveLength(0);
+    expect(visibleText(byClass(p.root, 'pc-page')[0] as FakeElement)).toMatch(/Remove from board/);
   });
 
   it("opens another player's creature read-only, with Ask to swap", () => {

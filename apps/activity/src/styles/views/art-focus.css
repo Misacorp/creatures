@@ -10,11 +10,14 @@
   - a keyboard user still sees where they are: a small gold pixel arrow over the target, shown only on :focus-visible. One rule, the
     same cue for every target. Outside art scenes (drawers, pages, forms) the usual ring stays.
 
+  The raid's and the Cave's scenes are drawn by `PlaceCanvas` (`.pc-root`), and the workbench mounts them without the valley's frame, so
+  the rules match `.pc-root` as well as `.vy-frame`: their plates, now line, boss and moves are targets too.
+
   A new kind of target in an art scene is added to the list below, nowhere else.
 */
 
 /* No outline, no ring, whatever has the focus. */
-.vy-frame
+:is(.vy-frame, .pc-root)
   :is(
     .cv-target,
     .vy-place,
@@ -25,6 +28,8 @@
     .sg-map .wm-marker,
     .cr-reveal button,
     .cr-summary,
+    .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
+    :is(.rc-scene, .pc-caption) .rc-now-button,
     .cave-scene :is(.dmap-node, .cave-creature, .cave-enter),
     .pc-below :is(button, a, [tabindex])
   ):is(:focus, :focus-visible),
@@ -56,12 +61,14 @@
 .vy-frame .cr-piece,
 .vy-frame .cr-summary button,
 .vy-frame .cave-scene :is(.cave-creature),
+:is(.vy-frame, .pc-root) .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
+:is(.vy-frame, .pc-root) :is(.rc-scene, .pc-caption) .rc-now-button,
 .vy-frame .pc-below :is(button, a, [tabindex]) {
   position: relative;
 }
 
 /* The cue: a stepped gold arrow over the target's top edge, ink-edged to stand out on any art. Keyboard focus only. */
-.vy-frame
+:is(.vy-frame, .pc-root)
   :is(
     .cv-target,
     .vy-place,
@@ -71,6 +78,8 @@
     .vy-hatch,
     .sg-map .wm-marker,
     .cr-reveal button,
+    .rc-scene :is(.rc-plate, .rc-boss-art, .rc-move),
+    :is(.rc-scene, .pc-caption) .rc-now-button,
     .cave-scene :is(.dmap-node, .cave-creature, .cave-enter),
     .pc-below :is(button, a, [tabindex])
   ):focus-visible::after {

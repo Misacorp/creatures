@@ -12,11 +12,13 @@ import { useDragScroll } from './ui/use-drag-scroll';
 import {
   GRASS_TILE,
   MAP_SIZE,
+  SEA_TILE_HEIGHT,
   logoRect,
   mapPlacements,
   worldSprite,
 } from './sprites/world-map-art';
 import { logoOf } from './sprites/world-map-logos';
+import { useSize } from './valley/parts';
 
 /** The width assumed until the map has been measured (and where there is no layout). */
 const FALLBACK_WIDTH = 390;
@@ -45,6 +47,11 @@ export interface WorldMapProps {
    * wheel and trackpad, and a window larger than the art shows grass round it. Off (default): the Expeditions screen's look.
    */
   fill?: boolean;
+  /**
+   * With `fill`: a box taller than the art gets the map's own ground (grass, the sea at the west edge) above and below it, instead of
+   * a flat green band. On by default; the valley's Signpost canvas relies on it.
+   */
+  ground?: boolean;
 }
 
 /**
@@ -63,6 +70,7 @@ export function WorldMap({
   scale: fixed,
   overlay,
   fill = false,
+  ground = true,
 }: WorldMapProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
@@ -96,6 +104,32 @@ export function WorldMap({
     }
     drawSprites(ctx, tiles, scale, 0, { width: more, height: pixelHeight });
   }, [more, scale, pixelHeight]);
+
+  // A box taller than the art (a phone's, tall and narrow): the ground goes on above and below it, in whole sea tiles so the grid and
+  // the sea's wave edge carry on. The wrapper is cut to the room there really is, so it adds nothing to scroll.
+  const box = useSize(rootRef);
+  const room = fill && ground ? Math.max(0, Math.floor((box.height - pixelHeight) / 2)) : 0;
+  const tile = SEA_TILE_HEIGHT * scale;
+  const rounded = Math.ceil(room / tile) * tile;
+  const groundRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = groundRef.current?.getContext('2d');
+    if (!ctx || room === 0) return;
+    const rows = (pixelHeight + 2 * rounded) / scale;
+    const grass = worldSprite('grass');
+    const sea = worldSprite('sea');
+    const tiles = [];
+    for (let y = 0; y < rows; y += GRASS_TILE) {
+      for (let x = 0; x * scale < pixelWidth + more; x += GRASS_TILE) {
+        tiles.push({ sprite: grass, x, y });
+      }
+    }
+    for (let y = 0; y < rows; y += SEA_TILE_HEIGHT) tiles.push({ sprite: sea, x: 0, y });
+    drawSprites(ctx, tiles, scale, 0, {
+      width: pixelWidth + more,
+      height: pixelHeight + 2 * rounded,
+    });
+  }, [room, rounded, scale, pixelWidth, pixelHeight, more]);
 
   /** Left and Right move focus along the reading order from the marker `from` and bring it into view. */
   const onArrow = (from: string, event: KeyboardEvent): void => {
@@ -133,6 +167,22 @@ export function WorldMap({
         }}
       >
         <div class="world-map-stage">
+          {room > 0 && (
+            <div
+              class="world-map-ground"
+              aria-hidden="true"
+              ref={cssVars({
+                '--wm-room': `${String(room)}px`,
+                '--wm-cut': `${String(rounded - room)}px`,
+              })}
+            >
+              <canvas
+                ref={groundRef}
+                width={pixelWidth + more}
+                height={pixelHeight + 2 * rounded}
+              />
+            </div>
+          )}
           <canvas
             ref={canvasRef}
             class="world-map-canvas"

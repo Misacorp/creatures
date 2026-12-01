@@ -145,18 +145,19 @@ export const GRAND_BOX = { width: 64, height: 50 };
 
 /**
  * The seats round the grand hearth, from its art's top-left, in the order they fill: the front (on the paved benches, under the
- * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches. Every seat
+ * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches (low, beside the front seat).
+ * The front three stand in a shallow arc, a plate's reserve (30 scene px at scale 4, a 390 px phone's) apart sideways, so that phone seats all three at the fire (a 360 px phone, at scale 3, seats the front one). Every seat
  * and its plate (up to `PLATE_MAX_PX` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
  * creature or plate is ever drawn over a lamp.
  */
 export const GRAND_SEATS: readonly { x: number; y: number }[] = [
   { x: 24, y: 58 },
-  { x: 50, y: 50 },
-  { x: -2, y: 50 },
+  { x: 54, y: 50 },
+  { x: -6, y: 50 },
   { x: 66, y: 20 },
   { x: -18, y: 20 },
-  { x: 74, y: 44 },
-  { x: -26, y: 44 },
+  { x: 80, y: 74 },
+  { x: -32, y: 74 },
 ];
 
 /** The two lamp posts of the grand art, from its top-left (scene pixels): nothing stands over them. */
@@ -236,8 +237,8 @@ export function moreSpot(
   };
 }
 
-/** CSS px the "+N more" button takes (its 32 px and a little air): the scene keeps this much room under the front seat's plate for it. */
-export const MORE_CSS = 40;
+/** CSS px the "+N more" button takes (its 44 px, the least a phone target is, and a little air): the scene keeps this much room under the front seat's plate for it. */
+export const MORE_CSS = 48;
 
 /** How many resting creatures are not drawn round the fire. */
 export function moreCount(total: number, drawn: number): number {

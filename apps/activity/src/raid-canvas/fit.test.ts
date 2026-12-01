@@ -4,6 +4,9 @@ import {
   MIN_TILE_H,
   MIN_TILE_W,
   TILE_GAP,
+  WIDE_BOSS_COL,
+  WIDE_MIN,
+  chooseLayout,
   fitTileWidth,
   fitTiles,
   isTight,
@@ -92,5 +95,65 @@ describe('fitTiles', () => {
     expect(tight.tileH).toBe(MIN_TILE_H);
     expect(isTight(tight)).toBe(true);
     expect(isTight(fitTiles({ ...base, rows: 4, excess: 100 }))).toBe(false);
+  });
+});
+
+describe('chooseLayout', () => {
+  it('keeps the stacked layout while it fits', () => {
+    expect(chooseLayout(true, () => false)).toBe('stacked');
+    expect(chooseLayout(false, () => false)).toBe('stacked');
+  });
+
+  it('tightens the gaps before anything else', () => {
+    expect(chooseLayout(true, (l) => l === 'stacked')).toBe('compact');
+    expect(chooseLayout(false, (l) => l === 'stacked')).toBe('compact');
+  });
+
+  it('puts the boss beside the board only in a landscape scene, and only when tightening is not enough', () => {
+    expect(chooseLayout(true, (l) => l !== 'wide')).toBe('wide');
+    // A phone: no wide layout, so the last one allowed (the scene then scrolls as a last resort).
+    expect(chooseLayout(false, () => true)).toBe('compact');
+    expect(chooseLayout(true, () => true)).toBe('wide');
+  });
+});
+
+describe('the pop-out window (800 x 480)', () => {
+  /** The scene is 800 wide, 8 px padding each side; the boss column and the row names are beside the board. */
+  const room = 800 - 16 - WIDE_BOSS_COL - 56;
+
+  it('is a landscape scene; a phone is not', () => {
+    expect(800).toBeGreaterThanOrEqual(WIDE_MIN);
+    expect(360).toBeLessThan(WIDE_MIN);
+  });
+
+  it('keeps every lane of a five-lane board across beside the boss without panning', () => {
+    expect(fitTileWidth(room, 5, 52)).toBeGreaterThanOrEqual(MIN_TILE_W);
+    expect(fitTiles({ ...TILE, rows: 3, lanes: 5, width: room, excess: 0 }).pans).toBe(false);
+  });
+
+  it('fits three rows in the height the scene leaves (340 px less its 44 px caption row)', () => {
+    const left = 340 - 44;
+    const natural = 3 * 108 + 2 * TILE_GAP + 20;
+    const fit = fitTiles({ ...TILE, rows: 3, lanes: 4, width: 400, excess: natural - left });
+    expect(fit.tileH).toBeGreaterThanOrEqual(MIN_TILE_H);
+    expect(isTight(fit)).toBe(false);
+  });
+
+  it('fits four rows of the smallest seat in a 480 px window with the finale order bar', () => {
+    // 480 - 44 HUD - 56 order bar - 44 caption row = 336 for the board; 4 * 74 + 3 * 4 + 20 lane names = 328.
+    const left = 480 - 44 - 56 - 44;
+    const natural = 4 * 108 + 3 * TILE_GAP + 20;
+    const fit = fitTiles({ ...TILE, rows: 4, lanes: 4, width: 400, excess: natural - left });
+    expect(fit.tileH).toBeGreaterThanOrEqual(MIN_TILE_H);
+    expect(isTight(fit)).toBe(false);
+  });
+});
+
+describe('a 360 x 640 phone in the finale', () => {
+  it('fits three rows of 76 px seats under a boss at scale 2 once the gaps are tightened', () => {
+    const fit = fitTiles({ ...TILE, rows: 3, lanes: 4, width: PHONE, excess: 3 * (108 - 76) });
+    expect(fit.tileH).toBe(76);
+    expect(fit.tileW).toBe(52);
+    expect(isTight(fit)).toBe(false);
   });
 });
