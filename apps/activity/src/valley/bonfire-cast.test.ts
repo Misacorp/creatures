@@ -565,3 +565,24 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     ).toBe(true);
   });
 });
+
+describe('the cluster round the fire is centred', () => {
+  const art = { x: 13, y: 26 };
+  const seated = (n: number) =>
+    fireSpots(restingOf(creatures, visitOf(creatures)).slice(0, n), art, {
+      W: 412 / 5,
+      H: 300,
+      s: 5,
+      top: 4,
+    });
+
+  it('two creatures stand either side of the fire, not front and right', () => {
+    const centres = seated(2).map((spot) => spot.x + 8);
+    expect(centres).toHaveLength(2);
+    expect((centres[0] ?? 0) + (centres[1] ?? 0)).toBe(2 * (art.x + 28));
+  });
+
+  it('one stands at the front, in the middle', () => {
+    expect((seated(1)[0]?.x ?? 0) + 8).toBe(art.x + 28);
+  });
+});

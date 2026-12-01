@@ -184,13 +184,31 @@ export function fireSpots(
   scene: PlateScene,
   options: { grand?: boolean } = {},
 ): FireSpot[] {
+  // The seats come in pairs either side of the fire's middle, and the front seat is the odd one out: an even crowd leaves the front
+  // seat empty, so the cluster stands centred on the fire (UX walker, phone: two creatures stood front and right). Only while every
+  // creature still gets a seat; a crowd the scene cannot seat whole fills the seats in order, front first ("+N more" is under it).
+  if (fireside.length % 2 === 0) {
+    const paired = seatRound(fireside, art, scene, options, true);
+    if (paired.length === fireside.length) return paired;
+  }
+  return seatRound(fireside, art, scene, options, false);
+}
+
+/** `fireSpots` taking the seats in their order, from the second one on when `skipFront`. */
+function seatRound(
+  fireside: readonly Resting[],
+  art: { x: number; y: number },
+  scene: PlateScene,
+  options: { grand?: boolean },
+  skipFront: boolean,
+): FireSpot[] {
   const bounds = standBounds(scene);
   const gap = plateGap(scene.s);
   const grand = options.grand === true;
   const seats = grand ? GRAND_SEATS : FIRE_SEATS;
   const middle = grand ? GRAND_BOX.width / 2 : FIRE_MIDDLE;
   const out: FireSpot[] = [];
-  let next = 0;
+  let next = skipFront ? 1 : 0;
   for (const r of fireside) {
     for (; next < seats.length; next += 1) {
       const seat = seats[next];
