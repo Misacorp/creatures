@@ -10,6 +10,7 @@ import {
   byName,
   byRole,
   createPage,
+  find,
   visibleText,
   type FakeElement,
   type Page,
@@ -66,6 +67,7 @@ function draw(
     visit?: typeof plain;
     graduation?: { ready: number; nextAt: number } | undefined;
     busy?: boolean;
+    error?: string | null;
     start?: SchoolStart;
     withCommons?: boolean;
   } = {},
@@ -96,6 +98,7 @@ function draw(
           },
         }}
         busy={options.busy ?? false}
+        error={options.error ?? null}
         acorns={100}
         trayInput={{ trips: [], jobs: null, now: HOME_NOW }}
         onOpenPaddock={() => undefined}
@@ -121,6 +124,23 @@ const button = (p: Page, name: RegExp): FakeElement => {
   return el;
 };
 
+describe('the School canvas: the tray and the errors', () => {
+  it('a tap on a tray creature opens its card in the right drawer, with the way on to the Paddock', () => {
+    const p = draw(sampleSchool({ wouldLearn: [a.id] }));
+    const mon = byClass(byClass(p.root, 'pc-below')[0] as FakeElement, 'vy-mon')[0];
+    p.click(mon as FakeElement);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    expect(byName(p.root, 'button', /Open in the Paddock/)).toHaveLength(1);
+  });
+
+  it('shows the server’s error under the scene while no drawer is open', () => {
+    const p = draw(sampleSchool({ wouldLearn: [a.id] }), { error: 'The seat is taken.' });
+    expect(visibleText(byClass(p.root, 'pc-error')[0] as FakeElement)).toMatch(/The seat is taken/);
+    p.click(target(p, /^The lectern/));
+    expect(byClass(p.root, 'pc-error')).toHaveLength(0);
+  });
+});
+
 describe('the School canvas: the scene', () => {
   it('opens on the scene with the lectern, two seats as dashed outlines and the house, all named, no page under it', () => {
     const p = draw(sampleSchool({ wouldLearn: [a.id] }), {
@@ -134,7 +154,9 @@ describe('the School canvas: the scene', () => {
       /^A student seat/.test(el.getAttribute('aria-label') ?? ''),
     );
     expect(seats).toHaveLength(2);
-    expect(seats.every((el) => /cv-slot/.test(el.getAttribute('class') ?? ''))).toBe(true);
+    // A free seat is a marker on the ground, no dashed outline.
+    expect(seats.some((el) => /cv-slot/.test(el.getAttribute('class') ?? ''))).toBe(false);
+    expect(byClass(p.root, 'vy-spot-marker')).toHaveLength(2);
     expect(byClass(p.root, 'sch-page')).toHaveLength(0);
     expect(byClass(p.root, 'sp-seat')).toHaveLength(0);
     expect(byClass(p.root, 'pc-page')).toHaveLength(0);
@@ -201,7 +223,12 @@ describe('the School canvas: the builders’ corner', () => {
       withCommons: true,
     });
     expect(labels(open).some((n) => /^The builders' table/.test(n))).toBe(true);
-    expect(target(open, /^The helper spot/).getAttribute('class')).toMatch(/cv-slot/);
+    expect(target(open, /^The helper spot/).getAttribute('class')).not.toMatch(/cv-slot/);
+    // The helper's marker and the two free student seats'.
+    expect(byClass(open.root, 'vy-spot-marker')).toHaveLength(3);
+    expect(
+      find(open.root, (el) => el.getAttribute('data-seat') === 'communal:school'),
+    ).toHaveLength(1);
     expect(byClass(open.root, 'cv-plate').length).toBe(targets(open).length);
   });
 

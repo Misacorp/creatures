@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bonfireLayout, bonfireScale } from './bonfire-canvas';
 import { FIRE_BOX, GRAND_BOX, MORE_CSS } from './bonfire-cast';
 import { CORNER } from './builders-corner';
-import { FRONT_FEET, STALL_H, STALL_W, marketLayout, marketScale } from './market-canvas';
+import { STALL_W, marketFit } from './market-canvas';
 import { paddockLayout, paddockScale, underFront } from './paddock-canvas';
 import {
   ART_Y,
@@ -17,19 +17,11 @@ import {
 import { PADDOCK_ROAM_AREA, CREATURE_PX } from './place-cast';
 import { PLATE_ROW_PX } from './place-plates';
 import { artSize } from './place-scene';
-import {
-  SEATS_FEET,
-  STAGE_BOTTOM,
-  YARD_LEFT,
-  YARD_RIGHT,
-  schoolArt,
-  schoolLayout,
-  schoolScale,
-} from './school-canvas';
+import { schoolFit } from './school-canvas';
 import { sceneGeometry } from './SceneFrame';
 import { SKY_BELOW_ART_TOP } from './place-scene';
 import type { PlaceLayout } from './place-layout';
-import { STALL, visitorBox, visitorScale } from './visitor-canvas';
+import { STALL, visitorFit } from './visitor-canvas';
 
 const SIZES: [number, number][] = [
   [390, 844],
@@ -53,8 +45,6 @@ function sameButHeight(now: PlaceLayout, old: Omit<PlaceLayout, 'horizon' | 'rin
   }
   if (old.mode === 'below') expect(now.corner?.y).toBeGreaterThanOrEqual(old.corner?.y ?? 0);
 }
-
-const plateRow = (s: number): number => Math.ceil(PLATE_ROW_PX / s);
 
 // Each place's working area, as the place will state it (wave 2 moves these into the canvases).
 const bonfireFit = (grand: boolean, corner: boolean): PlaceFit => ({
@@ -96,46 +86,6 @@ const paddockFit = (corner: boolean): PlaceFit => {
       under: underFront,
     },
   };
-};
-
-/** The Market's corner stood 12 from the stall (an accident); the shared gap is 10, so today's numbers need the 12 said. */
-const marketFit = (corner: boolean, gapBeside?: number): PlaceFit => ({
-  corner,
-  ...(gapBeside === undefined ? {} : { gapBeside }),
-  area: {
-    left: 0,
-    right: STALL_W,
-    narrow: STALL_W,
-    frontFeet: FRONT_FEET,
-    art: { width: STALL_W, height: STALL_H },
-    under: plateRow,
-  },
-});
-
-const schoolFit = (corner: boolean): PlaceFit => ({
-  corner,
-  area: {
-    left: YARD_LEFT,
-    right: YARD_RIGHT,
-    narrow: YARD_RIGHT - YARD_LEFT,
-    frontFeet: STAGE_BOTTOM,
-    levelFeet: SEATS_FEET,
-    art: schoolArt(),
-    under: plateRow,
-  },
-});
-
-/** The stall has no corner; its plates and a little grass hang under it. */
-const visitorFit: PlaceFit = {
-  corner: false,
-  area: {
-    left: 0,
-    right: STALL.width,
-    narrow: STALL.width,
-    frontFeet: STALL.height,
-    art: STALL,
-    under: (s) => plateRow(s) + 1,
-  },
 };
 
 describe('largestScale', () => {
@@ -186,35 +136,33 @@ describe('placeScale and placeLayout give what each place gives today', () => {
         sameButHeight(placeLayout(geo(s), fit), paddockLayout(geo(s), corner));
       });
 
-      it(`Market, ${at} (with today's gap of 12)`, () => {
-        const fit = marketFit(corner, 12);
-        const s = marketScale(w, h, corner);
-        expect(placeScale(w, h, fit)).toBe(s);
-        sameButHeight(placeLayout(geo(s), fit), marketLayout(geo(s), corner));
+      it(`Market, ${at}`, () => {
+        const fit = marketFit(corner);
+        const s = placeScale(w, h, fit);
+        const lay = placeLayout(geo(s), fit);
+        expect(lay.mode).toBe(corner ? modeFor(geo(s).W, fit) : 'none');
+        expect(lay.box).toMatchObject({ width: STALL_W });
       });
 
       it(`School, ${at}`, () => {
         const fit = schoolFit(corner);
-        const s = schoolScale(w, h, corner);
-        expect(placeScale(w, h, fit)).toBe(s);
-        sameButHeight(placeLayout(geo(s), fit), schoolLayout(geo(s), corner));
+        const s = placeScale(w, h, fit);
+        const lay = placeLayout(geo(s), fit);
+        expect(lay.mode).toBe(corner ? modeFor(geo(s).W, fit) : 'none');
+        expect(lay.horizon).toBe(lay.box.y + SKY_BELOW_ART_TOP);
       });
     }
 
     it(`Visitor, ${String(w)}x${String(h)} (no corner)`, () => {
-      const old = visitorScale(w, h);
       const s = placeScale(w, h, visitorFit);
-      // The visible change: the stall uses the shared top (`ART_Y`) in place of its own 20 and 16 CSS px, so it never fits a smaller scale.
-      expect(s).toBeGreaterThanOrEqual(old);
-      const g = sceneGeometry(w, h, old);
-      const lay = placeLayout(g, visitorFit);
-      const oldBox = visitorBox(g);
+      const lay = placeLayout(sceneGeometry(w, h, s), visitorFit);
       expect(lay.mode).toBe('none');
       expect(lay.corner).toBeNull();
-      expect(lay.box).toMatchObject({ x: oldBox.x, width: STALL.width, height: STALL.height });
-      // The stall stands from the shared horizon, as every place does.
+      expect(lay.box).toMatchObject({ width: STALL.width, height: STALL.height });
+      // The stall stands from the shared top and the shared horizon, as every place does.
+      expect(lay.box.y).toBeGreaterThanOrEqual(ART_Y);
       expect(lay.horizon).toBe(lay.box.y + SKY_BELOW_ART_TOP);
-      expect(lay.extent).toEqual({ left: oldBox.x, right: oldBox.x + STALL.width });
+      expect(lay.extent).toEqual({ left: lay.box.x, right: lay.box.x + STALL.width });
     });
   }
 });
@@ -287,7 +235,7 @@ describe('one horizon for every place', () => {
 describe('the visible changes', () => {
   it("the Market's corner stands 10 scene pixels from the stall, not 12", () => {
     const g = sceneGeometry(1100, 800, 4);
-    const twelve = placeLayout(g, marketFit(true, 12));
+    const twelve = placeLayout(g, { ...marketFit(true), gapBeside: 12 });
     const ten = placeLayout(g, marketFit(true));
     expect(twelve.mode).toBe('beside');
     expect(ten.mode).toBe('beside');
@@ -299,7 +247,7 @@ describe('the visible changes', () => {
 
   it('the stall is beside the corner only from a window 2 scene pixels narrower than before', () => {
     const w12 = STALL_W + 12 + CORNER.w + 12;
-    expect(modeFor(w12 - 1, marketFit(true, 12))).toBe('below');
+    expect(modeFor(w12 - 1, { ...marketFit(true), gapBeside: 12 })).toBe('below');
     expect(modeFor(w12 - 2, marketFit(true))).toBe('beside');
   });
 });
