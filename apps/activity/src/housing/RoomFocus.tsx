@@ -40,6 +40,14 @@ import { useHousePhase } from './house-phase';
 import { swapPalette } from '../sprites/sprite-data';
 import { displayText, itemName, SPOT_NAMES, spotLabel } from './house-text';
 import { boxVars, HOUSE_DRAWING, SceneLayer } from './HouseScene';
+import {
+  floorMark,
+  markBox,
+  markKindOf,
+  visibleMarks,
+  wallMark,
+  type MarkLook,
+} from './house-marks';
 import { SkinTrigger } from './SkinTrigger';
 import { hasGroundChoice } from './spot-view';
 
@@ -123,6 +131,7 @@ function SpotButton({
   onPick,
   peek,
   plate,
+  mark,
 }: {
   spot: SceneSpot;
   scale: number;
@@ -135,6 +144,8 @@ function SpotButton({
   peek: { title: string; short: string | undefined; lines: string[]; piece: string | null } | null;
   /** The spot's short name on a plate under it (a canvas place: every clickable thing wears one). */
   plate?: string;
+  /** An empty spot of your own room wears the shared slot mark (unless a smaller spot's mark would meet it). */
+  mark?: MarkLook;
 }) {
   const { host, ref, open } = usePopoverTrigger<HTMLButtonElement>();
   const empty = spot.pieceId === null && spot.type !== 'display';
@@ -177,8 +188,31 @@ function SpotButton({
         });
       }}
     >
+      {mark !== undefined && <SlotMark spot={spot} look={mark} scale={scale} />}
       {plate !== undefined && <ToolCue name={plate} inside />}
     </button>
+  );
+}
+
+/**
+ * The shared mark of an empty furniture spot (`valley-shared-marks` `slot-floor-*` / `slot-wall`): a normal look and a hover look, one
+ * shown at a time by `house-canvas.css` (hover and keyboard focus show the hover look; the gold arrow stays the focus cue).
+ */
+function SlotMark({ spot, look, scale }: { spot: SceneSpot; look: MarkLook; scale: number }) {
+  const kind = markKindOf(spot.type);
+  if (kind === null) return null;
+  const box = markBox(spot, kind);
+  const at = {
+    '--mx': `${String((box.x - spot.x) * scale)}px`,
+    '--my': `${String((box.y - spot.y) * scale)}px`,
+  };
+  const pick = (hover: boolean) =>
+    kind === 'wall' ? wallMark(look, hover) : floorMark(spot.w, look, hover);
+  return (
+    <span class="slot-mark" aria-hidden="true" ref={cssVars(at)}>
+      <Sprite sprite={pick(false)} scale={scale} class="slot-mark-rest" />
+      <Sprite sprite={pick(true)} scale={scale} class="slot-mark-hover" />
+    </span>
   );
 }
 
@@ -474,6 +508,19 @@ export function RoomFocus({
   if (model === null) return <p class="muted">That room is gone.</p>;
   const scale = canvas ? canvasScale : focusScale(boxWidth + FOCUS_BLEED, model.width);
   const layers = spotLayers(model.spots);
+  // The empty spots of your own room that wear a mark: none meets another (a lamp's slot on a big floor spot hides the big one's).
+  const marked = visibleMarks(
+    model.spots
+      .filter((spot) => spot.pieceId === null && spot.type !== 'display')
+      .map((spot) => ({
+        id: spot.spotId,
+        type: spot.type,
+        x: spot.x,
+        y: spot.y,
+        w: spot.w,
+        h: spot.h,
+      })),
+  );
   const view = house.rooms.find((r) => r.id === roomId);
   const own = mode === 'own';
   const owner = own ? null : house.owner.name;
@@ -571,6 +618,9 @@ export function RoomFocus({
                     : undefined
                 }
                 {...(canvas ? { plate: SPOT_NAMES[spot.type] } : {})}
+                {...(own && marked.has(spot.spotId)
+                  ? { mark: phase === 'day' ? ('day' as const) : ('night' as const) }
+                  : {})}
                 peek={
                   spot.pieceId === null
                     ? null

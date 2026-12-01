@@ -210,3 +210,27 @@
 .house-focus[data-canvas] .house-spot[data-empty='true']:is(:hover, :focus-visible) {
   outline: none;
 }
+
+/*
+  The mark of an empty furniture spot (`housing/house-marks`, the shared `valley-shared-marks` slot marks): drawn in the spot's box, its
+  rest look until the pointer is over the spot or the keyboard has it, then its hover look. The gold arrow stays the focus cue.
+*/
+.house-spot .slot-mark {
+  position: absolute;
+  left: var(--mx, 0);
+  top: var(--my, 0);
+  pointer-events: none;
+  line-height: 0;
+}
+
+.house-spot .slot-mark-hover {
+  display: none;
+}
+
+.house-spot:is(:hover, :focus-visible) .slot-mark-rest {
+  display: none;
+}
+
+.house-spot:is(:hover, :focus-visible) .slot-mark-hover {
+  display: block;
+}

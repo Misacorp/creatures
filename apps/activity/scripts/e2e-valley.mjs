@@ -5196,6 +5196,26 @@ try {
           await page.waitForTimeout(150);
         }
       }
+      // No two marks of empty spots meet (the smaller spot's mark is drawn, the bigger one's left out).
+      {
+        const meeting = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.house-focus .slot-mark')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left, r.top, r.right, r.bottom];
+          });
+          let n = 0;
+          for (let i = 0; i < boxes.length; i += 1)
+            for (let j = i + 1; j < boxes.length; j += 1) {
+              const [a, b] = [boxes[i], boxes[j]];
+              if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5)
+                n += 1;
+            }
+          return { marks: boxes.length, meeting: n };
+        });
+        if (meeting.marks === 0) throw new Error('the empty spots show no mark');
+        if (meeting.meeting > 0)
+          throw new Error(`${String(meeting.meeting)} marks of empty spots meet`);
+      }
       // The keyboard sees the gold arrow on every spot, whether or not its plate is shown (empty ones included): the arrow is the
       // spot's `::after`, so it must be drawn (a clip-path) and the cross of an empty spot must not use it.
       {
