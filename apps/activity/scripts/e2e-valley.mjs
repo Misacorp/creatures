@@ -3941,7 +3941,9 @@ try {
         await rightPanel
           .getByRole('button', { name: /^Trades toward: What the orders need/ })
           .click();
-        await waitFor(rightPanel.getByText(/The few shards you keep for the Forge are never traded/));
+        await waitFor(
+          rightPanel.getByText(/The few shards you keep for the Forge are never traded/),
+        );
         await page.waitForTimeout(500);
         if ((await page.getByRole('dialog').count()) !== 0)
           throw new Error('a sheet is over the drawer');
