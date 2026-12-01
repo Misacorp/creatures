@@ -14,6 +14,14 @@ import { scrollBehavior } from '../scroll-to';
 import { HUB } from '../sprites/world-map-art';
 import { WorldMap } from '../WorldMap';
 
+/**
+ * Where the land stands in a window wider than the map, a taste call that is Misa's (audit, 2026-11-30): `A`, the land is centred in the
+ * window (the sea stays at the west edge, grass between it and the land); `B`, as it was, the land at the west edge and all the grass east
+ * of it. One switch; only a window wider than the art (a desktop) shows a difference, a phone's map pans either way.
+ */
+export type SignpostCentre = 'A' | 'B';
+export const SIGNPOST_CENTRE: SignpostCentre = 'A';
+
 /** The place a map opens on: one with a pack to look at, else one with a scout, else the hub (Old Crossroads). */
 export function startPlace(places: readonly MapPlace[]): string {
   return places.find((p) => p.flag === 'FULL')?.id ?? places.find((p) => p.count > 0)?.id ?? HUB;
@@ -77,6 +85,7 @@ export function SignpostMap({
     <div class="sg-map" ref={box} data-testid="signpost-map">
       <WorldMap
         fill
+        centre={SIGNPOST_CENTRE === 'A'}
         places={places}
         selected={selected}
         night={night}
