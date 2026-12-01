@@ -76,6 +76,13 @@ describe('the ActionButton', () => {
     expect(big.getAttribute('class')).toContain('large');
   });
 
+  it('is not gold when quiet (one gold action per step, the others quiet)', () => {
+    expect(drawn().getAttribute('class')).toContain('primary');
+    const quiet = drawn({ quiet: true });
+    expect(quiet.getAttribute('class')).not.toContain('primary');
+    expect(quiet.getAttribute('class')).toContain('action-btn');
+  });
+
   it('shows text, never markup', () => {
     const button = drawn({ detail: '<b>x</b>' });
     expect(visibleText(button)).toContain('<b>x</b>');
