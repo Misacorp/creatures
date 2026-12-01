@@ -303,8 +303,17 @@
 }
 
 /* --- Targets in the scene --- */
-.cv-at {
+/*
+  A target's stacking level (`--z`, the depth order) belongs to its button, not to the wrapper, so the wrapper is no stacking context and
+  its name plate (a sibling of the button) paints in the scene's own: above every other target's art and hit pad.
+*/
+.vy-at.cv-at {
   pointer-events: auto;
+  z-index: auto;
+}
+
+.cv-at > button.cv-target {
+  z-index: var(--z, auto);
 }
 
 button.cv-target,
@@ -334,11 +343,17 @@ button.cv-target:is(:hover, :active) {
   position: absolute;
   left: calc(50% + var(--plate-dx, 0px));
   top: var(--py, 100%);
-  z-index: 3;
+  z-index: 1000000;
   transform: translateX(-50%);
   white-space: nowrap;
   line-height: 1.1;
   pointer-events: none;
+}
+
+/* A plate that always shows takes the tap too (it is above its neighbours' pads), and gives it to its own button. */
+.cv-plate.cv-plate-over:not([data-on-look]) {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .cv-plate .nameplate {
@@ -353,9 +368,10 @@ button.cv-target:is(:hover, :active) {
   display: none;
 }
 
-button.cv-target:is(:hover, :focus-visible, [aria-expanded='true']) .cv-plate[data-on-look] {
+.cv-at:has(> button.cv-target:is(:hover, :focus-visible, [aria-expanded='true']))
+  > .cv-plate[data-on-look] {
   display: block;
-  z-index: 6;
+  z-index: 1000001;
 }
 
 .cv-plate[data-clipped] {

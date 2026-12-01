@@ -486,7 +486,7 @@ describe('the Forge canvas: the sealed crate', () => {
     expect(crate.getAttribute('aria-label')).toBe(
       'The sealed crate: 2 pieces, something epic inside. Open it',
     );
-    expect(byClass(crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
+    expect(byClass(crate.parentNode ?? crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
     expect(byClass(p.root, 'vy-bubble').some((el) => el.textContent.includes('2'))).toBe(true);
   });
 

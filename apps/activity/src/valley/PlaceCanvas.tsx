@@ -489,6 +489,8 @@ export function CanvasTarget({
   plateClamp?: ClampBox;
   children?: ComponentChildren;
 }) {
+  // The plate is the button's sibling, not its child: the target's own stacking level (`--z`) is the button's, so a plate paints above
+  // every other target's art and hit pad (UX walker: "15 Cindle" under a neighbour's button).
   const nudge =
     plate !== undefined && plateClamp !== undefined
       ? clampPlate(
@@ -519,28 +521,32 @@ export function CanvasTarget({
         }}
       >
         {children}
-        {plate !== undefined && (
-          <span
-            class="cv-plate"
-            aria-hidden="true"
-            data-on-look={plateShow === 'onLook' ? 'yes' : undefined}
-            data-clipped={nudge.hidden ? 'yes' : undefined}
-            ref={cssVars({
-              '--py': `${String((plateAt ?? h) * g.s)}px`,
-              '--plate-dx': `${String(((plateX ?? 0) + nudge.dx) * g.s)}px`,
-            })}
-          >
-            <Nameplate
-              size="sm"
-              level={plateMeta?.level}
-              gain={plateMeta?.gain}
-              owner={plateMeta?.owner}
-            >
-              {plate === '' ? undefined : plate}
-            </Nameplate>
-          </span>
-        )}
       </button>
+      {plate !== undefined && (
+        <span
+          class="cv-plate cv-plate-over"
+          aria-hidden="true"
+          onClick={(event) => {
+            const button = event.currentTarget.previousElementSibling;
+            if (button instanceof HTMLButtonElement) button.click();
+          }}
+          data-on-look={plateShow === 'onLook' ? 'yes' : undefined}
+          data-clipped={nudge.hidden ? 'yes' : undefined}
+          ref={cssVars({
+            '--py': `${String((plateAt ?? h) * g.s)}px`,
+            '--plate-dx': `${String(((plateX ?? 0) + nudge.dx) * g.s)}px`,
+          })}
+        >
+          <Nameplate
+            size="sm"
+            level={plateMeta?.level}
+            gain={plateMeta?.gain}
+            owner={plateMeta?.owner}
+          >
+            {plate === '' ? undefined : plate}
+          </Nameplate>
+        </span>
+      )}
     </At>
   );
 }

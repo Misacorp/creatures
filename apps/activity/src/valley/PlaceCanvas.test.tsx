@@ -174,6 +174,10 @@ describe('CanvasTarget', () => {
     expect(plates).toHaveLength(1);
     expect(plates[0]?.textContent).toBe('Plans');
     expect(plates[0]?.getAttribute('aria-hidden')).toBe('true');
+    // Beside its button, not inside it: the button's stacking level must not hold the plate under a neighbour's target.
+    const button = byName(p.root, 'button', /^The plans/)[0];
+    expect(plates[0]?.parentNode).toBe(button?.parentNode);
+    expect(byClass(button as FakeElement, 'cv-plate')).toHaveLength(0);
   });
 
   it('is a real button with a name, clicks with its opener, and a slot is dashed', () => {
