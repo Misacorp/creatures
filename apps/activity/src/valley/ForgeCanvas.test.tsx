@@ -252,6 +252,15 @@ describe('the Forge canvas: the scene', () => {
     expect(byClass(p.root, 'fc-shelf')).toHaveLength(1);
     expect(byClass(p.root, 'vy-tray').length).toBeGreaterThan(0);
   });
+
+  it('a tap on a tray creature opens its card in the right drawer, with the way on to the Paddock', () => {
+    const p = draw(withAnvils(plain, [sampleAnvil('a1', a.id, [])]));
+    const mon = byClass(p.root, 'vy-mon')[0];
+    expect(mon).toBeDefined();
+    if (mon === undefined) return;
+    p.click(mon);
+    expect(visibleText(p.root)).toMatch(/Open in the Paddock/);
+  });
 });
 
 describe('the Forge canvas: the right drawer is for the one thing clicked', () => {

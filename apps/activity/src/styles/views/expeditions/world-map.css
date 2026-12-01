@@ -467,3 +467,22 @@
   opacity: 0.55;
   filter: grayscale(0.7);
 }
+
+/* The ground a box taller than the map's art gets above and below it (`WorldMap` `fill`): cut to the room there is, so it never scrolls. */
+.world-map-ground {
+  position: absolute;
+  left: 0;
+  top: calc(var(--wm-room) * -1);
+  width: calc(var(--wm-w) + var(--wm-more, 0px));
+  height: calc(var(--wm-h) + var(--wm-room) * 2);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.world-map-ground canvas {
+  position: absolute;
+  left: 0;
+  top: calc(var(--wm-cut) * -1);
+  display: block;
+  image-rendering: pixelated;
+}

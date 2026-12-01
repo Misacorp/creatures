@@ -19,14 +19,6 @@
   margin-top: 0;
 }
 
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .fc-root) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 /*
   A place's root div (`class="pc-host"`; it holds the canvas, the tray and the drag ghost): the column that fills the place's section
   under the HUD. One rule for every place, in place of each place's own root class and its page-wrapper copy.
@@ -344,15 +336,6 @@ button.cv-target:is(:hover, :active) {
 /* A creature is carried over it. */
 button.cv-target.cv-over {
   box-shadow: inset 0 0 0 2px var(--gold);
-}
-
-.fc-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
 /* The outline of something not there yet: dashed, the price inside. */
