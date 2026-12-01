@@ -71,9 +71,13 @@ export function TeacherPanel({
           {view.talent !== null && view.phase !== 'away' && (
             <div class="sch-talent">
               <TalentChip talent={talentOf(view.talent)} />
-              <p class="sp-note">
-                A creature seated before or during the stay learns it by morning, if it can take it.
-              </p>
+              {/* Once a creature sits, its own row says "learns by morning": the rule is said once. */}
+              {!faces.some((l) => l.seat !== null) && (
+                <p class="sp-note">
+                  A creature seated before or during the stay learns it by morning, if it can take
+                  it.
+                </p>
+              )}
             </div>
           )}
           {teaching(view) &&

@@ -26,7 +26,7 @@ import { PanelBody } from './PlaceCanvas';
 import { SlotText } from './seat-parts';
 import {
   BROKER_ELEMENTS,
-  brokerLine,
+  brokerStatus,
   brokerRows,
   brokerSub,
   towardName,
@@ -125,7 +125,6 @@ export function BrokerPanel({
                 <ChoiceButton
                   key={element}
                   label={<CountBadge {...shardMark(element)} size="inline" />}
-                  line="Also keeps a small stock of these on the shelf."
                   selected={seat.toward === element}
                   disabled={busy}
                   onClick={() => {
@@ -135,7 +134,10 @@ export function BrokerPanel({
                 />
               ))}
             </ChoiceList>
-            <p class="muted sp-note">It never trades the few shards you keep for the Forge.</p>
+            <p class="muted sp-note">
+              A shard here is also kept in small stock on the shelf. The few shards you keep for the
+              Forge are never traded.
+            </p>
           </div>
         )}
         {wizard.step === 'broker' && broker !== undefined && (
@@ -176,14 +178,19 @@ export function BrokerPanel({
                 </Slot>,
               ]}
             />
-            <p class="sp-note">
-              <SayLine say={brokerLine(seat)} />
-            </p>
+            {brokerStatus(seat) !== null && (
+              <p class="sp-note">
+                <SayLine say={brokerStatus(seat) ?? []} />
+              </p>
+            )}
+            {/* The rate and the bonus are the table's rows (not said again as a sentence); the aim is the second slot above. */}
             <DataTable
-              rows={brokerRows(seat).map((r) => ({
-                label: r.label,
-                value: <SayLine say={r.value} />,
-              }))}
+              rows={brokerRows(seat)
+                .filter((r) => r.label !== 'Trades toward')
+                .map((r) => ({
+                  label: r.label,
+                  value: <SayLine say={r.value} />,
+                }))}
             />
           </div>
         )}

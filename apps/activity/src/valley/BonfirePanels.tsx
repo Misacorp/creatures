@@ -46,17 +46,21 @@ export function FireCreature({
   onClose: () => void;
 }) {
   const helping = helper?.creatureId === creature.id;
-  const doing = helping
-    ? 'Helping build the hearth'
-    : resting === undefined
-      ? where
-      : 'Resting at the fire';
+  // The lounging badge on the creature's head already says it rests here and what it gained: no second line for it.
+  const badged = tagState.loungerId === creature.id && resting !== undefined && !helping;
+  const doing = badged
+    ? ''
+    : helping
+      ? 'Helping build the hearth'
+      : resting === undefined
+        ? where
+        : 'Resting at the fire';
   return (
     <CreatureDrawer
       creature={creature}
       state={tagState}
       doing={doing}
-      gain={resting === undefined ? undefined : restingNote(resting.gained, resting.warm)}
+      gain={resting === undefined || badged ? undefined : restingNote(resting.gained, resting.warm)}
       footer={
         helper === undefined ? undefined : (
           <WizardFooter

@@ -29,7 +29,7 @@ export function ChoiceButton({
 }: {
   label: ComponentChildren;
   /** What it does: plain text, or text with `KeywordText` chips in it (a Knack's). */
-  line: ComponentChildren;
+  line?: ComponentChildren;
   disabled: boolean;
   onClick: () => void;
   class?: string;
@@ -53,8 +53,13 @@ export function ChoiceButton({
             {'✓'}
           </span>
         )}
-      </strong>{' '}
-      <span class="prose">{line}</span>
+      </strong>
+      {line !== undefined && (
+        <>
+          {' '}
+          <span class="prose">{line}</span>
+        </>
+      )}
     </>
   );
   return (
