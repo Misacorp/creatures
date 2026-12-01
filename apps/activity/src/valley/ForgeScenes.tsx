@@ -315,7 +315,7 @@ export function ForgeInside({
         w={lay.furnace.w}
         h={lay.furnace.h}
         label="The furnace: the fire and the project board. Open"
-        plate="Furnace"
+        plate="Project board"
         plateAt={lay.furnace.h - 6}
         plateX={FURNACE_PLATE_X}
         expanded={open.left === 'board'}
@@ -353,6 +353,7 @@ export function ForgeInside({
               marketBuilt,
             )}
             plate={smith === undefined ? name : creatureName(smith)}
+            {...(smith === undefined ? {} : { plateMeta: { level: smith.level } })}
             plateAt={PLATE_AT}
             expanded={open.anvilId === anvil.id}
             disabled={busy}

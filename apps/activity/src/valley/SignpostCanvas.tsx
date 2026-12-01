@@ -346,7 +346,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
             id: 'board',
             name: 'The project board. Open',
             picture: <Pic sprite={PLANS_PROP} scale={2} />,
-            label: 'Board',
+            label: 'Project board',
             expanded: left?.kind === 'board',
             onOpen: (opener: Opener) => {
               openLeft({ kind: 'board', from: opener });

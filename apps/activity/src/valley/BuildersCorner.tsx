@@ -170,7 +170,7 @@ export function BuildersCorner({
         w={TABLE_BOX.w}
         h={TABLE_BOX.h}
         label={tableLabel(words.the, phase)}
-        plate="Project"
+        plate="Project board"
         group={CORNER_GROUP}
         plateAt={TABLE_BOX.h + 1}
         expanded={open.board}

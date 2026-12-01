@@ -50,7 +50,7 @@ describe('BuildersCorner', () => {
     expect(seat?.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(seat?.getAttribute('data-seat')).toBe('communal:market');
     expect(byClass(p.root, 'fi-hammer')).toHaveLength(0);
-    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['Project', 'Helper']);
+    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['Project board', 'Helper']);
   });
 
   it('with a helper: the creature hammers at the table and its seat is its plate, named for the place', () => {

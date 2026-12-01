@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: One plate format: level and name; the project board is "Project board" everywhere
+
+ID: `2026-12-01-one-plate-format-level-and-name` · Status: current
+
+**Decision.** A creature's name plate in a valley scene shows its level and its name ("15 Cindle"), at the Paddock, the fire, the seats, the broker and the Forge's anvils alike. The project board is called "Project board" on every plate and tool (the builders' corner table, the Forge furnace, the Signpost's board button), as its drawer already is.
+
+**Reasoning.** The level is what tells two creatures of one kind apart at a glance and it was already on most plates; the Forge's smiths were the odd ones out. One word for the board stops the same drawer being "Furnace", "Board" and "Project" by place (UX audit VW09). Small call, picked by the agent for Misa to glance at.
+
 ## 2026-12-01: The Signpost's tools are CanvasTools in the overlay
 
 ID: `2026-12-01-the-signpost-s-tools-are-canvastools` · Status: current

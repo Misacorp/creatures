@@ -612,6 +612,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-01 One plate format: level and name; the project board is "Project board" everywhere
 - 2026-12-01 The Signpost's tools are CanvasTools in the overlay
 - 2026-12-01 Errors show in the shared error slot at the Bonfire, Paddock and School
 - 2026-12-01 A tray tap opens the creature's card in the right drawer in every place \[Misa\]
