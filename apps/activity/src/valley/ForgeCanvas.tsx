@@ -400,6 +400,8 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
             start={start?.commons}
           />,
         ),
+        // The board's head is the title and the X whether it shows the list or a step (the step has its own Back).
+        wizard: true,
       };
     }
   }

@@ -4262,7 +4262,7 @@ try {
         await shot('visitor-away');
         await expectFocusCue(sceneTarget('The sign'), 'the sign');
         await sceneTarget('The sign').click();
-        await waitFor(rightPanel.getByText('The stall is shuttered. Back Thursday.'));
+        await waitFor(rightPanel.getByText('The stall is shuttered.'));
         await shot('visitor-away-sign');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });

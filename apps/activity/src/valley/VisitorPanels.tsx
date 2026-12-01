@@ -29,7 +29,7 @@ import { useWizard } from '../ui/use-wizard';
 import { WizardView } from '../ui/Wizard';
 import { PanelBody } from './PlaceCanvas';
 import {
-  AWAY_LINE,
+  SHUTTERED_LINE,
   GONE_LINE,
   blueprintCost,
   blueprintNote,
@@ -368,21 +368,16 @@ export function BlueprintPanel({
   );
 }
 
-/** The shuttered stall's sign: he is back Thursday, said plainly and never as a timer. */
-export function SignPanel({ onClose }: { onClose: () => void }) {
-  const wizard = useWizard<'sign'>(
-    [{ id: 'sign', title: 'The stall', backLabel: 'to the stall' }],
-    {
-      onExit: onClose,
-    },
-  );
+/**
+ * The shuttered stall's sign. The plate on the sign says when he is back ("Back Thursday", never a timer); the drawer says only what the
+ * plate does not (the stall is shuttered), under the drawer's own head, with no second title of its own.
+ */
+export function SignPanel() {
   return (
     <PanelBody>
-      <WizardView wizard={wizard}>
-        <p class="prose" role="status">
-          {AWAY_LINE}
-        </p>
-      </WizardView>
+      <p class="prose" role="status">
+        {SHUTTERED_LINE}
+      </p>
     </PanelBody>
   );
 }

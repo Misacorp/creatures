@@ -167,7 +167,7 @@ export function VisitorCanvas({
       returnFocusTo: right.from,
       backLabel: 'to the stall',
       onClose: leave,
-      children: <SignPanel onClose={leave} />,
+      children: <SignPanel />,
     };
   }
 

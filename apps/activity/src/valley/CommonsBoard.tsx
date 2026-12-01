@@ -510,7 +510,8 @@ export function CommonsBoard({
   if (host === 'panel') {
     return (
       <section
-        class={`sp-seat cm-board cm-panel${over ? ' over' : ''}`}
+        // The card is the box; a step (the give list, the plaque, the collection) is the panel's own page, not a box inside the box.
+        class={`${view === null ? 'sp-seat ' : ''}cm-board cm-panel${over ? ' over' : ''}`}
         aria-label={`${name} project`}
         ref={sheetRef}
         tabIndex={-1}

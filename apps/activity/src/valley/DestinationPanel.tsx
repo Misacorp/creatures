@@ -202,9 +202,8 @@ export function DestinationPanel({
           );
         })}
       </ul>
-      {here.length === 0 && (
-        <p class="sp-line muted">{closed ? 'Nobody can scout here yet.' : 'Nobody scouts here.'}</p>
-      )}
+      {/* A closed place has said so once (the note above); the empty line is for an open one. */}
+      {here.length === 0 && !closed && <p class="sp-line muted">Nobody scouts here.</p>}
     </div>
   );
 
