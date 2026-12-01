@@ -154,7 +154,16 @@ function Drawer({ panel, side }: { panel: CanvasPanel; side: CanvasSide }) {
 }
 
 /** A phone's page: the panel's content on its own, with a back control to the scene. */
-function Page({ panel, side }: { panel: CanvasPanel; side: CanvasSide }) {
+/** `lines`: the place's error and notice, shown on the page too (the scene with its own copy is hidden behind a phone's page). */
+function Page({
+  panel,
+  side,
+  lines,
+}: {
+  panel: CanvasPanel;
+  side: CanvasSide;
+  lines: ComponentChildren;
+}) {
   const root = usePanelFocus(panel);
   return (
     <section
@@ -176,6 +185,7 @@ function Page({ panel, side }: { panel: CanvasPanel; side: CanvasSide }) {
           onBack={panel.onClose}
         />
       )}
+      {lines}
       <div class="pc-page-body">{panel.children}</div>
     </section>
   );
@@ -355,6 +365,32 @@ export function PlaceCanvas({
       : left !== null
         ? { panel: left, side: 'left' as const }
         : null;
+  const lines = (
+    <>
+      {error !== undefined && error !== null && (
+        <div class="pc-error">
+          <Alert
+            key={error}
+            level="alert"
+            {...(onDismissError === undefined ? {} : { onDismiss: onDismissError })}
+          >
+            {error}
+          </Alert>
+        </div>
+      )}
+      {notice !== undefined && notice !== null && (
+        <div class="pc-error pc-notice">
+          <Alert
+            key={notice}
+            level="info"
+            {...(onDismissNotice === undefined ? {} : { onDismiss: onDismissNotice })}
+          >
+            {notice}
+          </Alert>
+        </div>
+      )}
+    </>
+  );
   return (
     <div
       class="pc-root"
@@ -379,31 +415,10 @@ export function PlaceCanvas({
           {wide && left !== null && <Drawer panel={left} side="left" />}
           {wide && right !== null && <Drawer panel={right} side="right" />}
         </div>
-        {error !== undefined && error !== null && (
-          <div class="pc-error">
-            <Alert
-              key={error}
-              level="alert"
-              {...(onDismissError === undefined ? {} : { onDismiss: onDismissError })}
-            >
-              {error}
-            </Alert>
-          </div>
-        )}
-        {notice !== undefined && notice !== null && (
-          <div class="pc-error pc-notice">
-            <Alert
-              key={notice}
-              level="info"
-              {...(onDismissNotice === undefined ? {} : { onDismiss: onDismissNotice })}
-            >
-              {notice}
-            </Alert>
-          </div>
-        )}
+        {page === null ? lines : null}
         <div class="pc-below">{below}</div>
       </div>
-      {page !== null && <Page panel={page.panel} side={page.side} />}
+      {page !== null && <Page panel={page.panel} side={page.side} lines={lines} />}
     </div>
   );
 }
