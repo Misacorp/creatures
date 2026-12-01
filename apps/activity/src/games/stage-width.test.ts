@@ -14,9 +14,15 @@ describe('stageWidth: the arena in a stage that fills its room', () => {
     expect(stageWidth(1920, 910, true)).toBe(192 * 4);
   });
 
-  it('never goes under the width-filling size of today (at most 576 px)', () => {
+  it('never goes under the width-filling size of today (at most 576 px) while the height holds it', () => {
     expect(stageWidth(390, 600)).toBe(390);
-    expect(stageWidth(700, 400)).toBe(576);
-    expect(stageWidth(300, 300)).toBe(300);
+    expect(stageWidth(700, 800)).toBe(576);
+  });
+
+  it('shrinks in a short window so the rows under the arena, and the replay controls, stay in view', () => {
+    // An 800x480 pop-out leaves the stage about 340 px: 250 for the arena (300 wide), 200 with the controls (240 wide).
+    expect(stageWidth(688, 340)).toBe(300);
+    expect(stageWidth(688, 340, true)).toBe(240);
+    expect(stageWidth(700, 400)).toBe(372);
   });
 });
