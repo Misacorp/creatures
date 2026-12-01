@@ -55,9 +55,7 @@ export function SidePanel({
         >
           {title}
         </h3>
-        {onClose !== undefined && (
-          <CloseButton class="side-panel-close" onClick={onClose} />
-        )}
+        {onClose !== undefined && <CloseButton class="side-panel-close" onClick={onClose} />}
       </div>
       <div class="side-panel-body">{children}</div>
       {footer !== undefined && footer !== null && <div class="side-panel-foot">{footer}</div>}

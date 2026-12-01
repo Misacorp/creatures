@@ -34,14 +34,7 @@ function showsSpecies(creature: TagSubject): boolean {
 
 /** The tags `NameTags` can draw, in the order it draws them. */
 export type NameTagKind =
-  | 'rarity'
-  | 'species'
-  | 'element'
-  | 'festival'
-  | 'shiny'
-  | 'first'
-  | 'honour'
-  | 'activity';
+  'rarity' | 'species' | 'element' | 'festival' | 'shiny' | 'first' | 'honour' | 'activity';
 
 /** Every tag but the rarity (which only a popover, with no coloured name beside it, adds). */
 export const DEFAULT_NAME_TAGS: readonly NameTagKind[] = [
@@ -76,7 +69,12 @@ export function tagSubjectOf(creature: Creature): TagSubject {
 
 /** The tag facts of a `CreatureInfo` (the popover's creature). */
 export function tagSubjectOfInfo(info: CreatureInfo): TagSubject {
-  return { id: info.creatureId, species: info.species, name: info.name, shiny: info.shiny === true };
+  return {
+    id: info.creatureId,
+    species: info.species,
+    name: info.name,
+    shiny: info.shiny === true,
+  };
 }
 
 /** The lounger's badge of a popover, from `CreatureInfo.loungeXp`. */

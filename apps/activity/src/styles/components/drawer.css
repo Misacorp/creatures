@@ -239,8 +239,7 @@ button.drawer-close {
   margin-top: 0;
 }
 
-:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack)
-  > :nth-child(n + 2).dr-section {
+:is(.drawer-body, .drawer-toolbar, .drawer-footer, .dr-stack) > :nth-child(n + 2).dr-section {
   margin-top: var(--dr-section);
 }
 

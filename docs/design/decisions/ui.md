@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: One bottom sheet, one close button, one creature tag row
+
+ID: `2026-12-01-one-bottom-sheet-one-close-button` · Status: current
+
+**Decision.** (U15, U16 of the UX audit.) `ui/PickSheet` is deleted: `RosterPicker` and the equip list render `ui/Drawer` (the status line is its `meta`), and the Drawer's Tab trap counts any element with `tabindex="0"` (a listbox's roving stop). One `ui/CloseButton` (`panel` 44 px, `inline` for an alert) draws the X of the drawer, the side panel and the alert, with one rule set in `close-button.css`. A creature's tags are one component, `NameTags`, fed by a card's `Creature` or a popover's `CreatureInfo`, with `include` and `open(entryId)`; the creature popover uses it. The card's tag set is the truth; only the popover adds the rarity tag.
+
+**Reasoning.** Two sheets and four close buttons drifted apart (a text Close without a handle, different hit areas); the popover's tags lacked Festival and honour that the card showed. The rarity stays in the popover because its name is coloured by rarity and colour must not be the only cue, while the card already names the rarity in its button label.
+
 ## 2026-12-01: The creature page is one drawer step; its pickers are steps inside it
 
 ID: `2026-12-01-the-creature-page-is-one-drawer` · Status: current

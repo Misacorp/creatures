@@ -112,12 +112,7 @@ describe('spacing inside a drawer or sheet', () => {
       (r) => r.file.endsWith('drawer.css') && r.selector.includes(':nth-child'),
     );
     const bySel = (needle: string) => stackRules.find((r) => r.selector.includes(needle));
-    for (const stack of [
-      '.drawer-body',
-      '.drawer-toolbar',
-      '.drawer-footer',
-      '.dr-stack',
-    ]) {
+    for (const stack of ['.drawer-body', '.drawer-toolbar', '.drawer-footer', '.dr-stack']) {
       expect(stackRules.some((r) => r.selector.includes(stack))).toBe(true);
     }
     const reset = stackRules.find((r) => r.selector.endsWith('> :nth-child(n)'));
