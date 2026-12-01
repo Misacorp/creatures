@@ -154,14 +154,15 @@ describe('the Paddock canvas: the scene', () => {
     expect(labels(one).some((n) => /^The gate, 1 newcomer waits/.test(n))).toBe(true);
   });
 
-  it('draws the builders’ corner only while the Paddock has a project being built, with the helper spot as a dashed outline while nobody helps', () => {
+  it('draws the builders’ corner only while the Paddock has a project being built, with the helper spot as the ground marker (no dashed box) while nobody helps', () => {
     const none = draw(home);
     expect(labels(none).some((n) => /^The helper spot/.test(n))).toBe(false);
     expect(labels(none).some((n) => /^The builders' table/.test(n))).toBe(false);
     none.unmount();
     page = null;
     const open = draw(withCommons(home), { withActions: true });
-    expect(target(open, /^The helper spot/).getAttribute('class')).toMatch(/cv-slot/);
+    expect(target(open, /^The helper spot/).getAttribute('class')).not.toMatch(/cv-slot/);
+    expect(byClass(open.root, 'vy-spot-marker').length).toBeGreaterThan(0);
     expect(labels(open).some((n) => /^The builders' table/.test(n))).toBe(true);
     open.unmount();
     page = null;

@@ -113,7 +113,7 @@ describe('the Bonfire canvas: the scene', () => {
     expect(byClass(p.root, 'nameplate-level').length).toBeGreaterThan(0);
   });
 
-  it('draws the builders’ corner only while the hearth has a project being built, with the helper spot as a dashed outline while nobody helps', () => {
+  it('draws the builders’ corner only while the hearth has a project being built, with the helper spot as the ground marker while nobody helps', () => {
     const none = draw(resting, false);
     expect(labels(none).some((n) => /^The helper spot/.test(n))).toBe(false);
     expect(labels(none).some((n) => /^The builders' table/.test(n))).toBe(false);
@@ -121,7 +121,7 @@ describe('the Bonfire canvas: the scene', () => {
     page = null;
     const open = draw(withCommons(resting), true);
     const seat = target(open, /^The helper spot/);
-    expect(seat.getAttribute('class')).toMatch(/cv-slot/);
+    expect(seat.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(labels(open).some((n) => /^The builders' table/.test(n))).toBe(true);
     // The fire is no way into the board while the table is.
     expect(labels(open).some((n) => /^The hearth/.test(n))).toBe(false);

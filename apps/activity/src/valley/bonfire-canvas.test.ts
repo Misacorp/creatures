@@ -102,7 +102,7 @@ describe('the Bonfire canvas: the layout', () => {
     });
   });
 
-  it('shows at least the front three creatures round the fire (the front one round the grand hearth, whose seats are close) on a phone with a corner, with or without a "+N more" under them', () => {
+  it('shows at least the front three creatures round the fire on a phone with a corner, with or without a "+N more" under them', () => {
     for (const grand of [false, true]) {
       const g = geometry(390, 780, grand, true);
       const lay = placeLayout(g, bonfireFit(grand, true));
@@ -118,8 +118,8 @@ describe('the Bonfire canvas: the layout', () => {
         warm: false,
       }));
       const spots = fireSpots(many, lay.box, g, { grand });
-      // A plate is reserved at its full width, so the grand hearth's close front seats give one of the three way on a phone.
-      expect(spots.length).toBeGreaterThanOrEqual(grand ? 1 : 3);
+      // A plate is reserved at its full width: the grand hearth's front seats stand a plate's reserve apart so three still fit.
+      expect(spots.length).toBeGreaterThanOrEqual(3);
       const bounds = standBounds(g);
       const gap = plateGap(g.s);
       // The "+N more" button's top stands below every seat's plate, and the corner below the button.

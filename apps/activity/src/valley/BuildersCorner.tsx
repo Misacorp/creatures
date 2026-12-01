@@ -7,7 +7,8 @@
 import type { Creature } from '../api';
 import { creatureName } from '../game';
 import { CanvasTarget, SeatTarget, type Opener } from './PlaceCanvas';
-import { At, CreatureSprite, Pic } from './parts';
+import { At, Pic } from './parts';
+import { StandingCreature } from './StandingCreature';
 import { CORNER, CORNER_GROUP, FLAG_AT, HELPER_AT, TABLE_BOX } from './builders-corner';
 import { cornerGround, cornerGroundAt, cornerSprite } from './builders-corner-art';
 import type { SpotMarker } from './place-markers';
@@ -91,7 +92,9 @@ export function CornerGround({ g, at }: { g: SceneGeometry; at: { x: number; y: 
  * ground shadow) swaps in here alone. Facing the table, hammering: the Forge's hammer-fall.
  */
 function HelperFigure({ creature, scale }: { creature: Creature; scale: number }) {
-  return <CreatureSprite creature={creature} scale={scale} flip class="fi-hammer fi-d1" />;
+  return (
+    <StandingCreature creature={creature} scale={scale} flip idle={false} class="fi-hammer fi-d1" />
+  );
 }
 
 /** How the project stands, for the table's spoken name. */
@@ -118,7 +121,7 @@ export function BuildersCorner({
   onBoard,
   onHelper,
   phase = 'building',
-  marker,
+  marker = 'helper',
   ground = false,
 }: {
   g: SceneGeometry;
@@ -136,7 +139,7 @@ export function BuildersCorner({
   onHelper: (opener: Opener) => void;
   /** How the project stands (default: being built). */
   phase?: CornerPhase;
-  /** The helper seat's in-world marker while it is free (`SeatTarget`); absent: the dashed box. */
+  /** The helper seat's in-world marker while it is free (`SeatTarget`); default `helper`. */
   marker?: SpotMarker;
   /** Draws the ground patch itself (`CornerGround`); false (default) when the scene's canvas draws it. */
   ground?: boolean;

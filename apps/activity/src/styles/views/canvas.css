@@ -39,13 +39,18 @@
   flex-direction: column;
 }
 
-/* The server's last error under the scene, in the flow above the tray (`PlaceCanvas` `error`). */
+/* The server's last error, or a notice, under the scene in the flow above the tray (`PlaceCanvas` `error`, `notice`). */
 .pc-error {
   padding: 0.25rem 0.5rem;
   background: var(--dusk);
 }
 
 .pc-root {
+  /*
+    The one width of a drawer. The combat session's `--pc-clear-left` and `--pc-clear-right` rules are keyed on the same width: once
+    merged they should read `var(--pc-side-w)`, not a number of their own.
+  */
+  --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -109,6 +114,14 @@
 }
 
 /* The tools in the right corner (`CanvasTools` `at="end"`): the plates run to the left, so a long name never leaves the screen. */
+.pc-tools.pc-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tool-cols, 3), auto);
+  gap: 1.75rem 1.5rem;
+  align-items: start;
+  justify-items: start;
+}
+
 .pc-tools[data-at='end'] {
   left: auto;
   right: 0.375rem;
@@ -179,8 +192,7 @@
   bottom: 0;
   z-index: 10;
   /* The one width of a drawer: a comfortable column, never a third of a big window (Misa, 2026-11-16). */
-  width: 22rem;
-  max-width: 40%;
+  width: var(--pc-side-w);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -331,6 +343,37 @@ button.cv-target:is(:hover, :active) {
 
 .cv-plate .nameplate {
   max-width: 7.5rem;
+}
+
+/*
+  A plate that shows only on a look (`CanvasTarget` `plateShow="onLook"`): hovered, keyboard-focused or expanded (its drawer is open).
+  A plate the scene cannot hold whole (`plateClamp`) is hidden.
+*/
+.cv-plate[data-on-look] {
+  display: none;
+}
+
+button.cv-target:is(:hover, :focus-visible, [aria-expanded='true']) .cv-plate[data-on-look] {
+  display: block;
+  z-index: 6;
+}
+
+.cv-plate[data-clipped] {
+  display: none !important;
+}
+
+/*
+  Every target's hit box is at least 44 x 44 CSS px (Misa's rule) on any screen: an invisible pad centred on the art's box, so a small
+  target (a 16 px thing at scale 2) takes the tap of a finger. The art and the plate stay where they are.
+*/
+button.cv-target::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  content: '';
 }
 
 /* A creature is carried over it. */
