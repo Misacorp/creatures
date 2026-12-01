@@ -479,6 +479,11 @@
   pointer-events: none;
 }
 
+/* The art stands over the ground under it. */
+.world-map-stage > .world-map-canvas {
+  position: relative;
+}
+
 .world-map-ground canvas {
   position: absolute;
   left: 0;
