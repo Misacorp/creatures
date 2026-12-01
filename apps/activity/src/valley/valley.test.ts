@@ -37,7 +37,10 @@ import {
   newWalker,
   readingOrder,
   scrollToPlace,
+  settledPan,
   startScroll,
+  VALLEY_PAN,
+  valleyScaleFor,
   startScrollY,
   maxScrollY,
   stepWalker,
@@ -201,6 +204,67 @@ describe('the map', () => {
       expect(w.y).toBeLessThanOrEqual(area.y + area.height);
       expect([0, 1]).toContain(hopOf(w));
     }
+  });
+});
+
+describe('the pan stops (VL05)', () => {
+  /** Whether a window at `at` (CSS px, scale 2) shows any place cut by an edge or the HUD's inset. */
+  const cuts = (at: { left: number; top: number }, w: number, h: number, inset: number): number => {
+    const x = at.left / 2;
+    const y = at.top / 2 + inset / 2;
+    return PLACES.filter((p) => {
+      const r = p.rect;
+      const x1 = r.x + r.width;
+      const y1 = r.y + r.height;
+      const sees = x1 > x && r.x < x + w / 2 && y1 > y && r.y < at.top / 2 + h / 2;
+      const whole = r.x >= x && x1 <= x + w / 2 && r.y >= y && y1 <= at.top / 2 + h / 2;
+      return sees && !whole;
+    }).length;
+  };
+
+  it('is variant A, a phone keeping scale 2, with variant B at scale 1 under a desktop', () => {
+    expect(VALLEY_PAN).toBe('A');
+    expect(valleyScaleFor(390)).toBe(2);
+    expect(valleyScaleFor(390, 'B')).toBe(1);
+    expect(valleyScaleFor(800, 'B')).toBe(1);
+    expect(valleyScaleFor(1200, 'B')).toBe(2);
+  });
+
+  it('leaves a window that cuts no place where it is', () => {
+    const at = { left: 0, top: 0 };
+    // Nothing is cut when the window shows only grass.
+    const grass = settledPan({ left: 160, top: 600 }, { width: 100, height: 60 }, 2, 0);
+    expect(grass).toEqual({ left: 160, top: 600 });
+    expect(settledPan(at, { width: 1200, height: 900 }, 2, 0)).toEqual(at);
+  });
+
+  it('pulls a cut place fully into view, near where the window was, on a phone', () => {
+    for (const [width, height] of [
+      [360, 545],
+      [390, 750],
+      [800, 380],
+    ] as const) {
+      const start = {
+        left: startScroll(width),
+        top: Math.min(maxScroll(768, 2), 32),
+      };
+      const to = settledPan(start, { width, height }, 2, 52);
+      expect(cuts(to, width, height, 52)).toBeLessThanOrEqual(cuts(start, width, height, 52));
+      // Never past the scroll's ends, and never a leap of more than three quarters of a window.
+      expect(to.left).toBeGreaterThanOrEqual(0);
+      expect(to.left).toBeLessThanOrEqual(maxScroll(width));
+      expect(Math.abs(to.left - start.left)).toBeLessThanOrEqual(width * 0.75 + 1);
+    }
+    // 360 px wide: the start cut two places (the market and the bonfire); the settled window cuts one (the five do not fit a window).
+    const from = { left: startScroll(360), top: 32 };
+    const phone = settledPan(from, { width: 360, height: 545 }, 2, 52);
+    expect(cuts(from, 360, 545, 52)).toBe(2);
+    expect(cuts(phone, 360, 545, 52)).toBe(1);
+  });
+
+  it('settles on a position it would settle on again', () => {
+    const once = settledPan({ left: 300, top: 40 }, { width: 390, height: 750 }, 2, 52);
+    expect(settledPan(once, { width: 390, height: 750 }, 2, 52)).toEqual(once);
   });
 });
 

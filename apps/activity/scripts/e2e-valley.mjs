@@ -2802,6 +2802,54 @@ try {
     },
   );
 
+  // Taste shots (VL05, audit 2026-11-30): the valley map on a phone, at its start and after each pan, once the map has settled. A map that
+  // pans pulls a place the edge or the tray would cut fully into view where the pan stops (`VALLEY_PAN`). Pictures only: `--only taste`.
+  await scenario(
+    'taste: the valley map at the start and after each pan (VL05)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await page.waitForTimeout(1200);
+      await shot('valley-map-start');
+      const room = await page.evaluate(() => {
+        const el = document.querySelector('.vy-scroller');
+        return el === null
+          ? [0, 0]
+          : [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
+      });
+      const stops = [
+        [0, 0],
+        [0.35, 0.5],
+        [0.7, 0.5],
+        [1, 0],
+        [1, 1],
+        [0.5, 1],
+      ];
+      let n = 0;
+      for (const [fx, fy] of stops) {
+        n += 1;
+        await page.evaluate(
+          ([x, y]) => {
+            document
+              .querySelector('.vy-scroller')
+              ?.scrollTo({ left: x, top: y, behavior: 'instant' });
+          },
+          [Math.round(room[0] * fx), Math.round(room[1] * fy)],
+        );
+        await page.waitForTimeout(1000);
+        await shot(`valley-map-pan-${String(n)}`);
+      }
+    },
+  );
+
   // Patchwork pieces (V-FORGE-12): blueprints every player knows, taking shards of any element. In the Blueprints list with icon costs, and in the
   // order editor with "Most held" as the default (the pile now holding most, as an icon) or a named element.
   await scenario(
