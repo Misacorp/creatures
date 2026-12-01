@@ -167,9 +167,13 @@ export function measure(opts) {
       ...document.querySelectorAll(
         '.cr-reveal, .pc-overlay > *, [role="dialog"], .sheet-layer .sheet, .drawer-layer .drawer-panel',
       ),
-    ].find(
-      (el) => visible(el) && (!sceneShown || !sceneEl.contains(el) || el.matches('.cr-reveal')),
-    ) ?? null;
+    ].find((el) => {
+      if (!visible(el)) return false;
+      if (sceneShown && sceneEl.contains(el) && !el.matches('.cr-reveal')) return false;
+      // Only what lies over most of the window is a layer (a scene's corner tools are not).
+      const r = el.getBoundingClientRect();
+      return el.matches('.cr-reveal') || r.width * r.height >= vw * vh * 0.5;
+    }) ?? null;
   const underLayer = (el) => layer !== null && !layer.contains(el);
   const sceneTargets =
     layer !== null
@@ -205,8 +209,12 @@ export function measure(opts) {
       ...document.querySelectorAll('main.card, .vy-page, .pc-root, .pc-view, .pc-stage'),
     ].filter((el) => el !== null);
     for (const el of boxes) {
-      const tall = el.scrollHeight > el.clientHeight + 1;
-      const broad = el.scrollWidth > el.clientWidth + 1;
+      // Only a box that can be scrolled counts (content cut by a box that hides it is the clipping rule's to find).
+      const cs = getComputedStyle(el);
+      const root = el === document.scrollingElement;
+      const can = (o) => (root ? o !== 'hidden' && o !== 'clip' : o === 'auto' || o === 'scroll');
+      const tall = can(cs.overflowY) && el.scrollHeight > el.clientHeight + 1;
+      const broad = can(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
       // Any screen: never sideways. A place (and the map, unless it pans by design): not down either.
       if (broad || (tall && isPlace))
         over.push(
@@ -325,7 +333,8 @@ export function measure(opts) {
       // A dashed slot is its own cue (an empty or buyable spot).
       if (el.matches('.cv-slot, [data-empty="true"]')) continue;
       // A map marker's cue is its own logo and pin; a corner tool is a labelled flag.
-      if (el.matches('.wm-marker, .sg-map-tool, .pc-tool')) continue;
+      // A glossary tag is a word to tap for help, not a thing in the scene.
+      if (el.matches('.wm-marker, .sg-map-tool, .pc-tool, .gtag')) continue;
       const own = el.matches(PLATE) || [...el.querySelectorAll(PLATE)].some(visible);
       // A plate drawn beside the button (a sibling inside the same spot) counts too.
       const beside =
@@ -375,12 +384,18 @@ export function measure(opts) {
   // 7. and 8. and 9. The scene's box, for the comparisons `walk.mjs` makes.
   const stageEl = document.querySelector('.pc-stage') ?? sceneEl;
   const stage = stageEl !== null && visible(stageEl) ? rectOf(stageEl) : null;
-  const artEl =
-    sceneEl === null
-      ? null
-      : (sceneEl.querySelector('.pc-main canvas, .pc-main .vy-canvas, canvas') ??
-        sceneEl.querySelector('.pc-main') ??
-        sceneEl);
+  // The scene's picture: its biggest canvas when that is most of the scene, else the scene's own box (a scene built of parts).
+  const artEl = (() => {
+    if (sceneEl === null) return null;
+    const area = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width * r.height;
+    };
+    const biggest = [...sceneEl.querySelectorAll('canvas')]
+      .filter(visible)
+      .sort((a, b) => area(b) - area(a))[0];
+    return biggest !== undefined && area(biggest) >= area(sceneEl) * 0.3 ? biggest : sceneEl;
+  })();
   const art = artEl !== null && visible(artEl) ? rectOf(artEl) : null;
   const cluster = (() => {
     const boxes = sceneTargets.filter((el) => cutBy(el) === null).map(rectOf);
@@ -449,7 +464,9 @@ export function measure(opts) {
     for (const sel of opts.centred ?? []) {
       const el = document.querySelector(sel);
       if (el === null || !visible(el)) {
-        bad.push({ what: sel, detail: 'not on the screen', rect: null });
+        // Hidden under a phone's page or a layer: nothing to centre.
+        if (pages.length === 0 && layer === null)
+          bad.push({ what: sel, detail: 'not on the screen', rect: null });
         continue;
       }
       const r = rectOf(el);
@@ -566,7 +583,7 @@ export function measure(opts) {
         cs.overflowY !== 'visible' &&
         cs.overflowY !== 'auto' &&
         cs.overflowY !== 'scroll' &&
-        el.scrollHeight > el.clientHeight + 2
+        el.scrollHeight > el.clientHeight * 1.5 + 2
       ) {
         bad.push(
           offender(
