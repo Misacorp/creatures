@@ -82,6 +82,19 @@ const OWNER = {
 const SEVERITY = { blocks: 'Blocks use', hurts: 'Hurts', polish: 'Polish' };
 const order = { blocks: 0, hurts: 1, polish: 2 };
 
+/** Few words on the card: a long sentence is cut at a clause, the whole of it is behind More. */
+const short = (text) => {
+  if (text.length <= 150) return text;
+  const head = text.slice(0, 150);
+  const at = Math.max(
+    head.lastIndexOf(', '),
+    head.lastIndexOf('; '),
+    head.lastIndexOf(': '),
+    head.lastIndexOf(' ('),
+  );
+  return `${head.slice(0, at > 60 ? at : head.lastIndexOf(' '))} …`;
+};
+
 const card = (f) => {
   const shots = (f.pictures ?? []).slice(0, 2).map((path) => {
     const b = take(before, 'b', path);
@@ -98,8 +111,8 @@ const card = (f) => {
     <div class="shots">${shots.join('')}</div>
     <div class="say">
       <p class="chips"><span class="sev">${esc(SEVERITY[f.severity] ?? f.severity)}</span><span class="owner" title="${esc(ownerName)}">${icon} ${esc(ownerName)}</span><span class="kind kind-${esc(f.kind)}">${f.kind === 'taste' ? '🎛️ Your pick' : '🔧 Just fix'}</span>${f.status === 'fixed' ? '<span class="done">✅ Fixed</span>' : ''}<span class="id">${esc(f.id)}</span></p>
-      <p class="what">${esc(f.what)}</p>
-      <details><summary>More</summary><p>${esc(f.why ?? '')}</p><p><b>Idea:</b> ${esc(f.suggestion ?? '')}</p><p class="small">Rule: ${esc(f.rubric ?? '')}${f.rule ? ` · check <code>${esc(f.rule)}</code>` : ''} · sizes: ${esc((f.sizes ?? []).join(', '))} · states: ${esc((f.states ?? []).join(', '))}</p></details>
+      <p class="what">${esc(short(f.what))}</p>
+      <details><summary>More</summary>${short(f.what) === f.what ? '' : `<p>${esc(f.what)}</p>`}<p>${esc(f.why ?? '')}</p><p><b>Idea:</b> ${esc(f.suggestion ?? '')}</p><p class="small">Rule: ${esc(f.rubric ?? '')}${f.rule ? ` · check <code>${esc(f.rule)}</code>` : ''} · sizes: ${esc((f.sizes ?? []).join(', '))} · states: ${esc((f.states ?? []).join(', '))}</p></details>
     </div>
   </article>`;
 };
@@ -171,6 +184,7 @@ code { font-size: 12px; }
 .empty { color: var(--dim); padding: 24px 0; }
 .box { position: fixed; inset: 0; background: #000e; z-index: 20; display: flex; align-items: center; justify-content: center;
   cursor: zoom-out; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); overflow: auto; }
+.box[hidden] { display: none; }
 .box img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
 .box.full { align-items: flex-start; justify-content: flex-start; }
 .box.full img { max-width: none; max-height: none; }
