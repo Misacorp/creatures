@@ -57,6 +57,14 @@ const AWAY = {
 };
 
 const baseState = { ...fixture('collection-state'), starterChosen: true };
+// `E2E_LONG_NAMES=1`: Sproutle and Cindle get the longest plates a name and a level make (in memory only, never the fixtures). The names
+// still start with the species, so the walk finds them as before; a feet plate is cut at 96 CSS px, so these fill it.
+if (process.env.E2E_LONG_NAMES === '1') {
+  const longer = { sproutle: 'Sproutle Ancientshell', cindle: 'Cindle Hearthshell' };
+  baseState.creatures = baseState.creatures.map((c) =>
+    longer[c.species] === undefined ? c : { ...c, nickname: longer[c.species], level: 99 },
+  );
+}
 let awayDismissed = false;
 /** Test-only changes to the answers of one scenario (set by `scenario`, cleared after it): never the fixtures themselves. */
 let stateOverride = {};
@@ -2415,8 +2423,9 @@ try {
       if (!forgeCalls.some(([k, b]) => k === 'anvil/buy' && typeof b.idempotencyKey === 'string'))
         throw new Error('the anvil was bought without an idempotency key');
       // On a short window the notice's line takes the room of a row of the scene, and the room is laid out for what is left: close it first.
-      if (height < 600) {
-        await page.getByRole('button', { name: 'Dismiss' }).first().click();
+      const notice = page.getByRole('button', { name: 'Dismiss' });
+      if (height < 600 && (await notice.count()) > 0) {
+        await notice.first().click();
         await page.waitForTimeout(300);
       }
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.

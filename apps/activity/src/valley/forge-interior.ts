@@ -38,11 +38,11 @@ export const ESSENTIAL_H = 170;
  * its right) and `SHORT_W` across, so the same window is drawn at scale 2 and every target keeps its own 44 px pad. Used only where the
  * normal room would be at scale 1 and this one fits at 2 or more (`interiorScale`); it is the same room, the same pieces, spread sideways.
  */
-export const SHORT_W = 308;
+export const SHORT_W = 372;
 export const SHORT_H = 146;
 /** Where the short arrangement's span starts and ends sideways, in room pixels (the bag's left edge to the sealed crate's right edge). */
 const SHORT_FROM = -56;
-const SHORT_TO = 250;
+const SHORT_TO = 314;
 
 /** The most background smiths (two to a bench, two benches). */
 export const BACK_SPOTS = 4;
@@ -84,13 +84,13 @@ const BACK_CENTRES = [69, 83, 105, 119] as const;
 /** The short arrangement's: 22 scene pixels (44 CSS px at scale 2) between neighbours, the second bench moved right to hold its two. */
 const SHORT_BACK_CENTRES = [64, 86, 112, 134] as const;
 const SHORT_BENCH_B: Pt = { x: 107, y: 82 };
-/** The short arrangement's anvil cells (one row, 40 apart: 80 CSS px at scale 2, room for the plates of two long names side by side) and the props' top-lefts. */
-const SHORT_CELL_X = [17, 57, 97, 137] as const;
+/** The short arrangement's anvil cells (one row, 62 apart: 124 CSS px at scale 2, over the widest a plate gets (the 96 px name plus its level and rim, about 112; `PLATE_MAX_CSS` 120), so two long names never meet) and the props' top-lefts. */
+const SHORT_CELL_X = [17, 79, 141, 203] as const;
 const SHORT_ROW_Y = 108;
 const SHORT_CHEST: Pt = { x: -56, y: 76 };
 const SHORT_PLANS: Pt = { x: -30, y: 72 };
-const SHORT_CRATE: Pt = { x: 164, y: 78 };
-const SHORT_SEALED: Pt = { x: 204, y: 76 };
+const SHORT_CRATE: Pt = { x: 234, y: 78 };
+const SHORT_SEALED: Pt = { x: 274, y: 76 };
 /** The anvils' cells: the centre x of each of the two columns, the top y of each of the two rows, and a cell's width. */
 const COL_X = [32, 74] as const;
 const ROW_Y = [72, 134] as const;
@@ -174,15 +174,10 @@ export const INTERIOR_SCALE_MAX = 8;
  * anvils there are, so the scene does not change size while you are in it. The edges of a window the room does not fill are tiled.
  */
 export function interiorScale(width: number, height: number): number {
-  const tall = largestScale(
-    width,
-    height,
-    (s) => s * ROOM.w <= width && s * ESSENTIAL_H <= height,
-    {
-      min: 1,
-      max: INTERIOR_SCALE_MAX,
-    },
-  );
+  const tall = largestScale(width, height, (s) => tallFits(s, width, height), {
+    min: 1,
+    max: INTERIOR_SCALE_MAX,
+  });
   if (tall >= 2) return tall;
   // Where the room would stand at 1, the short arrangement at 2 or more is the better picture (44 px pads that do not overlap).
   const short = largestScale(width, height, (s) => s * SHORT_W <= width && s * SHORT_H <= height, {
@@ -190,6 +185,14 @@ export function interiorScale(width: number, height: number): number {
     max: INTERIOR_SCALE_MAX,
   });
   return short >= 2 ? short : 1;
+}
+
+/**
+ * Whether the normal room fits a window at scale `s`: the width, and the working height as the scene counts it (`sceneGeometry` rounds
+ * the height up). `isShortRoom` is the same test turned round, so the scale and the arrangement never disagree.
+ */
+function tallFits(s: number, width: number, height: number): boolean {
+  return s * ROOM.w <= width && Math.ceil(height / s) >= ESSENTIAL_H;
 }
 
 /** Whether a scene of `g`'s size is drawn in the short arrangement: at scale 2 or more with less than the normal room's height. */

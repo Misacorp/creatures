@@ -6,9 +6,11 @@ import {
   floorPlateX,
   interiorLayout,
   interiorScale,
+  SHORT_H,
   isShortRoom,
   sealedPlateX,
 } from './forge-interior';
+import { PLATE_MAX_CSS } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
 
 /**
@@ -41,6 +43,8 @@ interface Rect {
 /** The widest plate a name of `chars` letters makes (the pixel font is about 8 px a letter, 5 px of padding each side). */
 const plateW = (chars: number): number => Math.min(120, chars * 8 + 10);
 /** An anvil's speech bubble (`.vy-bubble`): about 40 x 30 CSS px, standing 10 px over the smith's top. */
+/** The widest a name plate under a creature or prop is drawn (CSS px). */
+const FEET_PLATE_MAX = PLATE_MAX_CSS;
 const BUBBLE = { w: 40, h: 30, lift: 10 };
 
 function plates(w: number, h: number, owned: number): Rect[] {
@@ -70,15 +74,8 @@ function plates(w: number, h: number, owned: number): Rect[] {
     12,
   );
   for (const [i, cell] of lay.cells.entries()) {
-    // Level and name, as measured in the browser: "14 Sproutle" is 69 CSS px (about 6 px a letter); the 8 px a letter above is the
-    // upper bound the roomier scales are held to.
-    plate(
-      `Anvil ${String(i)}`,
-      cell.x + cell.w / 2,
-      cell.y + PLATE_AT,
-      15,
-      s >= 3 ? undefined : 76,
-    );
+    // The longest plate the scene draws: a plate is capped at `PLATE_MAX_CSS` (the name at 96 CSS px, plus its level and rim: 112 measured with "99 Sproutle Ancientshell"); names are never cut.
+    plate(`Anvil ${String(i)}`, cell.x + cell.w / 2, cell.y + PLATE_AT, 15, FEET_PLATE_MAX);
     if (i < owned) {
       // A smith's bubble: over the smith's head, centred on its sprite (16 wide).
       const cx = (cell.smith.x + 8) * s;
@@ -132,6 +129,19 @@ describe('the Forge: the two crates at 360 px wide', () => {
     const sealed = mid(lay.sealed, sealedPlateX(lay, g));
     // "Floor" (50 CSS px) and "Sealed crate" (106) side by side.
     expect(sealed - floor).toBeGreaterThanOrEqual((50 + 106) / 2);
+  });
+});
+
+describe('the Forge: the scale and the arrangement are decided together', () => {
+  it('draws the short arrangement exactly where the normal room does not fit at that scale', () => {
+    for (let h = 200; h <= 420; h += 1) {
+      const s = interiorScale(800, h);
+      const g = sceneGeometry(800, h, s);
+      // Short only at 2 or more, and then the normal room would not have fitted (its working height is cut) but the short one does.
+      if (isShortRoom(g)) expect(s * 170 > h + s - 1 && s * SHORT_H <= h).toBe(true);
+      else expect(s === 1 || g.H >= 170).toBe(true);
+    }
+    expect(isShortRoom(sceneGeometry(800, 339, interiorScale(800, 339)))).toBe(false);
   });
 });
 
