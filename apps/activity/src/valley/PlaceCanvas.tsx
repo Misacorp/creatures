@@ -26,6 +26,7 @@ import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
+import { clampPlate, plateExtentOf, type ClampBox } from './plate-clamp';
 import { SidePanel } from '../ui/SidePanel';
 import { useWide } from '../ui/wide-layout';
 import { PLATES_Z } from './PlaceScene';
@@ -304,7 +305,9 @@ export function PlaceCanvas({
   pan: panEnabled = true,
   overlay,
   error,
+  notice,
   onDismissError,
+  onDismissNotice,
 }: {
   /** The scene (a `SceneFrame` with its `CanvasTarget`s). Always mounted: a phone's page only hides it. */
   scene: ComponentChildren;
@@ -328,6 +331,10 @@ export function PlaceCanvas({
    * the drawer (decision 2026-11-20), never behind a drawer. Null or absent: no line.
    */
   error?: string | null;
+  /** A success or info line in the same place as `error` (`.pc-error`, a `ui/Alert` of level `info`), above the tray; `null`/absent: none. */
+  notice?: string | null;
+  /** Given: the notice line has an X that calls this. */
+  onDismissNotice?: () => void;
   /** Given: the error line has an X that calls this (the place clears its error). */
   onDismissError?: () => void;
 }) {
@@ -383,6 +390,17 @@ export function PlaceCanvas({
             </Alert>
           </div>
         )}
+        {notice !== undefined && notice !== null && (
+          <div class="pc-error pc-notice">
+            <Alert
+              key={notice}
+              level="info"
+              {...(onDismissNotice === undefined ? {} : { onDismiss: onDismissNotice })}
+            >
+              {notice}
+            </Alert>
+          </div>
+        )}
         <div class="pc-below">{below}</div>
       </div>
       {page !== null && <Page panel={page.panel} side={page.side} />}
@@ -416,6 +434,8 @@ export function CanvasTarget({
   plateAt,
   plateX,
   plateMeta,
+  plateShow = 'always',
+  plateClamp,
   children,
 }: {
   g: SceneGeometry;
@@ -447,8 +467,32 @@ export function CanvasTarget({
   plateX?: number;
   /** A creature's plate (the Bonfire): its level first, a gain ("+N") and an owner's name, as `ui/Nameplate` shows them. */
   plateMeta?: { level?: number; gain?: number; owner?: string };
+  /**
+   * `always` (default): the plate is shown all the time. `onLook`: only while the target is hovered, focused or expanded (selected), for
+   * dense targets such as a room's furniture; the spoken name stays on the button either way.
+   */
+  plateShow?: 'always' | 'onLook';
+  /**
+   * A box in SCENE pixels (the same coordinates as `x` and `y`) the plate is kept inside: moved sideways just far enough to be whole,
+   * and hidden when it cannot fit (a panned scene whose target is partly off screen). See `plate-clamp.ts`.
+   */
+  plateClamp?: ClampBox;
   children?: ComponentChildren;
 }) {
+  const nudge =
+    plate !== undefined && plateClamp !== undefined
+      ? clampPlate(
+          plateExtentOf(
+            { x, y, w, h },
+            plate,
+            g.s,
+            plateAt ?? h,
+            plateX ?? 0,
+            plateMeta === undefined ? 0 : 5,
+          ),
+          plateClamp,
+        )
+      : { dx: 0, hidden: false };
   return (
     <At x={g.X(x)} y={g.Y(y)} hidden={false} class="cv-at" {...(z === undefined ? {} : { z })}>
       <button
@@ -469,9 +513,11 @@ export function CanvasTarget({
           <span
             class="cv-plate"
             aria-hidden="true"
+            data-on-look={plateShow === 'onLook' ? 'yes' : undefined}
+            data-clipped={nudge.hidden ? 'yes' : undefined}
             ref={cssVars({
               '--py': `${String((plateAt ?? h) * g.s)}px`,
-              '--plate-dx': `${String((plateX ?? 0) * g.s)}px`,
+              '--plate-dx': `${String(((plateX ?? 0) + nudge.dx) * g.s)}px`,
             })}
           >
             <Nameplate
@@ -594,17 +640,20 @@ export interface CanvasToolSpec {
 
 /**
  * A canvas's own buttons in a corner of the stage (for `PlaceCanvas`'s `overlay`): `vy-hatch` buttons, each with its `ToolCue`, one
- * under another down the left edge (`column`) or side by side (`row`). Always `data-no-pan`: a tool is no thing in the scene, so
+ * under another down the left edge (`column`), side by side (`row`) or in rows of `columns` (`grid`). Always `data-no-pan`: a tool is no thing in the scene, so
  * opening a drawer from it pans nothing.
  */
 export function CanvasTools({
   tools,
   layout,
+  columns,
   at = 'start',
   label = 'Tools',
 }: {
   tools: readonly CanvasToolSpec[];
-  layout: 'column' | 'row';
+  /** `grid`: `columns` buttons per row (default 3), for many tools in one corner (a house's six: 3 by 2). */
+  layout: 'column' | 'row' | 'grid';
+  columns?: number;
   /**
    * Which top corner: `start` (left, default) or `end` (right). The tools lie over the scene, so a place whose scene is busy there
    * reserves a clear stretch of it (its layout leaves the corner empty) and puts the tools on that side.
@@ -615,7 +664,8 @@ export function CanvasTools({
 }) {
   return (
     <div
-      class={`pc-tools${layout === 'row' ? ' pc-tools-row' : ''}`}
+      class={`pc-tools${layout === 'row' ? ' pc-tools-row' : ''}${layout === 'grid' ? ' pc-tools-grid' : ''}`}
+      ref={cssVars(layout === 'grid' ? { '--tool-cols': String(Math.max(1, columns ?? 3)) } : {})}
       role="group"
       aria-label={label}
       data-no-pan="yes"
