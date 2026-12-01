@@ -94,10 +94,10 @@ describe('the House place as a canvas', () => {
         name,
       ).toHaveLength(1);
     }
-    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Workbench, Looks, Catalogue, Visit, the Mailbox
+    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Bench (the workbench), Looks, Catalogue, Visit, the Mailbox
     // while gifts wait (the sample has gifts) and the Books behind one tool.
     const toolPlates = plateTexts(first(byClass(p.root, 'pc-tools')));
-    for (const name of ['Build', 'Workbench', 'Looks', 'Catalogue', 'Visit', 'Mailbox', 'Books']) {
+    for (const name of ['Build', 'Bench', 'Looks', 'Catalogue', 'Visit', 'Mailbox', 'Books']) {
       expect(
         toolPlates.filter((t) => t === name),
         name,

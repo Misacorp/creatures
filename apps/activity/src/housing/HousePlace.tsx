@@ -835,9 +835,10 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       },
       {
         id: 'workbench',
-        name: 'Workbench',
+        // A short name: the plates of three tools stand side by side on a phone, and "Workbench" is wider than its column.
+        name: 'Bench',
         glyph: 'anvil',
-        line: 'make pieces',
+        line: 'the workbench: make pieces',
         open: (o) => {
           openSide('workbench', o);
         },
