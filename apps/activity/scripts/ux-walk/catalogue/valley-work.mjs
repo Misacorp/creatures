@@ -265,7 +265,9 @@ const inPaddock = enter('paddock', 'Paddock', (t) =>
 
 /** The expedition map's corner buttons. */
 const mapTool = (t, name) =>
-  t.page.locator(`button.sg-map-tool[aria-label^="${name}"]`).locator('visible=true');
+  t.page
+    .locator(`:is(button.sg-map-tool, button.pc-tool)[aria-label^="${name}"]`)
+    .locator('visible=true');
 /** The pin of a place on the expedition map. */
 const pin = (t, id) => t.place(id).locator('.wm-pin');
 const drawers = (t) => t.page.locator('.pc-side, .pc-page');
@@ -920,7 +922,7 @@ const marketStates = [
     async (t) => {
       await inMarket(t);
       await t.waitFor(t.sceneTarget('The shard stall'));
-      await t.waitFor(t.page.locator('button.cv-target.cv-slot[aria-label^="The broker seat"]'));
+      await t.waitFor(t.page.locator('button.cv-target[aria-label^="The broker seat"]'));
     },
   ),
   state(
@@ -931,7 +933,7 @@ const marketStates = [
     async (t) => {
       await inMarket(t);
       await t.page
-        .locator('button.cv-target.cv-slot[aria-label^="The broker seat"]')
+        .locator('button.cv-target[aria-label^="The broker seat"]')
         .locator('visible=true')
         .first()
         .click();

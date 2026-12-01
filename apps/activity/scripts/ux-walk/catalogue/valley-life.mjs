@@ -552,7 +552,7 @@ export const VALLEY_LIFE = [
       const { page, waitFor, sceneTarget } = tools;
       await openPlace(tools, 'bonfire', 'Bonfire');
       await waitFor(sceneTarget("The builders' table"));
-      await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+      await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
     },
   },
   {
@@ -601,7 +601,7 @@ export const VALLEY_LIFE = [
     reach: async (tools) => {
       const { page, rightPanel, waitFor } = tools;
       await openPlace(tools, 'bonfire', 'Bonfire');
-      await tap(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+      await tap(page.locator('button.cv-target[aria-label^="The helper spot"]'));
       await waitFor(rightPanel.getByRole('option').first());
       await tools.pause(500);
     },
@@ -618,7 +618,7 @@ export const VALLEY_LIFE = [
     reach: async (tools) => {
       const { page, rightPanel, waitFor } = tools;
       await openPlace(tools, 'bonfire', 'Bonfire');
-      await tap(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+      await tap(page.locator('button.cv-target[aria-label^="The helper spot"]'));
       await waitFor(rightPanel.getByRole('option').first());
       await rightPanel
         .getByRole('option')
@@ -852,9 +852,7 @@ export const VALLEY_LIFE = [
     reach: async (tools) => {
       await openPlace(tools, 'school', 'School');
       await tools.waitFor(tools.sceneTarget("The builders' table"));
-      await tools.waitFor(
-        tools.page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'),
-      );
+      await tools.waitFor(tools.page.locator('button.cv-target[aria-label^="The helper spot"]'));
     },
   },
   {
