@@ -146,7 +146,7 @@ export const GRAND_BOX = { width: 64, height: 50 };
 /**
  * The seats round the grand hearth, from its art's top-left, in the order they fill: the front (on the paved benches, under the
  * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches. Every seat
- * and its plate (up to `PLATE_MAX_PX` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
+ * and its plate (up to `PLATE_MAX_CSS` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
  * creature or plate is ever drawn over a lamp.
  */
 export const GRAND_SEATS: readonly { x: number; y: number }[] = [

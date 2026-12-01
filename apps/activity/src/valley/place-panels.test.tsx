@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PopoverHost } from '../PopoverHost';
 import { byClass, byRole, createPage, visibleText, type Page } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
-import { HelperPanel as FromBonfire } from './BonfirePanels';
 import { NO_TAG_STATE } from './CreatureSummary';
 import { sampleCommons, withCommons } from './commons-sample';
 import { CreatureDrawer, HelperPanel, projectBoardPanel } from './place-panels';
@@ -39,10 +38,6 @@ const commons = {
 };
 
 describe('HelperPanel', () => {
-  it('is still found in BonfirePanels', () => {
-    expect(FromBonfire).toBe(HelperPanel);
-  });
-
   it('asks its question and lists the creatures; a tap posts one at the place and closes', async () => {
     const posts: { place: string; id: string | null }[] = [];
     let closed = 0;

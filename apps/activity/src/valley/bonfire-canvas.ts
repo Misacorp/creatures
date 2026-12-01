@@ -16,11 +16,6 @@ import { scaffoldFor } from './scaffold';
 import { glowSprite, type MapName } from './valley-places';
 import type { Placement, Rect } from './valley-art';
 
-/**
- * Still imported by the Market, the School and the visitor's stall until they move onto `place-layout.ts` and `place-scene.ts` (wave 2):
- * delete these when the last of them has.
- */
-export { CLUSTER_PAD, edgeDressing } from './place-scene';
 export type { CornerMode } from './place-layout';
 export const SCALE_MIN = SCALE.min;
 export const SCALE_MAX = SCALE.max;

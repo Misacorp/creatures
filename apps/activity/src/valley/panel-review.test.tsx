@@ -26,7 +26,7 @@ import {
   BOSS_ASIDE,
   bandArtBox,
   bandScale,
-  placeScale,
+  soonScale,
   skyBackdrop,
   placeSceneDraw,
   treesAround,
@@ -143,7 +143,7 @@ describe('every scene scales by a whole number (row 17 check)', () => {
       for (const h of heights) {
         for (const name of ['bonfire', 'school', 'visitor', 'market'] as const) {
           expect(
-            Number.isInteger(placeScale(w, h, name)),
+            Number.isInteger(soonScale(w, h, name)),
             `${name} ${String(w)}x${String(h)}`,
           ).toBe(true);
         }
@@ -164,7 +164,7 @@ describe('every scene scales by a whole number (row 17 check)', () => {
 
   it('no placement of a scene sits on a fractional scene pixel', () => {
     for (const name of ['bonfire', 'school', 'visitor', 'market'] as const) {
-      const g = sceneGeometry(390, 780, placeScale(390, 780, name));
+      const g = sceneGeometry(390, 780, soonScale(390, 780, name));
       for (const p of [...placeSceneDraw(name)(g), ...skyBackdrop(g)]) {
         expect(Number.isInteger(p.x) && Number.isInteger(p.y), name).toBe(true);
       }

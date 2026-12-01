@@ -20,7 +20,7 @@ import {
   atTheFire,
   visitorsOf,
 } from './bonfire-cast';
-import { PLATE_ROW_PX, PLATE_MAX_PX, crowded, plateGap, standBounds } from './place-plates';
+import { PLATE_ROW_PX, PLATE_MAX_CSS, crowded, plateGap, standBounds } from './place-plates';
 import { placeStates } from './place-state';
 import { trayBadge, trayFor } from './tray-state';
 
@@ -168,7 +168,7 @@ describe('the ring round the fire', () => {
         });
         // A creature whose feet are in the fire box's lower part is in front: its plate (under its feet) is clear of the fire's box.
         if (a.y + 16 > art.y + FIRE_BOX.height - 8) {
-          const half = PLATE_MAX_PX / scene.s / 2;
+          const half = PLATE_MAX_CSS / scene.s / 2;
           const plate = {
             left: a.x + 8 - half,
             right: a.x + 8 + half,
@@ -302,7 +302,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
   });
   /** The sprite of a creature at `a` and its plate (as wide as a plate can be) under its feet, in scene pixels. */
   const covers = (a: { x: number; y: number }, s: number) => {
-    const half = PLATE_MAX_PX / s / 2;
+    const half = PLATE_MAX_CSS / s / 2;
     return [
       { left: a.x, right: a.x + 16, top: a.y, bottom: a.y + 16 },
       {
@@ -348,7 +348,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
         });
         // A creature whose feet are in the fire box's lower part is in front: its plate (under its feet) is clear of the fire's box.
         if (a.y + 16 > art.y + FIRE_BOX.height - 8) {
-          const half = PLATE_MAX_PX / scene.s / 2;
+          const half = PLATE_MAX_CSS / scene.s / 2;
           const plate = {
             left: a.x + 8 - half,
             right: a.x + 8 + half,
@@ -482,7 +482,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
   });
   /** The sprite of a creature at `a` and its plate (as wide as a plate can be) under its feet, in scene pixels. */
   const covers = (a: { x: number; y: number }, s: number) => {
-    const half = PLATE_MAX_PX / s / 2;
+    const half = PLATE_MAX_CSS / s / 2;
     return [
       { left: a.x, right: a.x + 16, top: a.y, bottom: a.y + 16 },
       {

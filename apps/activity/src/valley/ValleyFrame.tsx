@@ -32,7 +32,7 @@ import { ValleyMap } from './ValleyMap';
 import { Glyph } from './parts';
 import { placeBubbles, placeStates, type PlaceInput } from './place-state';
 import { castFor, hasScene, type CastExtra } from './place-cast';
-import { artSize, placeScale, placeSceneDraw } from './place-scene';
+import { artSize, soonScale, placeSceneDraw } from './place-scene';
 import type { TrayInput } from './tray-state';
 import {
   trayFor,
@@ -388,7 +388,7 @@ export function ValleyFrame({
                 id={view.place}
                 label={placeLabel(view.place)}
                 draw={placeSceneDraw(SOON_ART[view.place])}
-                scaleFor={(width, height) => placeScale(width, height, SOON_ART[view.place])}
+                scaleFor={(width, height) => soonScale(width, height, SOON_ART[view.place])}
                 onLeave={onLeave}
                 act={<PinnedAct calm={soonLine(view.place)} />}
               />

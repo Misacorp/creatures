@@ -26,7 +26,6 @@ import {
   neededRows,
   packRows,
   plateRows,
-  plateWidth,
   posterBox,
   rosetteSpots,
   slotSpots,
@@ -36,6 +35,7 @@ import {
   standColumns,
   type StallEvent,
 } from './fairground-canvas';
+import { plateWidth } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
 
 /** A day's lineup as the fixtures have it: two single events and a team event. */

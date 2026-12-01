@@ -16,11 +16,8 @@ import { CreatureList } from '../ui/CreatureList';
 import { WizardFooter } from '../ui/Wizard';
 import type { Resting } from './bonfire-cast';
 import { PanelBody } from './PlaceCanvas';
-import { CreatureDrawer, HelperPanel, type HelperPost } from './place-panels';
+import { CreatureDrawer, type HelperPost } from './place-panels';
 
-/** The helper's seat and its post live with the other shared drawers (`place-panels.tsx`); the Market's and the School's imports still find them here. */
-export { HelperPanel };
-export type { HelperPost };
 
 /** One creature's line in the list of everyone resting: its XP this visit, and that it is warming up while it catches up. */
 export function restingNote(gained: number, warm: boolean): string {

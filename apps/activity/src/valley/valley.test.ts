@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Creature } from '../api';
 import { sampleRoster } from '../creature-card-sample';
 import type { Place } from '../tabs';
-import { placeScale, skyColumns, SKY_WIDTH } from './place-scene';
+import { soonScale, skyColumns, SKY_WIDTH } from './place-scene';
 import { sceneGeometry } from './SceneFrame';
 import { sceneScale } from './scale';
 import { isAtHome, trayBadge, trayFor, type TrayInput } from './tray-state';
@@ -219,7 +219,7 @@ describe('a place’s scene', () => {
         [390, 600],
         [1100, 800],
       ] as const) {
-        const s = placeScale(w, h, name);
+        const s = soonScale(w, h, name);
         expect(s).toBeGreaterThanOrEqual(3);
         expect(s).toBeLessThanOrEqual(6);
       }

@@ -5,7 +5,7 @@
  *   (the shared slot row: who trades, and what it trades toward; the line of what it is doing; its rates and next step as a table), and
  *   each slot opens a step of its own (the creature list, the choices of what to trade toward). With nobody posted it opens straight on
  *   the creature list. The broker has no store: its trades land on the Forge's shelf as they happen.
- * - The helper's seat at the builders' table is the shared `HelperPanel` of `BonfirePanels` (right drawer).
+ * - The helper's seat at the builders' table is the shared `HelperPanel` of `place-panels.tsx` (right drawer).
  * - The stall's exchange is `Exchange` (its own wizard); the project board is the left drawer's `CommonsBoard host="panel"`.
  *
  * Every panel is a `PanelBody` holding a one-step-at-a-time `ui/Wizard` whose first step has no Back (the X is the way out). Nothing here

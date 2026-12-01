@@ -33,18 +33,18 @@ export function HelperPanel({
   creatures,
   helper,
   onClose,
-  place = 'bonfire',
-  title = 'Who helps build the hearth?',
-  backLabel = 'to the fire',
+  place,
+  title,
+  backLabel,
 }: {
   visit: ValleyVisit;
   creatures: readonly Creature[];
   helper: HelperPost;
   onClose: () => void;
-  /** The place whose communal seat this is (the Bonfire's by default; every place's builders' corner uses the same panel). */
-  place?: string;
-  title?: string;
-  backLabel?: string;
+  /** The place whose communal seat this is (every place's builders' corner uses the same panel). */
+  place: string;
+  title: string;
+  backLabel: string;
 }) {
   const wizard = useWizard([{ id: 'who', title, backLabel }], { onExit: onClose });
   const seat = commonsOf(visit)?.communal.find((c) => c.place === place);
