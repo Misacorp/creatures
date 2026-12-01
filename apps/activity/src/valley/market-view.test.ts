@@ -15,6 +15,7 @@ import {
 import {
   brokerLine,
   brokerRows,
+  brokerStatus,
   marketLine,
   marketState,
   rateRatio,
@@ -183,5 +184,16 @@ describe('the tray and the Places list', () => {
     expect(line('open with a broker')).toBe('the broker trades');
     expect(line('broker stuck')).toBe('the broker waits to trade');
     expect(marketLine(sampleValley(free, []))).toBeNull();
+  });
+});
+
+describe('brokerStatus', () => {
+  it('says nothing for an idle trader, the raid for a paused one and what it waits for when blocked', () => {
+    expect(brokerStatus(sampleBroker('c1', 1))).toBeNull();
+    expect(brokerStatus(sampleBroker(null, 1, { blocked: 'tide' }))).toBeNull();
+    const raid = brokerStatus(sampleBroker('c1', 1, { paused: 'raid' }));
+    expect(sayText(raid ?? [])).toMatch(/In the raid/);
+    const stuck = brokerStatus(sampleBroker('c1', 1, { blocked: 'tide' }));
+    expect(sayText(stuck ?? [])).toMatch(/Waiting for a spare/);
   });
 });

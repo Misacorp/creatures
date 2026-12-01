@@ -12,6 +12,7 @@ import {
   type FakeElement,
   type Page,
 } from '../test-dom';
+import { creatureName } from '../game';
 import { homeInput } from '../workbench/home-sample';
 import { BonfireCanvas } from './BonfireCanvas';
 import { communalDrop } from './builders-corner';
@@ -69,6 +70,7 @@ function draw(
   withActions: boolean,
   calls: Calls = { posts: [] },
   error?: string,
+  tagState?: { loungerId: string | null; loungeXp: number; serverFirsts: string[] },
 ): Page {
   const commons: CommonsActions = {
     give: () => Promise.resolve(true),
@@ -86,6 +88,7 @@ function draw(
       trayInput={{ trips: [], jobs: null, now: 0, ...trayStates(visit) }}
       onOpenPaddock={() => undefined}
       {...(error === undefined ? {} : { error })}
+      {...(tagState === undefined ? {} : { tagState })}
       level={1}
       acorns={100}
       {...(withActions ? { commons } : {})}
@@ -259,6 +262,32 @@ describe('the Bonfire canvas: what a click opens', () => {
     const [[place, who] = []] = calls.posts;
     expect(place).toBe('bonfire');
     expect(visit.creatures.find((c) => c.id === who)?.state).toBe('resting');
+  });
+
+  it('the lounger resting here shows its badge and no second Resting or XP line', () => {
+    const visit = withCommons(resting);
+    const gained = {
+      ...visit,
+      creatures: visit.creatures.map((c) => (c.state === 'resting' ? { ...c, gained: 25 } : c)),
+    };
+    const first = draw(gained, true);
+    // A resting creature on show whose name no other creature has (two Splashets would be ambiguous).
+    const names = labels(first)
+      .filter((n) => /resting by the fire, gained 25/.test(n))
+      .map((n) => n.split(',')[0] ?? '');
+    const name = names.find((n) => free.filter((c) => creatureName(c) === n).length === 1) ?? '';
+    const lounger = free.find((c) => creatureName(c) === name);
+    if (lounger === undefined) throw new Error('no resting creature with its own name');
+    first.unmount();
+    const p = draw(gained, true, { posts: [] }, undefined, {
+      loungerId: lounger.id,
+      loungeXp: 10,
+      serverFirsts: [],
+    });
+    p.click(target(p, new RegExp(`^${name},.*resting by the fire`)));
+    expect(byClass(p.root, 'pc-page')).toHaveLength(1);
+    expect(visibleText(p.root)).not.toMatch(/Resting at the fire/);
+    expect(visibleText(p.root)).not.toMatch(/\+25 XP this visit/);
   });
 
   it('with no project the creature is only shown: no hearth button', () => {

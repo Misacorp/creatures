@@ -292,6 +292,21 @@ describe('the School canvas: what a click opens', () => {
     expect(text).not.toMatch(/\bAcorns?\b|\bscrap\b|\bshards?\b|\bBait\b/i);
   });
 
+  it('with no talent this week the lectern says "No lesson" on its plate', () => {
+    const p = draw(sampleSchool({ talent: false }));
+    expect(labels(p).some((n) => /^The lectern, No lesson this week/.test(n))).toBe(true);
+    expect(visibleText(p.root)).toContain('No lesson');
+  });
+
+  it('the teacher says the seating rule once: gone as soon as a seat is filled', () => {
+    const open = draw(sampleSchool({ wouldLearn: [a.id] }));
+    open.click(target(open, /^The lectern/));
+    expect(visibleText(open.root)).toContain('learns it by morning, if it can take');
+    const seated = draw(sampleSchool({ wouldLearn: [a.id], seated: [a.id, null] }));
+    seated.click(target(seated, /^The lectern/));
+    expect(visibleText(seated.root)).not.toContain('learns it by morning, if it can take');
+  });
+
   it('the teacher lists the faces that would learn, each with one Send to the first free seat', () => {
     const calls: Calls = { seats: [], posts: [] };
     const p = draw(sampleSchool({ wouldLearn: [a.id, b.id], seated: [a.id, null] }), {}, calls);

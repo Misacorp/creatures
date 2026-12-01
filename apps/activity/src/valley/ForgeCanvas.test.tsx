@@ -279,6 +279,16 @@ describe('the Forge canvas: the right drawer is for the one thing clicked', () =
     expect(byName(p.root, 'button', /Anvil 1: .*No kit|no kit/i).length).toBeGreaterThan(0);
   });
 
+  it('the smith at an anvil stands under a plate with its level and its name', () => {
+    const visit = withAnvils(plain, [sampleAnvil('a1', a.id, [sampleOrder('o1', BP, 3)])]);
+    const p = draw(visit);
+    const anvil = target(p, /^Anvil 1/);
+    const plate = byClass(anvil.parentNode ?? anvil, 'cv-plate')[0];
+    const text = plate === undefined ? '' : visibleText(plate);
+    expect(text).toContain(String(a.level));
+    expect(text).toContain(a.name ?? '');
+  });
+
   it('an anvil nobody smiths at opens on who smiths; a tap on a creature posts it and goes back to the anvil', () => {
     const calls: Calls = { actions: [], orders: [], market: [], posts: [] };
     const visit = withAnvils(plain, [sampleAnvil('a1', null, [])]);
