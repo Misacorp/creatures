@@ -9,9 +9,10 @@ import { useState } from 'preact/hooks';
 import { AbilityChipV2 } from '../AbilityChipV2';
 import { RuleCards } from '../BossCardV2';
 import type { Creature } from '../api';
-import { CreatureConfigurator, type ConfiguratorParts } from '../CreatureConfigurator';
-import { creatureName, getSpecies } from '../game';
-import { GearList } from '../GearList';
+import type { ConfiguratorParts } from '../CreatureConfigurator';
+import { ForeignCreature } from '../creature-page/ForeignCreature';
+import { TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
+import { creatureName } from '../game';
 import { moveHelp } from '../move-help';
 import { usePopoverHost } from '../PopoverHost';
 import { baseOption, pickerOptions, toPickerCreature, type PickerOption } from '../roster-picker';
@@ -22,16 +23,11 @@ import { incomingText, litMove, outgoingText, placeTextV2 } from '../raid-board-
 import { rankLabel } from '../raid-progress';
 import type { BossMoveV2, RaidV2View } from '../raid-v2-api';
 import { StageResultRow } from '../StageResultRow';
-import { ElementChip } from '../sprites/ElementChip';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
-import { TalentChip } from '../TalentChip';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { ActionButton } from '../ui/ActionButton';
 import { BossHead } from '../ui/BossHead';
 import { CreatureList } from '../ui/CreatureList';
 import { MoveTile } from '../ui/MoveTile';
-import { Nameplate } from '../ui/Nameplate';
 import { Tag } from '../ui/Tag';
 import { TrackStrip } from '../ui/TrackStrip';
 import { PanelBody } from '../valley/PlaceCanvas';
@@ -80,6 +76,8 @@ export interface PanelCtx {
   setAbility: (id: ActionId) => void;
   setAutofire: (on: boolean) => void;
   openPage: (creatureId: string) => void;
+  /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
+  onPickerOpen: (open: boolean) => void;
   openRight: (panel: RightPanel | null) => void;
   openLeft: (panel: LeftPanel | null) => void;
   watch: (phase: RaidPhaseId) => void;
@@ -142,45 +140,40 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
   const onBoard = ctx.party.row.some((s) => s.creature?.creatureId === creatureId);
   const out = ctx.v2.out.some((o) => o.creatureId === creatureId);
   return (
-    <PanelBody>
-      {out && <p class="muted small">Out this weekend: it cannot be placed.</p>}
-      {!onBoard && !out && <p class="muted small">Not on the board.</p>}
-      {ctx.configure === undefined ? (
-        <p class="muted">{`${creatureName(creature)}, level ${String(creature.level)}`}</p>
-      ) : (
-        <CreatureConfigurator
-          key={creature.id}
-          creature={creature}
-          state={ctx.configure.state}
-          gear={ctx.configure.gear}
-          busy={ctx.configure.busy}
-          parts={ctx.canEdit ? OPEN_PARTS : LOCKED_PARTS}
-          actions={ctx.configure.actions}
-          buttons={[
-            {
-              label: 'Creature page',
-              withCreature: true,
-              onAct: () => {
-                ctx.openPage(creature.id);
+    <TeamCreaturePanel
+      creature={creature}
+      configure={ctx.configure}
+      parts={ctx.canEdit ? OPEN_PARTS : LOCKED_PARTS}
+      onPickerOpen={ctx.onPickerOpen}
+      notes={
+        <>
+          {out && <p class="muted small">Out this weekend: it cannot be placed.</p>}
+          {!onBoard && !out && <p class="muted small">Not on the board.</p>}
+        </>
+      }
+      buttons={[
+        {
+          label: 'Creature page',
+          withCreature: true,
+          onAct: () => {
+            ctx.openPage(creature.id);
+          },
+        },
+        ...(ctx.canEdit && onBoard
+          ? [
+              {
+                label: 'Remove from board',
+                danger: true,
+                withCreature: true,
+                onAct: () => {
+                  ctx.openRight(null);
+                  ctx.intent({ type: 'unplace', creatureId: creature.id });
+                },
               },
-            },
-            ...(ctx.canEdit && onBoard
-              ? [
-                  {
-                    label: 'Remove from board',
-                    danger: true,
-                    withCreature: true,
-                    onAct: () => {
-                      ctx.openRight(null);
-                      ctx.intent({ type: 'unplace', creatureId: creature.id });
-                    },
-                  },
-                ]
-              : []),
-          ]}
-        />
-      )}
-    </PanelBody>
+            ]
+          : []),
+      ]}
+    />
   );
 }
 
@@ -216,7 +209,6 @@ function TheirsPanel({ ctx, slot }: { ctx: PanelCtx; slot: number }) {
       </PanelBody>
     );
   }
-  const species = getSpecies(c.species);
   const talents = talentsOf(entry);
   const gear = gearOf(entry);
   const place = placeAt(ctx);
@@ -263,33 +255,15 @@ function TheirsPanel({ ctx, slot }: { ctx: PanelCtx; slot: number }) {
         ) : undefined
       }
     >
-      <div class="rc-stack">
-        <div class="rc-head">
-          <Sprite sprite={creatureSpriteOrFallback(c.species)} scale={4} />
-          <div class="rc-head-text">
-            <Nameplate level={c.level} levelPrefix="Lv">
-              {c.name}
-            </Nameplate>
-            {species !== undefined && <ElementChip element={species.element} role={species.role} />}
-          </div>
-        </div>
-        <p class="muted small">{`${c.ownerName} · ${place(slot)}`}</p>
-        {entry?.knackName != null && (
-          <p>
-            <Tag kind="chip">{entry.knackName}</Tag>
-          </p>
-        )}
-        {talents.length > 0 && (
-          <ul class="rc-talents" aria-label="Talents">
-            {talents.map((t) => (
-              <li key={t.id ?? t.name}>
-                <TalentChip talent={t} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {gear.length > 0 && <GearList level={c.level} worn={gear} emptySlots={false} />}
-      </div>
+      <ForeignCreature
+        species={c.species}
+        name={c.name}
+        level={c.level}
+        line={`${c.ownerName} · ${place(slot)}`}
+        knack={entry?.knackName == null ? null : { name: entry.knackName }}
+        talents={talents}
+        gear={gear}
+      />
     </PanelBody>
   );
 }

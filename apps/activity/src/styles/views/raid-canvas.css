@@ -232,28 +232,6 @@
   min-width: 0;
 }
 
-.rc-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.rc-head-text {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
-  justify-items: start;
-}
-
-.rc-talents {
-  display: grid;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .rc-actions {
   display: flex;
   flex-wrap: wrap;

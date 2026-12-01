@@ -139,7 +139,8 @@ button.unit-face:focus-visible {
 }
 
 /* A knocked-out creature: a grey sprite and a small skull in its corner. */
-.stage-unit.ko .unit-art > canvas.sprite {
+.stage-unit.ko .unit-art > canvas.sprite,
+.stage-unit.ko .unit-art > .creature-figure > canvas.sprite {
   filter: grayscale(1) brightness(0.55);
 }
 

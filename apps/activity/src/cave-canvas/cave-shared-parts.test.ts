@@ -41,6 +41,44 @@ describe('the Cave uses the shared canvas parts', () => {
   });
 });
 
+describe('the creature drawers use the shared panels', () => {
+  it('opens a team creature in TeamCreaturePanel (pickers are steps of the drawer, never a sheet)', () => {
+    for (const file of ['cave-canvas/panels.tsx', 'raid-canvas/panels.tsx']) {
+      const src = read(file);
+      expect(src, file).toContain('<TeamCreaturePanel');
+      expect(src, file).toContain('onPickerOpen={ctx.onPickerOpen}');
+      expect(src, file).not.toContain('<CreatureConfigurator');
+    }
+  });
+
+  it("draws another player's creature with ForeignCreature", () => {
+    const src = read('raid-canvas/panels.tsx');
+    expect(src).toContain('<ForeignCreature');
+    expect(src).not.toContain('rc-head');
+    expect(src).not.toContain('<TalentChip');
+  });
+
+  it('puts the wizard mark on a phone page only while a picker step is open', () => {
+    expect(read('raid-canvas/RaidCanvas.tsx')).toContain("kind === 'mine' && pickerOpen");
+    expect(read('cave-canvas/CaveCanvas.tsx')).toContain("kind === 'mine' && pickerOpen");
+  });
+});
+
+describe('the stage unit keeps its grey and its flash', () => {
+  // The figure is the sprite alone (no ground shadow), so the canvas is a direct child of `.unit-art`; with a wrapper it is the figure's.
+  it('has CSS rules for the knocked-out grey and the hit flash that match the unit markup', () => {
+    const unit = read('stage/StageUnit.tsx');
+    expect(unit).not.toMatch(/<CreatureFigure[^>]*\bshadow\b/);
+    const strip = (css: string): string => css.replace(/\/\*[^]*?\*\//g, '');
+    const ko = strip(read('styles/stage/units.css'));
+    const hit = strip(read('styles/stage/motion.css'));
+    expect(ko).toContain('.stage-unit.ko .unit-art > canvas.sprite');
+    expect(ko).toContain('.stage-unit.ko .unit-art > .creature-figure > canvas.sprite');
+    expect(hit).toContain('.stage-unit.hit .unit-art > canvas.sprite');
+    expect(hit).toContain('.stage-unit.hit .unit-art > .creature-figure > canvas.sprite');
+  });
+});
+
 describe('the Cave seats', () => {
   it('reads a seat id as a drop target', () => {
     expect(seatTarget(TRAY_SEAT)).toEqual(TRAY_TARGET);

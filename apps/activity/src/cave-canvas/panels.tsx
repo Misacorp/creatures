@@ -9,7 +9,8 @@
 import { useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { BagFullNote } from '../ui/BagFullNote';
-import { CreatureConfigurator, type ConfiguratorParts } from '../CreatureConfigurator';
+import type { ConfiguratorParts } from '../CreatureConfigurator';
+import { TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
 import { DepthList, DepthPicker } from '../DepthPicker';
 import { DepthProgress } from '../DepthProgress';
 import { DungeonDescend } from '../DungeonDescend';
@@ -101,6 +102,8 @@ export interface PanelCtx {
   onWatch: (run: DungeonRunSummary) => void;
   onRetry: () => void;
   onSeeLast: () => void;
+  /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
+  onPickerOpen: (open: boolean) => void;
   openPage: (creatureId: string) => void;
   closeRight: () => void;
   closeLeft: () => void;
@@ -452,8 +455,8 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
         ]
       : []),
   ];
-  return (
-    <PanelBody>
+  const notes = (
+    <>
       {inRun !== undefined && (
         <ul class="dr-stack">
           <RunTile creature={inRun} rules={ctx.run?.rules} />
@@ -462,22 +465,19 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
       {setup !== null && on === false && free < 0 && (
         <p class="muted small">The team is full. Remove one to add this creature.</p>
       )}
-      {creature !== undefined &&
-        (ctx.configure === undefined ? (
-          <p class="muted">{`${creatureName(creature)}, level ${String(creature.level)}`}</p>
-        ) : (
-          <CreatureConfigurator
-            key={creature.id}
-            creature={creature}
-            state={ctx.configure.state}
-            gear={ctx.configure.gear}
-            busy={ctx.configure.busy}
-            parts={setup === null ? RUN_PARTS : SETUP_PARTS}
-            actions={ctx.configure.actions}
-            buttons={buttons}
-          />
-        ))}
-    </PanelBody>
+    </>
+  );
+  // A creature that left the owned list (a run's frozen team member) still shows its run tile.
+  if (creature === undefined) return <PanelBody>{notes}</PanelBody>;
+  return (
+    <TeamCreaturePanel
+      creature={creature}
+      configure={ctx.configure}
+      parts={setup === null ? RUN_PARTS : SETUP_PARTS}
+      buttons={buttons}
+      notes={notes}
+      onPickerOpen={ctx.onPickerOpen}
+    />
   );
 }
 

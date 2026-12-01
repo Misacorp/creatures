@@ -131,6 +131,8 @@ export function CaveCanvas(props: CaveCanvasProps) {
   });
   const { right, left, setRight, setLeft } = drawers;
   const [hint, setHint] = useState<string | null>(null);
+  // A picker is open as a step of the creature drawer: a phone's page then has no head of its own, the step has its Back.
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
@@ -216,6 +218,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
     onRetry: props.onRetry,
     onSeeLast: props.onSeeLast,
     openPage: setPage,
+    onPickerOpen: setPickerOpen,
     closeRight,
     closeLeft: drawers.closeLeft,
     openRight: (panel) => {
@@ -355,7 +358,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: rightIsWizard(right.panel),
+          wizard: rightIsWizard(right.panel) || (right.panel.kind === 'mine' && pickerOpen),
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };

@@ -158,7 +158,6 @@ export function StageUnit(props: UnitProps) {
             gear: (c.worn ?? []).map((baseId) => ({ baseId })),
           }}
           scale={props.scale}
-          shadow
           life={props.scale >= 3 && !ko ? c.id : false}
         />
         {icon !== undefined && (

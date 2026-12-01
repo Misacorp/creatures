@@ -33,7 +33,8 @@
 }
 
 .cave-scene > .rc-top {
-  padding: 0.5rem 0.5rem 0.25rem;
+  /* The canvas caption (the now line) lies over the top row of the scene: the plates start under it. */
+  padding: 2.75rem 0.5rem 0.25rem;
 }
 
 /* The walls: rock along the top and both sides, drawn at the art's scale and laid under everything. */
