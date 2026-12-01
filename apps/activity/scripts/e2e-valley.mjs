@@ -1032,6 +1032,18 @@ const ctx = await browser.newContext({
   reducedMotion: reduced ? 'reduce' : 'no-preference',
 });
 const page = await ctx.newPage();
+// `--look quest` runs the whole walk under another look (the shipped game has none: `data-look` is a dev switch), for shots of a look.
+const look = argOf('--look', null);
+if (look !== null) {
+  // The staging build's own switch (`dev/look-prefs.ts`): the look is remembered under this key and applied at start-up.
+  await page.addInitScript((id) => {
+    try {
+      localStorage.setItem('dev-look', id);
+    } catch {
+      // No storage: the walk runs in the shipped look.
+    }
+  }, look);
+}
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 page.on('console', (m) => {
