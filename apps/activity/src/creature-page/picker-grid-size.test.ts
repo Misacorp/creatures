@@ -24,7 +24,7 @@ function remOf(css: string, selector: string, property: RegExp): number {
 
 describe('the item picker grid in a drawer', () => {
   it('keeps every tile at least 44 CSS px wide at the drawer width', () => {
-    const drawer = remOf(canvasCss, '.pc-side {', /\bwidth:\s*([\d.]+)rem/) * REM_PX;
+    const drawer = remOf(canvasCss, '.pc-root {', /--pc-side-w:\s*min\(([\d.]+)rem/) * REM_PX;
     // `.pc-scroll { padding: top right bottom left }` or `top sides bottom`: the second value is the sides.
     const padding = remOf(canvasCss, '.pc-scroll {', /padding:\s*[\d.]+rem\s+([\d.]+)rem/) * REM_PX;
     const gap = remOf(tileCss, '.item-grid.item-grid-cols {', /gap:\s*([\d.]+)rem/) * REM_PX;

@@ -46,10 +46,7 @@
 }
 
 .pc-root {
-  /*
-    The one width of a drawer. The combat session's `--pc-clear-left` and `--pc-clear-right` rules are keyed on the same width: once
-    merged they should read `var(--pc-side-w)`, not a number of their own.
-  */
+  /* The one width of a drawer; `--pc-clear-left` and `--pc-clear-right` below read it too. */
   --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
@@ -69,11 +66,11 @@
 }
 
 .pc-root:has(.pc-side.pc-left) {
-  --pc-clear-left: min(22rem, 40%);
+  --pc-clear-left: var(--pc-side-w);
 }
 
 .pc-root:has(.pc-side.pc-right) {
-  --pc-clear-right: min(22rem, 40%);
+  --pc-clear-right: var(--pc-side-w);
 }
 
 .pc-view {
