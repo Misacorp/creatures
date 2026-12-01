@@ -3,6 +3,7 @@
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { creatureName } from '../game';
 import { SAMPLE_GEAR, SAMPLE_STATE } from '../creature-card-sample';
 import {
   byClass,
@@ -177,9 +178,11 @@ describe('the Paddock canvas: the scene', () => {
     ).toBe(true);
     // A helper is not in the meadow as well.
     expect(byClass(helped.root, 'fi-hammer')).toHaveLength(1);
-    expect(labels(helped).filter((n) => /at home in the Paddock/.test(n))).toHaveLength(
-      free.length - 1,
-    );
+    // The rest roam the open ground in front of the rails, as many as fit (the others are "+N more").
+    const roaming = labels(helped).filter((n) => /at home in the Paddock/.test(n));
+    expect(roaming.length).toBeGreaterThanOrEqual(2);
+    expect(roaming.length).toBeLessThanOrEqual(free.length - 1);
+    expect(roaming.some((n) => n.startsWith(`${creatureName(a)},`))).toBe(false);
   });
 
   it('keeps the corner while the project builds for its days, drops it at the top level', () => {
