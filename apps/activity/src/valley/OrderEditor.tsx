@@ -8,6 +8,7 @@
  * `Drawer` by default, or the Forge canvas's right drawer (a page on a phone). Orders are free and repeatable, so there is no key; the
  * server decides what is allowed.
  */
+import { ItemFrame, ItemSprite } from '../GearArt';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
@@ -293,6 +294,11 @@ export function OrderEditor({
           <ChoiceButton
             key={bp.baseId}
             label={bp.name}
+            picture={
+              <ItemFrame rarity="common">
+                <ItemSprite baseId={bp.baseId} scale={3} />
+              </ItemFrame>
+            }
             line={
               bp.patchwork === undefined ? (
                 `${slotName(bp.slot)}${bp.element === null ? '' : ' · ' + elementName(bp.element)}`

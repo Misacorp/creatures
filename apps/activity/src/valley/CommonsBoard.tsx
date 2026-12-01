@@ -49,6 +49,7 @@ import {
   yourPart,
   type GiveRow,
 } from './commons-view';
+import { CreatureFigure } from '../ui/CreatureFigure';
 import { SlotText, SpendConfirm } from './seat-parts';
 
 /** The sentinel row of the creature picker that empties the seat. */
@@ -270,6 +271,7 @@ export function CommonsBoard({
                   setView('seat');
                 }}
               >
+                <CreatureFigure creature={helper} scale={2} />
                 <SlotText
                   name={creatureName(helper)}
                   sub={`Lv ${String(helper.level)} · Helping`}

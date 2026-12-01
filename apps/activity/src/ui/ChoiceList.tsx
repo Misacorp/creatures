@@ -25,6 +25,7 @@ export function ChoiceButton({
   class: extra,
   selected,
   buttonRef,
+  picture,
 }: {
   label: ComponentChildren;
   /** What it does: plain text, or text with `KeywordText` chips in it (a Knack's). */
@@ -39,29 +40,50 @@ export function ChoiceButton({
   selected?: boolean;
   /** For the one choice a picker anchors to. */
   buttonRef?: Ref<HTMLButtonElement>;
+  /** What the choice is, drawn before its words (a blueprint's piece, as in Plans). Leave it out for a choice of words only. */
+  picture?: ComponentChildren;
 }) {
+  const words = (
+    <>
+      <strong>
+        {label}
+        {selected === true && (
+          <span class="choice-check" aria-hidden="true">
+            {' '}
+            {'✓'}
+          </span>
+        )}
+      </strong>{' '}
+      <span class="prose">{line}</span>
+    </>
+  );
   return (
     <li>
       <button
         type="button"
         {...(buttonRef === undefined ? {} : { ref: buttonRef })}
-        class={['choice', extra, selected === true ? 'selected' : undefined]
+        class={[
+          'choice',
+          extra,
+          selected === true ? 'selected' : undefined,
+          picture === undefined ? undefined : 'has-pic',
+        ]
           .filter((c) => c !== undefined && c !== '')
           .join(' ')}
         {...(selected === undefined ? {} : { 'aria-pressed': selected })}
         disabled={disabled}
         onClick={onClick}
       >
-        <strong>
-          {label}
-          {selected === true && (
-            <span class="choice-check" aria-hidden="true">
-              {' '}
-              {'✓'}
+        {picture === undefined ? (
+          words
+        ) : (
+          <>
+            <span class="choice-pic" aria-hidden="true">
+              {picture}
             </span>
-          )}
-        </strong>{' '}
-        <span class="prose">{line}</span>
+            <span class="choice-text">{words}</span>
+          </>
+        )}
       </button>
     </li>
   );
