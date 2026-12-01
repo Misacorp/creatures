@@ -8,7 +8,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { BossRunLayer } from './boss-anim/BossAnimLayer';
 import { bossArt } from './art';
-import { ArmourChip, EscalatingMeter, boardTurnSteps, stageTicks } from './BossCardV2';
+import { EscalatingMeter, boardTurnSteps, stageTicks } from './BossCardV2';
 import { combatGlyph, moveGlyphId } from './combat-glyphs';
 import { actionActive, stepId, type BoardState, type StageModel } from './fight-v2';
 import type { FightBossV2, FightCreatureV2, FightNamesV2 } from './fight-v2-api';
@@ -30,10 +30,10 @@ import type { BossStrike } from './stage';
 import { BossFx } from './stage/BossFx';
 import { FloatsV2 } from './stage/FloatsV2';
 import { KoTags, RoundIntro } from './stage/StageFx';
-import { ElementChip } from './sprites/ElementChip';
 import { Sprite } from './sprites/Sprite';
 import { elementIcon } from './sprites/element-icons';
 import type { PlaybackV2 } from './use-playback-v2';
+import { BossHead } from './ui/BossHead';
 import { MarkStrip, type MarkChipModel } from './ui/MarkStrip';
 import { RaidBoard, type BoardRowModel } from './ui/RaidBoard';
 import type { BoostLook, SlotModel, TilePulse } from './ui/SlotButton';
@@ -166,6 +166,8 @@ interface StageV2Props {
   canvas?: boolean;
   /** Seats of other players' creatures print no name, level or Knack (the raid canvas's `seatPlates: 'mine'`). */
   bareOthers?: boolean;
+  /** The boss's picture scale; absent: the boss's own (4). The raid canvas gives the scale its placing scene draws, so the two match. */
+  bossScale?: number;
 }
 
 /** The slot of a creature of the fight on the boss's grid (a slot is `col * rows + row`). */
@@ -195,6 +197,7 @@ export function StageV2({
   overlay,
   canvas = false,
   bareOthers = false,
+  bossScale,
 }: StageV2Props) {
   const popovers = usePopoverHost();
   const reduced = usePrefersReducedMotion();
@@ -505,15 +508,11 @@ export function StageV2({
             ref={bossRef}
             class={`stage-boss-art${hit.has(null) ? ' hit' : ''}${landed?.kind === 'boss' ? ' windup' : ''}`}
           >
-            <Sprite sprite={art.sprite} scale={art.scale} alt={boss.name} />
+            <Sprite sprite={art.sprite} scale={bossScale ?? art.scale} alt={boss.name} />
             <FloatsV2 fx={fx} target={null} />
           </div>
         </div>
-        <div class="stage-foe-line">
-          <p class="stage-foe-name pix">{boss.name}</p>
-          <ElementChip element={boss.element} context="boss" />
-          <ArmourChip armour={card.armour} />
-        </div>
+        <BossHead name={boss.name} element={boss.element} armour={card.armour} />
         <p class="stage-move" aria-live="polite">
           {moveLine ?? ' '}
         </p>

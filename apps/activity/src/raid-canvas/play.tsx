@@ -211,9 +211,12 @@ export function ScenePlayer({
   data,
   onLog,
   bareOthers = false,
+  bossScale,
   children,
 }: {
   data: PlayData;
+  /** The boss's picture scale (the scene's, so a stage is as big as the placing scene); absent: the boss's own. */
+  bossScale?: number;
   /** Other players' seats print no name, level or Knack. */
   bareOthers?: boolean;
   /** The fight's text so far, as the beats have landed. */
@@ -247,6 +250,7 @@ export function ScenePlayer({
     <StageV2
       canvas
       bareOthers={bareOthers}
+      {...(bossScale === undefined ? {} : { bossScale })}
       boss={data.boss}
       card={data.card}
       fighters={data.fighters}

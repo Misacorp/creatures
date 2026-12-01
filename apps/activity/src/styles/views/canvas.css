@@ -114,6 +114,23 @@
   pointer-events: auto;
 }
 
+/* The caption (`caption`): one Nameplate at the top centre of the scene; only a button inside it takes touches. */
+.pc-caption {
+  position: absolute;
+  z-index: 1; /* above the scene, under what lies over it (a reveal card, a drawer) */
+  top: 0;
+  left: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pc-caption > * {
+  pointer-events: auto;
+  max-width: 100%;
+}
+
 /*
   The canvas's own tool buttons (`overlay`, `data-no-pan`): one under another down the scene's left edge, each a `vy-hatch` button with
   a `ToolCue` plate. A tool's plate starts at the button's left edge (a long name runs to the right, never off the screen).
