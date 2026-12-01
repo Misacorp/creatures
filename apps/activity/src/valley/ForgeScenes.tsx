@@ -16,7 +16,7 @@ import { creatureName } from '../game';
 import { cssVars } from '../css-vars';
 import { PriceLine } from '../ui/CountBadge';
 import { Nameplate } from '../ui/Nameplate';
-import { CanvasTarget, type Opener } from './PlaceCanvas';
+import { CanvasTarget, SeatTarget, type Opener } from './PlaceCanvas';
 import type { SceneGeometry } from './SceneFrame';
 import { At, CreatureSprite, Pic, SpeechBubble } from './parts';
 import { ANVIL_PROP } from './forge-props';
@@ -65,6 +65,22 @@ export function ambientSpots(others: number, spots: number): number[] {
   return out;
 }
 
+/** The least a target's hit box is, CSS px each way (the touch rule). */
+const MIN_HIT_PX = 44;
+
+/**
+ * A box grown (evenly round its middle) to at least `MIN_HIT_PX` each way at scale `s`; the art does not move. `dy` is how far its top
+ * rose, which a plate placed from the top must add so it stays where it was.
+ */
+function hit(b: { x: number; y: number; w: number; h: number }, s: number) {
+  const need = Math.ceil(MIN_HIT_PX / s);
+  const w = Math.max(b.w, need);
+  const h = Math.max(b.h, need);
+  const dx = Math.floor((w - b.w) / 2);
+  const dy = Math.floor((h - b.h) / 2);
+  return { x: b.x - dx, y: b.y - dy, w, h, dy };
+}
+
 /** A bubble over a spot, `PROP` pixels wide. */
 function Bubble({
   g,
@@ -104,6 +120,11 @@ export interface InsideOpen {
   anvilId: string | null;
   buy: boolean;
   left: 'bag' | 'floor' | 'plans' | 'board' | null;
+}
+
+/** A far smith's target: 14 x 16 scene pixels at (x - 7, y - 14), grown to a touch's size. */
+function smithHit(spot: { x: number; y: number }, s: number) {
+  return hit({ x: spot.x - 7, y: spot.y - 14, w: 14, h: 16 }, s);
 }
 
 export function ForgeInside({
@@ -261,10 +282,7 @@ export function ForgeInside({
           <span key={other.creature.id}>
             <CanvasTarget
               g={g}
-              x={spot.x - 7}
-              y={spot.y - 14}
-              w={14}
-              h={16}
+              {...smithHit(spot, g.s)}
               label={`${who}, ${other.working ? 'at work' : 'at the bench'}. Show who`}
               {...(peek === i
                 ? {}
@@ -273,7 +291,7 @@ export function ForgeInside({
                       nickname: other.creature.name,
                       species: other.creature.species,
                     }),
-                    plateAt: backPlateAt(i, g.s),
+                    plateAt: backPlateAt(i, g.s) + smithHit(spot, g.s).dy,
                   })}
               expanded={peek === i}
               onClick={() => {
@@ -307,13 +325,10 @@ export function ForgeInside({
       />
       <CanvasTarget
         g={g}
-        x={lay.door.x}
-        y={lay.door.y}
-        w={lay.door.w}
-        h={lay.door.h}
+        {...hit(lay.door, g.s)}
         label="The door. Back to the valley"
         plate="Valley"
-        plateAt={doorPlateAt()}
+        plateAt={doorPlateAt() + hit(lay.door, g.s).dy}
         onClick={onOut}
       />
       {visit.anvils.map((anvil, i) => {
@@ -348,18 +363,15 @@ export function ForgeInside({
         );
       })}
       {nextPrice !== null && lay.cells[owned] !== undefined && (
-        <CanvasTarget
+        <SeatTarget
           g={g}
-          x={lay.cells[owned].x}
-          y={lay.cells[owned].y}
-          w={lay.cells[owned].w}
-          h={lay.cells[owned].h}
-          slot
-          label="A new anvil. Buy it"
-          plate="New anvil"
+          box={lay.cells[owned]}
+          emptyPlate="New anvil"
+          labels={{ free: 'A new anvil. Buy it', taken: 'A new anvil. Buy it' }}
+          marker="buy"
           plateAt={PLATE_AT}
           expanded={open.buy}
-          disabled={busy}
+          busy={busy}
           onClick={onBuy}
         >
           <span
@@ -369,14 +381,15 @@ export function ForgeInside({
           >
             <Pic sprite={ANVIL_PROP} scale={g.s} />
           </span>
-          <span class="cv-price">
+          <span class="cv-price fi-price">
             <PriceLine price={anvilPrice(nextPrice)} />
           </span>
-        </CanvasTarget>
+        </SeatTarget>
       )}
       <CanvasTarget
         g={g}
-        {...lay.plans}
+        {...hit(lay.plans, g.s)}
+        plateAt={lay.plans.h + hit(lay.plans, g.s).dy}
         label="The plans: the blueprints you know. Open"
         plate="Plans"
         expanded={open.left === 'plans'}
@@ -386,7 +399,8 @@ export function ForgeInside({
       />
       <CanvasTarget
         g={g}
-        {...lay.chest}
+        {...hit(lay.chest, g.s)}
+        plateAt={lay.chest.h + hit(lay.chest, g.s).dy}
         label={`The bag${bagFull ? ', full' : ''}. Open`}
         plate="Bag"
         expanded={open.left === 'bag'}
@@ -396,7 +410,8 @@ export function ForgeInside({
       />
       <CanvasTarget
         g={g}
-        {...lay.crate}
+        {...hit(lay.crate, g.s)}
+        plateAt={lay.crate.h + hit(lay.crate, g.s).dy}
         label={`The floor: ${waiting === 0 ? 'nothing waiting' : `${String(waiting)} pieces waiting`}. Open`}
         plate="Floor"
         plateX={FLOOR_PLATE_X}

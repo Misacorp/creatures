@@ -63,6 +63,9 @@ export function placesLabel(waiting: number): string {
   return waiting === 0 ? 'Places' : `Places, ${String(waiting)} waiting`;
 }
 
+/** The places whose page is a canvas with its own error line, with the valley's systems on. */
+const CANVAS_PLACES: readonly string[] = ['paddock', 'forge', 'signpost', 'fair'];
+
 export function ValleyFrame({
   view,
   creatures,
@@ -87,6 +90,7 @@ export function ValleyFrame({
   onLeave,
   onBook,
   notices,
+  errorNotice,
   away,
   settings,
   sceneless = NO_PLACES,
@@ -137,6 +141,8 @@ export function ValleyFrame({
   onBook: (book: 'journal' | 'stats' | 'house') => void;
   /** Errors, notes, the wipe notice and the level-reset card, over the valley as over the tab pages. */
   notices: ComponentChildren;
+  /** The server's last error as a line under the notices; left out while a canvas place is open (it shows the error in its own `.pc-error`). */
+  errorNotice?: ComponentChildren;
   /** The "While you were away" paper, over the map: the game passes null (the welcome-back Gazette, `gazette/WelcomeBack`, is a sheet of its own); the workbench demo still shows the paper here. */
   away: ComponentChildren;
   /** The Settings page when it is open (it takes the screen; the rest stays mounted under it); else null. */
@@ -240,10 +246,21 @@ export function ValleyFrame({
       {children}
     </>
   );
+  // A canvas place shows the error in its own line (`.pc-error`): the frame's copy would show it twice.
+  const canvasOpen =
+    visit !== null &&
+    ((view.kind === 'soon' && view.place === 'bonfire') ||
+      marketPage ||
+      visitorPage ||
+      schoolPage ||
+      (view.kind === 'place' && CANVAS_PLACES.includes(view.place)));
   const settingsOpen = settings !== null && settings !== false;
   return (
     <div class="vy-frame" data-view={view.kind} data-place={place?.id ?? 'valley'}>
-      <div class="vy-notices">{notices}</div>
+      <div class="vy-notices">
+        {notices}
+        {canvasOpen ? null : errorNotice}
+      </div>
       {settingsOpen && <div class="vy-page">{settings}</div>}
       <div class="vy-body" hidden={settingsOpen}>
         {view.kind === 'valley' && (
@@ -309,6 +326,7 @@ export function ValleyFrame({
                 onOpen('paddock');
               }}
               level={bonfireLevel}
+              error={error}
               {...(tagState === undefined ? {} : { tagState })}
               {...(commons === undefined ? {} : { commons, acorns, busy })}
               {...(commonsStart === undefined ? {} : { start: commonsStart })}
@@ -323,6 +341,7 @@ export function ValleyFrame({
               acorns={acorns}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={market}
               {...(commons === undefined ? {} : { commons })}
               trayInput={tray}
@@ -347,6 +366,7 @@ export function ValleyFrame({
               purse={visitor.purse}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={visitor.actions}
               {...(visitor.start === undefined ? {} : { start: visitor.start })}
               onOpenPaddock={() => {
@@ -369,6 +389,8 @@ export function ValleyFrame({
               zone={school.zone}
               actions={school.actions}
               trayInput={tray}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               onOpenPaddock={() => {
                 onOpen('paddock');
               }}

@@ -184,7 +184,7 @@ describe('the visitor canvas: the scene', () => {
     expect(labels(p).some((n) => /builders|helper|project/i.test(n))).toBe(false);
   });
 
-  it('the creature tray stays under the scene, and a creature opens the Paddock', () => {
+  it('the creature tray stays under the scene, and a tap on a creature opens its card in the right drawer, with the way on to the Paddock', () => {
     let opened = 0;
     const { page: p } = draw({
       paddock: () => {
@@ -195,6 +195,11 @@ describe('the visitor canvas: the scene', () => {
     const mons = byClass(below, 'vy-mon');
     expect(mons).toHaveLength(creatures.length);
     p.click(mons[0] as FakeElement);
+    // The card is a drawer step (a page on a phone), the Paddock one more tap away.
+    expect(opened).toBe(0);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(1);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    p.click(byName(p.root, 'button', /Open in the Paddock/)[0] as FakeElement);
     expect(opened).toBe(1);
   });
 

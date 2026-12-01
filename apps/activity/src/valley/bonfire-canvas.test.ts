@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ART_Y,
-  CLUSTER_PAD,
-  SCALE_MAX,
-  SCALE_MIN,
-  bonfireLayout,
-  bonfireSceneDraw,
-  bonfireScale,
-  edgeDressing,
-  fireTarget,
-  groundArea,
-  groundBlocks,
-  modeFor,
-  resettlePlaced,
-  settleOnGround,
-} from './bonfire-canvas';
+import { bonfireBlocks, bonfireFit, bonfireSceneDraw, fireTarget } from './bonfire-canvas';
 import { fireSpots, FIRE_BOX, GRAND_BOX, GROUND_MARGIN, moreSpot } from './bonfire-cast';
-import { SKY_BELOW_ART_TOP } from './place-scene';
+import { ART_Y, SCALE, modeFor, placeLayout, placeScale } from './place-layout';
+import { groundArea, resettlePlaced, settleOnGround } from './place-ground';
+import { CLUSTER_PAD, SKY_BELOW_ART_TOP, edgeDressing } from './place-scene';
 import {
   CORNER,
   CORNER_AT,
@@ -43,7 +30,7 @@ const SIZES: [number, number][] = [
 ];
 
 const geometry = (width: number, height: number, grand: boolean, corner: boolean) =>
-  sceneGeometry(width, height, bonfireScale(width, height, grand, corner));
+  sceneGeometry(width, height, placeScale(width, height, bonfireFit(grand, corner)));
 
 const each = (check: (w: number, h: number, grand: boolean, corner: boolean) => void): void => {
   for (const [w, h] of SIZES) {
@@ -56,34 +43,35 @@ const each = (check: (w: number, h: number, grand: boolean, corner: boolean) => 
 describe('the Bonfire canvas: the scale', () => {
   it('is a whole number from the phone’s to the biggest, and a taller window never gets a smaller one', () => {
     each((w, h, grand, corner) => {
-      const s = bonfireScale(w, h, grand, corner);
+      const s = placeScale(w, h, bonfireFit(grand, corner));
       expect(Number.isInteger(s)).toBe(true);
-      expect(s).toBeGreaterThanOrEqual(SCALE_MIN);
-      expect(s).toBeLessThanOrEqual(SCALE_MAX);
-      expect(bonfireScale(w, h + 300, grand, corner)).toBeGreaterThanOrEqual(s);
+      expect(s).toBeGreaterThanOrEqual(SCALE.min);
+      expect(s).toBeLessThanOrEqual(SCALE.max);
+      expect(placeScale(w, h + 300, bonfireFit(grand, corner))).toBeGreaterThanOrEqual(s);
     });
   });
 
   it('fills a laptop: bigger than the old fire, which was never over 6', () => {
-    expect(bonfireScale(1440, 800, false, false)).toBe(8);
-    expect(bonfireScale(1440, 800, false, true)).toBeGreaterThanOrEqual(6);
-    expect(bonfireScale(1100, 780, false, true)).toBeGreaterThanOrEqual(6);
+    // The "+N more" button keeps its 44 px (the least a phone target is), which takes a scale from the biggest laptop.
+    expect(placeScale(1440, 800, bonfireFit(false, false))).toBeGreaterThanOrEqual(7);
+    expect(placeScale(1440, 800, bonfireFit(false, true))).toBeGreaterThanOrEqual(6);
+    expect(placeScale(1100, 780, bonfireFit(false, true))).toBeGreaterThanOrEqual(6);
   });
 
   it('a corner below the fire costs a phone nothing in width, a hearth at the top level gets the room back', () => {
     for (const grand of [false, true]) {
-      expect(bonfireScale(390, 780, grand, false)).toBeGreaterThanOrEqual(
-        bonfireScale(390, 780, grand, true),
+      expect(placeScale(390, 780, bonfireFit(grand, false))).toBeGreaterThanOrEqual(
+        placeScale(390, 780, bonfireFit(grand, true)),
       );
     }
-    expect(bonfireScale(390, 780, false, true)).toBe(4);
+    expect(placeScale(390, 780, bonfireFit(false, true))).toBe(4);
   });
 
   it('the corner goes beside the fire on a wide window and under it on a phone', () => {
-    expect(modeFor(98, false, true)).toBe('below');
-    expect(modeFor(260, false, true)).toBe('beside');
-    expect(modeFor(98, false, false)).toBe('none');
-    expect(modeFor(500, true, false)).toBe('none');
+    expect(modeFor(98, bonfireFit(false, true))).toBe('below');
+    expect(modeFor(260, bonfireFit(false, true))).toBe('beside');
+    expect(modeFor(98, bonfireFit(false, false))).toBe('none');
+    expect(modeFor(500, bonfireFit(true, false))).toBe('none');
   });
 });
 
@@ -91,14 +79,14 @@ describe('the Bonfire canvas: the layout', () => {
   it('keeps the fire, its ring and the corner inside the scene, and the corner clear of the ring', () => {
     each((w, h, grand, corner) => {
       const g = geometry(w, h, grand, corner);
-      const lay = bonfireLayout(g, grand, corner);
+      const lay = placeLayout(g, bonfireFit(grand, corner));
       const name = `${String(w)}x${String(h)} ${grand ? 'grand' : 'plain'} ${corner ? 'corner' : 'no corner'}`;
       expect(lay.box.y, name).toBeGreaterThanOrEqual(ART_Y);
       expect(lay.box.y + lay.box.height, name).toBeLessThanOrEqual(g.H);
       expect(lay.mode === 'none', name).toBe(!corner);
       if (lay.corner === null) return;
       // The corner is whole in the scene (a phone at the smallest scale may be narrower than it: then it is the one that cannot).
-      if (g.s > SCALE_MIN) {
+      if (g.s > SCALE.min) {
         expect(lay.corner.x, name).toBeGreaterThanOrEqual(0);
         expect(lay.corner.x + CORNER.w, name).toBeLessThanOrEqual(g.W);
         expect(
@@ -108,16 +96,16 @@ describe('the Bonfire canvas: the layout', () => {
       }
       // Under the ring or beside it, never over it: the seats and the "+N more" button under the front seat end above or left of it.
       const front = lay.box.y + (grand ? 74 : 80);
-      const under = Math.ceil((PLATE_ROW_PX + 40) / g.s);
+      const under = Math.ceil((PLATE_ROW_PX + 48) / g.s);
       if (lay.mode === 'below') expect(lay.corner.y, name).toBeGreaterThanOrEqual(front + under);
       else expect(lay.corner.x, name).toBeGreaterThan(lay.box.x + (grand ? 82 : 60));
     });
   });
 
-  it('shows at least the front three creatures on a phone with a corner, with or without a "+N more" under them', () => {
+  it('shows at least the front three creatures round the fire on a phone with a corner, with or without a "+N more" under them', () => {
     for (const grand of [false, true]) {
       const g = geometry(390, 780, grand, true);
-      const lay = bonfireLayout(g, grand, true);
+      const lay = placeLayout(g, bonfireFit(grand, true));
       const many = Array.from({ length: 7 }, (_, i) => ({
         creature: {
           id: `c${String(i)}`,
@@ -130,6 +118,7 @@ describe('the Bonfire canvas: the layout', () => {
         warm: false,
       }));
       const spots = fireSpots(many, lay.box, g, { grand });
+      // A plate is reserved at its full width: the grand hearth's front seats stand a plate's reserve apart so three still fit.
       expect(spots.length).toBeGreaterThanOrEqual(3);
       const bounds = standBounds(g);
       const gap = plateGap(g.s);
@@ -143,8 +132,8 @@ describe('the Bonfire canvas: the layout', () => {
   it('is the same for the same window every time, and centres the working area', () => {
     for (const grand of [false, true]) {
       const g = geometry(1440, 800, grand, true);
-      const one = bonfireLayout(g, grand, true);
-      expect(bonfireLayout(g, grand, true)).toEqual(one);
+      const one = placeLayout(g, bonfireFit(grand, true));
+      expect(placeLayout(g, bonfireFit(grand, true))).toEqual(one);
       const mid = (one.extent.left + one.extent.right) / 2;
       expect(Math.abs(mid - g.cx)).toBeLessThanOrEqual(CORNER.w / 2 + 10);
     }
@@ -221,7 +210,7 @@ describe('the Bonfire canvas: the edges of the scene', () => {
   it('dresses only past the working area, never over the fire, its seats or the corner', () => {
     each((w, h, grand, corner) => {
       const g = geometry(w, h, grand, corner);
-      const lay = bonfireLayout(g, grand, corner);
+      const lay = placeLayout(g, bonfireFit(grand, corner));
       for (const p of edgeDressing(g, lay.box, lay.extent)) {
         const width = p.sprite.rows[0]?.length ?? 0;
         const clear = p.x + width <= lay.extent.left || p.x >= lay.extent.right;
@@ -237,7 +226,7 @@ describe('the Bonfire canvas: the edges of the scene', () => {
   it('puts nothing below the scene, keeps every piece at least partly in view, and is the same every time', () => {
     each((w, h, grand, corner) => {
       const g = geometry(w, h, grand, corner);
-      const lay = bonfireLayout(g, grand, corner);
+      const lay = placeLayout(g, bonfireFit(grand, corner));
       const one = edgeDressing(g, lay.box, lay.extent);
       expect(edgeDressing(g, lay.box, lay.extent)).toEqual(one);
       for (const p of one) {
@@ -252,12 +241,12 @@ describe('the Bonfire canvas: the edges of the scene', () => {
   it('fills more of a wide window than of a phone, and draws back to front', () => {
     const count = (w: number, h: number) => {
       const g = geometry(w, h, false, false);
-      const lay = bonfireLayout(g, false, false);
+      const lay = placeLayout(g, bonfireFit(false, false));
       return edgeDressing(g, lay.box, lay.extent).length;
     };
     expect(count(1920, 1000)).toBeGreaterThan(count(390, 700));
     const g = geometry(1920, 1000, false, false);
-    const lay = bonfireLayout(g, false, false);
+    const lay = placeLayout(g, bonfireFit(false, false));
     const feet = edgeDressing(g, lay.box, lay.extent).map((p) => p.y + p.sprite.rows.length);
     expect(feet).toEqual([...feet].sort((a, b) => a - b));
   });
@@ -273,7 +262,7 @@ describe('the Bonfire canvas: the edges of the scene', () => {
     const table = cornerSprite('table');
     expect(plain.some((p) => p.sprite === table)).toBe(true);
     expect(none.some((p) => p.sprite === table)).toBe(false);
-    const lay = bonfireLayout(g, true, true);
+    const lay = placeLayout(g, bonfireFit(true, true));
     const last = built[built.length - 1];
     expect(last).toMatchObject({ x: lay.box.x, y: lay.box.y });
     const grass = none.filter((p) => p.sprite.rows.length === 16 && p.y >= 0);
@@ -315,8 +304,8 @@ describe('the Bonfire canvas: the ground (Misa, 2026-11-16: creatures floated ab
       for (const grand of [false, true]) {
         for (const corner of [false, true]) {
           const g = geometry(w, h, grand, corner);
-          const lay = bonfireLayout(g, grand, corner);
-          const blocks = groundBlocks(g, lay, grand);
+          const lay = placeLayout(g, bonfireFit(grand, corner));
+          const blocks = bonfireBlocks(g, lay, grand);
           for (const n of [1, 3, 5, 7, 8, 10]) {
             const spots = fireSpots(crowd(n), lay.box, g, { grand });
             const name = `${String(w)}x${String(h)} grand ${String(grand)} corner ${String(corner)} x${String(n)}`;
@@ -339,7 +328,7 @@ describe('the Bonfire canvas: the ground (Misa, 2026-11-16: creatures floated ab
   it('seats seven creatures round the fire on a wide window', () => {
     for (const grand of [false, true]) {
       const g = geometry(2560, 1080, grand, false);
-      const lay = bonfireLayout(g, grand, false);
+      const lay = placeLayout(g, bonfireFit(grand, false));
       expect(fireSpots(crowd(7), lay.box, g, { grand })).toHaveLength(7);
     }
   });
@@ -347,9 +336,9 @@ describe('the Bonfire canvas: the ground (Misa, 2026-11-16: creatures floated ab
   it('keeps a dropped creature on the ground: the sky clamps down, trees and the fire push it out', () => {
     for (const grand of [false, true]) {
       const g = geometry(1920, 1080, grand, true);
-      const lay = bonfireLayout(g, grand, true);
-      const area = groundArea(g, lay.box);
-      const blocks = groundBlocks(g, lay, grand);
+      const lay = placeLayout(g, bonfireFit(grand, true));
+      const area = groundArea(g, lay.horizon);
+      const blocks = bonfireBlocks(g, lay, grand);
       expect(area.y + 16).toBeGreaterThanOrEqual(lay.box.y + SKY_BELOW_ART_TOP + GROUND_MARGIN);
       // Dropped high in the sky (and over the fire): lands on the ground, over nothing.
       const sky = settleOnGround({ x: lay.box.x + 20, y: 0 }, area, blocks, [], g.s);
@@ -382,8 +371,8 @@ describe('the Bonfire canvas: the ground (Misa, 2026-11-16: creatures floated ab
 
 describe('the Bonfire canvas: a hand-placed creature after the seats turn over', () => {
   const g = geometry(1920, 1080, false, true);
-  const lay = bonfireLayout(g, false, true);
-  const area = groundArea(g, lay.box);
+  const lay = placeLayout(g, bonfireFit(false, true));
+  const area = groundArea(g, lay.horizon);
 
   it('keeps a spot nobody sits near, and moves one a seat now lands on to the nearest free spot', () => {
     const away = { id: 'a', x: area.x + 4, y: area.y + 4 };

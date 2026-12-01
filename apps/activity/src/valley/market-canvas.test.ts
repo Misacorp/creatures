@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { SCALE_MAX, SCALE_MIN } from './bonfire-canvas';
 import { CORNER, TABLE_BOX } from './builders-corner';
+import { cornerGround } from './builders-corner-art';
 import {
   BROKER_AT,
   FRONT_FEET,
   STALL_BOX,
   STALL_H,
   STALL_W,
-  marketLayout,
-  marketScale,
+  marketFit,
   marketSceneDraw,
-  modeFor,
 } from './market-canvas';
+import { SCALE, modeFor, placeLayout, placeScale } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
+
+const SCALE_MIN = SCALE.min;
+const SCALE_MAX = SCALE.max;
+const marketScale = (w: number, h: number, corner: boolean): number =>
+  placeScale(w, h, marketFit(corner));
+const marketLayout = (g: Parameters<typeof placeLayout>[0], corner: boolean) =>
+  placeLayout(g, marketFit(corner));
+const modeAt = (width: number, corner: boolean) => modeFor(width, marketFit(corner));
 
 const SIZES: [number, number][] = [
   [360, 600],
@@ -51,10 +58,10 @@ describe('the Market canvas: the scale', () => {
   });
 
   it('puts the corner beside the stall on a wide window and under it on a phone', () => {
-    expect(modeFor(98, true)).toBe('below');
-    expect(modeFor(260, true)).toBe('beside');
-    expect(modeFor(98, false)).toBe('none');
-    expect(modeFor(500, false)).toBe('none');
+    expect(modeAt(98, true)).toBe('below');
+    expect(modeAt(260, true)).toBe('beside');
+    expect(modeAt(98, false)).toBe('none');
+    expect(modeAt(500, false)).toBe('none');
   });
 });
 
@@ -91,6 +98,13 @@ describe('the Market canvas: the layout', () => {
     });
   });
 
+  it('stands the corner 10 scene pixels from the stall, as in every place', () => {
+    const g = geometry(1100, 800, true);
+    const lay = marketLayout(g, true);
+    expect(lay.mode).toBe('beside');
+    expect((lay.corner?.x ?? 0) - (lay.box.x + STALL_W)).toBe(10);
+  });
+
   it('centres the working area sideways', () => {
     const g = geometry(1440, 800, true);
     const lay = marketLayout(g, true);
@@ -122,7 +136,11 @@ describe('the Market canvas: the scene', () => {
     const scaffolded = marketSceneDraw(6, null, true)(g);
     expect(scaffolded.length).toBe(plain.length + 1);
     const withCorner = marketSceneDraw(0, { material: 'timber', size: 's' }, true)(g);
-    expect(withCorner.length).toBeGreaterThan(plain.length);
+    // The corner stands on its one worksite patch (it used to be many dirt tiles, so count no pieces).
+    const patch = JSON.stringify(cornerGround(CORNER.w).sprite.rows);
+    const isPatch = (p: { sprite: { rows: unknown } }) => JSON.stringify(p.sprite.rows) === patch;
+    expect(plain.some(isPatch)).toBe(false);
+    expect(withCorner.some(isPatch)).toBe(true);
     // Grass reaches every edge.
     const maxX = Math.max(...plain.map((p) => p.x + (p.sprite.rows[0]?.length ?? 0)));
     const maxY = Math.max(...plain.map((p) => p.y + p.sprite.rows.length));

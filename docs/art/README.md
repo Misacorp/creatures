@@ -47,6 +47,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [Place props](#valley-place-props) | draft | 4 | 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign. |
 | [Valley places: posters](#valley-posters) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [The School's visiting teacher](#valley-school) | draft | 4 | 2026-11-03 (via the valley session, Misa's round 22 decision): show the visiting teacher with no banner: the bell swings, a lectern at the door, a bench of students, a teacher prop. |
+| [Shared marks: ground, empty spots, shadows](#valley-shared-marks) | draft | 9 | 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places. |
 | [Valley sky, day and night](#valley-sky) | draft | 2 | 2026-11-03 (Q50, via the valley session): place screens drop the poster; Misa likes "the added depth of having a sky in the background ... We'd just need the proper sky images. Eventually the sky backdrop could vary based on location." |
 | [Valley building levels: the shared materials](#valley-tiers) | draft | 5 | 2026-11-09 (Misa): buildings get better level by level and may change material; the same level shares a motif across buildings, like a new town hall look. |
 | [Void, a raid boss, three foes and two floor bosses](#void-foes) | draft | 6 | 2026-10-31: a Void raid boss, dungeon foes and dungeon bosses. |
@@ -1251,6 +1252,35 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `school-lectern` | free |  | draft | A small lectern for the yard, 22x17: an open book on a slanted board, a short post and a flared foot; the teacher stands to its left. Foot point (10, 15). The camp lectern stays for places where a big desk fits. |
 | `school-bell` | free |  | draft | The School's bell at rest, 6x6 over the cupola opening at (27, 7) on the School sprite; `left` and `right` are the two swung frames. |
 | `teacher-cap` | free |  | draft | The teacher's mortarboard with a gold tassel, 16x8, worn over the head top of a 16x16 creature (top row two rows above the head top). Light blue rim on the board's top edge and a lighter underside line and band keep it readable on dark ground. Variants: worn by Splashet, Sproutle and Zipmouse (small head: the cap sits one row lower and drops the cap's under row (row 4, the cap band under the board) so the ears show above the board). |
+
+<a id="valley-shared-marks"></a>
+
+## Shared marks: ground, empty spots, shadows
+
+![Shared marks: ground, empty spots, shadows](valley-shared-marks.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places.
+- **Source:** `apps/activity/src/sprites/concepts/valley-shared-marks.ts` (draw it with `pnpm art valley-shared-marks`)
+- **Sheet of:** `170c86c8ff99`
+- Why: the builders' corner stood on a hard-edged dirt square, empty spots (School "Seat", Forge "New anvil", Market "Broker"/"Helper", House "Big floor") were dashed CSS boxes over the pixel art, and creatures on grass had no ground contact.
+- All pieces are `free` art with no outline, valley glow look: the night palette is the main one, `alts.day` recolours the same pixels. The backdrop is the valley grass (night recolour, `alts.day` the normal tile), as in `valley-glow`.
+- Work-site ground (48x20, 80x28, 112x36): trodden dirt with wood chips and pebbles and a dithered, lumpy edge (solid core, then a checker of dark dirt, then a sparse fringe, a few grass tufts) with no straight sides or corners, like the hearth ring and the school yard. Draw it on the grass under the work site, centred on the site; props and creatures stand on it. By night a dark dirt, by day the school yard's tan.
+- Empty-spot markers (`spot-creature` 20x20, `spot-seat` 20x10, `spot-anvil` 24x20): a dotted chalk ring on the ground, with a faint ghost of a small round creature (creature), a faint flat cushion (seat) or a chalk outline of an anvil (anvil). Draw the marker where the creature or anvil would stand: for `spot-creature` the ring is the bottom 8 rows, so the creature's feet row goes on the ring centre (about y 15 in the sprite), centred on x. Show `hover` (a brighter, gold-tinted ring) while the pointer is over it or on tap; `hover-day` is the same for the day palette. Nothing is clickable in the art: the code puts a transparent hit area over the marker. They are meant to be quiet; no text, no box.
+- Shadows (`shadow-s` 12x3, `shadow-m` 16x4, `shadow-l` 24x5): a dithered dark oval, a solid core, a checker of two tones and a checker edge, never a solid black blob. Draw it under a creature, centred on x under the sprite's bottom row, one row below the feet (the shadow's top row is the row under the feet row), before the creature. Size by creature size (16x16 uses `shadow-m`, small ones `shadow-s`, bosses and 24 px sprites `shadow-l`). By day a darker grass tone, by night a near-black teal; both are meant to sit on the valley grass only.
+- Variations of `spot-creature`: A (main) a dotted ring with a faint round ghost standing in it; B a hollow stool or cushion with the ghost sitting on it; C only a dotted ring with a "+" of four pairs of pixels. Pick: A, because the ghost says "a creature goes here" at 1x without any explanation, the ring grounds it like the shadows and ground, and B and C need a second glance (B reads as furniture, C as a map marker).
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `worksite-ground-s` | free |  | draft | Work-site ground, 48x20: trodden dirt with a few wood chips and pebbles and a dithered organic edge into the grass. Centred under a small work site (an anvil, a stall). Night dark dirt, day tan. |
+| `worksite-ground-m` | free |  | draft | Work-site ground, 80x28: the same dirt for a medium work site (the builders' corner). Centred under the site. |
+| `worksite-ground-l` | free |  | draft | Work-site ground, 112x36: the same dirt for a large work site (a forge yard, a market plot). Centred under the site. |
+| `spot-creature` | free |  | draft | Empty creature spot, 20x20: a dotted chalk ring on the ground with a faint ghost of a small round creature standing in it; the ring is the bottom 8 rows, feet row at about y 15, centred on x. `hover` is the gold-tinted ring (`hover-day` for the day palette). Variations: A (main) ring with ghost; B a hollow stool or cushion with the ghost on it; C the dotted ring with a "+" of four pixel pairs. Pick: A, because the ghost says "a creature goes here" at 1x and the ring matches the shadows and ground; B reads as furniture and C as a map marker. |
+| `spot-seat` | free |  | draft | Empty bench seat, 20x10: the chalk ring flattened, with a faint cushion. Centred on the seat point; the creature's feet row goes on the ring centre (y 4 or 5). `hover` and `hover-day` are the gold-tinted versions. |
+| `spot-anvil` | free |  | draft | Empty anvil spot, 24x20: a faint chalk outline of an anvil (horn to the left) on the floor with a dotted ring of dust under it, for an anvil not yet bought. Centred on the anvil's place; the ring is the floor line (about y 16). `hover` and `hover-day` are the gold-tinted versions. |
+| `shadow-s` | free |  | draft | Creature shadow, 12x3, for small creatures: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-m` | free |  | draft | Creature shadow, 16x4, for a 16x16 creature: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-l` | free |  | draft | Creature shadow, 24x5, for large sprites: draw centred under the sprite's bottom row, one row below the feet. |
 
 <a id="valley-sky"></a>
 

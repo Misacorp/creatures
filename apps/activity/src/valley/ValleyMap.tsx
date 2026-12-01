@@ -252,7 +252,8 @@ export function ValleyMap({
           </ul>
         </div>
       </div>
-      <PanHint target={scrollerRef} id="valley" />
+      {/* Only a map that really pans: a desktop that crops its grass overflows the box without scrolling (`overflow: clip`). */}
+      {fit.pans && <PanHint target={scrollerRef} id="valley" />}
       {arrows
         .filter((a) => tabY.has(a.place))
         .map((a) => {

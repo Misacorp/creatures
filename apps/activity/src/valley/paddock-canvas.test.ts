@@ -1,31 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { homeInput } from '../workbench/home-sample';
-import { SCALE_MAX, SCALE_MIN } from './bonfire-canvas';
 import { CORNER } from './builders-corner';
 import { withCommons } from './commons-sample';
+import { GROUND_MARGIN } from './bonfire-cast';
 import {
   MAX_AT_GATE,
   SIGN_SIZE,
-  creaturesSpot,
+  paddockBlocks,
+  paddockFit,
   paddockSceneDraw,
   signBox,
   underFront,
   gateSpots,
   gateTarget,
-  meadowAt,
-  meadowFor,
-  modeFor,
   paddockLayout,
-  paddockScale,
   roamersOf,
   whereLine,
+  yardFits,
   yardFor,
   PADDOCK_HAS_ROW,
   PADDOCK_VARIATION,
 } from './paddock-canvas';
-import { CREATURE_PX, PADDOCK_ROAM_AREA } from './place-cast';
-import { PLATE_ROW_PX, standBounds } from './place-plates';
+import { CREATURE_PX } from './place-cast';
+import { groundArea } from './place-ground';
+import { SCALE, modeFor, placeScale } from './place-layout';
+import { PLATE_ROW_PX, plateGap, standBounds } from './place-plates';
 import { artSize } from './place-scene';
+import { crowdSlots } from './valley-logic';
 import { sampleValley } from './signpost-sample';
 import { sceneGeometry } from './SceneFrame';
 
@@ -33,6 +34,8 @@ const SIZES: [number, number][] = [
   [360, 600],
   [390, 700],
   [390, 780],
+  [390, 844],
+  [412, 780],
   [700, 600],
   [1100, 700],
   [1100, 780],
@@ -41,34 +44,109 @@ const SIZES: [number, number][] = [
 ];
 
 const geometry = (width: number, height: number, corner: boolean) =>
-  sceneGeometry(width, height, paddockScale(width, height, corner));
+  sceneGeometry(width, height, placeScale(width, height, paddockFit(corner)));
 
 const each = (check: (w: number, h: number, corner: boolean) => void): void => {
   for (const [w, h] of SIZES) for (const corner of [false, true]) check(w, h, corner);
 };
 
-describe('the Paddock canvas: the yard fills the meadow', () => {
-  it('spreads over the whole width and height of the scene at every size, ends above the sign and short of a corner beside it', () => {
+/** Whether a creature with its top-left at (`x`, `y`) stands over a box. */
+const over = (
+  at: { x: number; y: number },
+  r: { x: number; y: number; width: number; height: number },
+): boolean =>
+  at.x > r.x - CREATURE_PX &&
+  at.x < r.x + r.width &&
+  at.y > r.y - CREATURE_PX &&
+  at.y < r.y + r.height;
+
+describe('the Paddock canvas: the yard is ground (never the sky, never over a tree)', () => {
+  it('lies inside the scene, on the ground below the horizon, inside the working area, above the sign and clear of a corner', () => {
     each((w, h, corner) => {
       const g = geometry(w, h, corner);
       const lay = paddockLayout(g, corner);
       const bounds = standBounds(g);
-      const yard = yardFor(g, lay, bounds);
-      const old = meadowFor(g, lay);
-      // Never smaller than the old meadow, and the whole stand width unless a corner stands beside it.
-      expect(yard.width).toBeGreaterThanOrEqual(old.width);
-      expect(yard.x).toBe(bounds.x);
+      const yard = yardFor(g, lay);
+      const name = `${String(w)}x${String(h)} ${corner ? 'corner' : 'no corner'}`;
+      expect(yard.x, name).toBeGreaterThanOrEqual(bounds.x);
+      expect(yard.x + yard.width, name).toBeLessThanOrEqual(bounds.x + bounds.width);
+      expect(yard.x, name).toBeGreaterThanOrEqual(lay.ring.left);
+      expect(yard.x + yard.width - 1 + CREATURE_PX, name).toBeLessThanOrEqual(lay.ring.right);
+      // Feet at least `GROUND_MARGIN` under the horizon: never above it.
+      expect(yard.y + CREATURE_PX, name).toBeGreaterThanOrEqual(lay.horizon + GROUND_MARGIN);
+      expect(yard.y, name).toBeGreaterThanOrEqual(groundArea(g, lay.horizon).y);
+      expect(signBox(g, lay).y, name).toBeGreaterThan(yard.y + yard.height);
       if (lay.mode === 'beside' && lay.corner !== null) {
-        expect(yard.x + yard.width).toBeLessThanOrEqual(lay.corner.x - CREATURE_PX);
-      } else {
-        expect(yard.x + yard.width).toBe(bounds.x + bounds.width);
+        expect(yard.x + yard.width, name).toBeLessThanOrEqual(lay.corner.x - CREATURE_PX);
       }
-      // Feet on the grass at the top, the sign's row at the bottom.
-      expect(yard.y).toBeGreaterThanOrEqual(lay.box.y);
-      expect(yard.y + yard.height).toBe(old.y + old.height);
-      expect(yard.height).toBeGreaterThanOrEqual(old.height);
-      expect(signBox(g, lay).y).toBeGreaterThan(yard.y + yard.height);
+      if (lay.mode === 'below' && lay.corner !== null) {
+        expect(yard.y + yard.height + CREATURE_PX, name).toBeLessThanOrEqual(lay.corner.y);
+      }
     });
+  });
+
+  it('is clear of every tree, bush, rock, flower, the corner and the sign: a roamer is never over one', () => {
+    each((w, h, corner) => {
+      const g = geometry(w, h, corner);
+      const lay = paddockLayout(g, corner);
+      const blocks = paddockBlocks(g, lay);
+      // With newcomers at the gate the yard is cut short; without, it runs to the working area's edge.
+      for (const stop of [Infinity, lay.box.x + 62 - CREATURE_PX + 1]) {
+        const yard = yardFor(g, lay, stop);
+        for (let y = yard.y; y < yard.y + yard.height; y += 2) {
+          for (let x = yard.x; x < yard.x + yard.width; x += 2) {
+            for (const r of blocks) {
+              expect(
+                over({ x, y }, r),
+                `${String(w)}x${String(h)} ${corner ? 'corner' : 'no corner'}: over a block at ${String(x)},${String(y)}`,
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    });
+  });
+
+  it('keeps room for some creatures at every size, and the rest are "+N more"', () => {
+    each((w, h, corner) => {
+      const g = geometry(w, h, corner);
+      const yard = yardFor(g, paddockLayout(g, corner));
+      expect(yardFits(yard, plateGap(g.s)), `${String(w)}x${String(h)}`).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it('never lets two roamers’ name plates intersect (a plate is reserved at its full 120 px), at 390, 412 and 1100', () => {
+    for (const [w, h] of [
+      [390, 844],
+      [412, 780],
+      [1100, 800],
+    ] as const) {
+      for (const corner of [false, true]) {
+        const g = geometry(w, h, corner);
+        const yard = yardFor(g, paddockLayout(g, corner));
+        const gap = plateGap(g.s);
+        const slots = crowdSlots(yard, gap);
+        // The plate: as wide as it can be, centred under the creature's feet, a row high.
+        const plate = (at: { x: number; y: number }) => ({
+          left: at.x + CREATURE_PX / 2 - Math.ceil(120 / g.s) / 2,
+          right: at.x + CREATURE_PX / 2 + Math.ceil(120 / g.s) / 2,
+          top: at.y + CREATURE_PX + 1,
+          bottom: at.y + CREATURE_PX + 1 + Math.ceil(PLATE_ROW_PX / g.s),
+        });
+        for (const [i, a] of slots.entries()) {
+          for (const b of slots.slice(i + 1)) {
+            const p = plate(a);
+            const q = plate(b);
+            const apart =
+              p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top;
+            expect(
+              apart,
+              `${String(w)}x${String(h)}: plates at ${String(a.x)},${String(a.y)} and ${String(b.x)},${String(b.y)}`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
   });
 
   it('has one switch for the creature row, and the default is variation A (the row)', () => {
@@ -80,44 +158,44 @@ describe('the Paddock canvas: the yard fills the meadow', () => {
 describe('the Paddock canvas: the scale', () => {
   it('is a whole number from the phone’s to the biggest, and a taller window never gets a smaller one', () => {
     each((w, h, corner) => {
-      const s = paddockScale(w, h, corner);
+      const s = placeScale(w, h, paddockFit(corner));
       expect(Number.isInteger(s)).toBe(true);
-      expect(s).toBeGreaterThanOrEqual(SCALE_MIN);
-      expect(s).toBeLessThanOrEqual(SCALE_MAX);
-      expect(paddockScale(w, h + 300, corner)).toBeGreaterThanOrEqual(s);
+      expect(s).toBeGreaterThanOrEqual(SCALE.min);
+      expect(s).toBeLessThanOrEqual(SCALE.max);
+      expect(placeScale(w, h + 300, paddockFit(corner))).toBeGreaterThanOrEqual(s);
     });
   });
 
-  it('fills a laptop: much bigger than the old band’s 3 to 6', () => {
-    expect(paddockScale(1440, 800, false)).toBeGreaterThanOrEqual(6);
-    expect(paddockScale(1100, 780, true)).toBeGreaterThanOrEqual(5);
+  it('fills a laptop, and a phone shows the rails and the gate at a scale of 4 (no band of bare grass at 3)', () => {
+    expect(placeScale(1440, 800, paddockFit(false))).toBeGreaterThanOrEqual(6);
+    expect(placeScale(1100, 780, paddockFit(true))).toBeGreaterThanOrEqual(5);
+    expect(placeScale(390, 844, paddockFit(false))).toBeGreaterThanOrEqual(4);
+    expect(placeScale(412, 780, paddockFit(false))).toBeGreaterThanOrEqual(4);
   });
 
   it('the corner goes beside the yard on a wide window and under it on a phone', () => {
-    expect(modeFor(98, true)).toBe('below');
-    expect(modeFor(300, true)).toBe('beside');
-    expect(modeFor(98, false)).toBe('none');
-    expect(modeFor(500, false)).toBe('none');
+    expect(modeFor(98, paddockFit(true))).toBe('below');
+    expect(modeFor(300, paddockFit(true))).toBe('beside');
+    expect(modeFor(98, paddockFit(false))).toBe('none');
+    expect(modeFor(500, paddockFit(false))).toBe('none');
   });
 });
 
 describe('the Paddock canvas: the layout', () => {
-  it('keeps the art, the meadow, the gate and the corner inside the scene, the corner clear of the meadow', () => {
+  it('keeps the art, the gate and the corner inside the scene, the corner clear of the yard', () => {
     each((w, h, corner) => {
       const g = geometry(w, h, corner);
       const lay = paddockLayout(g, corner);
       const name = `${String(w)}x${String(h)} ${corner ? 'corner' : 'no corner'}`;
       expect(lay.mode === 'none', name).toBe(!corner);
       expect(lay.box.y, name).toBeGreaterThanOrEqual(0);
-      const meadow = meadowFor(g, lay);
-      const underFeet = underFront(g.s);
-      expect(meadow.y + meadow.height + CREATURE_PX + underFeet, name).toBeLessThanOrEqual(g.H);
+      const yard = yardFor(g, lay);
+      expect(yard.y + yard.height + CREATURE_PX + underFront(g.s), name).toBeLessThanOrEqual(g.H);
       // The gate's newcomers stand on the scene.
       const gate = gateTarget();
       expect(lay.box.x + gate.x + gate.w, name).toBeLessThanOrEqual(g.W);
-      if (g.s > SCALE_MIN) expect(meadow.x, name).toBeGreaterThanOrEqual(0);
       if (lay.corner === null) return;
-      if (g.s > SCALE_MIN) {
+      if (g.s > SCALE.min) {
         expect(lay.corner.x, name).toBeGreaterThanOrEqual(0);
         expect(lay.corner.x + CORNER.w, name).toBeLessThanOrEqual(g.W);
       }
@@ -125,7 +203,7 @@ describe('the Paddock canvas: the layout', () => {
         g.H,
       );
       if (lay.mode === 'below') {
-        expect(lay.corner.y, name).toBeGreaterThanOrEqual(meadow.y + meadow.height + CREATURE_PX);
+        expect(lay.corner.y, name).toBeGreaterThanOrEqual(yard.y + yard.height + CREATURE_PX);
       } else {
         expect(lay.corner.x, name).toBeGreaterThan(lay.box.x + gate.x + gate.w - 4);
       }
@@ -140,37 +218,35 @@ describe('the Paddock canvas: the layout', () => {
     expect(Math.abs(mid - g.cx)).toBeLessThanOrEqual(CORNER.w / 2 + 10);
   });
 
-  it('gives a taller window’s spare height to the meadow, keeping the rails high', () => {
+  it('stands the rails on the one shared horizon, and gives a taller window’s spare height to the yard', () => {
     const short = geometry(390, 700, false);
     const tall = geometry(390, 900, false);
-    const a = meadowFor(short, paddockLayout(short, false));
-    const b = meadowFor(tall, paddockLayout(tall, false));
+    const a = yardFor(short, paddockLayout(short, false));
+    const b = yardFor(tall, paddockLayout(tall, false));
     expect(b.height).toBeGreaterThan(a.height);
-    expect(paddockLayout(tall, false).box.y).toBeLessThan(tall.H / 4);
+    expect(paddockLayout(tall, false).horizon).toBe(Math.round(tall.H * 0.3));
   });
 
-  it('puts the gate sign (the "Creatures" button) under the meadow’s front row, inside the scene, above the corner, and the sign is the prop’s whole box', () => {
+  it('puts the gate sign (the "Creatures" button) under the yard’s front row, inside the scene, above the corner, and the sign is the prop’s whole box', () => {
     each((w, h, corner) => {
       const g = geometry(w, h, corner);
       const lay = paddockLayout(g, corner);
-      const meadow = meadowFor(g, lay);
-      const spot = creaturesSpot(meadow, g.s);
+      const yard = yardFor(g, lay);
       const sign = signBox(g, lay);
       expect(sign).toMatchObject({ w: 16, h: 16 });
       expect(SIGN_SIZE).toEqual({ width: 16, height: 16 });
-      expect(sign.x + sign.w / 2).toBe(spot.x);
       // Under the front row's feet and its plates: no roamer stands on it.
       expect(sign.y).toBeGreaterThanOrEqual(
-        meadow.y + meadow.height + CREATURE_PX + Math.ceil(PLATE_ROW_PX / g.s),
+        yard.y + yard.height + CREATURE_PX + Math.ceil(PLATE_ROW_PX / g.s),
       );
       // The sign and its plate are inside the scene and above the corner.
       const end = sign.y + sign.h + Math.ceil(PLATE_ROW_PX / g.s);
       expect(end).toBeLessThanOrEqual(g.H);
       if (lay.mode === 'below' && lay.corner !== null)
         expect(end).toBeLessThanOrEqual(lay.corner.y);
-      // The sign is inside the meadow's width, so it never stands under the gate's newcomers or the corner.
-      expect(sign.x).toBeGreaterThanOrEqual(meadow.x);
-      expect(sign.x + sign.w).toBeLessThanOrEqual(meadow.x + meadow.width + CREATURE_PX);
+      // The sign is inside the working area's width, so it never stands under the gate's newcomers or the corner.
+      expect(sign.x).toBeGreaterThanOrEqual(lay.ring.left);
+      expect(sign.x + sign.w).toBeLessThanOrEqual(lay.ring.right);
     });
   });
 
@@ -202,16 +278,6 @@ describe('the Paddock canvas: the gate', () => {
       expect(n.y).toBeGreaterThanOrEqual(t.y);
       expect(n.y + CREATURE_PX).toBeLessThanOrEqual(t.y + t.h);
     }
-  });
-
-  it('the meadow keeps its place the old scene gave it', () => {
-    const m = meadowAt({ x: 10, y: 20 });
-    expect(m).toEqual({
-      x: 10 + PADDOCK_ROAM_AREA.x,
-      y: 20 + PADDOCK_ROAM_AREA.y,
-      width: PADDOCK_ROAM_AREA.width,
-      height: PADDOCK_ROAM_AREA.height,
-    });
   });
 });
 
