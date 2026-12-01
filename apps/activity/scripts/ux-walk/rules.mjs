@@ -241,6 +241,8 @@ export function measure(opts) {
       if (underLayer(el)) continue;
       const over = coveredBy(el);
       // A drawer lies over the scene's edge by design; what it covers there is counted as a fact, not a fault.
+      // So is what a sheet's backdrop dims: the sheet is modal (whether a sheet belongs there is the `no-sheet` rule's).
+      if (over !== null && over.matches('.drawer-backdrop, .sheet-backdrop')) continue;
       if (over !== null && inScene(el) && over.closest('.pc-side') !== null) underDrawer += 1;
       else if (over !== null) bad.push(offender(el, `covered by ${nameOf(over)}`));
     }
