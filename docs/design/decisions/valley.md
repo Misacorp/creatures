@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
+
+ID: `2026-12-01-the-forge-has-a-short-window` · Status: current
+
+**Decision.** (1) Where the normal Forge room would stand at pixel scale 1 (the Discord popout, 800 x 480) and a short arrangement fits at 2 or more, the Forge draws the short one: the same room, the anvils in one row 40 scene pixels apart under the back zone, the bag and the plans left of the room, the crates right of it, the far smiths 22 apart (`forge-interior.ts`, `interiorScale`, `isShortRoom`). Every other window keeps the normal room. The sealed crate's plate steps right when the two crate plates would meet ("Floor" and "Sealed crate" at 360 px wide). (2) The Fairground show stands on the day sky over a lawn (the colours of the show's own sky and lawn), not on a dark void, with what the show says under the arena on a night plate. (3) The project board drawer has the title and the X as its head (a wizard panel), its own steps (give, plaque, collection) keep their one Back, and a step is not drawn as a box inside the card's box. (4) The shuttered stall's sign drawer says only that the stall is shuttered; "Back Thursday" is said once, on the plate. A closed destination's drawer says it once (the note), not again as "Nobody can scout here yet". (5) `ActionButton quiet` is documented in `ux-patterns.md`: one gold action per step.
+
+**Reasoning.** UX audit VW03, VW06, VL03, VW08, VW10 (rules). At 800 x 480 the room's 14 to 16 px targets had overlapping 44 px pads and touching plates; spreading the same pieces sideways gives each target its own pad at scale 2 without changing the room anywhere else. Not done: the fire and buy-a-seat steps still open beside their list on a wide window (Misa's 2026-11-15 pick, "the step opens in the other drawer"); that is a taste call to put to him, not a rule to change.
+
 ## 2026-12-01: Valley UX round: where a drawer shows less, and a gold button is the positive action
 
 ID: `2026-12-01-valley-ux-round-where-a-drawer` · Status: current
