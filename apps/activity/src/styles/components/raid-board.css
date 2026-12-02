@@ -20,7 +20,11 @@
   height: var(--tile-h);
   min-height: 0;
   padding: 0.125rem;
-  overflow: hidden;
+  /*
+    The seat clips its content at its edges (a 4 px margin keeps its own ring), but not above: the fight's numbers rise out of its top edge
+    into the gap over it (`fight-v2.css`, `.slot-fx`), so they never sit on a face. (`clip-path`, not `overflow`, which would clip all sides.)
+  */
+  clip-path: inset(-2.5rem -4px -4px -4px);
 }
 
 .board-row .party-slot:focus-visible {

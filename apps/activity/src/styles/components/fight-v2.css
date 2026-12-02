@@ -102,8 +102,9 @@
 }
 
 /*
-  The numbers and the "KO!" that float over a tile: they sit in the strip above the creature's head (the tile clips what leaves it), so a hit
-  never hides a face or a name. A "KO!" is the one that stays in the middle (the creature is greyed then).
+  The numbers and the "KO!" that float over a tile: they start just above the tile's top edge and rise into the gap over it (the seat clips its
+  other three sides, `raid-board.css`), so a hit never covers a face or a name; several stack upward, one line each. A "KO!" is the one that stays
+  in the middle (the creature is greyed then).
 */
 .party-slot .slot-fx {
   position: absolute;
@@ -112,13 +113,12 @@
 }
 
 .party-slot .slot-fx .float {
-  top: 0;
+  top: -1.125rem;
   font-size: var(--fs-small);
   /* No sideways drift inside a tile: a word like "Dodged" would be cut by its edge. */
   --drift: 0 !important;
-  --rise: 0px;
-  /* Several numbers on one tile stack downward from the top line, one line each (the usual stack goes up and out of the tile, which clips it). */
-  --ly: calc(var(--lane, 0) * 0.75rem);
+  --rise: 0.75rem;
+  --ly: calc(var(--lane, 0) * -1rem);
 }
 
 .party-slot .slot-fx .float.crit {
@@ -256,9 +256,9 @@
   text-overflow: ellipsis;
 }
 
-/* Beside a hit's number on the same tile: the boost a little lower than the hit, so each can be read (the save has its own place, below). */
+/* Beside a hit's number on the same tile: the boost a line above the hit, so each can be read (the save has its own place, below). */
 .party-slot .slot-fx .float-boost {
-  top: 1.25rem;
+  top: -2rem;
 }
 
 /* A Guard's save: the Guard's tile flashes, and a pulse of protection runs through the tiles' backgrounds to the covered creature (below). */
@@ -463,7 +463,7 @@
   shield, still.
 */
 .party-slot .slot-fx .float-save {
-  top: 0.25rem;
+  top: -1.5rem;
   --ly: 0px;
   --rise: 0px;
   z-index: 5;
@@ -604,7 +604,7 @@
 
     100% {
       opacity: 0;
-      transform: scale(2);
+      transform: scale(1.5);
     }
   }
 }
@@ -835,4 +835,9 @@
       opacity: 0;
     }
   }
+}
+
+/* Room over the first row for a number or a boost rising out of a seat (the scroller clips what leaves its top). */
+.stage-v2 .raid-board:not(.single) .board-scroller {
+  padding-top: calc(var(--board-pad) + 0.75rem);
 }

@@ -96,29 +96,31 @@
   display: grid;
   place-items: center;
   width: 1.75rem;
-  height: 1.5rem;
+  height: 1.25rem;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   cursor: pointer;
+}
+
+/* A mark with no frame (the shared button's box and bevel are off); the tap box is `tap-44`'s invisible ::before, so the row is one line tall. */
+.turn-pip:is(:hover, :active):not(:disabled) {
+  box-shadow: none;
+  transform: none;
 }
 
 @media (max-width: 45rem), (pointer: coarse) {
   .turn-pip {
     width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  /* A box a pip is a whole box tall: the label line stays close under them. */
-  .turn-pips {
-    margin-top: 0;
   }
 }
 
 .turn-pip > i {
   display: block;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.625rem;
+  height: 0.625rem;
   background: var(--haze);
 }
 
