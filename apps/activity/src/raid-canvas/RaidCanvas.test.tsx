@@ -15,6 +15,7 @@ import {
   type Page,
 } from '../test-dom';
 import { canvasSample, type CanvasSample, type CanvasState } from '../workbench/raid-canvas-sample';
+import { nowInput, nowLine } from './now-line';
 import { RaidCanvas, type RaidCanvasProps } from './RaidCanvas';
 import type { RaidCanvasConfig } from './config';
 import type { RaidView } from '../raid-api';
@@ -226,6 +227,14 @@ describe('the raid canvas', () => {
     expect(visibleText(byClass(p.root, 'rc-now')[0] as FakeElement)).toMatch(
       /^Next raid .+ · in 3 d 4 h$/,
     );
+  });
+
+  it('the no-raid countdown goes down as the server clock runs (Raid.tsx ticks the clock it hands the canvas every second)', () => {
+    const { view } = sampleOf('no raid');
+    const start = view.schedule.weekStart - (3 * 24 + 4) * 3_600_000;
+    const text = (now: number): string => nowLine(nowInput(view, null, now)).text;
+    expect(text(start)).toMatch(/in 3 d 4 h$/);
+    expect(text(start + 3_600_000)).toMatch(/in 3 d 3 h$/);
   });
 
   it('opens an empty seat as a picker for your creatures', () => {

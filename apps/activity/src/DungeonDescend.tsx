@@ -13,6 +13,7 @@ import {
   DESCEND_RISK_LINE,
   DESCEND_UNDER_HEADING,
   descendTitle,
+  descendWeighLine,
   packLine,
   undercroftLine,
 } from './dungeon-text';
@@ -96,6 +97,7 @@ export function DescendBody({
           <GlossaryTag entry="undercroft" look="help" />
         </h4>
         <p class="descend-line">{undercroftLine(descent, depth)}</p>
+        <p class="descend-line">{descendWeighLine(descent)}</p>
       </section>
     </>
   );

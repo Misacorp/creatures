@@ -516,6 +516,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
 - 2026-12-02 Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
 - 2026-12-02 Fight side elements: centred, pips, overlays above the head
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
@@ -533,7 +534,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-11-15 Misa's Forge picks: plates, whole room, item card beside, full-screen reveal \[Misa\]
 - 2026-11-15 The Forge room fills the window: the 128x176 room centred, edges tiled and dressed (two fill variants, A is the pick) \[Misa\]
 - 2026-11-15 One cue for every clickable thing in the Forge and on the Signpost map, none for decoration (three variants behind one switch, A is the pick) \[Misa\]
-- 2026-11-15 Drawers lie over a canvas place; the scene never moves or rescales, and a drawer's first step has only the X \[Misa\]
+- 2026-11-15 Drawers lie over a canvas place; the scene never moves or rescales, and a drawer's first step has only the X \[Misa\] (amended)
 - 2026-11-15 No sheet over a drawer in the Forge: the item card, the dismantle flow, the fire's numbers and the project board's lists are steps of their panel
 - 2026-11-15 No focus outlines in art scenes; keyboard focus shows as an in-world cue \[Misa\]
 - 2026-11-15 How to play follows the switches: combat v2 sections, then valley sections

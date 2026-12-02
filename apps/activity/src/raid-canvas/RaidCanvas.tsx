@@ -617,7 +617,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         oneRow
         drag={dragDrop}
         marks={(c) => trayMark(c, onBoardIds, outIds)}
-        note={teamFull ? `${String(onBoardIds.size)} / ${String(v2.seats)}` : undefined}
+        note={teamFull ? `Team full · ${String(onBoardIds.size)} / ${String(v2.seats)}` : undefined}
         partner={{ paint: partners.paint, touch: partners.touch }}
         onPick={(id) => {
           const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);

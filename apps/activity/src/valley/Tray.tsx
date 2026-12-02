@@ -246,7 +246,7 @@ export function Tray({
   input: TrayInput;
   onPick: (id: string) => void;
   label: string;
-  /** A short count the tray wears on its top edge, announced politely ("3 / 3": every seat is used while a creature is carried). */
+  /** A short note the tray wears on its top edge ("Team full · 3 / 3" while a creature is carried and every seat is used). Drawn only: the refused drop is announced by the screen, so a drag never repeats it. */
   note?: string | undefined;
   /** Given: each creature can be picked up and carried (what a drop means is the screen's own business). */
   drag?: TrayDrag;
@@ -316,7 +316,7 @@ export function Tray({
       </div>
       {more && <span class="vy-tray-more" aria-hidden="true" />}
       {note !== undefined && (
-        <span class="vy-tray-note" role="status">
+        <span class="vy-tray-note" aria-hidden="true">
           <Nameplate size="sm" tone="gold">
             {note}
           </Nameplate>

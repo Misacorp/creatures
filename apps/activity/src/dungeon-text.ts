@@ -449,6 +449,18 @@ export function undercroftLine(
   return `${rooms}, foes from depth ${String(foeDepth)}, ${loot} loot.`;
 }
 
+/**
+ * What a player weighs before going down, in one line: who comes back (`reviveBp`, the server's number, the same the glossary's
+ * "Undercroft" gives) and that the only way back up is a camp. A descent that sends no revive says the fallen stay down.
+ */
+export function descendWeighLine(descent: Pick<Descent, 'reviveBp'>): string {
+  const fallen =
+    descent.reviveBp > 0
+      ? `The fallen get up at ${percentText(descent.reviveBp)} HP.`
+      : 'The fallen stay down.';
+  return `${fallen} No way back up but a camp.`;
+}
+
 /** The column heads of the descent: what is safe now, and what a defeat below would cost. */
 export const DESCEND_KEPT_HEADING = 'Kept';
 export const DESCEND_RISK_HEADING = 'At risk';

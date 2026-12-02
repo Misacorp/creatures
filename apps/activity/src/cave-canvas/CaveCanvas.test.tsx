@@ -217,6 +217,29 @@ describe('a Cave closed for today', () => {
     expect(byClass(p.root, 'pc-page')).toHaveLength(0);
   });
 
+  it('counts down: the Opens in time goes down as the clock runs', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_700_000_000_000);
+    const p = drawDungeon({
+      canvas: true,
+      rules: 2,
+      today: {
+        canRun: false,
+        blocked: 'already_run',
+        attemptsToday: 2,
+        serverNow: 1_700_000_000_000,
+        resetsAt: 1_700_000_000_000 + (5 * 60 + 12) * 60_000 - 20_000,
+      },
+    });
+    await settle();
+    const line = (): string => visibleText(byClass(p.root, 'rc-now')[0] as FakeElement);
+    expect(line()).toBe('Closed today · Opens in 5 h 12 min');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+    });
+    expect(line()).toBe('Closed today · Opens in 5 h 2 min');
+  });
+
   it('too few creatures is not "closed": no barred mouth, and the line says what to do', async () => {
     const p = drawDungeon({
       canvas: true,

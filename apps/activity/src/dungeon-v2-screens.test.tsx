@@ -285,6 +285,7 @@ describe('the descent card on a v2 run', () => {
     );
     // The card itself no longer carries the rules (the camp-style wall of words).
     expect(visibleText(root)).not.toContain('catch their breath');
+    expect(visibleText(root)).toContain('The fallen get up at 10% HP. No way back up but a camp.');
     const entry = glossaryEntry('undercroft');
     expect((entry?.lines ?? []).join(' ')).toMatch(/fallen get up at 10%/);
     expect((entry?.lines ?? []).join(' ')).toMatch(/heals 20% of max HP/);

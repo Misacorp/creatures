@@ -119,7 +119,7 @@ describe('useCanvasDrop', () => {
 });
 
 describe('the count on a tray (`note`)', () => {
-  it('wears a polite "3 / 3" on its edge when given, and nothing when not', () => {
+  it('wears a silent "Team full · 3 / 3" on its edge when given, and nothing when not', () => {
     page = createPage();
     page.draw(
       <Tray
@@ -127,12 +127,13 @@ describe('the count on a tray (`note`)', () => {
         input={input}
         label="Creatures"
         onPick={() => undefined}
-        note="3 / 3"
+        note="Team full · 3 / 3"
       />,
     );
     const note = byClass(page.root, 'vy-tray-note')[0] as FakeElement;
-    expect(visibleText(note)).toBe('3 / 3');
-    expect(note.getAttribute('role')).toBe('status');
+    expect(visibleText(note)).toBe('Team full · 3 / 3');
+    // Drawn only: the screen announces the refused drop, so a drag never repeats the note.
+    expect(note.getAttribute('aria-hidden')).toBe('true');
     page.unmount();
     page = createPage();
     page.draw(<Tray creatures={[free]} input={input} label="Creatures" onPick={() => undefined} />);

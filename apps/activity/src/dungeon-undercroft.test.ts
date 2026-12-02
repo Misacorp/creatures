@@ -30,6 +30,7 @@ import {
   DESCEND_BUTTON,
   DESCEND_HOME_BUTTON,
   undercroftLine,
+  descendWeighLine,
   DESCEND_KEPT_HEADING,
   DESCEND_RISK_HEADING,
   descendTitle,
@@ -79,6 +80,12 @@ describe('the descent card words', () => {
     expect(undercroftLine({ ...descent, floors: 1 }, 14)).toContain('1 room,');
     // A different multiplier is said as such.
     expect(undercroftLine(descent, 14, 3)).toBe('4 rooms, foes from depth 15, 3× loot.');
+    expect(descendWeighLine(descent)).toBe(
+      'The fallen get up at 10% HP. No way back up but a camp.',
+    );
+    expect(descendWeighLine({ ...descent, reviveBp: 0 })).toBe(
+      'The fallen stay down. No way back up but a camp.',
+    );
     expect(DESCEND_KEPT_HEADING).toBe('Kept');
     expect(DESCEND_RISK_HEADING).toBe('At risk');
     expect(DESCEND_BUTTON).toBe('Descend');
