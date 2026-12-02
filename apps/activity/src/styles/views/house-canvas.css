@@ -217,8 +217,9 @@
 */
 .house-spot .slot-mark {
   position: absolute;
-  left: var(--mx, 0);
-  top: var(--my, 0);
+  /* A small spot grows to 32 px around its centre (the rule above): the mark is put back where the art is. */
+  left: calc(var(--mx, 0px) + max(0px, 32px - var(--w, 0px)) / 2);
+  top: calc(var(--my, 0px) + max(0px, 32px - var(--h, 0px)) / 2);
   pointer-events: none;
   line-height: 0;
 }
