@@ -219,12 +219,20 @@ export function useFitScene(
         latest.current();
       });
     };
+    // A font that arrives late can wrap a Knack: measure again once the fonts are in (`document.fonts` is missing in a test DOM).
+    let gone = false;
+    if (typeof document !== 'undefined' && document.fonts !== undefined) {
+      void document.fonts.ready.then(() => {
+        if (!gone) again();
+      });
+    }
     const resize = new ResizeObserver(again);
     resize.observe(el);
     for (const head of [el.querySelector('.stage-boss'), el.querySelector('.rc-boss')]) {
       if (head !== null) resize.observe(head);
     }
     return () => {
+      gone = true;
       if (frame !== 0) cancelAnimationFrame(frame);
       resize.disconnect();
     };

@@ -36,11 +36,32 @@ const stepLabel = (chip: TurnStripChip): string =>
 
 function TurnPips({ chips, label }: { chips: readonly TurnStripChip[]; label: string }) {
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = chips.find((chip) => chip.id === picked) ?? chips.find((chip) => chip.current);
+  const current = chips.find((chip) => chip.current);
+  const shown = chips.find((chip) => chip.id === picked) ?? current;
+  // One tab stop: the pip that was last picked, or the current one, or the first; the arrow keys move between pips.
+  const stop = (chips.find((chip) => chip.id === picked) ?? current ?? chips[0])?.id;
+  const move = (event: KeyboardEvent, at: number): void => {
+    const to =
+      event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        ? at + 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? at - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? chips.length - 1
+              : null;
+    const target = to === null ? undefined : chips[Math.min(chips.length - 1, Math.max(0, to))];
+    if (target === undefined) return;
+    event.preventDefault();
+    setPicked(target.id);
+    const list = (event.currentTarget as HTMLElement).closest('ol');
+    list?.querySelectorAll('button')[chips.indexOf(target)]?.focus();
+  };
   return (
     <div class="turn-pips">
       <ol class="turn-strip pips" aria-label={label}>
-        {chips.map((chip) => {
+        {chips.map((chip, at) => {
           const classes = ['turn-pip', 'tap-44'];
           if (chip.current) classes.push('current');
           else if (chip.done) classes.push('done');
@@ -51,9 +72,9 @@ function TurnPips({ chips, label }: { chips: readonly TurnStripChip[]; label: st
               <button
                 type="button"
                 class={classes.join(' ')}
+                tabIndex={chip.id === stop ? 0 : -1}
                 aria-label={stepLabel(chip)}
                 aria-current={chip.current ? 'step' : undefined}
-                title={chip.label}
                 onClick={() => {
                   setPicked(chip.id);
                 }}
@@ -63,11 +84,8 @@ function TurnPips({ chips, label }: { chips: readonly TurnStripChip[]; label: st
                 onFocus={() => {
                   setPicked(chip.id);
                 }}
-                onMouseLeave={() => {
-                  setPicked(null);
-                }}
-                onBlur={() => {
-                  setPicked(null);
+                onKeyDown={(event) => {
+                  move(event, at);
                 }}
               >
                 <i aria-hidden="true"></i>

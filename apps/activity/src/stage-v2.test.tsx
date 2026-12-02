@@ -134,6 +134,17 @@ describe('the v2 stage', () => {
     expect(visibleText(byClass(p.root, 'turn-pip-label')[0] as never)).toBe('Boss');
   });
 
+  it('the pips are one tab stop, and carry no title that repeats their label', () => {
+    const replay = replaySample({ slot: 1, players: 4, stage: 1, seed: 'fold' });
+    const { p } = draw(replay, (m, k) => m.beats[k]?.kind === 'boss' && m.beats[k]?.row === 1);
+    const pips = byClass(p.root, 'turn-pip');
+    expect(pips.length).toBeGreaterThan(1);
+    const stops = pips.filter((el) => (el as FakeElement).getAttribute('tabindex') === '0');
+    expect(stops).toHaveLength(1);
+    expect((stops[0] as FakeElement).getAttribute('aria-current')).toBe('step');
+    for (const el of pips) expect((el as FakeElement).getAttribute('title')).toBeNull();
+  });
+
   it('shows the Escalating meter of a boss that has one, and what a boss resists from stage 2', () => {
     const replay = replaySample({ slot: 4, players: 5, stage: 2, seed: 'fold' });
     const { p } = draw(replay, (_m, k) => k === 3);

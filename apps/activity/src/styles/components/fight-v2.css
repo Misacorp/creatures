@@ -117,6 +117,8 @@
   /* No sideways drift inside a tile: a word like "Dodged" would be cut by its edge. */
   --drift: 0 !important;
   --rise: 0px;
+  /* Several numbers on one tile stack downward from the top line, one line each (the usual stack goes up and out of the tile, which clips it). */
+  --ly: calc(var(--lane, 0) * 0.75rem);
 }
 
 .party-slot .slot-fx .float.crit {
@@ -256,7 +258,7 @@
 
 /* Beside a hit's number on the same tile: the boost a little lower than the hit, so each can be read (the save has its own place, below). */
 .party-slot .slot-fx .float-boost {
-  top: 0.625rem;
+  top: 1.25rem;
 }
 
 /* A Guard's save: the Guard's tile flashes, and a pulse of protection runs through the tiles' backgrounds to the covered creature (below). */
@@ -461,9 +463,9 @@
   shield, still.
 */
 .party-slot .slot-fx .float-save {
-  top: 0;
+  top: 0.25rem;
   --ly: 0px;
-  --rise: 0.25rem;
+  --rise: 0px;
   z-index: 5;
 }
 
