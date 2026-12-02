@@ -164,6 +164,17 @@ describe('the House place as a canvas', () => {
     expect(byName(p.root, 'button', /^Empty/).length).toBeGreaterThan(0);
   });
 
+  it('shows no greyed gold button on a spot that already is what it would be set to', async () => {
+    const p = await open();
+    p.click(first(byName(p.root, 'button', /^Hearth/)));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Small floor: Cosy Chair/)));
+    await settle(p);
+    // Choosing "Empty" on a spot holding the chair offers "Empty the spot"; choosing the chair itself (already here) offers nothing.
+    expect(byName(p.root, 'button', /^Place here|^Move here/)).toHaveLength(0);
+    expect(byName(p.root, 'button', /Already/)).toHaveLength(0);
+  });
+
   it('opens a look (the roof) as the right panel, from the Looks tool (no strip under the scene)', async () => {
     const p = await open();
     expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips')).toHaveLength(0);
