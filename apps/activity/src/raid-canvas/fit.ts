@@ -42,13 +42,17 @@ export const WIDE_BOSS_COL = 224;
 export type FightScale = 'A' | 'B' | 'C';
 export const FIGHT_SCALE = 'A' as FightScale;
 
-/** The most steps the fight grows: each is one more art pixel per sprite pixel for the seats, and `BOSS_STEP` for the boss. */
-export const GROW_MAX = 4;
-/** The boss grows this many scale steps for each step of the seats, so it stays clearly larger than a creature. */
-export const BOSS_STEP = 2;
+/**
+ * The most steps the fight grows. Each step is one more sprite scale for the boss (24 px); every second step is also one more for the seats
+ * (`seatGrow`: 16 px of sprite and box), so the boss stays clearly larger than a seat and a step is small enough to use the room left.
+ */
+export const GROW_MAX = 8;
 
 /** The boss's picture scale at a growth step. */
-export const grownBossScale = (scale: number, grow: number): number => scale + grow * BOSS_STEP;
+export const grownBossScale = (scale: number, grow: number): number => scale + grow;
+
+/** The steps the seats have grown at a growth step: one for every two (`RaidBoard`'s `grow`). */
+export const seatGrow = (grow: number): number => Math.floor(grow / 2);
 
 /**
  * The next growth step. The fight grows one step while what it has fits at the current one (`fits`) and the step above is not known not to

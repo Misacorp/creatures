@@ -211,7 +211,11 @@ export function DungeonResultBody({
             </>
           }
           line={resultSummary(run)}
-          rewards={rewardBlocks(true)}
+          rewards={
+            empty && bonus === null && rewards.treasureLost === undefined
+              ? null
+              : rewardBlocks(true)
+          }
           fold={{
             title: 'Route',
             children: (

@@ -10,6 +10,7 @@ import { bossArt } from '../art';
 import {
   FIGHT_SCALE,
   grownBossScale,
+  seatGrow,
   stageFits,
   useGrow,
   type FightScale,
@@ -161,7 +162,7 @@ function CaveRoom({
         rounds={fight.rounds}
         ticks={[]}
         overlay={overlay}
-        {...(fightScale === 'A' ? {} : { grow, bossScale })}
+        {...(fightScale === 'A' ? {} : { grow: seatGrow(grow), bossScale })}
       />
       <LiveRegion>{banner ? view.spoken : ''}</LiveRegion>
       <p class="muted dungeon-room-result" role="status">

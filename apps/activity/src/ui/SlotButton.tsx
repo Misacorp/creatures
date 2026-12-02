@@ -354,7 +354,7 @@ export function SlotButton(props: SlotButtonProps) {
             c.element !== undefined &&
             elementIcon(c.element) !== undefined && (
               <span class="slot-element" aria-hidden="true">
-                <Sprite sprite={elementIcon(c.element) ?? glyphOrUnknown('unknown')} scale={1} />
+                <Sprite sprite={elementIcon(c.element) ?? glyphOrUnknown('unknown')} scale={2} />
               </span>
             )}
           {c.owner !== undefined && (

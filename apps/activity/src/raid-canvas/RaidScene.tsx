@@ -24,7 +24,15 @@ import { RaidBoard, type BoardRowModel } from '../ui/RaidBoard';
 import { SegmentBar } from '../ui/SegmentBar';
 import type { SlotStripProps } from '../ui/SlotButton';
 import { stageTicks } from '../BossCardV2';
-import { BOSS_PX, FIGHT_SCALE, grownBossScale, useFitScene, useGrow, type FightScale } from './fit';
+import {
+  BOSS_PX,
+  FIGHT_SCALE,
+  grownBossScale,
+  seatGrow,
+  useFitScene,
+  useGrow,
+  type FightScale,
+} from './fit';
 
 /** One plate on the scene's frame: it opens a left drawer. */
 export interface ScenePlate {
@@ -166,7 +174,7 @@ export function RaidScene(p: RaidSceneProps) {
     >
       <SceneTop label="Raid overviews" plates={p.plates} />
       {p.stage !== undefined ? (
-        <div class="rc-stage">{p.stage(scale, grow)}</div>
+        <div class="rc-stage">{p.stage(scale, seatGrow(grow))}</div>
       ) : (
         <>
           <div class="rc-boss">
@@ -222,7 +230,7 @@ export function RaidScene(p: RaidSceneProps) {
             <div class="rc-board">
               <RaidBoard
                 v2
-                grow={grow}
+                grow={seatGrow(grow)}
                 {...(seatCues === 'B' ? { elementIcon: true } : {})}
                 rows={p.board.rows}
                 stripRef={p.board.stripRef}

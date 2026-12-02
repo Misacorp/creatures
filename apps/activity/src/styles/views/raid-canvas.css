@@ -577,17 +577,16 @@
   content: '';
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   background-image: var(--cave-floor, none);
   background-size: calc(32px * var(--cave-s, 2)) calc(32px * var(--cave-s, 2));
   image-rendering: pixelated;
-  filter: hue-rotate(-35deg) brightness(0.8) saturate(1.3);
+  filter: hue-rotate(-35deg) brightness(1.3) saturate(1.2);
   pointer-events: none;
 }
 
-.rc-scene[data-fill='C'] > :not(.rc-reveal) {
-  position: relative;
-  z-index: 1;
+.rc-scene[data-fill='C'] {
+  isolation: isolate;
 }
 
 /*
@@ -617,7 +616,7 @@
 .party-slot .slot-element {
   position: absolute;
   top: 2px;
-  left: 14px;
+  left: 12px;
   display: block;
   line-height: 0;
   pointer-events: none;
