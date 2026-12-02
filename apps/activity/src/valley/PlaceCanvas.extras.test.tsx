@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { byClass, byName, createPage, type Page } from '../test-dom';
+import { byClass, byName, createPage, type FakeElement, type Page } from '../test-dom';
 import { CanvasTarget, CanvasTools, PlaceCanvas, type CanvasToolSpec } from './PlaceCanvas';
 import { sceneGeometry } from './SceneFrame';
 
@@ -42,6 +42,57 @@ describe('CanvasTools grid', () => {
     q.draw(<CanvasTools tools={six} layout="grid" />);
     expect(byClass(q.root, 'pc-tools')[0]?.style.getPropertyValue('--tool-cols')).toBe('3');
     expect(byClass(q.root, 'vy-hatch')).toHaveLength(6);
+  });
+});
+
+describe('CanvasTools overflow and the new dot', () => {
+  const four: CanvasToolSpec[] = ['a', 'b', 'c', 'd'].map((id) => ({
+    id,
+    name: `Tool ${id}. Open`,
+    picture: <span>pic</span>,
+    label: id.toUpperCase(),
+    expanded: false,
+    onOpen: () => undefined,
+  }));
+  const names = (root: FakeElement) =>
+    byClass(root, 'pc-tool').map((el) => el.getAttribute('aria-label'));
+
+  it('draws every tool, with no More, when no overflow option is set', () => {
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={four} layout="column" />);
+    expect(byClass(p.root, 'pc-tool')).toHaveLength(4);
+    expect(byClass(p.root, 'pc-tool-more')).toHaveLength(0);
+    expect(byClass(p.root, 'nav-pip')).toHaveLength(0);
+  });
+
+  it('draws every tool when `max` is as large as the tools, and without a layout to measure', () => {
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={four} layout="column" max={4} overflow="more" />);
+    expect(byClass(p.root, 'pc-tool')).toHaveLength(4);
+    expect(byClass(p.root, 'pc-tool-more')).toHaveLength(0);
+  });
+
+  it('puts the tools beyond `max` behind a More tool that counts as one of the buttons', () => {
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={four} layout="row" max={3} />);
+    expect(names(p.root)).toEqual(['Tool a. Open', 'Tool b. Open', 'More tools']);
+    expect(byClass(p.root, 'pc-tool-more')).toHaveLength(1);
+    expect(byClass(p.root, 'cv-plate').map((x) => x.textContent)).toEqual(['A', 'B', 'More']);
+    // the hidden ones are in the popover only once it is open
+    expect(byClass(p.root, 'pc-more-row')).toHaveLength(0);
+  });
+
+  it('shows the nav pip on a new tool, and says so in its spoken name', () => {
+    const marked = four.map((t) => (t.id === 'd' ? { ...t, isNew: true } : t));
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={marked} layout="column" />);
+    expect(byClass(p.root, 'nav-pip')).toHaveLength(1);
+    expect(names(p.root)[3]).toBe('Tool d. Open, new');
+    expect(names(p.root)[0]).toBe('Tool a. Open');
   });
 });
 

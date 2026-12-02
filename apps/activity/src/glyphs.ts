@@ -513,6 +513,21 @@ const tick: SpriteDef = {
   ],
 };
 
+/** Three dots: "more of these behind this" (the overflow tool of a canvas place's corner, `valley/PlaceCanvas` `CanvasTools`). */
+const more: SpriteDef = {
+  palette: { b: BONE },
+  rows: [
+    '........',
+    '........',
+    '........',
+    'bb.bb.bb',
+    'bb.bb.bb',
+    '........',
+    '........',
+    '........',
+  ],
+};
+
 // --- Workshop ---
 
 /** An anvil: the Workshop tab and its jobs. */
@@ -1030,6 +1045,7 @@ export const BUNDLED_GLYPHS: Readonly<Record<string, SpriteDef>> = {
   hand,
   check,
   tick,
+  more,
   warning,
   info,
   success,
