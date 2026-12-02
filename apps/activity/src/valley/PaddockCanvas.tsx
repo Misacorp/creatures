@@ -71,7 +71,7 @@ const TICK_MS = 125;
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
-  | { kind: 'creature'; id: string; focus: PageFocus; from: Opener | null }
+  | { kind: 'creature'; id: string; focus: PageFocus; evolve?: boolean; from: Opener | null }
   | { kind: 'gate'; from: Opener | null }
   | { kind: 'helper'; from: Opener | null };
 
@@ -215,14 +215,15 @@ export function PaddockCanvas({
     if (one !== undefined) {
       rightPanel = {
         title: creatureName(one),
-        // The page's own head has the Back (which closes the drawer).
+        // The page is the drawer's first step: only the X closes it (a phone's page draws the X head, `wizard`) and the page draws no Back;
+        // a deeper step (gear, evolve) keeps its own Back to the page.
         wizard: true,
         returnFocusTo: right.from,
         backLabel: words.back,
         onClose: drawers.closeRight,
         children: (
           <CreatureStep
-            key={`page-${right.id}`}
+            key={`page-${right.id}-${right.focus?.part ?? ''}-${right.focus?.part === 'gear' ? right.focus.slot : ''}-${String(right.evolve === true)}`}
             creature={one}
             state={state}
             gear={gear}
@@ -230,6 +231,8 @@ export function PaddockCanvas({
             actions={collection}
             loadGames={collection.loadGames}
             focus={right.focus}
+            startEvolving={right.evolve === true}
+            hideBack
             onBack={drawers.closeRight}
             onAnswerCatch={openGate}
           />
@@ -288,8 +291,8 @@ export function PaddockCanvas({
             openRequest={null}
             onOpenHandled={undefined}
             catchesElsewhere={openGate}
-            openElsewhere={(id, focus) => {
-              drawers.openRight({ kind: 'creature', id, focus, from: null });
+            openElsewhere={(id, focus, evolve) => {
+              drawers.openRight({ kind: 'creature', id, focus, evolve, from: null });
             }}
           />
         </PanelBody>

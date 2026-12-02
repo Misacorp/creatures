@@ -52,7 +52,7 @@ interface Props extends CardActions {
    * A creature's page opens somewhere else (the Paddock's right drawer, the list staying in the left): a tap on a card calls this, no
    * page is drawn here, and the cards' one action is quiet (the page holds the gold Evolve).
    */
-  openElsewhere?: (creatureId: string, focus: PageFocus) => void;
+  openElsewhere?: (creatureId: string, focus: PageFocus, evolve?: boolean) => void;
 }
 
 /** How long a card the finder chose stays marked. */
@@ -202,8 +202,8 @@ export function Collection({
   const cardActions: CardActions = {
     ...actions,
     onEvolve: (creature) => {
-      // Elsewhere the page is the way to Evolve (its gold button), so the card's quiet one just opens it.
-      if (openElsewhere !== undefined) openElsewhere(creature.id, null);
+      // Elsewhere the page is the way to Evolve (its gold button), so the card's quiet one opens the page on its evolve step.
+      if (openElsewhere !== undefined) openElsewhere(creature.id, null, true);
       else setEvolvingId(creature.id);
     },
   };

@@ -28,6 +28,8 @@ export function CreaturePageStep({
   onAnswerCatch,
   flip,
   focus = null,
+  startEvolving = false,
+  hideBack = false,
 }: {
   creature: Creature;
   state: GameState;
@@ -41,8 +43,12 @@ export function CreaturePageStep({
   flip?: FlipProps | undefined;
   /** A part of the page to open on (a gear slot or the talents), when the page was opened from a card's icon. */
   focus?: PageFocus;
+  /** Open on the evolve step (a card's Evolve took the player here). */
+  startEvolving?: boolean;
+  /** The page is the drawer's first step: the X closes it, so no Back button is drawn (a deeper step keeps its own). */
+  hideBack?: boolean;
 }) {
-  const [evolving, setEvolving] = useState(false);
+  const [evolving, setEvolving] = useState(startEvolving);
   const close = (): void => {
     setEvolving(false);
   };
@@ -87,6 +93,7 @@ export function CreaturePageStep({
           }}
           focus={focus}
           backLabel="Back"
+          hideBack={hideBack}
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}
           loadGames={loadGames}

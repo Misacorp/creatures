@@ -56,7 +56,7 @@ function draw(
     viewerId?: string;
     waitingFor?: string;
     initialNeeds?: boolean;
-    openElsewhere?: (id: string, focus: unknown) => void;
+    openElsewhere?: (id: string, focus: unknown, evolve?: boolean) => void;
   } = {},
 ): { page: Page; root: FakeElement } {
   page ??= createPage();
@@ -128,8 +128,14 @@ describe('the tab', () => {
 
   it('opens a creature’s page somewhere else when told to: no page here, the cards’ action quiet', () => {
     const opened: string[] = [];
+    const evolveFlags: (boolean | undefined)[] = [];
     const ready = [sampleCreature('evolve ready'), ...roster.slice(1, 3)];
-    const { root } = draw(ready, { openElsewhere: (id) => opened.push(id) });
+    const { root } = draw(ready, {
+      openElsewhere: (id, _focus, evolve) => {
+        opened.push(id);
+        evolveFlags.push(evolve);
+      },
+    });
     const first = ready[0] as Creature;
     const card = cards(root)[0] as FakeElement;
     page?.click(byName(card, 'button', /^Open /)[0] as FakeElement);
@@ -140,6 +146,7 @@ describe('the tab', () => {
     expect((evolve.getAttribute('class') ?? '').split(/\s+/)).not.toContain('primary');
     page?.click(evolve);
     expect(opened).toEqual([first.id, first.id]);
+    expect(evolveFlags).toEqual([undefined, true]);
     expect(byClass(root, 'evolve-drawer')).toHaveLength(0);
   });
 

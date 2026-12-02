@@ -221,7 +221,8 @@ describe('the Paddock canvas: the creature row (variation A)', () => {
     const mons = byClass(p.root, 'vy-mon');
     expect(mons.length).toBe(free.length);
     p.click(mons[0] as FakeElement);
-    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'creature-page').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
   });
 
   it('says what a tap does here: the creature’s page, never "Opens the Paddock"', () => {
@@ -279,13 +280,15 @@ describe('the Paddock canvas: what a click opens', () => {
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
     expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(0);
     expect(byClass(p.root, 'cs-summary')).toHaveLength(0);
-    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'creature-page').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
   });
 
-  it('Back on the page closes the drawer', () => {
+  it('the page is a first step: only the X closes the drawer, no Back', () => {
     const p = draw(home);
     p.click(target(p, /at home in the Paddock/));
-    p.click(byClass(p.root, 'cp-back')[0] as FakeElement);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
+    p.click(byName(p.root, 'button', /^Close/)[0] as FakeElement);
     expect(byClass(p.root, 'pc-page')).toHaveLength(0);
   });
 
@@ -294,7 +297,8 @@ describe('the Paddock canvas: what a click opens', () => {
     p.click(target(p, /^Creatures:|show all your creatures/));
     expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
     p.click(byName(p.root, 'button', /^Open /)[0] as FakeElement);
-    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'creature-page').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
   });
 
   it('Evolve is a step of the same drawer (no sheet over it): its Back returns to the page, and evolving closes it', () => {
@@ -320,9 +324,8 @@ describe('the Paddock canvas: what a click opens', () => {
       byName(byClass(p.root, 'ps-step')[0] as FakeElement, 'button', /Back/)[0] as FakeElement,
     );
     expect(byClass(p.root, 'evolve-forms')).toHaveLength(0);
-    expect(
-      byClass(p.root, 'creature-page').length + byClass(p.root, 'cp-back').length,
-    ).toBeGreaterThan(0);
+    expect(byClass(p.root, 'creature-page').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
     p.click(byName(p.root, 'button', /^Evolve/)[0] as FakeElement);
     p.click(
       byName(
@@ -366,6 +369,7 @@ describe('the Paddock canvas: what a click opens', () => {
   it('can start with a creature’s page open (the popover’s "View")', () => {
     const p = draw(home, { start: { creature: a.id } });
     expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(0);
-    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'creature-page').length).toBeGreaterThan(0);
+    expect(byClass(p.root, 'cp-back')).toHaveLength(0);
   });
 });
