@@ -9,6 +9,10 @@
  * | `spot-seat`                       | 20x10                | feet on the ring centre, y 4 to 5                          |
  * | `spot-anvil`                      | 24x20                | the floor ring at y 16 is where the anvil stands           |
  * | `shadow-s/m/l`                    | 12x3, 16x4, 24x5     | centred on x, top row on the row under the feet            |
+ * | `slot-floor-left/mid/right`       | 4x8 each             | a furniture spot's floor mark, three-sliced to the spot's  |
+ * |                                   |                      | width, baseline on row 7 (hover look too)                  |
+ * | `slot-floor-20/64`                | 20x8, 64x8           | previews of the floor mark, composed from the slices       |
+ * | `slot-wall`                       | 20x16                | a wall, window or ceiling spot: centred on x, top at y     |
  */
 import { swapPalette, type SpriteDef } from './sprite-data';
 import { VALLEY_SHARED_MARKS_CONCEPTS } from './concepts/valley-shared-marks';
@@ -22,10 +26,25 @@ export type SharedMark =
   | 'spot-anvil'
   | 'shadow-s'
   | 'shadow-m'
-  | 'shadow-l';
+  | 'shadow-l'
+  | 'slot-floor-left'
+  | 'slot-floor-mid'
+  | 'slot-floor-right'
+  | 'slot-floor-20'
+  | 'slot-floor-64'
+  | 'slot-wall';
 
 /** The marks that have a hover look. */
-export type HoverMark = 'spot-creature' | 'spot-seat' | 'spot-anvil';
+export type HoverMark =
+  | 'spot-creature'
+  | 'spot-seat'
+  | 'spot-anvil'
+  | 'slot-floor-left'
+  | 'slot-floor-mid'
+  | 'slot-floor-right'
+  | 'slot-floor-20'
+  | 'slot-floor-64'
+  | 'slot-wall';
 
 const cache = new Map<string, SpriteDef>();
 

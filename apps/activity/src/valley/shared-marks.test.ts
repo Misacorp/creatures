@@ -47,6 +47,30 @@ describe('the shared marks: spot markers', () => {
   });
 });
 
+describe('the shared marks: furniture slots', () => {
+  it('exposes the slot-* names with their sizes, a day look and a day hover look', () => {
+    const sizes = {
+      'slot-floor-left': { w: 4, h: 8 },
+      'slot-floor-mid': { w: 4, h: 8 },
+      'slot-floor-right': { w: 4, h: 8 },
+      'slot-floor-20': { w: 20, h: 8 },
+      'slot-floor-64': { w: 64, h: 8 },
+      'slot-wall': { w: 20, h: 16 },
+    } as const;
+    for (const [name, size] of Object.entries(sizes) as [
+      keyof typeof sizes,
+      { w: number; h: number },
+    ][]) {
+      const concept = art[name];
+      const day = concept?.alts?.['day'];
+      if (concept === undefined || day === undefined) throw new Error(`no art for ${name}`);
+      expect(sharedMark(name)).toEqual(swapPalette(concept.sprite, day));
+      expect(sharedMarkSize(name)).toEqual(size);
+      expect(sharedMarkHover(name)).toBe(concept.variants?.['hover-day']);
+    }
+  });
+});
+
 describe('the shared marks: shadows', () => {
   it('uses the art by sprite width, centred under the bottom row', () => {
     expect(shadowFor(12).sprite).toBe(sharedMark('shadow-s'));
