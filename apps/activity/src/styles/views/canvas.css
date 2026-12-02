@@ -429,6 +429,7 @@ button.cv-target::before {
 button.cv-target.cv-over {
   outline: var(--drop-over);
   outline-offset: var(--drop-inset);
+  box-shadow: var(--drop-under);
 }
 
 /* The outline of something not there yet: dashed, the price inside. */
