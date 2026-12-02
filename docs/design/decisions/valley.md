@@ -4,9 +4,17 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: [Misa] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
+
+ID: `2026-12-02-the-valley-s-four-taste-picks` · Status: current · Amends: `2026-12-01-taste-variations-for-the-place-canvases`
+
+**Decision.** The four taste switches are settled and their constants and losing variants are removed. The valley map keeps scale 2 and its pan comes to rest where no place is cut (`VALLEY_PAN` A). Sending a scout is three steps: the place, the scout, one screen with the gold send button (`SCOUT_FLOW` A); the seat and kit steps remain only for changing a scout already posted. The Paddock's left drawer stays the Creatures page (`Collection`: find, sort, catches), which opens a creature in the other drawer (`PADDOCK_EVERYONE` B); the shared `EveryoneList` is gone and the Bonfire's `RestingList` draws its own `ui/CreatureList` again. The Signpost's land is centred in a wide window (`SIGNPOST_CENTRE` A, `WorldMap`'s `centre` option is now the behaviour of `fill`). `SCOUT_ICON_NAMES` stays, off, as a separate open question.
+
+**Reasoning.** Misa, 2026-12-01: "your picks are good but for 3 I want option B (it opens items on the other side)". The Paddock's Collection list opens creatures in the other drawer, which is the rule he wants, and with the Bonfire the only other user, one inline list is less code than a shared component.
+
 ## 2026-12-01: Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
 
-ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current
+ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current, amended by `2026-12-02-the-valley-s-four-taste-picks`
 
 **Decision.** Four taste calls are built as one constant each, off in production with the valley switches, for Misa to pick from pictures. Defaults are the implementer's pick. `SCOUT_FLOW` (`signpost-view.ts`): `A` sends a scout in three steps (place, scout, one screen whose gold button carries a new seat's price), `B` in two (the scout list with the gold button under it), `C` is the old five; A and B use the scout's own seat, else the first free one, else buy one with the send, leave the kit to the scout's sheet, and show what a full pack brings in whole numbers or "1 in N packs". Default `A`. `PADDOCK_EVERYONE` (`paddock-canvas.ts`): `A` makes the Paddock's left drawer the same `EveryoneList` as the Bonfire's, `B` keeps the Creatures page; default `A`. `SIGNPOST_CENTRE` (`SignpostMap.tsx`): `A` centres the land of the Signpost map in a wide window with the sea at the west edge, `B` as it was; default `A`. `VALLEY_PAN` (`valley-logic.ts`): `A` keeps scale 2 and lets a panning phone map come to rest where no place is cut by an edge, the HUD or the tray, `B` draws a phone's map at scale 1 so more fits; default `A`. The Forge Floor collect moment (VW07) is not built: floors are collected by the server's settle pass and there is no collect action to call, so a moment needs a worker change.
 
