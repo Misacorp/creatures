@@ -19,8 +19,8 @@
  * wizard); the left drawer holds the place's collections and overviews that belong to no one spot (the bag, the floor, the plans, the
  * project board). When both are open on a phone the right one is shown.
  */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { Alert } from '../ui/Alert';
 import { CloseButton } from '../ui/CloseButton';
@@ -39,6 +39,12 @@ import { SpotMarkerArt, type SpotMarker } from './place-markers';
 import { depthOf } from './valley-logic';
 
 export type CanvasSide = 'left' | 'right';
+
+/**
+ * True while the canvas has a panel open (a drawer, or a page on a phone). The tools' More menu lies in the overlay, under a drawer, so it
+ * shuts when one opens (`CanvasTools` reads this).
+ */
+export const PanelOpenContext = createContext(false);
 
 /** The button a panel was opened from, and whether the keyboard had the focus on it (only then does the focus go back there). */
 export interface Opener {
@@ -441,7 +447,13 @@ export function PlaceCanvas({
           >
             {scene}
           </div>
-          {overlay !== undefined && overlay !== null && <div class="pc-overlay">{overlay}</div>}
+          {overlay !== undefined && overlay !== null && (
+            <div class="pc-overlay">
+              <PanelOpenContext.Provider value={left !== null || right !== null}>
+                {overlay}
+              </PanelOpenContext.Provider>
+            </div>
+          )}
           {caption !== undefined && (
             <div class="pc-caption" role="status" aria-live="polite">
               {caption}
@@ -742,6 +754,12 @@ export function CanvasTools({
   const moreButton = useRef<HTMLButtonElement>(null);
   const [measured, setMeasured] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
+  const panelOpen = useContext(PanelOpenContext);
+  // A drawer lies over the overlay (and its popover): it opens, the menu goes. A row's own pick shuts the menu first, so this only
+  // acts for a panel opened some other way (the focus is the panel's by then, so the popover leaves it there).
+  useEffect(() => {
+    if (panelOpen) setMenu(false);
+  }, [panelOpen]);
 
   // Measure how many buttons the edge holds, on mount and whenever the stage changes size.
   useLayoutEffect(() => {
