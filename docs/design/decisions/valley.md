@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: A creature in the Paddock opens its page directly; the Collection list stays quiet
+
+ID: `2026-12-02-a-creature-in-the-paddock-opens` · Status: current
+
+**Decision.** A tap on a creature in the Paddock (canvas, tray or Creatures list) opens the shared `CreaturePageStep` in the right drawer; the middle "Open its page" step and `CreatureHub` are gone. The Creatures list stays in the left drawer and its cards call `Collection`'s `openElsewhere`, so no page or evolve sheet is drawn in the list. Its cards' one action is quiet (`ActionButton quiet`, the `quiet` prop of `CreatureCard`) and a card's Evolve opens the page, where the gold Evolve is. Name button and armchair on every card are 44 px (shared with the production Creatures tab). "Help build the Paddock" left with the hub: the builders' helper seat and the drag onto it post a helper.
+
+**Reasoning.** Audit VW14: the hub was a near-empty drawer; the list had three gold Evolve buttons on one step and a 26 px open target. Quiet buttons were less code than moving the gold one, and the page already has the gold Evolve.
+
 ## 2026-12-02: [Misa] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
 
 ID: `2026-12-02-the-valley-s-four-taste-picks` · Status: current · Amends: `2026-12-01-taste-variations-for-the-place-canvases`

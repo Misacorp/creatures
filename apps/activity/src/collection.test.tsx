@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Creature } from './api';
 import { Collection } from './Collection';
-import { SAMPLE_GEAR, SAMPLE_STATE, sampleRoster } from './creature-card-sample';
+import { SAMPLE_GEAR, SAMPLE_STATE, sampleCreature, sampleRoster } from './creature-card-sample';
 import { cardDomId } from './creature-card-view';
 import { filterStorageKey } from './creature-find';
 import {
@@ -52,7 +52,12 @@ const actions = {
 
 function draw(
   creatures: Creature[],
-  options: { viewerId?: string; waitingFor?: string; initialNeeds?: boolean } = {},
+  options: {
+    viewerId?: string;
+    waitingFor?: string;
+    initialNeeds?: boolean;
+    openElsewhere?: (id: string, focus: unknown) => void;
+  } = {},
 ): { page: Page; root: FakeElement } {
   page ??= createPage();
   const pending =
@@ -74,6 +79,7 @@ function draw(
       catchActions={{ chooseMany: () => Promise.resolve(true) }}
       {...(options.viewerId === undefined ? {} : { viewerId: options.viewerId })}
       {...(options.initialNeeds === undefined ? {} : { initialNeeds: options.initialNeeds })}
+      {...(options.openElsewhere === undefined ? {} : { openElsewhere: options.openElsewhere })}
       {...actions}
     />,
   );
@@ -118,6 +124,23 @@ describe('the tab', () => {
     expect(cards(root)).toHaveLength(3);
     expect(byRole(root, 'combobox')).toHaveLength(0);
     expect(find(root, (e) => e.getAttribute('aria-label') === 'Find a creature')).toHaveLength(0);
+  });
+
+  it('opens a creature’s page somewhere else when told to: no page here, the cards’ action quiet', () => {
+    const opened: string[] = [];
+    const ready = [sampleCreature('evolve ready'), ...roster.slice(1, 3)];
+    const { root } = draw(ready, { openElsewhere: (id) => opened.push(id) });
+    const first = ready[0] as Creature;
+    const card = cards(root)[0] as FakeElement;
+    page?.click(byName(card, 'button', /^Open /)[0] as FakeElement);
+    expect(opened).toEqual([first.id]);
+    expect(byClass(root, 'creature-page')).toHaveLength(0);
+    // The card's Evolve is quiet (no `primary`) and opens the page too, not the evolve sheet.
+    const evolve = byClass(card, 'cc-do')[0]?.childNodes[0] as FakeElement;
+    expect((evolve.getAttribute('class') ?? '').split(/\s+/)).not.toContain('primary');
+    page?.click(evolve);
+    expect(opened).toEqual([first.id, first.id]);
+    expect(byClass(root, 'evolve-drawer')).toHaveLength(0);
   });
 
   it('says so when there are no creatures', () => {

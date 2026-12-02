@@ -145,7 +145,7 @@ button.cc-open:focus-visible {
 
 /*
   "Lounge" on the card: only the armchair, quiet (the page's own colour, no button face) until hovered or
-  focused, so a list of cards does not grow a row of buttons. 2rem square to be tapped; the negative margin
+  focused, so a list of cards does not grow a row of buttons. 2.75rem (44 px) square to be tapped; the negative margin
   keeps the line as tall as the name.
 */
 .creature-card button.cc-lounge {
@@ -153,10 +153,10 @@ button.cc-open:focus-visible {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   min-height: 0;
-  margin: -0.375rem -0.375rem -0.375rem 0;
+  margin: -0.875rem -0.75rem -0.875rem 0;
   padding: 0;
   background: none;
   box-shadow: none;
@@ -197,8 +197,8 @@ button.cc-open:focus-visible {
   text-overflow: ellipsis;
   overflow-wrap: normal;
   /* A 44 px tap without moving the card: the pad is paid back by the negative margin. */
-  padding-block: 0.625rem;
-  margin-block: -0.625rem;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
 }
 
 /* The tags in words under the name: one height for chips and badges, so the row reads as one strip. */

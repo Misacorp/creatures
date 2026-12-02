@@ -171,7 +171,7 @@ export function perTripRows(seat: ValleySeatView): SeatRow[] {
 }
 
 /** What a seat brings a day (V-RET-9), as label and number rows, scrap and shards first, the rare finds last. */
-export function perDayRows(seat: ValleySeatView): SeatRow[] {
+function perDayRows(seat: ValleySeatView): SeatRow[] {
   const d = seat.perDay;
   return [
     { label: 'Scrap', mark: SCRAP_MARK, value: perDayText(d.scrap) },
