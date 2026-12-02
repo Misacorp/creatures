@@ -296,7 +296,7 @@ describe('WorkbenchPanel', () => {
     expect(byClass(p.root, 'supply-count').length).toBeGreaterThan(0);
   });
 
-  it('marks a recipe the player is short of and keeps its button off', () => {
+  it('marks a recipe the player is short of and has no Make button for it', () => {
     const p = draw(
       <WorkbenchPanel
         own={sampleOwn('poor')}
@@ -308,6 +308,7 @@ describe('WorkbenchPanel', () => {
     );
     expect(byClass(p.root, 'short').length).toBeGreaterThan(0);
     expect(visibleText(p.root)).toContain('Not enough yet.');
+    expect(byName(p.root, 'button', 'Make')).toHaveLength(0);
   });
 
   it('says so with nothing known beyond the starters, and shows a refusal', () => {
@@ -446,7 +447,7 @@ describe('SkinPicker', () => {
     expect(onPick).toHaveBeenCalledWith('cosy-wall');
   });
 
-  it('keeps Use it off for the skin in use', () => {
+  it('has no Use it for the skin in use: it says so instead', () => {
     const p = draw(
       <SkinPicker
         kind="wall"
@@ -457,7 +458,8 @@ describe('SkinPicker', () => {
         onMake={noop}
       />,
     );
-    expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(true);
+    expect(byName(p.root, 'button', /^Use it/)).toHaveLength(0);
+    expect(visibleText(p.root)).toContain('In use');
   });
 
   it('wears a pattern in a colour picked from its colour row (one choice per pattern, a starter by rule)', () => {
@@ -485,7 +487,7 @@ describe('SkinPicker', () => {
     expect(onPick).toHaveBeenCalledWith('paper-pinstripe:rose');
   });
 
-  it('opens on the pattern and colour in use, with Use it off for that colour only', () => {
+  it('opens on the pattern and colour in use, with no Use it for that colour only', () => {
     const p = draw(
       <SkinPicker
         kind="floor"
@@ -499,7 +501,7 @@ describe('SkinPicker', () => {
     expect(first(byName(p.root, 'button', /^Walnut, in use/)).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(true);
+    expect(byName(p.root, 'button', /^Use it/)).toHaveLength(0);
     p.click(first(byName(p.root, 'button', /^Oak$/)));
     expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(false);
   });
@@ -744,4 +746,122 @@ describe('GiftButton', () => {
     busy.click(first(byName(busy.root, 'button', /^Gift/)));
     expect(onGift).not.toHaveBeenCalled();
   });
+});
+
+/** The valley's rule (audit VL10): every step has at most one gold action, and it is pinned in the drawer's footer, never in the scrolling body. */
+describe('one pinned gold action per step', () => {
+  const golds = (root: FakeElement): FakeElement[] =>
+    byClass(root, 'primary').filter((el) => el.localName === 'button');
+  const pinned = (root: FakeElement): FakeElement[] =>
+    byClass(root, 'pc-foot').flatMap((foot) => golds(foot));
+  const hearth = house.rooms.find((r) => r.id === 'hut:hearth');
+  const loft = house.rooms.find((r) => r.id === 'cottage:loft');
+  if (hearth === undefined || loft === undefined) throw new Error('rooms');
+  const spot = {
+    own: sampleOwn('rich'),
+    housemates: house.housemates,
+    creatures: SAMPLE_STATE.creatures,
+    busy: false,
+    onPlace: noop,
+    onHousemate: noop,
+    onMake: noop,
+  };
+
+  /** One gold button in all, and it is in the footer (when `named`, with that name). */
+  function expectOnePinned(root: FakeElement, named: string | RegExp): void {
+    expect(golds(root)).toHaveLength(1);
+    expect(pinned(root)).toHaveLength(1);
+    const [button] = pinned(root);
+    expect(nameOf(button as FakeElement)).toMatch(named);
+  }
+
+  it('Build: "Pay in" on a part is the footer; the list and a part nothing can be paid into have none', () => {
+    const part = draw(
+      <BuildPanel
+        house={house}
+        own={sampleOwn('rich')}
+        busy={false}
+        error={null}
+        onPay={noop}
+        open="cellar"
+      />,
+    );
+    expectOnePinned(part.root, /^Pay in/);
+    const list = draw(
+      <BuildPanel house={house} own={sampleOwn('rich')} busy={false} error={null} onPay={noop} />,
+    );
+    expect(golds(list.root)).toHaveLength(0);
+    const short = draw(
+      <BuildPanel
+        house={house}
+        own={sampleOwn('empty')}
+        busy={false}
+        error={null}
+        onPay={noop}
+        open="cottage"
+      />,
+    );
+    expect(golds(short.root)).toHaveLength(0);
+    expect(pinned(short.root)).toHaveLength(0);
+  });
+
+  it('Workbench: "Make" is the footer, for the piece picked in the set touched last', () => {
+    const onCraft = vi.fn();
+    const p = draw(
+      <WorkbenchPanel
+        own={sampleOwn('rich')}
+        busy={false}
+        error={null}
+        focus="tidepool-table"
+        onCraft={onCraft}
+      />,
+    );
+    expectOnePinned(p.root, /^Make/);
+    p.click(first(pinned(p.root)));
+    expect(onCraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mailbox: "Collect all" is the footer, the rows are plain', () => {
+    const p = draw(
+      <MailboxPanel mailbox={sampleOwn('rich').mailbox} busy={false} onCollect={noop} />,
+    );
+    expectOnePinned(p.root, /^Collect all/);
+  });
+
+  it('Spot picker: "Place here" and "Make" are gold footers, "Empty the spot" is quiet, and a recipe step has "Make"', () => {
+    const place = draw(<SpotPicker {...spot} room={hearth} spotId="floor-small-b" />);
+    p_click(place, /^Cosy Chair/);
+    expectOnePinned(place.root, /^Place here/);
+    const empty = draw(<SpotPicker {...spot} room={hearth} spotId="floor-small-a" />);
+    p_click(empty, /^Empty/);
+    expect(golds(empty.root)).toHaveLength(0);
+    const quiet = first(byName(empty.root, 'button', /^Empty the spot/));
+    expect(quiet.getAttribute('class') ?? '').not.toContain('primary');
+    const make = draw(<SpotPicker {...spot} room={loft} spotId="floor-large-a" />);
+    p_click(make, /^Hammock/);
+    expectOnePinned(make.root, /^Make/);
+    p_click(make, /^Make/);
+    expectOnePinned(make.root, /^Make/);
+  });
+
+  it('Skin picker: "Use it" is the footer, none for the look in use', () => {
+    const p = draw(
+      <SkinPicker
+        kind="wall"
+        current="cosy-wall"
+        own={sampleOwn('rich')}
+        busy={false}
+        onPick={noop}
+        onMake={noop}
+      />,
+    );
+    expect(golds(p.root)).toHaveLength(0);
+    const other = first(byName(p.root, 'button', /^Tidepool|^Damask|^Seaglass/));
+    p.click(other);
+    expectOnePinned(p.root, /^Use it/);
+  });
+
+  function p_click(p: Page, name: RegExp): void {
+    p.click(first(byName(p.root, 'button', name)));
+  }
 });

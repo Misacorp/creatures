@@ -10,7 +10,9 @@ import { Slot } from '../ui/Slot';
 import { onDrillKey } from '../ui/drill-keys';
 import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
-import { MakeCard } from './MakeCard';
+import { ActionButton } from '../ui/ActionButton';
+import { MakeCard, makeFooter } from './MakeCard';
+import { panelFrame, type Frame } from './PanelFrame';
 import { PickCard } from './PickCard';
 import {
   EMPTY_CHOICE,
@@ -42,6 +44,8 @@ export interface SpotPickerProps {
   onHousemate: (creatureId: string | null) => void;
   /** "Make" was pressed on a blueprint's recipe. */
   onMake: (itemId: string) => void;
+  /** How the panel is framed in its drawer (its footer holds the step's one main action); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 function Picture({ choice }: { choice: SpotChoice }) {
@@ -83,6 +87,7 @@ export function SpotPicker({
   onPlace,
   onHousemate,
   onMake,
+  frame = panelFrame,
 }: SpotPickerProps) {
   const view = spotView(room, spotId, own);
   const key = `${room.id}/${spotId}`;
@@ -96,10 +101,11 @@ export function SpotPicker({
   const def = spotDef(room, spotId);
 
   if (def === undefined || def.type === 'display' || choice === undefined) {
-    return (
+    return frame(
       <p class="hp-empty" role="status">
         Nothing to place here. This one fills itself.
-      </p>
+      </p>,
+      null,
     );
   }
 
@@ -107,7 +113,7 @@ export function SpotPicker({
     const back = () => {
       setDrill(null);
     };
-    return (
+    return frame(
       <div class="hp-spot" onKeyDown={onDrillKey(back)}>
         <DrillHead title="Who sleeps here" onBack={back} backLabel="to the spot" focus />
         <CreatureList
@@ -124,7 +130,8 @@ export function SpotPicker({
           reasonSide
           class="flat"
         />
-      </div>
+      </div>,
+      null,
     );
   }
 
@@ -133,59 +140,75 @@ export function SpotPicker({
     const back = () => {
       setDrill(null);
     };
-    return (
+    return frame(
       <div class="hp-spot" onKeyDown={onDrillKey(back)}>
         <DrillHead title={recipe.name} onBack={back} backLabel="to the spot" focus />
-        <MakeCard recipe={recipe} busy={busy} onMake={onMake} />
-      </div>
+        <MakeCard recipe={recipe} />
+      </div>,
+      makeFooter(recipe, busy, onMake),
     );
   }
 
-  const action = (() => {
+  // The step's one main action, pinned under it: gold for placing, moving or making; the quiet "Empty the spot" is never gold.
+  const footer = (() => {
     switch (choice.kind) {
       case 'empty':
-        // Already empty: there is nothing to press, so no (greyed) button.
+        // Already empty: there is nothing to press, so no button.
         if (choice.here) return null;
-        return {
-          label: 'Empty the spot',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            onPlace(null);
-          },
-        };
+        return (
+          <ActionButton
+            quiet
+            wide
+            label="Empty the spot"
+            disabled={busy}
+            onClick={() => {
+              onPlace(null);
+            }}
+          />
+        );
       case 'free':
         if (choice.here) return null;
-        return {
-          label: 'Place here',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            onPlace(choice.id);
-          },
-        };
+        return (
+          <ActionButton
+            wide
+            large
+            label="Place here"
+            disabled={busy}
+            onClick={() => {
+              onPlace(choice.id);
+            }}
+          />
+        );
       case 'placed':
         // Every copy stands in a spot already: choosing it takes it from there (the host empties that spot, then places it here).
-        return {
-          label: 'Move here',
-          detail:
-            placedIn?.[choice.id] === undefined
-              ? undefined
-              : `From the ${placedIn[choice.id] ?? ''}`,
-          disabled: busy,
-          onClick: () => {
-            onPlace(choice.id);
-          },
-        };
+        return (
+          <ActionButton
+            wide
+            large
+            label="Move here"
+            detail={
+              placedIn?.[choice.id] === undefined
+                ? undefined
+                : `From the ${placedIn[choice.id] ?? ''}`
+            }
+            disabled={busy}
+            onClick={() => {
+              onPlace(choice.id);
+            }}
+          />
+        );
       case 'blueprint':
-        return {
-          label: 'Make',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            setDrill('make');
-          },
-        };
+        return (
+          <ActionButton
+            wide
+            large
+            label="Make"
+            disabled={busy}
+            onClick={() => {
+              setDrill('make');
+            }}
+          />
+        );
     }
   })();
 
@@ -208,7 +231,7 @@ export function SpotPicker({
     </Slot>
   );
 
-  return (
+  return frame(
     <div class="hp-spot">
       {view.groups.map((group, i) => (
         <div key={group.choices[0]?.id ?? i} class="hp-set-group">
@@ -231,8 +254,8 @@ export function SpotPicker({
         free={choice.kind === 'free' || choice.kind === 'placed' ? choice.free : undefined}
         iconId={choice.id}
         between={sleeperSlot === false ? undefined : sleeperSlot}
-        action={action}
       />
-    </div>
+    </div>,
+    footer,
   );
 }

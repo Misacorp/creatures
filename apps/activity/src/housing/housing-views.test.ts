@@ -285,6 +285,16 @@ describe('catalogue view', () => {
 });
 
 describe('spot view', () => {
+  it('the sample house has an empty spot whose picker offers a blueprint to make (the workbench shows the recipe step from it)', () => {
+    const own = sampleOwn('rich');
+    const spot = sampleHouse().rooms.flatMap((r) =>
+      Object.entries(r.spots)
+        .filter(([, piece]) => piece === null)
+        .map(([spotId]) => spotView(r, spotId, own)),
+    );
+    expect(spot.some((v) => v.choices.some((c) => c.kind === 'blueprint'))).toBe(true);
+  });
+
   it('lists Empty first, then the pieces that fit, then blueprints', () => {
     const view = spotView(room('hut:hearth'), 'floor-small-a', sampleOwn('rich'));
     expect(view.choices[0]?.id).toBe(EMPTY_CHOICE);

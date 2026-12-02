@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: One House: the canvas everywhere, one pinned action per step
+
+ID: `2026-12-03-one-house-the-canvas-everywhere-one` · Status: current
+
+**Decision.** Amends the House canvas decisions (2026-11-17, 2026-12-01). (1) There is one House: the canvas, in the valley and in the Collection group's tab alike. `HousePlace` takes a configuration (`book`, `keepsakes`, `overview`), never a description of its surroundings; `HouseScene`, `RoomFocus` and `VisitHouse` have no `canvas` prop. The older page (scene with chips, five rows, drill-in pages, side panel, postcard above the cutaway) and its chips, rows, tests and workbench entry are deleted. In the tab the stylesheet gives the section a box as high as the window leaves (`house-canvas.css`). (2) The left and right drawers are the valley's `usePlaceDrawers` (`right`: a spot's or a look's choices, the mailbox, the workbench; `left`: Build, Looks, Catalogue with its tile card, Visit, Books). (3) One gold action per step, pinned in the drawer's footer with `ActionButton`: Build's part "Pay in", a recipe "Make", the mailbox "Collect all", a spot "Place here" / "Move here" / "Make", a look "Use it" or "Make"; "Empty the spot" is the quiet `ActionButton`; a step with nothing to do (nothing to pay in, a recipe that cannot be made, the look in use) shows no button and says why in its body. A panel hands its body and footer to a `Frame` (`housing/PanelFrame`) that the host chooses (a plain `PanelBody`, or a `StepBody` step with Back).
+
+**Reasoning.** Misa: "the API should accept a configuration, not a description of its surroundings." Two layouts meant every House change was made, tested and looked at twice, and the old one was only reachable in local dev. The valley's drawers already follow audit VL10 (one gold action per step, pinned); the House drew its own inline buttons and a disabled gold button for "nothing to do". The frame keeps the panels data in, callbacks out, and keeps the panel that knows its state (the Workbench's chosen recipe, the spot picker's chosen tile) the one that decides its footer.
+
 ## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
 ID: `2026-12-01-the-house-room-is-filled-by` · Status: current

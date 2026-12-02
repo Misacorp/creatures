@@ -5350,6 +5350,96 @@ try {
         await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
         await page.waitForTimeout(150);
       }
+      // One gold action per step (audit VL10): in every drawer, on every step, there is at most one gold button and it is pinned in the
+      // footer (`.pc-foot`), never in the scrolling body.
+      {
+        const closeDrawers = async () => {
+          while ((await drawer.count()) > 0) {
+            await drawer
+              .first()
+              .locator('button.side-panel-close, button.drill-back')
+              .first()
+              .click();
+            await page.waitForTimeout(150);
+          }
+        };
+        const expectPinned = async (what, wanted) => {
+          await page.waitForTimeout(250);
+          const found = await page.evaluate(() =>
+            [...document.querySelectorAll('.pc-side, .pc-page')]
+              .filter((d) => d.getClientRects().length > 0)
+              .map((d) => ({
+                gold: [...d.querySelectorAll('button.primary')]
+                  .filter((b) => b.getClientRects().length > 0)
+                  .map((b) => ({ name: b.textContent, pinned: b.closest('.pc-foot') !== null })),
+              })),
+          );
+          const gold = found.flatMap((d) => d.gold);
+          if (found.some((d) => d.gold.length > 1))
+            throw new Error(
+              `${what}: more than one gold button in a step: ${JSON.stringify(gold)}`,
+            );
+          if (gold.some((b) => !b.pinned))
+            throw new Error(`${what}: a gold button is not in the footer: ${JSON.stringify(gold)}`);
+          if (wanted !== null && !gold.some((b) => wanted.test(b.name ?? '')))
+            throw new Error(`${what}: no pinned ${String(wanted)}: ${JSON.stringify(gold)}`);
+          await shot(`house-pinned-${what.toLowerCase().replace(/[^a-z]+/g, '-')}`);
+        };
+        // Build: the list has none, a part has "Pay in".
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+        await waitFor(leftPanel);
+        await expectPinned('Build list', null);
+        await leftPanel.locator('.vy-row').first().click();
+        await expectPinned('Build part', /Pay in/);
+        await closeDrawers();
+        // The workbench and the mailbox.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Bench"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Bench', /Make/);
+        await closeDrawers();
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Mailbox"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Mailbox', /Collect all/);
+        await closeDrawers();
+        // A look: the picker of the roof, with "Use it" once another look is chosen.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await expectPinned('Look', null);
+        const another = rightPanel.locator('button.supply-cell[aria-pressed="false"]').first();
+        if ((await another.count()) > 0) {
+          await another.click();
+          await expectPinned('Look chosen', null);
+        }
+        await closeDrawers();
+        // A room's spot: a free piece is "Place here", a blueprint is "Make" and its recipe step has "Make" too.
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        await page.locator('.house-focus button.house-spot').nth(Math.max(0, index)).click();
+        await waitFor(rightPanel);
+        await expectPinned('Spot', null);
+        const piece = rightPanel.locator('button.supply-cell').nth(1);
+        if ((await piece.count()) > 0) {
+          await piece.click();
+          await expectPinned('Spot piece', null);
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+      }
     },
   );
 

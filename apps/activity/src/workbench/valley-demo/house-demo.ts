@@ -48,6 +48,7 @@ function own(setting: string) {
     const house = sceneHouse({ parts: ESTATE, housemates: 2 });
     return { house, own: sceneOwn(house) };
   }
+  // The loft's second large floor spot is empty and offers two blueprints not made yet: its picker leads to the "Make" step of a recipe.
   return { house: sampleHouse(), own: sampleOwn('rich') };
 }
 

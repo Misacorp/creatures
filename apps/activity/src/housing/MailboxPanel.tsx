@@ -5,6 +5,7 @@ import { acornCount } from '../resource-count';
 import { ActionButton } from '../ui/ActionButton';
 import { CountBadge } from '../ui/CountBadge';
 import { GameIcon } from '../ui/GameIcon';
+import { panelFrame, type Frame } from './PanelFrame';
 import { cut } from './house-names';
 
 export interface MailboxPanelProps {
@@ -16,6 +17,8 @@ export interface MailboxPanelProps {
    * shows what came in. An answer of nothing counts as taken.
    */
   onCollect: () => void | Promise<boolean>;
+  /** How the panel is framed in its drawer (its footer holds "Collect all"); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 /** How long a giver's name may be before it is cut with an ellipsis (the row also cuts it by width). */
@@ -46,10 +49,10 @@ export function listNames(names: readonly string[]): string {
 }
 
 /**
- * The mailbox: one row per waiting gift (the giver's name and its Acorns) and one button, Collect, that takes them all
+ * The mailbox: one row per waiting gift (the giver's name and its Acorns) and one pinned button, Collect all, that takes them all
  * and says the total. Nothing waiting: a short line, no button. Data in, callbacks out: it fetches nothing.
  */
-export function MailboxPanel({ mailbox, busy, onCollect }: MailboxPanelProps) {
+export function MailboxPanel({ mailbox, busy, onCollect, frame = panelFrame }: MailboxPanelProps) {
   const rows = giftRows(mailbox);
   // What the last Collect brought in: the total and who sent it.
   const [got, setGot] = useState<{ acorns: number; names: string[] } | null>(null);
@@ -64,7 +67,7 @@ export function MailboxPanel({ mailbox, busy, onCollect }: MailboxPanelProps) {
       if (ok) setGot(taken);
     });
   };
-  return (
+  return frame(
     <div class="hp-panel hp-mailbox">
       {got !== null && (
         <Alert level="success" layout="stacked">
@@ -95,16 +98,16 @@ export function MailboxPanel({ mailbox, busy, onCollect }: MailboxPanelProps) {
           ))}
         </ul>
       )}
-      {rows.length > 0 && (
-        <ActionButton
-          wide
-          large
-          label="Collect"
-          cost={[acornCount(mailbox.acorns)]}
-          disabled={busy || mailbox.acorns === 0}
-          onClick={collect}
-        />
-      )}
-    </div>
+    </div>,
+    rows.length > 0 ? (
+      <ActionButton
+        wide
+        large
+        label="Collect all"
+        cost={[acornCount(mailbox.acorns)]}
+        disabled={busy || mailbox.acorns === 0}
+        onClick={collect}
+      />
+    ) : null,
   );
 }

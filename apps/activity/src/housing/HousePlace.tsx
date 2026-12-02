@@ -47,6 +47,7 @@ import { houseRowLines } from './house-lines';
 import { HouseScene, type ScrollMemory } from './HouseScene';
 import { SPOT_NAMES } from './house-text';
 import { PartPreview } from './PartPreview';
+import type { Frame } from './PanelFrame';
 import { LookRows } from './LookRows';
 import { RoomFocus } from './RoomFocus';
 import { SKIN_KIND_NAMES } from './SkinPicker';
@@ -272,7 +273,7 @@ export function HousePlace({
       : `Mailbox, ${String(own.mailbox.gifts)} ${own.mailbox.gifts === 1 ? 'gift' : 'gifts'} waiting`;
 
   // The panel of a drill-in page.
-  const drillBody = (drill: Drill, focus: string | undefined): ComponentChildren => {
+  const drillBody = (drill: Drill, focus: string | undefined, frame?: Frame): ComponentChildren => {
     switch (drill) {
       case 'build':
         return (
@@ -283,6 +284,7 @@ export function HousePlace({
             error={house.error}
             onPay={pay}
             open={buildOpen ?? null}
+            frame={frame}
             onOpen={(partId) => {
               if (left?.kind !== 'build') return;
               drawers.setLeft(
@@ -303,6 +305,7 @@ export function HousePlace({
             busy={house.busy}
             error={house.error}
             {...(focus === undefined ? {} : { focus })}
+            frame={frame}
             onCraft={(id) => {
               void house.actions.craft(id);
             }}
@@ -315,6 +318,7 @@ export function HousePlace({
           <MailboxPanel
             mailbox={own.mailbox}
             busy={house.busy}
+            frame={frame}
             onCollect={() => house.actions.collect()}
           />
         );
@@ -480,27 +484,28 @@ export function HousePlace({
     const base = { returnFocusTo: left.from, onClose: drawers.closeLeft };
     if (left.kind === 'build') {
       const part = buildOpen === undefined ? null : housing.parts.find((p) => p.id === buildOpen);
-      const body = drillBody('build', left.focus);
+      // The list is a plain drawer body; a part is a step whose footer holds "Pay in" (the panel hands it to its frame).
       leftPanel = {
         ...base,
         title: DRILL_TITLES.build,
         ...(part === null || part === undefined
-          ? { children: <PanelBody>{body}</PanelBody> }
+          ? { children: drillBody('build', left.focus) }
           : {
               wizard: true,
               backLabel: 'to the parts',
-              children: (
+              children: drillBody('build', left.focus, (body, footer) => (
                 <StepBody
                   title={part.name}
                   backLabel="to the parts"
                   onBack={() => {
                     drawers.setLeft({ kind: 'build', from: left.from });
                   }}
+                  footer={footer}
                   focusBack
                 >
                   {body}
                 </StepBody>
-              ),
+              )),
             }),
       };
     } else if (left.kind === 'catalogue') {
@@ -661,32 +666,33 @@ export function HousePlace({
         title: 'Mailbox',
         returnFocusTo: side.from,
         onClose: closeSide,
-        children: <PanelBody>{drillBody('mailbox', undefined)}</PanelBody>,
+        children: drillBody('mailbox', undefined),
       };
     } else {
-      const bench = drillBody('workbench', side.focus);
+      const backTo = side.backTo;
       rightPanel = {
         title: 'Workbench',
         returnFocusTo: side.from,
         onClose: closeSide,
-        ...(side.backTo === null
-          ? { children: <PanelBody>{bench}</PanelBody> }
+        ...(backTo === null
+          ? { children: drillBody('workbench', side.focus) }
           : {
               wizard: true,
               backLabel: 'to the choices',
               keepBack: true,
-              children: (
+              children: drillBody('workbench', side.focus, (body, footer) => (
                 <StepBody
                   title="Workbench"
                   backLabel="to the choices"
                   onBack={() => {
-                    if (side.backTo !== null) drawers.openRight(side.backTo);
+                    drawers.openRight(backTo);
                   }}
+                  footer={footer}
                   focusBack
                 >
-                  {bench}
+                  {body}
                 </StepBody>
-              ),
+              )),
             }),
       };
     }
@@ -708,7 +714,7 @@ export function HousePlace({
       title: pickerPage.title,
       returnFocusTo: picker?.from ?? null,
       onClose: drawers.closeRight,
-      children: <PanelBody>{pickerPage.body}</PanelBody>,
+      children: pickerPage.body,
     };
   }
 
