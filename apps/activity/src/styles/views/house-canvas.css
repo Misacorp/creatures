@@ -247,10 +247,6 @@
   In a canvas the view holds one pan box: it clips the house (nothing moves up or down) and is as wide as the house when the room pans
   sideways (`RoomFocus` `scrolls`), else as the view.
 */
-.house-pan {
-  display: contents;
-}
-
 .house-focus[data-around] .house-pan {
   position: relative;
   display: block;
