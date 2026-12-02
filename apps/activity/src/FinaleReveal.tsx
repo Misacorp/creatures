@@ -6,9 +6,8 @@
  * action, "Watch replay". It closes with the X.
  *
  * The scoreboard and the other numbers stay where they were: the finale's row in the Weekend drawer's Results opens the full card.
- * The old Raid page (`RevealCard`) keeps its own result card.
+ * The shipped-rules Raid page and the live pages keep `RevealCard`.
  */
-import { useEffect } from 'preact/hooks';
 import { finaleProgress } from './raid-progress';
 import type { RaidReveal, RaidView } from './raid-api';
 import { revealHeadline, revealLine } from './finale-reveal-view';
@@ -53,16 +52,6 @@ export function FinaleReveal({
     },
   });
   const { frame, done } = useRevealSequence(reveal.essence);
-  // Escape closes it, as the crate's reveal does.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !busy) onDismiss();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [busy, onDismiss]);
   // The boss of the page; a week the page no longer shows has it from the numbers (v2 names its boss there).
   const found = stats.value?.rules === 2 ? stats.value.stats.boss : null;
   const name = boss?.name ?? found?.name ?? null;
@@ -72,7 +61,10 @@ export function FinaleReveal({
     <RevealShell
       id="finale-reveal"
       pix
-      status
+      dialog
+      onEscape={() => {
+        if (!busy) onDismiss();
+      }}
       class="finale-reveal"
       title={revealHeadline(name, reveal.cleared)}
       badge={<OutcomeBadge cleared={reveal.cleared} />}
@@ -92,7 +84,12 @@ export function FinaleReveal({
           <Sprite sprite={sprite} scale={5} />
         </div>
       )}
-      {line !== null && <p class="fr-line prose">{line}</p>}
+      {/* While the numbers load the line holds its room (no text, so nothing jumps in); with none, or a failed read, it collapses. */}
+      {line !== null ? (
+        <p class="fr-line prose">{line}</p>
+      ) : (
+        !stats.failed && stats.value === null && <p class="fr-line waiting" aria-hidden="true" />
+      )}
       <RevealLater done={done}>
         <Rewards rewards={{ ...rewards, essence: done ? reveal.essence : frame.count }} big />
       </RevealLater>

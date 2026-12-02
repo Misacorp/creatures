@@ -251,7 +251,13 @@ export function logRounds(events: readonly FightEvent[], ctx: LogContext): LogRo
           bossActor,
           null,
         );
-      // Bookkeeping the board draws and the player needs no line for.
+      // Bookkeeping the board draws and the player needs no line for:
+      // - round, bossTurn: the start of a round or of the boss's turn after a row (the heading says the round).
+      // - intercept: a Guard steps in; the hit that follows names it (`by`) and says so in its own line.
+      // - sure: a Knack's cue that the boss cannot dodge this creature's hits; only a missing "dodges" shows it.
+      // - forgo: a creature's Knack gives up its hit on purpose (not a stun or a skipped turn: silence has its own
+      //   line); what the Knack does instead (a mark, a Store) follows and has its own line.
+      // - store: a Knack's counter (Heat, Calm) changed.
       case 'round':
       case 'bossTurn':
       case 'intercept':

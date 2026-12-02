@@ -3,7 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FinaleReveal } from './FinaleReveal';
 import { revealHeadline, revealLine } from './finale-reveal-view';
 import type { StatsEither } from './fight-v2-api';
-import { byClass, byName, createPage, visibleText, type FakeElement, type Page } from './test-dom';
+import {
+  byClass,
+  byName,
+  byRole,
+  createPage,
+  visibleText,
+  type FakeElement,
+  type Page,
+} from './test-dom';
 
 let page: Page | null = null;
 afterEach(() => {
@@ -48,7 +56,8 @@ describe('the reveal', () => {
     expect(text).toContain('120');
     expect(text).not.toMatch(/not available|Loading the fight stats/i);
     expect(byClass(p.root, 'fr-boss')).toHaveLength(1);
-    expect(byClass(p.root, 'fr-line')).toHaveLength(0);
+    // While the numbers wait (and when they fail) the line has no words.
+    expect(byClass(p.root, 'fr-line').every((el) => el.textContent.trim() === '')).toBe(true);
   });
 
   it('a boss that held stands and says so', () => {
@@ -77,6 +86,25 @@ describe('the reveal', () => {
     const p = draw(true);
     expect(byName(p.root, 'button', /watch/i)).toHaveLength(0);
     expect(byName(p.root, 'button', /^close$/i)).toHaveLength(1);
+  });
+});
+
+describe('the dialog', () => {
+  it('is a modal dialog named by its heading', () => {
+    const p = draw(true, { onReplay: () => undefined });
+    const card = byRole(p.root, 'dialog')[0] as FakeElement;
+    expect(card.getAttribute('aria-modal')).toBe('true');
+    expect(card.getAttribute('aria-labelledby')).toBe('finale-reveal');
+  });
+
+  it('Escape pressed inside the card dismisses it; one pressed elsewhere (a drawer) never does', () => {
+    const calls: string[] = [];
+    const p = draw(true, { onReplay: () => undefined, onDismiss: () => calls.push('dismiss') });
+    p.key(p.root, 'Escape');
+    p.key(byName(p.root, 'button', /^watch replay$/i)[0] as FakeElement, 'Enter');
+    expect(calls).toEqual([]);
+    p.key(byRole(p.root, 'dialog')[0] as FakeElement, 'Escape');
+    expect(calls).toEqual(['dismiss']);
   });
 });
 

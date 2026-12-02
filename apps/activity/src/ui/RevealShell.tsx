@@ -121,6 +121,65 @@ function useArrive(ref: { current: HTMLElement | null }, enabled: boolean): void
   }, []);
 }
 
+/** The buttons a dialog card holds that can take the focus (its Tab stops). */
+const stops = (card: HTMLElement): HTMLElement[] =>
+  [...card.querySelectorAll<HTMLElement>('[type="button"]')].filter(
+    (el) => !(el as HTMLButtonElement).disabled,
+  );
+
+/**
+ * A reveal that is a modal dialog: on mount the focus moves into the card (to its gold button, else the card), the siblings of the
+ * card's wrapper are made `inert` (so the scene behind cannot be tabbed into or clicked by keyboard), and on close the focus goes back
+ * to where it was. Tab stays inside the card, and Escape, only while the focus is inside it, calls `onEscape`.
+ */
+function useDialog(
+  ref: { current: HTMLElement | null },
+  enabled: boolean,
+  onEscape: (() => void) | undefined,
+): { onKeyDown: (e: KeyboardEvent) => void } {
+  useEffect(() => {
+    const card = ref.current;
+    if (!enabled || card === null) return undefined;
+    const before = document.activeElement as HTMLElement | null;
+    const wrapper = card.parentElement;
+    const behind = [...(wrapper?.parentElement?.children ?? [])].filter(
+      (el) => el !== wrapper && !el.hasAttribute('inert'),
+    );
+    for (const el of behind) el.setAttribute('inert', '');
+    (stops(card).find((el) => el.classList.contains('primary')) ?? card).focus({
+      preventScroll: true,
+    });
+    return () => {
+      for (const el of behind) el.removeAttribute('inert');
+      if (before !== null && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [enabled]);
+  return {
+    onKeyDown: (e) => {
+      const card = ref.current;
+      if (card === null) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onEscape?.();
+      } else if (e.key === 'Tab') {
+        const items = stops(card);
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (first === undefined || last === undefined) return;
+        const here = document.activeElement;
+        if (e.shiftKey && (here === first || here === card)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && here === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    },
+  };
+}
+
 /**
  * The card every reveal sits in: a heading (with an optional badge after it), the content, and a
  * footer that is a "Got it" button unless the screen brings its own buttons. `pix` makes it a pixel panel
@@ -136,6 +195,8 @@ export function RevealShell({
   status = false,
   arrive = false,
   busy = false,
+  dialog = false,
+  onEscape,
   onDismiss,
   footer,
   hero,
@@ -156,19 +217,31 @@ export function RevealShell({
   /** True when the card appears after the player's own action (a claim): the page brings it into view and focuses it. */
   arrive?: boolean;
   busy?: boolean;
+  /**
+   * True for a modal dialog (`role="dialog"`, `aria-modal`, named by the heading): the focus moves in and goes back on close, Tab stays
+   * inside, the card's siblings are inert while it is open. Instead of `status` and `arrive`.
+   */
+  dialog?: boolean;
+  /** With `dialog`: Escape pressed while the focus is inside the card. Never fired by a key pressed elsewhere. */
+  onEscape?: () => void;
   /** The "Got it" button's action (leave out when `footer` is given). */
   onDismiss?: () => void;
   footer?: ComponentChildren;
   children: ComponentChildren;
 }) {
   const card = useRef<HTMLElement>(null);
-  useArrive(card, arrive);
+  useArrive(card, arrive && !dialog);
+  const keys = useDialog(card, dialog, onEscape);
   return (
     <section
       ref={card}
       class={['reveal-card', pix ? 'pix-panel' : '', extra].filter(Boolean).join(' ')}
-      {...(status ? { role: 'status' } : {})}
-      {...(arrive ? { tabIndex: -1 } : {})}
+      {...(dialog
+        ? { role: 'dialog', 'aria-modal': true, tabIndex: -1, onKeyDown: keys.onKeyDown }
+        : status
+          ? { role: 'status' }
+          : {})}
+      {...(arrive && !dialog ? { tabIndex: -1 } : {})}
       aria-labelledby={id}
     >
       {hero}
