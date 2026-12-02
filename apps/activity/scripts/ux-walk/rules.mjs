@@ -283,7 +283,29 @@ export function measure(opts) {
   // 3. Name plates and labels do not overlap each other.
   {
     const bad = [];
-    const boxes = plates.map((el) => ({ el, r: rectOf(el) }));
+    // Only the part of a plate that shows counts: one scrolled out of its scroll box (a map taller than the scene) overlaps nothing.
+    const shown = (el) => {
+      const r = rectOf(el);
+      let x = Math.max(r.x, 0);
+      let y = Math.max(r.y, 0);
+      let right = Math.min(r.r, vw);
+      let bottom = Math.min(r.b, vh);
+      for (const c of clippers(el)) {
+        const p = rectOf(c.el);
+        if (c.ox !== 'visible') {
+          x = Math.max(x, p.x);
+          right = Math.min(right, p.r);
+        }
+        if (c.oy !== 'visible') {
+          y = Math.max(y, p.y);
+          bottom = Math.min(bottom, p.b);
+        }
+      }
+      return { x, y, r: right, b: bottom, w: right - x, h: bottom - y };
+    };
+    const boxes = plates
+      .map((el) => ({ el, r: shown(el) }))
+      .filter((box) => box.r.w > 0 && box.r.h > 0);
     for (let i = 0; i < boxes.length; i += 1)
       for (let j = i + 1; j < boxes.length; j += 1) {
         const a = boxes[i];
