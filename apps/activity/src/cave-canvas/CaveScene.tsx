@@ -37,7 +37,8 @@ import { caveSize, caveSprite, caveVars } from './cave-art';
 import { needsFold, type TrayFold } from './tray-fold';
 import { PLATE_ROOM, SHEET_TOP, mapSize, startOffset, type MapSize } from './map-size';
 import {
-  layoutOptions,
+  optionsFor,
+  platedRooms,
   mouthScaleOf,
   orientationOf,
   planCave,
@@ -265,6 +266,12 @@ function Mouth({
           >
             {c === null ? (
               <span class="cave-empty" aria-hidden="true" />
+            ) : scale < 2 ? (
+              // Half size (the compact layouts): a figure is 16 px, too small to be a tap of its own, so it is only drawn; the tray and the
+              // Pack open the creature, and the Enter plate is the arch's one target.
+              <span class="cave-creature" data-creature={c.id} aria-hidden="true">
+                <Figure c={c} scale={scale} partner={partner} />
+              </span>
             ) : (
               <button
                 type="button"
@@ -352,7 +359,15 @@ function MapBox({
   // The outer box is the room the scene leaves (it never depends on what is in it); the scroller inside it is dragged when the map is taller.
   const outer = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const options = useMemo(() => layoutOptions(way, wide), [way, wide]);
+  const plated = useMemo(
+    () => (way === 'trimmed' ? platedRooms(map, run) : undefined),
+    [way, map, run],
+  );
+  const options = useMemo(
+    () =>
+      optionsFor(way, { field: { width: 0, height: 0 }, map, undercroft, wide, mouth: false, run }),
+    [way, wide, map, undercroft, run],
+  );
   const layout = useMemo(() => stackLayout(map, undercroft, options), [map, undercroft, options]);
   const across = way === 'across';
   const deep = undercroft.length > 0;
@@ -467,6 +482,7 @@ function MapBox({
                   openId,
                   onRoom,
                   layout: options,
+                  ...(plated === undefined ? {} : { plated }),
                   dense: sized?.dense === true,
                   decor: decorOf,
                   ...(team === null
@@ -523,7 +539,7 @@ function CaveField(p: CaveSceneProps) {
     let frame = 0;
     const measure = (): void => {
       const field = { width: el.clientWidth, height: el.clientHeight };
-      const plan = { map, undercroft, wide, mouth: hasMouth };
+      const plan = { map, undercroft, wide, mouth: hasMouth, run: p.run };
       setWay(planCave({ field, ...plan }));
       // The room as it is with the tray open: what a folded tray gave is taken off, so folding does not unfold itself again.
       if (trayFold !== undefined) {

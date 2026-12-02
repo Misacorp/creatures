@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MIN_NODE, stackLayout } from '../dungeon-map';
-import { SAMPLE_MAP } from '../dungeon-map-sample';
+import { SAMPLE_MAP, sampleState } from '../dungeon-map-sample';
+import type { DungeonRunState } from '../dungeon-types';
 import { undercroftState } from '../dungeon-undercroft-sample';
 import type { DungeonMapView } from '../dungeon-types';
 import {
@@ -12,7 +13,10 @@ import {
   chooseCaveLayout,
   layoutOptions,
   mapBoxIn,
+  optionsFor,
   mouthBox,
+  platedFloors,
+  platedRooms,
   orientationOf,
   planCave,
   sizeOptions,
@@ -86,8 +90,8 @@ describe('planCave for the windows that matter', () => {
     expect(planCave(plan(field(800, 480, false), { mouth: false }))).toBe('across');
   });
 
-  it('a 360 x 640 phone keeps the vertical map, the compact one, and does not turn it across', () => {
-    expect(planCave(plan(field(360, 640)))).toBe('compact');
+  it('a 360 x 640 phone keeps the vertical map, compact and with the far plates dropped, and does not turn it across', () => {
+    expect(planCave(plan(field(360, 640)))).toBe('trimmed');
   });
 
   it('an Undercroft in the pop-out runs on across (it is dragged sideways, not turned down)', () => {
@@ -176,5 +180,67 @@ describe('the tray fold taste switch', () => {
     expect(mapBoxIn('compact', give, true).height - before).toBe(TRAY_GIVE);
     // Still short: the 360 x 640 phone has no room for seven 44 px rows even then (the leftover is reported, not hidden).
     expect(caveFits('compact', plan(give))).toBe(false);
+  });
+});
+
+describe('the trimmed map: the plates of rooms beyond the next choice are dropped', () => {
+  const run = sampleState('midway') as DungeonRunState;
+  const nodeIds = (ids: Set<string>) => [...ids].sort();
+
+  it('is the last step on a phone, after compact, and only for the day map', () => {
+    const tried: CaveLayout[] = [];
+    chooseCaveLayout(false, false, (l) => (tried.push(l), false), true);
+    expect(tried).toEqual(['down', 'compact', 'trimmed']);
+    expect(chooseCaveLayout(false, false, () => false, true)).toBe('trimmed');
+    expect(chooseCaveLayout(true, false, () => false, true)).toBe('across');
+    expect(chooseCaveLayout(false, true, () => false, true)).toBe('down');
+    // An Undercroft is dragged anyway: it is never trimmed.
+    expect(planCave(plan(field(360, 640), { undercroft: [level], mouth: false }))).toBe('compact');
+  });
+
+  it('before a run keeps the entrance row and the floor boss', () => {
+    const ids = platedRooms(SAMPLE_MAP, null);
+    const entrance = SAMPLE_MAP.nodes.filter((n) => n.floor === 0).map((n) => n.id);
+    const boss = SAMPLE_MAP.nodes.filter((n) => n.kind === 'boss').map((n) => n.id);
+    expect(nodeIds(ids)).toEqual(nodeIds(new Set([...entrance, ...boss])));
+  });
+
+  it('mid-run keeps the rooms to pick from, the room the team stands on and the floor boss', () => {
+    const ids = platedRooms(SAMPLE_MAP, run);
+    for (const id of run.reachable) expect(ids.has(id)).toBe(true);
+    if (run.at !== null) expect(ids.has(run.at)).toBe(true);
+    for (const n of SAMPLE_MAP.nodes.filter((x) => x.kind === 'boss'))
+      expect(ids.has(n.id)).toBe(true);
+    expect(ids.size).toBeLessThan(SAMPLE_MAP.nodes.length);
+  });
+
+  it('takes the plates height back into the rows: bare floors are closer than plated ones', () => {
+    const plateFloors = platedFloors(SAMPLE_MAP, platedRooms(SAMPLE_MAP, null));
+    const full = stackLayout(SAMPLE_MAP, [], layoutOptions('compact', false));
+    const trimmed = stackLayout(SAMPLE_MAP, [], layoutOptions('trimmed', false, plateFloors));
+    expect(trimmed.height).toBeLessThan(full.height - 60);
+    const ys = (l: typeof full, floor: number) => l.nodes.find((n) => n.floor === floor)?.y ?? 0;
+    // A room and the one under it stay 46 units apart at least: no room is drawn over another.
+    for (let f = 0; f < 6; f += 1)
+      expect(ys(trimmed, f + 1) - ys(trimmed, f)).toBeGreaterThanOrEqual(46);
+  });
+
+  it('fits the 360 x 640 phone at the entrance (arch over the map) with the rooms at 44 px or more', () => {
+    // At the entrance the phone has no tray under it: about 535 px for the arch and the map.
+    const f = field(360, 640, false);
+    expect(caveFits('trimmed', plan(f))).toBe(true);
+    const laid = stackLayout(SAMPLE_MAP, [], optionsFor('trimmed', plan(f)));
+    const sized = mapSize(mapBoxIn('trimmed', f, true), laid, false, sizeOptions('trimmed'));
+    expect(sized.size / laid.width).toBeGreaterThanOrEqual(0.96);
+    expect(MIN_NODE * (sized.size / laid.width)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('before a run it fits only with the tray folded (switch b): 67 px short with the tray open, none with the handle', () => {
+    const open = plan(field(360, 640));
+    expect(caveFits('trimmed', open)).toBe(false);
+    const folded = plan({ width: open.field.width, height: open.field.height + TRAY_GIVE });
+    expect(caveFits('trimmed', folded)).toBe(true);
+    // Keeping every plate does not fit even then.
+    expect(caveFits('compact', folded)).toBe(false);
   });
 });

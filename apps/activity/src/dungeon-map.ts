@@ -73,6 +73,13 @@ export interface MapLayoutOptions {
   padding?: number;
   /** `across` only: the distance between two lanes of a column (default 74: a room, its name plate and the gap). */
   laneGap?: number;
+  /**
+   * `down` only: the floors whose rooms wear a name plate. A floor without one is followed by the short `bareGap` instead of `floorGap`
+   * (the plate's height is taken back). Absent: every floor has plates.
+   */
+  plateFloors?: ReadonlySet<number>;
+  /** The distance after a floor without plates (default 52: a room and a thin gap). */
+  bareGap?: number;
 }
 
 /** A room placed on the picture. `x` and `y` are its centre; `size` its diameter. */
@@ -126,7 +133,16 @@ export function mapLayout(map: DungeonMapView, opts: MapLayoutOptions = {}): Map
   const floors = Math.max(1, map.floors, ...map.nodes.map((n) => n.floor + 1));
   const laneGap = opts.laneGap ?? 74;
   const width = across ? padding * 2 + (floors - 1) * gap : (opts.width ?? MAP_WIDTH);
-  const height = across ? ACROSS_LANE_PAD * 2 + 2 * laneGap : padding * 2 + (floors - 1) * gap;
+  // The depth of a floor along the way: its steps are `gap`, or the short `bareGap` after a floor that wears no plate.
+  const bare = opts.bareGap ?? 52;
+  const plated = opts.plateFloors;
+  const depthOf = (floor: number): number => {
+    if (plated === undefined || across) return padding + floor * gap;
+    let at = padding;
+    for (let i = 0; i < floor; i++) at += plated.has(i) ? gap : bare;
+    return at;
+  };
+  const height = across ? ACROSS_LANE_PAD * 2 + 2 * laneGap : depthOf(floors - 1) + padding;
   // The lanes sit inside a margin that keeps the biggest room (and its glow) on the screen.
   const margin = Math.round(width * 0.175);
   const laneX = (lane: number): number =>
@@ -148,7 +164,7 @@ export function mapLayout(map: DungeonMapView, opts: MapLayoutOptions = {}): Map
       ? alone(node)
         ? height / 2
         : ACROSS_LANE_PAD + Math.min(2, Math.max(0, laneOf(node))) * laneGap
-      : padding + node.floor * gap,
+      : depthOf(node.floor),
     size: NODE_SIZE[node.kind],
   }));
   const byId = new Map(nodes.map((n) => [n.id, n]));

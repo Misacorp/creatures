@@ -71,6 +71,8 @@ export interface CanvasMap {
   team?: ComponentChildren;
   /** How the coordinate space is laid out (wide for a wide window, tight for a short one, turned across for a short landscape one); default the map's own. */
   layout?: MapLayoutOptions;
+  /** The rooms that wear a name plate (the others keep their icon; a tap names them in the drawer). Absent: every room. */
+  plated?: ReadonlySet<string>;
   /** The map is drawn small: a plain fight keeps its icon only (its name is in its panel). */
   dense?: boolean;
   /** Scenery beside a room (the camp's fire, the stair at the way down); `descent` says the room is the way down. */
@@ -310,6 +312,7 @@ export function DungeonMap({
                 </button>
                 {canvas !== undefined &&
                   !here &&
+                  (canvas.plated === undefined || canvas.plated.has(node.id)) &&
                   !(canvas.dense === true && node.kind === 'fight') && (
                     <span class="dmap-plate" aria-hidden="true">
                       <Nameplate size="sm" tone={status === 'reachable' ? 'gold' : 'bone'}>
