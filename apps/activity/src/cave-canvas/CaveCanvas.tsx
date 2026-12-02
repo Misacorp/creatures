@@ -324,8 +324,10 @@ export function CaveCanvas(props: CaveCanvasProps) {
         drag: null,
         disabled: true,
         onCreature: () => undefined,
-        onEnter: null,
-        enterOpen: false,
+        onEnter: (button) => {
+          openRight({ kind: 'blocked' }, openerOf(button));
+        },
+        enterOpen: right?.panel.kind === 'blocked',
       }
     : isSetup && blocked === null
       ? {

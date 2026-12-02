@@ -461,3 +461,14 @@
 .cave-scene[data-state='closed'] .dmap-start {
   display: none;
 }
+
+/* The Enter and Closed plates are positioned on the mouth, so the shared 44 px target (`tap-44`, which sets `position: relative`) keeps them absolute. */
+.cave-enter.tap-44 {
+  position: absolute;
+}
+
+/* A mouse on a wide window still gets a 32 px box under the plate (the phone's 44 px is `tap-44`'s): the plate stays at the top of it. */
+.cave-scene .cave-enter:not(.cave-enter-still) {
+  min-height: 2rem;
+  min-width: 2rem;
+}

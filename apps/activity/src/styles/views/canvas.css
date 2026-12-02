@@ -267,6 +267,11 @@
   min-width: 0;
 }
 
+/* The X's 44 px box stays inside the page (the drawer's X pokes 8 px out of its panel's padding; a page has none to spare). */
+.pc-page-head button.side-panel-close {
+  margin: 0;
+}
+
 /* What the page is about, above a wizard's own head (the drawer's heading on a wide window). */
 .pc-page-title {
   flex: none;

@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
+
+ID: `2026-12-02-cave-and-raid-drawers-are-built` · Status: current
+
+**Decision.** Cave and raid drawers take their actions at the foot (`PanelBody footer`): Descend / Head home, a mystery room's choices, Rest / keepsake / Swap / Head home at the camp, Try again / Watch again, Accept / Decline. One gold action per step, the leave action plain and last. The inner gold card and repeated titles are gone (the pieces are split: `EventScene`/`EventChoices`, `DescendBody`/`DescendChoices`, `DungeonResultBody`/`ResultActions`, `CampStage`/`CampActions`; the page's cards compose the same ones). Every canvas drawer sets `wizard: true`, so a phone's first step shows the head with the X, never Back (`CanvasPanel.wizard` now means "no Back to show"). A step with an empty title draws no head (`DrillHead`). Your creature and another's share `CreatureHead` (it takes a plain `HeadCreature`). The way down shows Kept / At risk badges and one line per choice, the Undercroft rules behind the glossary "?". A swap request is two `CreatureList` rows with the swap mark, and its two seats wear the picked ring on the board. A stage's card under its row says the share, stage and Cleared once. The Cave closed for today draws the barred mouth (the Fairground's slat look), no start arrows, the map receded, and "Closed today · Opens in 5 h 12 min" (from `today.resetsAt`); a blocked day opens no drawer by itself. No raid: the boss rests centred and receded, with a countdown. A full team lifting a tray creature keeps the board calm and the tray says "3 / 3" (`Tray` `note`). The raid news box was already shown only to those who may manage (`canManage`, server refuses others with 403, tested).
+
+**Reasoning.** Misa's priorities are light, fun and predictable: the player finds the action in the same place in every drawer, and a closed or empty place says so with a picture and a time, not a page of one sentence.
+
 ## 2026-12-02: Fight side elements: centred, pips, overlays above the head
 
 ID: `2026-12-02-fight-side-elements-centred-order-bar` · Status: current

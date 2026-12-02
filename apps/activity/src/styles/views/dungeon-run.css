@@ -433,3 +433,8 @@ button.run-keepsake.run-curse {
 .result-heading {
   margin: 0;
 }
+
+/* The result's buttons are 44 px targets (they sit at a drawer's foot as well as in the card). */
+.dungeon-result-buttons button {
+  min-height: 2.75rem;
+}

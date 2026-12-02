@@ -196,13 +196,11 @@ function Mouth({
   const size = caveSize('cave-mouth');
   if (mouth.mode === 'closed') {
     // Closed for today: the same arch, barred with slats (the game's closed look, as the Fairground's shuttered stall), and "Closed" where
-    // Enter would be. Nothing to tap, nothing to drop.
+    // Enter would be: a plate that opens the reason. Nothing to drop.
     return (
       <div
         class="cave-mouth cave-mouth-closed"
         data-mode="closed"
-        role="img"
-        aria-label="The cave mouth, barred until the day resets"
         ref={cssVars({
           '--mouth-w': `${String(size.width * scale)}px`,
           '--mouth-h': `${String(size.height * scale)}px`,
@@ -213,11 +211,19 @@ function Mouth({
           <Sprite sprite={caveSprite('cave-mouth')} scale={scale} />
         </span>
         <span class="cave-bars" aria-hidden="true" />
-        <span class="cave-enter cave-enter-still" aria-hidden="true">
+        <button
+          type="button"
+          class="cave-enter tap-44"
+          aria-expanded={mouth.enterOpen}
+          aria-label="The cave mouth, barred until the day resets. Opens why."
+          onClick={(event) => {
+            mouth.onEnter?.(event.currentTarget);
+          }}
+        >
           <Nameplate size="md" tone="bone">
             Closed
           </Nameplate>
-        </span>
+        </button>
       </div>
     );
   }
@@ -275,7 +281,7 @@ function Mouth({
       {setup && mouth.onEnter !== null ? (
         <button
           type="button"
-          class="cave-enter"
+          class="cave-enter tap-44"
           aria-expanded={mouth.enterOpen}
           aria-label="The cave mouth. Opens the depth, the treats and Enter."
           onClick={(event) => {
