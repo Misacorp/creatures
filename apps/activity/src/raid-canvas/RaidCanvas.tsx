@@ -15,10 +15,10 @@ import type { Creature } from '../api';
 import { TOUCH_HOLD_MS } from '../dnd-core';
 import { hitTest } from '../dnd-core';
 import { FinaleInputV2 } from '../FinaleInputV2';
-import { ownInput, type ActionId } from '../finale-v2';
+import { ACTION_NAME, isActionId, ownInput, type ActionId } from '../finale-v2';
 import type { fetchReplayStateV2 } from '../fight-v2-api';
 import { creatureName } from '../game';
-import type { FinaleFeed } from './finale-feed';
+import { finalePlaying, finaleRound, type FinaleFeed } from './finale-feed';
 import { useLiveFinaleV2 } from '../LiveV2';
 import type { FinaleWindow } from '../live';
 import { usePopoverHost } from '../PopoverHost';
@@ -312,22 +312,23 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         };
 
   // --- The now line ---
+  // The finale's order is the one the live fight holds for you (the order bar's own), so the line and the bar always name the same move.
+  const ownOrder = snapshot === null ? null : ownInput(snapshot);
+  const orderName =
+    ownOrder === null
+      ? undefined
+      : isActionId(ownOrder.abilityId)
+        ? ACTION_NAME[ownOrder.abilityId]
+        : null;
   const rounds = play?.rounds ?? view.boss.finaleRounds;
   const lineNow = nowLine(
     nowInput(
       view,
-      finaleOn && snapshot !== null && snapshot.status === 'live'
-        ? {
-            stage: 3,
-            startsAt: snapshot.startsAt ?? serverNow,
-            roundMs: snapshot.roundMs,
-            nextRoundAt: snapshot.nextRoundAt,
-            endsAt: (snapshot.startsAt ?? serverNow) + snapshot.roundMs * snapshot.rounds,
-          }
-        : playing,
+      (finaleOn ? finalePlaying(snapshot, serverNow) : null) ?? playing,
       serverNow,
       creatures.length,
       rounds,
+      orderName,
     ),
   );
   // Watching a played stage from the Weekend drawer: the line says so, and a plate puts the board back.
@@ -580,7 +581,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     snapshot !== null && ability !== null && snapshot.status !== 'done' ? (
       <div class="rc-strip">
         <FinaleInputV2
-          snapshot={snapshot}
+          snapshot={{ ...snapshot, round: finaleRound(snapshot, serverNow) }}
           ability={ability}
           busy={feed.busy}
           error={feed.actionError}

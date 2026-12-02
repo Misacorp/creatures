@@ -325,3 +325,45 @@ describe("the reveal's Replay plays the fight on the canvas", () => {
     expect(byClass(p.root, 'rc-reveal')).toHaveLength(0);
   });
 });
+
+describe('the finale order bar and the now line speak of one round and one move', () => {
+  beforeAll(async () => {
+    await loadCombatPack();
+  });
+
+  it('a snapshot that lags the clock does not make the bar name an earlier round than the now line', () => {
+    const sample = sampleOf('live finale');
+    const snapshot = sample.feed?.snapshot;
+    if (snapshot === null || snapshot === undefined) throw new Error('no snapshot');
+    // The poll is two rounds behind the clock (the snapshot says round 1, the clock is in round 3).
+    const stale = { ...snapshot, round: 1 };
+    const p = createPage();
+    page = p;
+    p.draw(
+      <RaidCanvas
+        view={sample.view}
+        serverNow={sample.now}
+        finale="live"
+        feed={{ snapshot: stale, busy: false, actionError: null, act: noop }}
+        creatures={sample.creatures}
+        configure={sample.configure}
+        busy={false}
+        trayInput={{ trips: [], jobs: null, now: sample.now }}
+        config={{ creatureTap: 'drawer', seatPlates: 'mine' }}
+        actions={{
+          intent: noop,
+          askSwap: noop,
+          answerSwap: noop,
+          cancelSwap: noop,
+          setAbility: noop,
+          setAutofire: noop,
+        }}
+      />,
+    );
+    const nowText = visibleText(byClass(p.root, 'rc-now')[0] as FakeElement);
+    expect(nowText).toMatch(/round 3 \/ 8/);
+    const bar = visibleText(byClass(p.root, 'finale-input')[0] as FakeElement);
+    expect(bar).toMatch(/Acts in round 4/);
+    expect(bar).not.toMatch(/Acts in round 2/);
+  });
+});

@@ -100,6 +100,8 @@ export function nowInput(
   owned: number = RULES.raid.teamSize,
   /** The stage's round count (the boss's); the round shows only when it is known. */
   rounds: number | null = view.boss.finaleRounds,
+  /** Your finale action by name when the live fight holds it (the order bar's own); undefined reads the week's view. */
+  orderOverride?: string | null,
 ): NowInput {
   const v2 = view.v2;
   const grid = v2 === undefined ? { rows: 1, cols: 1 } : { rows: v2.rows, cols: v2.cols };
@@ -118,7 +120,11 @@ export function nowInput(
   const stage = fell === null ? null : fell === 'phase1' ? 1 : 2;
   const ability = view.you.ability;
   const order =
-    ability !== null && isActionId(ability.abilityId) ? ACTION_NAME[ability.abilityId] : null;
+    orderOverride !== undefined
+      ? orderOverride
+      : ability !== null && isActionId(ability.abilityId)
+        ? ACTION_NAME[ability.abilityId]
+        : null;
   const next =
     view.next === null
       ? null

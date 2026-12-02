@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { foldSetupOf, showOf, stageModelOf } from './fight-v2';
 import { StageV2 } from './StageV2';
 import { staticFx } from './stage-fx';
-import { byClass, visibleText, createPage, type Page } from './test-dom';
+import { byClass, visibleText, createPage, type FakeElement, type Page } from './test-dom';
 import { MarkStrip } from './ui/MarkStrip';
 import { cuesOf, type PlaybackV2 } from './use-playback-v2';
 import { FightV2 } from './LiveV2';
@@ -129,7 +129,9 @@ describe('the v2 stage', () => {
     const { p } = draw(replay, (m, k) => m.beats[k]?.kind === 'boss' && m.beats[k]?.row === 1);
     const current = byClass(p.root, 'current');
     expect(current.length).toBe(1);
-    expect(visibleText(current[0] as never)).toBe('Boss');
+    // A pip: its words are for a screen reader (the step, and that it is acting now), and the line under the pips.
+    expect((current[0] as FakeElement).getAttribute('aria-label')).toBe('Boss, acting now');
+    expect(visibleText(byClass(p.root, 'turn-pip-label')[0] as never)).toBe('Boss');
   });
 
   it('shows the Escalating meter of a boss that has one, and what a boss resists from stage 2', () => {

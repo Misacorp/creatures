@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { combatGlyph } from '../combat-glyphs';
 import { glyphOrUnknown } from '../glyphs';
 import { everyShort } from '../raid-board-v2';
@@ -22,6 +23,64 @@ interface TurnStripProps {
   chips: readonly TurnStripChip[];
   /** What a screen reader calls the strip. */
   label: string;
+  /**
+   * Draw each step as a small pip instead of a labelled chip: the current one lit, the label for a screen reader and, on a tap, a hover
+   * or the keyboard, in a line under the pips (the current step's by default). A boss step's moves are left out of the pips.
+   */
+  pips?: boolean;
+}
+
+/** A step's words for a screen reader and the line under the pips. */
+const stepLabel = (chip: TurnStripChip): string =>
+  `${chip.label}${chip.current ? ', acting now' : chip.done ? ', acted' : ''}${chip.ko ? ', knocked out' : ''}`;
+
+function TurnPips({ chips, label }: { chips: readonly TurnStripChip[]; label: string }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = chips.find((chip) => chip.id === picked) ?? chips.find((chip) => chip.current);
+  return (
+    <div class="turn-pips">
+      <ol class="turn-strip pips" aria-label={label}>
+        {chips.map((chip) => {
+          const classes = ['turn-pip', 'tap-44'];
+          if (chip.current) classes.push('current');
+          else if (chip.done) classes.push('done');
+          if (chip.ko) classes.push('ko');
+          if (chip.boss !== undefined) classes.push('boss-step');
+          return (
+            <li key={chip.id}>
+              <button
+                type="button"
+                class={classes.join(' ')}
+                aria-label={stepLabel(chip)}
+                aria-current={chip.current ? 'step' : undefined}
+                title={chip.label}
+                onClick={() => {
+                  setPicked(chip.id);
+                }}
+                onMouseEnter={() => {
+                  setPicked(chip.id);
+                }}
+                onFocus={() => {
+                  setPicked(chip.id);
+                }}
+                onMouseLeave={() => {
+                  setPicked(null);
+                }}
+                onBlur={() => {
+                  setPicked(null);
+                }}
+              >
+                <i aria-hidden="true"></i>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p class="turn-pip-label" aria-hidden="true">
+        {shown?.label ?? ''}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -30,7 +89,8 @@ interface TurnStripProps {
  * row 1, boss, row 2, boss, row 3, boss (the boss takes a turn after every row), and a boss step carries the
  * pictures of the moves due on it, each with how often it comes ("Every 3"). Names are drawn as text only.
  */
-export function TurnStrip({ chips, label }: TurnStripProps) {
+export function TurnStrip({ chips, label, pips = false }: TurnStripProps) {
+  if (pips) return <TurnPips chips={chips} label={label} />;
   return (
     <ol
       class={chips.some((chip) => chip.boss !== undefined) ? 'turn-strip wrap' : 'turn-strip'}

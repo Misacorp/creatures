@@ -98,7 +98,7 @@ function GuardBurst({
   strip: () => HTMLElement | null;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  // Place the shield's centre on the Guard tile's centre, in the overlay layer's own coordinates; follow a sideways scroll of the board.
+  // Place the shield's centre in the strip above the Guard's head (never over its face), in the overlay layer's own coordinates; follow a sideways scroll of the board.
   useLayoutEffect(() => {
     const el = ref.current;
     const layer = el?.parentElement;
@@ -109,7 +109,7 @@ function GuardBurst({
       const at = layer.getBoundingClientRect();
       if (box === undefined) return;
       el.style.setProperty('--bx', `${String(box.left + box.width / 2 - at.left)}px`);
-      el.style.setProperty('--by', `${String(box.top + box.height / 2 - at.top)}px`);
+      el.style.setProperty('--by', `${String(box.top + box.height * 0.12 - at.top)}px`);
     };
     el.style.setProperty('--fx-ms', `${String(ms)}ms`);
     place();
@@ -568,7 +568,9 @@ export function StageV2({
         )}
       </div>
 
-      {!canvas && <TurnStrip chips={strip} label="One round: the rows and the boss" />}
+      {!canvas && (
+        <TurnStrip chips={strip} label="One round: the rows and the boss" pips={!single} />
+      )}
 
       <RaidBoard
         stripRef={stripRef}

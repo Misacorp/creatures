@@ -24,6 +24,8 @@ export const MIN_TILE_H = 74;
  * rather than cut it in half; the popover and the page have the Knack.
  */
 export const KNACK_MIN_H = 108;
+/** A stage state's seat carries the creature's HP line (`slot-carried`, 14 px with its gap) under the Knack: the Knack needs this much more. */
+export const CARRIED_HP_H = 14;
 /** The boss's sprite is 24 px; its height in the scene is 24 px per whole scale. */
 export const BOSS_PX = 24;
 /** A scene at least this wide (px) may put the boss beside the board when stacking does not fit (`wide`): a landscape pop-out. */
@@ -82,9 +84,9 @@ export function lanesThatFit(width: number): number {
   return Math.max(1, Math.floor((width - BOARD_PAD + TILE_GAP) / (MIN_TILE_W + TILE_GAP)));
 }
 
-/** Whether a seat `tileH` tall has room for its Knack line. */
-export function showsKnack(tileH: number): boolean {
-  return tileH >= KNACK_MIN_H;
+/** Whether a seat `tileH` tall has room for its Knack line; `carried` says the seat also has the HP line (between and after stages). */
+export function showsKnack(tileH: number, carried = false): boolean {
+  return tileH >= KNACK_MIN_H + (carried ? CARRIED_HP_H : 0);
 }
 
 export function fitTiles(i: FitInput): Fit {
@@ -105,6 +107,14 @@ export function fitTiles(i: FitInput): Fit {
  */
 export function isTight(fit: Fit): boolean {
   return fit.short > 0;
+}
+
+/** Whether a seat of the scene holds more than it shows (its content is taller than its box, which clips it). */
+function seatsCut(scene: HTMLElement): boolean {
+  for (const seat of scene.querySelectorAll<HTMLElement>('.board-row .party-slot:not(.empty)')) {
+    if (seat.scrollHeight > seat.clientHeight + 1) return true;
+  }
+  return false;
 }
 
 const px = (el: Element, name: 'paddingLeft' | 'paddingRight'): number =>
@@ -167,12 +177,16 @@ export function useFitScene(
       };
       const needSmall = bossGrow > 0 && fitTiles({ ...input, excess }).short > 0;
       const used = fitTiles({ ...input, excess: excess - (needSmall ? bossGrow : 0) });
-      if (showsKnack(used.tileH)) el.removeAttribute('data-knack');
+      if (showsKnack(used.tileH, el.querySelector('.slot-carried') !== null))
+        el.removeAttribute('data-knack');
       else el.setAttribute('data-knack', 'off');
       for (const grid of grids) {
         grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
         grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);
       }
+      // The arithmetic above is for the usual seat; a seat whose Knack wraps to two lines, or that carries an HP line, can need more. If any
+      // seat's content is taller than the seat (so the box would cut it), no seat draws its Knack: the rule is the same for all.
+      if (!el.hasAttribute('data-knack') && seatsCut(el)) el.setAttribute('data-knack', 'off');
       return { needSmall, tight: isTight(used) };
     };
     const canWide = el.clientWidth >= WIDE_MIN;

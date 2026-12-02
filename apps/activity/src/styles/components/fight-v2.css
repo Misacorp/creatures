@@ -101,7 +101,10 @@
   box-shadow: none;
 }
 
-/* The numbers and the "KO!" that float over a tile: they start in its middle and stay small enough to fit in it. */
+/*
+  The numbers and the "KO!" that float over a tile: they sit in the strip above the creature's head (the tile clips what leaves it), so a hit
+  never hides a face or a name. A "KO!" is the one that stays in the middle (the creature is greyed then).
+*/
 .party-slot .slot-fx {
   position: absolute;
   inset: 0.125rem;
@@ -109,11 +112,11 @@
 }
 
 .party-slot .slot-fx .float {
-  top: 22%;
+  top: 0;
   font-size: var(--fs-small);
   /* No sideways drift inside a tile: a word like "Dodged" would be cut by its edge. */
   --drift: 0 !important;
-  --rise: 2rem;
+  --rise: 0px;
 }
 
 .party-slot .slot-fx .float.crit {
@@ -251,13 +254,9 @@
   text-overflow: ellipsis;
 }
 
-/* Beside a hit's number on the same tile: the save, then the boost, a little lower so each can be read. */
-.party-slot .slot-fx .float-save {
-  top: 50%;
-}
-
+/* Beside a hit's number on the same tile: the boost a little lower than the hit, so each can be read (the save has its own place, below). */
 .party-slot .slot-fx .float-boost {
-  top: 36%;
+  top: 0.625rem;
 }
 
 /* A Guard's save: the Guard's tile flashes, and a pulse of protection runs through the tiles' backgrounds to the covered creature (below). */
@@ -371,7 +370,9 @@
 .finale-input {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
+  text-align: center;
   padding: 0.5rem 0.25rem 0.25rem;
 }
 
@@ -384,6 +385,7 @@
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
+  justify-content: center;
 }
 
 /* The strikes' layer and the round's intro sit inside the stage's padding (the stage keeps its own box). */
@@ -459,7 +461,7 @@
   shield, still.
 */
 .party-slot .slot-fx .float-save {
-  top: 10%;
+  top: 0;
   --ly: 0px;
   --rise: 0.25rem;
   z-index: 5;
@@ -475,8 +477,8 @@
 }
 
 .float-save canvas.float-shield {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
   /* Brighter than the plain glyph, no ring: it must read as a flash. */
   --shield-glow: brightness(1.1);
@@ -563,10 +565,10 @@
   position: absolute;
   top: var(--by, 0);
   left: var(--bx, 0);
-  width: 2.5rem;
-  height: 2.5rem;
-  margin: -1.25rem 0 0 -1.25rem;
-  transform: scale(2);
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  transform: scale(1.5);
   opacity: 0.75;
 }
 
@@ -600,7 +602,7 @@
 
     100% {
       opacity: 0;
-      transform: scale(2.5);
+      transform: scale(2);
     }
   }
 }
@@ -619,7 +621,8 @@
 
 .party-slot .slot-pattern {
   position: absolute;
-  inset: 0.2rem;
+  /* Only the upper part of the tile, behind the head: the arrows never run under the name and the Knack. */
+  inset: 0.2rem 0.2rem 45% 0.2rem;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;

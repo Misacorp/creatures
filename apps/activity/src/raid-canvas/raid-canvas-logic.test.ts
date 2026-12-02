@@ -4,6 +4,7 @@ import { gridRowsV2 } from '../raid-board-v2';
 import { laneStates, ownLaneSpan } from '../raid-board';
 import { raidV2Sample } from '../workbench/raid-v2-sample';
 import { defaultConfig, resolveConfig } from './config';
+import { finalePlaying, finaleRound } from './finale-feed';
 import { balanceMayMove, heldView } from './hold';
 import { nowInput, nowLine, type NowInput } from './now-line';
 import { isHeld, nextFetchIn, playingOf, roundAt, type Playing } from './playing';
@@ -369,5 +370,43 @@ describe('where the board opens on a phone', () => {
   it('opens on your own column, wherever it is', () => {
     expect(ownLaneSpan(lanes(0, 6))).toEqual({ first: 0, last: 0 });
     expect(ownLaneSpan(lanes(4, 6))).toEqual({ first: 4, last: 4 });
+  });
+});
+
+describe('the finale clock', () => {
+  const clocked = {
+    status: 'live',
+    startsAt: 1_000,
+    roundMs: 30_000,
+    nextRoundAt: 91_000,
+    rounds: 8,
+    round: 1,
+  } as const;
+
+  it("the round is the clock's, never behind the snapshot's own", () => {
+    expect(finaleRound(clocked, 1_000 + 65_000)).toBe(3);
+    expect(finaleRound({ ...clocked, round: 5 }, 1_000 + 65_000)).toBe(5);
+  });
+
+  it('there is no window before the fight is live', () => {
+    expect(finalePlaying({ ...clocked, status: 'lobby' }, 0)).toBeNull();
+    expect(finalePlaying(null, 0)).toBeNull();
+  });
+
+  it("the now line names the move the order bar holds, not the week view's", () => {
+    const view = raidV2Sample({
+      slot: 1,
+      players: 4,
+      stagesPlayed: 2,
+      mine: 3,
+      bestShareBp: 0,
+      knockedOut: false,
+      swaps: 'none',
+    }).view;
+    const next = { title: 'Finale', when: 'Sat 13:37', finale: true };
+    const input = nowInput(view, null, view.serverNow, 3, 8, 'Shield Wall');
+    expect(input.order).toBe('Shield Wall');
+    const text = nowLine({ ...input, toPlace: null, incoming: null, fell: null, next }).text;
+    expect(text).toContain('Shield Wall');
   });
 });
