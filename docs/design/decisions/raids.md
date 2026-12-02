@@ -4,6 +4,30 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The wide raid layout is centred as a pair; a cut seat drops its Knack line
+
+ID: `2026-12-01-the-wide-raid-layout-is-centred` · Status: current · Amends: `2026-12-01-the-raid-canvas-tightens-its-gaps`
+
+**Decision.** Amends the raid canvas's layouts (2026-12-01, tightens its gaps). In the `wide` layout the boss column (14 rem) and the board are one pair, centred in the scene as a whole (the board's column is as wide as its seats, not the rest of the row; the stage's inner grid the same); before, the pair sat left of the window's middle. When the fit has cut the seats below their own height (`KNACK_MIN_H`, 108 px) the scene sets `data-knack="off"` and the placing board does not draw the Knack line (it was cut in half at 360 px); a Silenced mark stays. The popover and the spoken name carry the Knack.
+
+**Reasoning.** The walker's `centred` check found the cluster 52 px left of the middle in the pop-out; the board's column had taken the rest of the row. The two columns cannot both be centred, so the pair is. A half-cut name reads worse than none, and the Knack is a labelled aria-hidden line, so hiding it loses nothing for assistive technology.
+
+## 2026-12-01: The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window
+
+ID: `2026-12-01-the-raid-canvas-tightens-its-gaps` · Status: current, amended by `2026-12-01-the-wide-raid-layout-is-centred` · Amends: `2026-12-01-the-raid-canvas-fits-a-phone`
+
+**Decision.** The fit has a second and third step before the scene scrolls (`raid-canvas/fit.ts`, `chooseLayout`): when the seats at 74 px and the boss at scale 2 still do not fit, the scene tightens its vertical gaps (`data-layout="compact"`: the boss's marks and status chips share a line, less padding, the finale order bar's padding and button at 44 px). If that is not enough and the scene is at least 576 px wide (a landscape pop-out), the boss and the plates move to a 14 rem column beside the board (`data-layout="wide"`), so the board has the scene's whole height; the finale order bar is one row there. The usual stacked layout, the boss centred over the board, stays everywhere it fits (every phone placing, a desktop). Seats stay at least 44 px wide; the scene still scrolls (`data-tight`) only when no layout fits.
+
+**Reasoning.** UX audit RC01: at 360x640 the finale's order bar covered the board's third row, and in the 800x480 pop-out the stacked boss left room for one row of seats (rows 2 and 3, and every creature in the live finale, were under the bar). Measured on the walker: the stacked finale was 28 px too tall at 360x640 (tightening gaps and the bar fixes it), and 140 to 220 px too tall in the pop-out, where only a side-by-side layout gives a three or four row board its height. Choosing by measuring, in a fixed order, keeps the centred look wherever it fits.
+
+## 2026-12-01: The raid canvas fits a phone without scrolling or panning
+
+ID: `2026-12-01-the-raid-canvas-fits-a-phone` · Status: current, amended by `2026-12-01-the-raid-canvas-tightens-its-gaps`
+
+**Decision.** The raid canvas's scene never scrolls and, on a phone, never pans. `raid-canvas/fit.ts` sizes the seats to the room (narrower to 44 px, then shorter to 74 px, then the boss's picture to scale 2); the tray is one row; the now line is `PlaceCanvas`'s `caption`. Only a board with more than 7 lanes at 360 px (a party holds up to 15) pans, as a last fallback. The tray's `board`, `out` and `away` marks, `valley/tray-drop` and `ui/BossHead` are shared, and the Players drawer is a `CreatureList`.
+
+**Reasoning.** The scene scrolled by up to 84 px at 360x740 (two tray rows, fixed 108 px seats), which broke the canvas rule. Measuring after layout and giving way in a fixed order keeps the touch targets and whole-pixel sprites while any boss (2 to 4 rows) fits. One look per state (tokens, marks, boss head) replaces the raid's own copies.
+
 ## 2026-11-24: The raid board is centred; a board too wide for the screen opens centred unless your column would be off screen
 
 ID: `2026-11-24-the-raid-board-is-centred-a` · Status: current

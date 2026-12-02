@@ -334,14 +334,41 @@ describe('the creature sheet that opens from a page', () => {
     return { p: page, onClose, behind };
   }
 
-  it('has a dialog with its title, the Close button and the shared list; the status line is optional', () => {
+  it('is a drawer with its title and the shared list; the note beside the title is optional', () => {
     const { p } = drawSheet();
     const dialog = first(byRole(p.root, 'dialog'));
-    expect(dialog.getAttribute('aria-label')).toBe('Choose a creature');
+    expect(visibleText(first(byClass(dialog, 'drawer-title')))).toBe('Choose a creature');
     expect(byRole(dialog, 'listbox')).toHaveLength(1);
-    expect(byClass(dialog, 'sheet-status')).toHaveLength(0);
+    expect(byClass(dialog, 'drawer-meta')).toHaveLength(0);
     page?.unmount();
-    expect(byClass(drawSheet({ status: '2 / 3 placed' }).p.root, 'sheet-status')).toHaveLength(1);
+    const noted = drawSheet({ status: '2 / 3 placed' }).p;
+    expect(visibleText(first(byClass(noted.root, 'drawer-meta')))).toBe('2 / 3 placed');
+  });
+
+  it('keeps Tab between the Close button and the list, and never lets it out', () => {
+    const { p } = drawSheet();
+    const close = first(byClass(p.root, 'drawer-close'));
+    const stop = byRole(p.root, 'option').find((o) => o.getAttribute('tabindex') === '0');
+    expect(stop).toBeDefined();
+    const option = stop as FakeElement;
+    option.focus();
+    // Tab from the list's one stop goes round to Close; Shift+Tab from Close goes to the list.
+    expect(p.key(option, 'Tab').defaultPrevented).toBe(true);
+    expect(p.document.activeElement).toBe(close);
+    expect(p.key(close, 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(p.document.activeElement).toBe(option);
+  });
+
+  it('puts a status sentence on its own line under the title, not beside it', () => {
+    const { p } = drawSheet({ status: 'A scout at another seat swaps places with this one.' });
+    expect(byClass(p.root, 'drawer-meta')).toHaveLength(0);
+    expect(visibleText(first(byClass(p.root, 'roster-status')))).toContain('swaps places');
+  });
+
+  it('puts the focus on the list option that is the tab stop, not on the drawer', () => {
+    const { p } = drawSheet();
+    const stop = byRole(p.root, 'option').find((o) => o.getAttribute('tabindex') === '0');
+    expect(p.document.activeElement).toBe(stop);
   });
 
   it('closes on Escape', () => {

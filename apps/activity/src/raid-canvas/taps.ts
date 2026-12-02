@@ -6,11 +6,14 @@ import type { RowSlotView } from '../raid-api';
 import { resolveDrop, type RaidDropOutcome } from '../raid-dnd';
 import { slotOfCreature, type Intent } from '../raid-slots';
 import { dropOutcome, type DropTarget } from '../slot-outcome';
+import { TRAY_SLOT } from '../valley/tray-drop';
 import type { RaidCanvasConfig } from './config';
 
 /** What the right drawer holds: the one thing tapped. */
 export type RightPanel =
   | { kind: 'mine'; creatureId: string }
+  /** One of your creatures' own page, the next step of its drawer (`CreaturePageStep`). */
+  | { kind: 'page'; creatureId: string }
   | { kind: 'theirs'; slot: number }
   | { kind: 'seat'; slot: number }
   | { kind: 'move'; moveId: string }
@@ -73,10 +76,6 @@ export function foreignLaneOwner(
 
 const outcome = dropOutcome<Intent>;
 
-/** The drop target that is the tray (a drop there takes the creature off the board): a slot number no board has. */
-export const TRAY_SLOT = -1;
-export const TRAY_TARGET: DropTarget = { kind: 'slot', slot: TRAY_SLOT };
-
 export interface DropContext {
   locked: boolean;
   row: readonly RowSlotView[];
@@ -130,7 +129,7 @@ export function resolveCanvasDrop(
 }
 
 /**
- * The seat the now line's "Place up to 3 creatures" opens: the first free seat in the lane you already stand in (so a team stays
+ * The seat the now line's "Place up to 3" opens: the first free seat in the lane you already stand in (so a team stays
  * together), else the first free seat in a lane no other player holds.
  */
 export function firstFreeSeat(

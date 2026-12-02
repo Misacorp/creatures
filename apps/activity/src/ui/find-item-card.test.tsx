@@ -242,7 +242,7 @@ describe('the Equip button of a found item popover', () => {
     p.click(first(equipButton(p)));
     expect(byClass(p.root, 'idc')).toHaveLength(0);
     const sheet = first(byClass(p.root, 'roster-picker'));
-    expect(sheet.getAttribute('aria-label')).toBe('Equip on');
+    expect(visibleText(first(byClass(sheet, 'drawer-title')))).toBe('Equip on');
     const names = byRole(sheet, 'option').map((o) => visibleText(o));
     expect(names).toHaveLength(2);
     // The one that can wear it best (higher level) first.
@@ -266,7 +266,7 @@ describe('the Equip button of a found item popover', () => {
     const p = drawEquip(onEquip);
     p.click(rowButton(p));
     p.click(first(equipButton(p)));
-    p.click(first(byClass(p.root, 'sheet-close')));
+    p.click(first(byClass(p.root, 'drawer-close')));
     expect(byClass(p.root, 'roster-picker')).toHaveLength(0);
     expect(onEquip).not.toHaveBeenCalled();
   });

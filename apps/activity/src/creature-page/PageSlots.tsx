@@ -72,7 +72,8 @@ export function TalentSlots({
   creature: Creature;
   /** The talent slot whose book is open now. */
   openSlot: number | null;
-  onOpen: (slot: number, button: HTMLButtonElement) => void;
+  /** Tapping an open slot asks for its Talent Book; absent: the slots are read-only. */
+  onOpen?: ((slot: number, button: HTMLButtonElement) => void) | undefined;
 }) {
   // Combat v2 (the server's flag): the slots are the v2 ones, whole-sentence talents show name and number only, and
   // there is no signature talent.
@@ -129,27 +130,32 @@ export function TalentSlots({
               />
             );
           }
-          const open = (event: MouseEvent): void => {
-            onOpen(slot.slot, event.currentTarget as HTMLButtonElement);
-          };
+          const open =
+            onOpen === undefined
+              ? undefined
+              : (event: MouseEvent): void => {
+                  onOpen(slot.slot, event.currentTarget as HTMLButtonElement);
+                };
+          const change = onOpen === undefined ? '' : '. Change';
+          const choose = onOpen === undefined ? '' : '. Open the Talent Book';
           return slot.talent === null ? (
             <Slot
               key={slot.slot}
               kind="talent"
               state="empty"
               name="Talent"
-              label={`Talent slot ${String(slot.slot)}: empty. Open the Talent Book`}
+              label={`Talent slot ${String(slot.slot)}: empty${choose}`}
               expanded={openSlot === slot.slot}
-              onClick={open}
+              {...(open === undefined ? {} : { onClick: open })}
             />
           ) : (
             <Slot
               key={slot.slot}
               kind="talent"
               state="filled"
-              label={`Talent slot ${String(slot.slot)}: ${slot.talent.name}, ${plainText(slot.talent.text)}${slot.talent.golden ? ', golden' : ''}. Change`}
+              label={`Talent slot ${String(slot.slot)}: ${slot.talent.name}, ${plainText(slot.talent.text)}${slot.talent.golden ? ', golden' : ''}${change}`}
               expanded={openSlot === slot.slot}
-              onClick={open}
+              {...(open === undefined ? {} : { onClick: open })}
             >
               <TalentInSlot talent={slot.talent} numberOnly={v2 !== null} />
             </Slot>

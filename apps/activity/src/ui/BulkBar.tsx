@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { CloseGlyph } from './Drawer';
+import { CloseGlyph } from './CloseButton';
 
 /**
  * The bulk actions bar (decisions.md, 2026-10-27, "Bulk selection replaces marking"): what a page shows while the

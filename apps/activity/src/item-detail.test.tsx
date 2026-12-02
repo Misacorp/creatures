@@ -157,7 +157,6 @@ describe('the Equip on row', () => {
     p.click(trigger(p));
     const view = first(byClass(p.root, 'equip-view'));
     expect(view.getAttribute('class')).toContain('pix-panel');
-    expect(byClass(p.root, 'sheet-layer')).toHaveLength(0);
     expect(byRole(p.root, 'dialog')).toHaveLength(0);
     // The item card and its buttons are gone from view; Back is at the top left, then the list.
     expect(byClass(p.root, 'idc')).toHaveLength(0);
@@ -191,7 +190,7 @@ describe('the Equip on row', () => {
       expect.stringContaining('busy'),
     ]);
     expect(byClass(opts[4] as FakeElement, 'badge')).toHaveLength(0);
-    expect(byClass(p.root, 'ro-recommended')).toHaveLength(0);
+    expect(byClass(p.root, 'suggest-mark')).toHaveLength(0);
     expect(names[4]).toContain('Needs level 5');
     expect(options(p).map((o) => o.getAttribute('aria-disabled'))).toEqual([
       'false',

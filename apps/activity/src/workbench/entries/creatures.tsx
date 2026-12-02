@@ -303,22 +303,39 @@ const smallCreature: Entry = {
     name: { kind: 'text', maxLength: 20 },
     level: { kind: 'number', min: 1, max: 30 },
     scale: { kind: 'number', min: 1, max: 10 },
+    shiny: { kind: 'toggle' },
+    first: { kind: 'toggle' },
+    lounge: { kind: 'toggle' },
   },
-  defaults: { species: 'cindle', name: 'Cindle', level: 8, scale: 5 },
+  defaults: {
+    species: 'cindle',
+    name: 'Cindle',
+    level: 8,
+    scale: 5,
+    shiny: false,
+    first: false,
+    lounge: false,
+  },
   presets: [
     { name: 'Cindle', props: {} },
     { name: 'Nicknamed', props: { species: 'zipmouse', name: 'Sparky' } },
     { name: 'High level', props: { level: 30 } },
     { name: 'Big', props: { scale: 10 } },
+    { name: 'Every tag', props: { shiny: true, first: true, lounge: true, species: 'splashet' } },
   ],
   render: (p) => (
     <SmallCreature
       id="wb-creature"
-      info={creatureInfoFor(
-        str(p, 'species'),
-        str(p, 'name') || speciesLabel(str(p, 'species')),
-        num(p, 'level'),
-      )}
+      info={{
+        ...creatureInfoFor(
+          str(p, 'species'),
+          str(p, 'name') || speciesLabel(str(p, 'species')),
+          num(p, 'level'),
+        ),
+        ...(bool(p, 'shiny') ? { shiny: true } : {}),
+        ...(bool(p, 'first') ? { firstOnServer: true } : {}),
+        ...(bool(p, 'lounge') ? { loungeXp: 34 } : {}),
+      }}
     >
       <Sprite sprite={creatureSpriteOrFallback(str(p, 'species'))} scale={num(p, 'scale')} />
     </SmallCreature>

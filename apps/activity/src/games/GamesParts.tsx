@@ -18,6 +18,7 @@ import { favourView, slotsOf, type FavourView } from '../games-view';
 import type { GamesBadge, GamesMedal, GamesNext, LineupEvent, MedalCounts } from '../games-types';
 import { Sprite } from '../sprites/Sprite';
 import { GameIcon } from '../ui/GameIcon';
+import { SuggestMark } from '../ui/SuggestMark';
 import { Tag } from '../ui/Tag';
 import { GamesActor, GamesScene, GamesSprite } from './art/GamesScene';
 import { badgeSprite } from './art/badge';
@@ -190,25 +191,9 @@ export function FavourIcons({ event }: { event: Pick<LineupEvent, 'id' | 'favour
   );
 }
 
-/**
- * The "Good fit" badge: a green tick and the words. `tag` makes it a glossary tag (`games-good-fit`);
- * inside a button or a list option it is plain (the screen's help button explains it).
- */
+/** The "Good fit" badge: `ui/SuggestMark` with this screen's word. `tag` makes it a glossary tag (`games-good-fit`). */
 export function GoodFitMark({ tag = false }: { tag?: boolean }) {
-  const body = (
-    <>
-      <GameIcon icon={{ kind: 'glyph', id: 'good-fit' }} scale={2} />
-      <span class="ge-goodfit-text">Good fit</span>
-    </>
-  );
-  if (tag) {
-    return (
-      <GlossaryTag entry="games-good-fit" look="chip" class="ge-goodfit">
-        {body}
-      </GlossaryTag>
-    );
-  }
-  return <span class="ge-goodfit">{body}</span>;
+  return <SuggestMark label="Good fit" entry={tag ? 'games-good-fit' : undefined} />;
 }
 
 /** The spoken name of an event badge: "Pepper Panic badge, won 3 times". */

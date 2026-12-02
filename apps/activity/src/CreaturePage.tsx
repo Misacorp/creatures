@@ -9,39 +9,30 @@ import {
   ribbonsHeldText,
   type PageFocus,
 } from './creature-card-view';
-import { creatureV2, critText, type StatsV2 } from './combat-v2-view';
 import type { KnackWhere } from './combat-v2-api';
 import { creatureNeeds, evolveShortfall } from './creature-needs';
-import { creatureDodgeText, type DodgeRules } from './dodge-view';
-import { ItemPickerDrawer } from './creature-page/ItemPicker';
-import { PageHeader } from './creature-page/PageHeader';
-import { KnackSection, type KnackSaved } from './creature-page/KnackPicker';
-import { TalentSlots } from './creature-page/PageSlots';
+import type { KnackSaved } from './creature-page/KnackPicker';
+import { SHEET_FRAME, type PickerFrame } from './creature-page/picker-frame';
+import { expeditionRow } from './creature-page/stats-rows';
+import {
+  CreatureConfigurator,
+  type ConfiguratorParts,
+  type PageOpen,
+} from './CreatureConfigurator';
 import { CreatureIcon } from './CreatureIcon';
-import { GearList } from './GearList';
 import { CreatureGamesRow } from './games/CreatureGamesRow';
 import type { CreatureGames } from './games-types';
-import { TalentBookDrawer } from './creature-page/TalentBookDrawer';
-import { TalentBookV2Drawer } from './creature-page/TalentBookV2Drawer';
-import type { GearItem, GearSlot, GearState } from './gear-types';
-import { gearShare, wornItemOf } from './gear-view';
+import type { GearSlot, GearState } from './gear-types';
 import { RibbonLine } from './CreatureProgress';
 import { scrollAndFocus, scrollToTop } from './scroll-to';
-import {
-  creatureAbilityText,
-  fusionProgressText,
-  fusionStars,
-  personalityLine,
-  speciesAbout,
-} from './game';
+import { fusionProgressText, fusionStars, personalityLine, speciesAbout } from './game';
 import { GlossaryTag } from './Glossary';
-import { abilityDef } from './live';
 import { Accordion } from './ui/Accordion';
 import { ActionButton } from './ui/ActionButton';
 import { ShortOfLine } from './ui/CountBadge';
 import { essenceAmount } from './resource-count';
 import { ArmchairIcon } from './ui/ArmchairIcon';
-import { DataTable, type DataRow } from './ui/DataTable';
+import { DataTable } from './ui/DataTable';
 import { handleFlipKey } from './ui/flip-keys';
 import type { FlipProps } from './ui/flip-logic';
 import { FlipArea, FlipNav } from './ui/Flipper';
@@ -75,6 +66,22 @@ export interface CardActions {
   /** Puts a learned talent into a slot (free), or (`null`) takes it out of its slot. */
   onSlotTalentV2?: (creature: Creature, talentId: string, slot: number | null) => void;
 }
+
+// The page's Stats helpers live in `creature-page/stats-rows` (the configurator draws the same table); old import paths keep working.
+export { expeditionRow, statRow, statRows, statRowsV2 } from './creature-page/stats-rows';
+export type { PageOpen };
+
+/** Every part of the configurator: the page shows them all (its own blocks come around them). */
+const PAGE_PARTS: ConfiguratorParts = {
+  experience: true,
+  explorer: true,
+  crafting: true,
+  stats: true,
+  ability: true,
+  knack: true,
+  gear: true,
+  talents: true,
+};
 
 export function RenameForm({
   creature,
@@ -165,70 +172,6 @@ export function NoteForm({
   );
 }
 
-/** One stat with gear folded in, and the gear's own share next to it in the gear colour ("ATK 79 +12"). */
-export function statRow(label: string, stat: 'hp' | 'atk' | 'spd', creature: Creature): DataRow {
-  const share = gearShare(creature).find((s) => s.stat === stat)?.amount ?? 0;
-  return {
-    label,
-    value: creature.statsWithGear[stat],
-    ...(share > 0
-      ? {
-          extra: (
-            <span class="gear-share" aria-label={`plus ${String(share)} from gear`}>
-              +{share}
-            </span>
-          ),
-        }
-      : {}),
-  };
-}
-
-/**
- * The rows of the Stats table: HP, Attack, Speed and, while dodge is on (`RULES.combat.dodge.enabled`),
- * Dodge under Speed (the Speed part plus the flat dodge of gear and talents, capped; the number the
- * fight uses). `dodge` is the rules to read (the game's own by default; tests pass their own).
- */
-export function statRows(creature: Creature, dodge: DodgeRules = RULES.combat.dodge): DataRow[] {
-  // Combat v2: the numbers the fight reads (gear and talents already in), with Armour and crit.
-  const v2 = creatureV2(creature);
-  if (v2 !== null) return statRowsV2(v2.statsV2);
-  const dodgeText = creatureDodgeText(creature, dodge);
-  return [
-    statRow('HP', 'hp', creature),
-    statRow('Attack', 'atk', creature),
-    statRow('Speed', 'spd', creature),
-    ...(dodgeText === null
-      ? []
-      : [{ label: <GlossaryTag entry="stat-dodge">Dodge</GlossaryTag>, value: dodgeText }]),
-  ];
-}
-
-/** The Stats rows under combat v2: HP, Attack, Speed, Armour and crit ("Crit 17% · 3x": the chance and the multiplier, R7.1). */
-export function statRowsV2(stats: StatsV2): DataRow[] {
-  return [
-    { label: 'HP', value: stats.hp },
-    { label: 'Attack', value: stats.atk },
-    { label: 'Speed', value: stats.spd },
-    { label: 'Armour', value: stats.armour },
-    { label: 'Crit', value: critText(stats) },
-  ];
-}
-
-/** The creature's own count of expeditions, the last row of the page's Stats table ("Expeditions 7"). */
-export function expeditionRow(creature: Creature): DataRow {
-  return { label: 'Expeditions', value: creature.explorer.trips };
-}
-
-/**
- * Which drawer is up: an item picker for a gear slot, the Talent Book for a talent slot, the Knack picker
- * (combat v2; `note` is what it opens with, for the workbench), or none.
- */
-export type PageOpen =
-  | { kind: 'gear'; slot: GearSlot }
-  | { kind: 'talent'; slot: number }
-  | { kind: 'knack'; note?: KnackSaved }
-  | null;
-
 /**
  * The drawer a page opens with. A gear icon of the card opens that slot's picker (when the slot is open;
  * a locked one has nothing to pick); everything else opens none.
@@ -266,6 +209,7 @@ export function CreaturePage({
   backLabel = 'Creatures',
   teamAction,
   loadGames,
+  frame = SHEET_FRAME,
 }: {
   creature: Creature;
   state: GameState;
@@ -293,17 +237,17 @@ export function CreaturePage({
   teamAction?: { label: string; onAct: () => void } | undefined;
   /** Loads the creature's Valley Games medals and records (a block after its talents); absent: no block. */
   loadGames?: ((creatureId: string) => Promise<CreatureGames>) | undefined;
+  /**
+   * Where the pickers (gear, Talent Book, Knack) open: `SHEET_FRAME` (default: bottom sheets over this page) or, when the page is
+   * a step of a canvas drawer, `stepFrame()` (steps with Back). With a step frame the top row (Back, arrows, Lounge) is part of the
+   * page's list, so an open picker replaces it and only the picker's Back shows.
+   */
+  frame?: PickerFrame;
 }) {
   const id = `${cardDomId(creature.id)}-page`;
   const rootRef = useRef<HTMLElement>(null);
   const about = speciesAbout(creature.species);
   const personality = personalityLine(creature.quirk);
-  const abilityText = creatureAbilityText(creature, abilityDef);
-  const abilityInfo = creature.ability === null ? undefined : abilityDef(creature.ability.id);
-  // Combat v2 replaces the finale ability with the Knack (R11) and brings its own talents.
-  const v2 = creatureV2(creature);
-  const showAbility =
-    v2 === null && abilityText !== null && abilityText.unlocked && abilityInfo !== undefined;
   // The same needs, in the same words, as the card's gold button (the server decides what is ready).
   const needs = creatureNeeds(creature, state);
   const evolveNeed = needs.find((n) => n.kind === 'evolve');
@@ -320,14 +264,6 @@ export function CreaturePage({
   const slotOpens = gear?.slotOpens ?? fallbackSlotOpens();
 
   const start = initialOpen ?? startingDrawer(focus, creature, slotOpens);
-  const [gearOpen, setGearOpen] = useState<GearSlot | null>(
-    start?.kind === 'gear' ? start.slot : null,
-  );
-  const [talentOpen, setTalentOpen] = useState<number | null>(
-    start?.kind === 'talent' ? start.slot : null,
-  );
-  // The slot that was tapped gets the focus back when its drawer closes.
-  const opener = useRef<HTMLElement | null>(null);
 
   // Opening: the top of the page (focus on the page itself, so a screen reader starts at the name), or
   // on the talents. A jump, not a glide: the list that was here is gone. A drawer that opens with the
@@ -344,15 +280,101 @@ export function CreaturePage({
     }
   }, [id, focus]);
 
-  async function equip(gearId: string, creatureId: string | null): Promise<void> {
-    if (await actions.onEquip(gearId, creatureId)) setGearOpen(null);
-  }
+  const inStep = frame !== SHEET_FRAME;
+  const topBar = (
+    <div class="cp-top">
+      <button type="button" class="ghost cp-back" onClick={onBack}>
+        <span aria-hidden="true">‹</span> {backLabel}
+      </button>
+      {flip !== undefined && <FlipNav flip={flip} />}
+      {canLounge(creature, state) && (
+        <button
+          type="button"
+          class="lounge-button"
+          disabled={busy}
+          onClick={() => {
+            actions.onLounge(creature);
+          }}
+        >
+          <ArmchairIcon /> Lounge
+        </button>
+      )}
+    </div>
+  );
+  // What follows the card: the games, About, Rename, the note and the team button. In a step frame they are part of the list, so an
+  // open picker replaces them with the card.
+  const rest = (
+    <>
+      {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
+
+      <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
+        {about !== null && (
+          <>
+            <p class="prose">{about.description}</p>
+            <ul class="tags traits" aria-label="Traits">
+              {about.traits.map((trait) => (
+                <li class="tag" key={trait}>
+                  {trait}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {personality !== null && <p class="muted prose">{personality}</p>}
+        <DataTable
+          class="sheet-facts"
+          rows={[
+            {
+              label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
+              value: (
+                <>
+                  <span class="stars" aria-hidden="true">
+                    {fusionStars(creature.fusionCount)}
+                  </span>{' '}
+                  {fusionProgressText(creature.fusionPoints)}
+                </>
+              ),
+            },
+            {
+              label: <GlossaryTag entry="ribbon">Ribbons</GlossaryTag>,
+              value: ribbonsHeldText(creature.ribbons),
+            },
+            ...explorerFacts(creature.explorer),
+          ]}
+        />
+      </Accordion>
+
+      <RenameForm creature={creature} busy={busy} onRename={actions.onRename} />
+      <NoteForm creature={creature} busy={busy} onNote={actions.onNote} />
+      {teamAction !== undefined && (
+        <p class="cp-team-action">
+          <button type="button" class="danger" disabled={busy} onClick={teamAction.onAct}>
+            <CreatureIcon creature={creature} />
+            {teamAction.label}
+          </button>
+        </p>
+      )}
+    </>
+  );
+  const framed: PickerFrame = inStep
+    ? {
+        place: (list, picker) =>
+          frame.place(
+            <>
+              {topBar}
+              {list}
+              {rest}
+            </>,
+            picker,
+          ),
+      }
+    : frame;
 
   return (
     <section
       id={id}
       ref={rootRef}
-      class="creature-page pix-panel"
+      class={inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}
       tabIndex={-1}
       aria-labelledby={`${id}-name`}
       onKeyDown={(event) => {
@@ -365,267 +387,78 @@ export function CreaturePage({
         onBack();
       }}
     >
-      <div class="cp-top">
-        <button type="button" class="ghost cp-back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> {backLabel}
-        </button>
-        {flip !== undefined && <FlipNav flip={flip} />}
-        {canLounge(creature, state) && (
-          <button
-            type="button"
-            class="lounge-button"
-            disabled={busy}
-            onClick={() => {
-              actions.onLounge(creature);
-            }}
-          >
-            <ArmchairIcon /> Lounge
-          </button>
-        )}
-      </div>
+      {inStep ? null : topBar}
 
-      <FlipArea flip={flip}>
-        <div class="cp-block">
-          <PageHeader
-            creature={creature}
-            state={state}
-            nameId={`${id}-name`}
-            skills={gear?.skills}
-          />
-          {hasActions && (
-            <div class="cp-actions">
-              <RibbonLine creature={creature} busy={busy} onRibbon={actions.onRibbon} large />
-              {evolveNeed !== undefined && evolveShort === null && (
-                <ActionButton
-                  wide
-                  large
-                  label={evolveNeed.label}
-                  detail={evolveNeed.detail}
-                  {...(evolveNeed.cost === undefined ? {} : { cost: evolveNeed.cost })}
-                  disabled={busy || evolveNeed.blocked !== undefined}
-                  onClick={() => {
-                    actions.onEvolve(creature);
-                  }}
-                />
-              )}
-              {evolveShort !== null && (
-                <div class="evolve-line">
+      <FlipArea flip={flip} class={inStep ? 'cp-stepped-area' : undefined}>
+        <CreatureConfigurator
+          chrome="bare"
+          idBase={id}
+          creature={creature}
+          state={state}
+          gear={gear}
+          busy={busy}
+          parts={PAGE_PARTS}
+          actions={actions}
+          knackWhere="page"
+          frame={framed}
+          initialOpen={start}
+          focusFallback={rootRef.current}
+          statsExtra={[expeditionRow(creature)]}
+          headExtra={
+            hasActions && (
+              <div class="cp-actions">
+                <RibbonLine creature={creature} busy={busy} onRibbon={actions.onRibbon} large />
+                {evolveNeed !== undefined && evolveShort === null && (
                   <ActionButton
                     wide
                     large
-                    label="Evolve"
-                    cost={[essenceAmount(evolveShort.cost)]}
-                    disabled
-                    onClick={() => undefined}
+                    label={evolveNeed.label}
+                    detail={evolveNeed.detail}
+                    {...(evolveNeed.cost === undefined ? {} : { cost: evolveNeed.cost })}
+                    disabled={busy || evolveNeed.blocked !== undefined}
+                    onClick={() => {
+                      actions.onEvolve(creature);
+                    }}
                   />
-                  <p class="muted ribbon-note">
-                    <ShortOfLine
-                      short={{
-                        have: [essenceAmount(evolveShort.have)],
-                        cost: [essenceAmount(evolveShort.cost)],
-                      }}
-                    />{' '}
-                    <GlossaryTag entry="essence" look="help" class="ribbon-help" />
-                  </p>
-                </div>
-              )}
-              {waitingCatch !== undefined && (
-                <ActionButton
-                  wide
-                  large
-                  label={waitingCatch.label}
-                  detail={waitingCatch.detail}
-                  disabled={busy}
-                  onClick={onAnswerCatch}
-                />
-              )}
-            </div>
-          )}
-        </div>
+                )}
+                {evolveShort !== null && (
+                  <div class="evolve-line">
+                    <ActionButton
+                      wide
+                      large
+                      label="Evolve"
+                      cost={[essenceAmount(evolveShort.cost)]}
+                      disabled
+                      onClick={() => undefined}
+                    />
+                    <p class="muted ribbon-note">
+                      <ShortOfLine
+                        short={{
+                          have: [essenceAmount(evolveShort.have)],
+                          cost: [essenceAmount(evolveShort.cost)],
+                        }}
+                      />{' '}
+                      <GlossaryTag entry="essence" look="help" class="ribbon-help" />
+                    </p>
+                  </div>
+                )}
+                {waitingCatch !== undefined && (
+                  <ActionButton
+                    wide
+                    large
+                    label={waitingCatch.label}
+                    detail={waitingCatch.detail}
+                    disabled={busy}
+                    onClick={onAnswerCatch}
+                  />
+                )}
+              </div>
+            )
+          }
+        />
 
-        <div class="cp-block">
-          <h3 class="cp-title">Stats</h3>
-          <DataTable tabular rows={[...statRows(creature), expeditionRow(creature)]} />
-        </div>
-
-        {v2 !== null && (
-          <div class="cp-block creature-knack">
-            <h3 id={`${id}-knack`} class="cp-title">
-              Knack
-            </h3>
-            <KnackSection
-              creature={creature}
-              v2={v2}
-              busy={busy}
-              initialOpen={start?.kind === 'knack'}
-              initialNote={start?.kind === 'knack' ? (start.note ?? null) : null}
-              onPick={
-                actions.onKnack === undefined
-                  ? undefined
-                  : (knack) =>
-                      actions.onKnack?.(creature, knack, 'page') ?? Promise.resolve('failed')
-              }
-            />
-          </div>
-        )}
-
-        {showAbility && (
-          <div class="cp-block creature-ability">
-            <h3 class="cp-title">Finale ability</h3>
-            <p class="prose">
-              <GlossaryTag ability={abilityInfo.id}>{abilityInfo.name}</GlossaryTag>:{' '}
-              {abilityInfo.description}
-            </p>
-          </div>
-        )}
-
-        <div class="cp-block">
-          <h3 id={`${id}-gear`} class="cp-title">
-            <GlossaryTag entry="gear" look="text">
-              Gear
-            </GlossaryTag>
-          </h3>
-          <GearList
-            level={creature.level}
-            worn={creature.gear.map((g) => wornItemOf(g, gear?.items, v2 !== null))}
-            slotOpens={gear?.slotOpens}
-            openSlot={gearOpen}
-            onPick={(slot, button) => {
-              opener.current = button;
-              setGearOpen(slot);
-            }}
-          />
-        </div>
-
-        <div class="cp-block">
-          <h3 id={`${id}-talents`} class="cp-title" tabIndex={-1}>
-            <GlossaryTag entry="talent" look="text">
-              Talents
-            </GlossaryTag>
-          </h3>
-          <TalentSlots
-            creature={creature}
-            openSlot={talentOpen}
-            onOpen={(slot, button) => {
-              opener.current = button;
-              setTalentOpen(slot);
-            }}
-          />
-        </div>
-
-        {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
-
-        <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
-          {about !== null && (
-            <>
-              <p class="prose">{about.description}</p>
-              <ul class="tags traits" aria-label="Traits">
-                {about.traits.map((trait) => (
-                  <li class="tag" key={trait}>
-                    {trait}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {personality !== null && <p class="muted prose">{personality}</p>}
-          <DataTable
-            class="sheet-facts"
-            rows={[
-              {
-                label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
-                value: (
-                  <>
-                    <span class="stars" aria-hidden="true">
-                      {fusionStars(creature.fusionCount)}
-                    </span>{' '}
-                    {fusionProgressText(creature.fusionPoints)}
-                  </>
-                ),
-              },
-              {
-                label: <GlossaryTag entry="ribbon">Ribbons</GlossaryTag>,
-                value: ribbonsHeldText(creature.ribbons),
-              },
-              ...explorerFacts(creature.explorer),
-            ]}
-          />
-        </Accordion>
-
-        <RenameForm creature={creature} busy={busy} onRename={actions.onRename} />
-        <NoteForm creature={creature} busy={busy} onNote={actions.onNote} />
-        {teamAction !== undefined && (
-          <p class="cp-team-action">
-            <button type="button" class="danger" disabled={busy} onClick={teamAction.onAct}>
-              <CreatureIcon creature={creature} />
-              {teamAction.label}
-            </button>
-          </p>
-        )}
+        {inStep ? null : rest}
       </FlipArea>
-
-      {gearOpen !== null && (
-        <ItemPickerDrawer
-          key={gearOpen}
-          open
-          onClose={() => {
-            setGearOpen(null);
-          }}
-          slot={gearOpen}
-          creature={creature}
-          creatures={state.creatures}
-          items={gear === null ? null : gear.items}
-          busy={busy}
-          onEquip={(item: GearItem) => {
-            void equip(item.id, creature.id);
-          }}
-          onTakeOff={(item: GearItem) => {
-            void equip(item.id, null);
-          }}
-          returnFocusTo={opener.current ?? rootRef.current}
-        />
-      )}
-      {talentOpen !== null && v2 !== null && (
-        <TalentBookV2Drawer
-          key={talentOpen}
-          open
-          onClose={() => {
-            setTalentOpen(null);
-          }}
-          creature={creature}
-          v2={v2}
-          slot={talentOpen}
-          bait={state.balances.bait}
-          busy={busy}
-          onLearn={(c, talentId) => {
-            actions.onLearnTalentV2?.(c, talentId);
-          }}
-          onSlot={(c, talentId, slot) => {
-            actions.onSlotTalentV2?.(c, talentId, slot);
-            if (slot !== null) setTalentOpen(null);
-          }}
-          returnFocusTo={opener.current ?? rootRef.current}
-        />
-      )}
-      {talentOpen !== null && v2 === null && (
-        <TalentBookDrawer
-          key={talentOpen}
-          open
-          onClose={() => {
-            setTalentOpen(null);
-          }}
-          creature={creature}
-          slot={talentOpen}
-          bookSlotBait={state.bookSlotBait}
-          bait={state.balances.bait}
-          busy={busy}
-          onSlot={(c, talentId, golden, slot) => {
-            actions.onSlotTalent(c, talentId, golden, slot);
-            setTalentOpen(null);
-          }}
-          returnFocusTo={opener.current ?? rootRef.current}
-        />
-      )}
     </section>
   );
 }

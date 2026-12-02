@@ -161,18 +161,14 @@
 /* While dragging: every slot says whether the creature may go there. Valid is green with a solid
    edge; refused is red and hatched, so the meaning never depends on colour alone. */
 .party-strip.dragging .party-slot.drop-valid {
-  outline: var(--px) dashed var(--good);
-  outline-offset: calc(var(--px) * -2);
+  outline: var(--drop-valid);
+  outline-offset: var(--drop-inset);
 }
 
 .party-strip.dragging .party-slot.drop-invalid {
-  outline: var(--px) dashed var(--bad);
-  outline-offset: calc(var(--px) * -2);
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent 0 5px,
-    rgb(var(--bad-rgb) / 35%) 5px 8px
-  );
+  outline: var(--drop-refused);
+  outline-offset: var(--drop-inset);
+  background-image: var(--drop-hatch);
 }
 
 .party-strip.dragging .party-slot.drop-over {

@@ -12,6 +12,60 @@ ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
 
 **Reasoning.** A room is 112 x 64 scene px, so it cannot fill a tall phone by scaling; extending the real house keeps the pixel scale of the other interiors (a wall-and-floor extension looked like a box in wallpaper). Fitting by height keeps the house large and never pans up and down; the estate (about 1,800 scene px wide) cannot fit a phone's width at any readable scale (rooms would be 18 px tall, under any tap target), so a pan stays and the pan hint is made readable; scale 1 was tried as the default and dropped (the estate's spots were 12 px and its plates collided). A room is sized and centred beside a drawer so a drawer never hides it. The shared pattern bans a sheet over a drawer, so the card is a step.
 
+## 2026-12-01: Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
+
+ID: `2026-12-01-walker-leftovers-in-the-raid-and` · Status: current · Amends: `2026-12-01-a-shared-44-px-tap-box`
+
+**Decision.** Amends the shared 44 px tap box and the art-scene focus rule (2026-11-15, no focus outlines in art scenes). (1) The boss's move tiles are 44 px tiles that touch (no gap): a tap box overlapping its neighbour would answer for it. Their focus ring (a box-shadow) is gone, and only a mouse hover draws a ring; the keyboard gets the gold arrow. (2) The now line is a 44 px button of its own (no `tap-44` box, which the HUD's edge cut to 34 px), and the plates start 10 px lower (`--rc-top-pad`, shared with the Cave) so their 44 px boxes never lie over it. The 44 px is set on hover and press too: the shared "things in the world" rule resets `min-height` there, and a tile that shrank under the pointer let the click miss. (3) A tag chip inside `.rc-scene` or `.cave-scene` and a raid seat get no outline; the chip wears the same gold arrow above it, the seat the same arrow inside its top edge (its `overflow: hidden` would clip one above; its `::before`, because `::after` is the Boost's glow). A seat that is picked up, refused or a drop target keeps its own frame. (4) A tag chip in a row that can wrap (`.idc-badge`, `.find-row-tags`) has a 36 px tap box on phones and touch screens (36, not 44): the rows are about 21 px apart, and any taller box would lie over the centre of the chip in the row above. No row gap was added, so the item card keeps its tight chip rows; no cap at 44 px clears the overlap without a 28 px hole. The cost is that these chips answer less than 44 px tall (a `tap-size` warn). The now line's 44 px box applies under `.pc-caption`; `SceneTop`'s unused in-scene `now` branch was deleted.
+
+## 2026-12-01: One bottom sheet, one close button, one creature tag row
+
+ID: `2026-12-01-one-bottom-sheet-one-close-button` · Status: current
+
+**Decision.** (U15, U16 of the UX audit.) `ui/PickSheet` is deleted: `RosterPicker` and the equip list render `ui/Drawer` (the status line is its `meta`), and the Drawer's Tab trap counts any element with `tabindex="0"` (a listbox's roving stop). One `ui/CloseButton` (`panel` 44 px, `inline` for an alert) draws the X of the drawer, the side panel and the alert, with one rule set in `close-button.css`. A creature's tags are one component, `NameTags`, fed by a card's `Creature` or a popover's `CreatureInfo`, with `include` and `open(entryId)`; the creature popover uses it. The card's tag set is the truth; only the popover adds the rarity tag.
+
+**Reasoning.** Two sheets and four close buttons drifted apart (a text Close without a handle, different hit areas); the popover's tags lacked Festival and honour that the card showed. The rarity stays in the popover because its name is coloured by rarity and colour must not be the only cue, while the card already names the rarity in its button label.
+
+## 2026-12-01: The creature page is one drawer step; its pickers are steps inside it
+
+ID: `2026-12-01-the-creature-page-is-one-drawer` · Status: current
+
+**Decision.** (UX audit U02 and the rest of U01.) The creature's own page is one component, `creature-page/CreaturePageStep` (the Paddock's `CreatureStep`, moved; `valley/PaddockPanels` re-exports it under the old name). Inside a canvas drawer it is a step of that drawer: `CreaturePage` takes a `frame` (default `SHEET_FRAME`, the old full page), the step passes `stepFrame()`, and the page's top row (Back, flip arrows, Lounge) and everything under the card go into the frame's list, so a Knack, Talent Book or gear picker (and Evolve) replaces the page as a further step and only one Back shows (no stacked Backs, CG04). Back goes picker, page, drawer. The raid's and the Cave's "Creature page" button opens the right drawer's new `page` panel (`TeamCreaturePageStep`, with flip arrows through the team); the canvas takeover (`TeamCreaturePage` over the whole canvas) is gone from both. `TeamCreaturePage` and `EvolveDrawer` stay only for the old non-canvas pages (v1 raid, the old dungeon, the Creatures tab). The Knack still saves with the context `page` from the page. The page's own "Remove from team" button is not repeated: the creature's drawer, one Back away, has it.
+
+**Reasoning.** The same page opened three ways (a drawer step in the Paddock, a canvas takeover from the raid and the Cave, a left-drawer takeover) and its pickers were sheets over a drawer, which the canvas rule forbids. One component with a frame the host chooses keeps one page, one Back chain and no sheet over a drawer.
+
+## 2026-12-01: One look each for picked, drop here and recommended
+
+ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current
+
+**Decision.** Three more states have one look each. Picked: `--ring-picked` (a gold ring, one pixel unit, inside the edge), `--outline-picked`, and the class `.is-picked` in `styles/components/marks.css`; every list uses the token in its own rule. The item tile keeps its two meanings, shown (`--fill-shown`) and ticked (`--ring-ticked`), named in the same file. Drop here: `.drop-over` (solid green outline) and `.drop-refused` (dashed red, hatched), from the `--drop-*` tokens and set by `ui/drop-props`; the raid board's outlines are the model, and the raid tray and the Cave's mouth and places now use them instead of a gold ring. Recommended: `ui/SuggestMark` (`Good fit` or `Recommended`, an optional glossary entry), the green tick pill of the Fairground's Good fit, which `CreatureList`'s `recommended` now uses. `marks-guard.test.ts` fails on a stylesheet's own gold ring in a picked rule.
+
+**Reasoning.** The audit (2026-11-30 overnight; Misa asked to unify code and UX patterns wherever possible) found ten ways to ring a picked row (four thicknesses), five ways to show a drop place and three ways to say "recommended", so the player could not learn one sign for each. Wording stays per place on purpose (fit versus strongest); only the look is shared. Where a sheet belongs to another session (housing, the valley canvas, the signpost) the guard names it and the change waits for that session.
+
+## 2026-12-01: A shared 44 px tap box and the scene focus list covers the canvas shell
+
+ID: `2026-12-01-a-shared-44-px-tap-box` · Status: current, amended by `2026-12-01-walker-leftovers-in-the-raid-and`
+
+**Decision.** One shared rule, `tap-44` (and glossary chips), gives a small control an invisible 44 px hit box on phone-sized windows and touch screens, without moving the picture. The art-focus list (no outline, gold arrow) matches `.pc-root` as well as `.vy-frame` and now names the raid's plates, now line, boss and moves. A Knack name on a seat breaks between words onto two lines; only a word wider than the seat ends in an ellipsis. The raid's now line "Place up to 3" drops the word "creatures" to stay on one line at 360 px.
+
+**Reasoning.** The audit measured 15 px plates and 30 px chips and 3 px outlines in the raid and Cave; the raid and Cave canvases are drawn by `PlaceCanvas`, so the focus rule must not depend on the valley frame. One utility is cheaper to keep right than a hit strip per component.
+
+## 2026-12-01: One look each for receding and out, as shared tokens
+
+ID: `2026-12-01-one-look-each-for-receding-and` · Status: current
+
+**Decision.** A creature or thing that recedes (not part of what is being looked at, such as the non-partners when a creature is touched) and one that is out (knocked out, away or fallen: it cannot act this weekend, run or fight) each have one look everywhere, set as tokens in `styles/base/tokens.css`: `--fx-recede-opacity` (0.4), and `--fx-out-opacity` (0.5) with `--fx-out-filter` (grayscale and darken). The raid board, the tray, the Cave, fights and the boss use these instead of their own values.
+
+**Reasoning.** Five different dims and greys had grown across the raid, the Cave and the fights for two meanings (2026-11-30 overnight audit; Misa asked to unify code and UX patterns wherever possible). Two meanings get two looks, each kept in one place so a change is one edit.
+
+## 2026-12-01: Pickers open as drawer steps inside a canvas drawer, as sheets only from a page
+
+ID: `2026-12-01-pickers-open-as-drawer-steps-inside` · Status: current
+
+**Decision.** (UX audit U01, U04, U17, U18, U24.) The creature's pickers (Knack, Talent Book v1 and v2, the item picker) are plain content components (`KnackChoices`, `TalentBookV2Content`, `TalentBookContent`, `ItemPickerContent`) that take what to show and callbacks, and know nothing of where they sit. The screen that places `CreatureConfigurator` passes a `frame` (`creature-page/picker-frame`): `SHEET_FRAME` (a bottom sheet over a page, the default and what `CreaturePage` passes) or `stepFrame()` (a canvas drawer: the picker replaces the card as a step with Back, via `StepHold`/`StepBody`). There is no `host`, `canvas` or `inDrawer` prop on a component. One `TeamCreaturePanel` is the creature drawer of the raid and the Cave (parts, a note, and the buttons are the caller's). `ForeignCreature` is the read-only view of another player's creature. The item picker's tapped item opens as the one item card (`ItemStep`, no arrows, with its footer of Equip, Take off and Compare), replacing its own detail panel; the grid marks the worn item with `ItemTile`'s "Worn" flag. `CreaturePage` is built from the configurator's parts (`chrome="bare"`) with `PageHeader`, which also gives the configurator the trial pips. The check mark is the pixel `check` glyph (`ui/CheckMark`), never a text character (guard test). `onKnack` gets the real context (`knackWhere`: `raid` by default, as it always sent; the creature page passes `page`).
+
+**Reasoning.** A sheet over a canvas drawer broke the "one drawer at a time" rule, and a flag that says where a component sits (`host`) makes every component know its surroundings and grows a combination per place. Content plus a frame the caller chooses keeps one picker for every place and lets the frame own the layout (the step's scroll, focus and Back). Two creature drawers (raid, Cave), two item cards and three hand-built read-only rows were the same thing drawn several ways; each is now one part.
+
 ## 2026-11-27: [Misa] Reaction partners: dim the rest, partners wear v1's reaction ring
 
 ID: `2026-11-27-reaction-partners-dim-the-rest-partners` · Status: current · Amends: `2026-11-26-touching-a-creature-lights-its-reaction`

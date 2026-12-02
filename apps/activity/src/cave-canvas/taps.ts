@@ -18,6 +18,7 @@ import {
   type DropOutcome,
   type DropTarget,
 } from '../slot-outcome';
+import { TRAY_SLOT, TRAY_TARGET } from '../valley/tray-drop';
 import type { CaveView } from './hold';
 import type { NowTap } from './now-line';
 
@@ -26,6 +27,8 @@ export type RightPanel =
   | { kind: 'room'; id: string }
   | { kind: 'enter' }
   | { kind: 'mine'; creatureId: string }
+  /** One of your creatures' own page, the next step of its drawer (`CreaturePageStep`). */
+  | { kind: 'page'; creatureId: string }
   | { kind: 'event' }
   | { kind: 'camp' }
   | { kind: 'descend' }
@@ -107,11 +110,29 @@ export function nowTapPanel(
 
 // --- The team at the cave mouth ---
 
-/** The two places that are not a slot of the row: the tray (a drop there takes a creature off the team) and the cave mouth (a drop adds it). */
-export const TRAY_SLOT = -1;
+/**
+ * The seats of a hand (`useCanvasDrop` finds a drop by a string id): the tray (a drop there takes a creature off the team), the cave mouth
+ * (a drop adds it) and the three places of the row (`slot-0` to `slot-2`). `resolveCaveDrop` reads them as slot targets.
+ */
+export const TRAY_SEAT = 'cave-tray';
+export const MOUTH_SEAT = 'cave-mouth';
 export const MOUTH_SLOT = -2;
-export const TRAY_TARGET: DropTarget = { kind: 'slot', slot: TRAY_SLOT };
 export const MOUTH_TARGET: DropTarget = { kind: 'slot', slot: MOUTH_SLOT };
+
+/** The place of the row a seat id names, or null (the tray, the mouth, off any seat). */
+export function seatSlot(seat: string): number | null {
+  const m = /^slot-(\d+)$/.exec(seat);
+  return m === null ? null : Number(m[1]);
+}
+
+/** The drop target of a seat id: null for none (a drop off any seat is a cancel). */
+export function seatTarget(seat: string | null): DropTarget | null {
+  if (seat === null) return null;
+  if (seat === TRAY_SEAT) return TRAY_TARGET;
+  if (seat === MOUTH_SEAT) return MOUTH_TARGET;
+  const slot = seatSlot(seat);
+  return slot === null ? null : { kind: 'slot', slot };
+}
 
 export interface CaveDrop {
   slots: Slots;

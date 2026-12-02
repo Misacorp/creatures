@@ -180,7 +180,7 @@
 }
 
 .house-focus .house-spot[data-selected='true'] {
-  outline: calc(var(--px) * 2) solid var(--gold);
+  outline: var(--outline-picked);
   outline-offset: calc(var(--px) * -2);
 }
 

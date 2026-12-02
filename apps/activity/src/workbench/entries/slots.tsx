@@ -4,6 +4,9 @@ import { DungeonSetup } from '../../DungeonSetup';
 import { TreatTimesContext } from '../../TreatBox';
 import { DungeonTeam } from '../../DungeonTeam';
 import { CreatureConfigurator } from '../../CreatureConfigurator';
+import { TeamCreaturePanel } from '../../creature-page/TeamCreaturePanel';
+import type { TeamConfigure } from '../../TeamCreaturePage';
+import { SidePanel } from '../../ui/SidePanel';
 import type { CardActions } from '../../CreaturePage';
 import { teamSample } from '../../creature-page/team-sample';
 import { sampleSaveKnack, withV2 } from '../../creature-page/v2-sample';
@@ -15,10 +18,10 @@ import { parseDungeonToday } from '../../dungeon-parse';
 import type { DungeonPreview } from '../../dungeon-types';
 import { isComplete, type Slots } from '../../dungeon-team';
 import type { PickerCreature } from '../../roster-picker';
+import { CloseButton } from '../../ui/CloseButton';
 import { CueRail } from '../../ui/CueRail';
 import { DropChevron } from '../../ui/DropChevron';
 import { DropList } from '../../ui/DropList';
-import { PickSheet } from '../../ui/PickSheet';
 import { PlacedCount } from '../../ui/PlacedCount';
 import { SlotButton } from '../../ui/SlotButton';
 import type { SlotCue } from '../../ui/slot-cue';
@@ -397,6 +400,67 @@ const creatureConfigurator: Entry = {
   render: (p) => <ConfiguratorDemo p={p} />,
 };
 
+/**
+ * The team creature drawer of a canvas place (the raid's "your creature", the Cave's team member): `TeamCreaturePanel` in a drawer's
+ * frame. A tap on a gear slot, a talent slot or the Knack opens its picker as a step of this drawer, with Back; the card comes back with
+ * its scroll. (No sheet over the drawer.)
+ */
+function TeamPanelDemo({ p }: { p: Props }) {
+  const scene = useMemo(teamSample, []);
+  const [knack, setKnack] = useState<string | null | undefined>(undefined);
+  const plain = scene.team[num(p, 'creature')] ?? scene.team[0];
+  if (plain === undefined) return null;
+  const dressed = withV2(plain, { knack: 0, learned: [0, 1], golden: [1] });
+  const creature = knack === undefined ? dressed : sampleSaveKnack(dressed, knack);
+  const configure: TeamConfigure = {
+    state: scene.state,
+    gear: scene.gear,
+    busy: false,
+    actions: {
+      ...NO_ACTIONS,
+      onKnack: (_creature, picked) => {
+        setKnack(picked);
+        return Promise.resolve('saved');
+      },
+    },
+    onAnswerCatch: noop,
+  };
+  return (
+    <div class="wb-drawer-stage">
+      <div class="pc-side pc-right">
+        <SidePanel title="Your creature" titleId="wb-team-panel-title" class="pc-panel">
+          <TeamCreaturePanel
+            creature={creature}
+            configure={configure}
+            parts={{ experience: true, stats: true, knack: true, gear: true, talents: true }}
+            notes={bool(p, 'note') ? <p class="muted small">Not on the board.</p> : undefined}
+            knackWhere="raid"
+            buttons={[
+              { label: 'Creature page', withCreature: true, onAct: noop },
+              { label: 'Remove from board', danger: true, withCreature: true, onAct: noop },
+            ]}
+          />
+        </SidePanel>
+      </div>
+    </div>
+  );
+}
+
+const teamCreaturePanel: Entry = {
+  name: 'TeamCreaturePanel',
+  file: 'apps/activity/src/creature-page/TeamCreaturePanel.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "One creature of a team in a canvas place's drawer (the raid's your creature, the Cave's team member), built once for both: the configurator with its pickers (gear, Talent Book, Knack) as steps of the same drawer, with Back, never a sheet over the drawer. The place gives it the parts, a note, and the buttons under the card (Creature page, Remove from the board or team). Tap Hat, a Talent slot or the Knack.",
+  controls: { creature: { kind: 'number', min: 0, max: 2 }, note: { kind: 'toggle' } },
+  defaults: { creature: 0, note: false },
+  presets: [
+    { name: 'In the raid drawer (a note above the card)', props: { note: true } },
+    { name: 'In the Cave drawer (no note)', props: {} },
+  ],
+  render: (p) => <TeamPanelDemo p={p} />,
+};
+
 /** The pre-run card with the team's configurator: tap a creature of the board. */
 function ConfigureSetupDemo({ v2 }: { v2: boolean }) {
   const scene = useMemo(teamSample, []);
@@ -670,66 +734,6 @@ const placedCount: Entry = {
   ),
 };
 
-/** The sheet frame on its own, with a short plain list (the creature and depth pickers fill it with theirs). */
-function PickSheetDemo({ p }: { p: Props }) {
-  const [open, setOpen] = useState(bool(p, 'open'));
-  const close = (): void => {
-    setOpen(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Open the sheet
-      </button>
-      {open && (
-        <PickSheet
-          title="Pick one"
-          {...(bool(p, 'status') ? { status: 'A line under the title.' } : {})}
-          anchor={() => null}
-          onClose={close}
-        >
-          <ul class="roster-list" role="listbox" aria-label="Choices">
-            {['First', 'Second', 'Third'].map((name, i) => (
-              <li
-                key={name}
-                role="option"
-                aria-selected={false}
-                tabIndex={i === 0 ? 0 : -1}
-                class="roster-option"
-                onClick={close}
-              >
-                {name}
-              </li>
-            ))}
-          </ul>
-        </PickSheet>
-      )}
-    </>
-  );
-}
-
-const pickSheet: Entry = {
-  name: 'PickSheet',
-  file: 'apps/activity/src/ui/PickSheet.tsx',
-  group: 'Slots',
-  description:
-    'The bottom sheet every pick-one-from-a-list opens from a page: a title, a Close button, an optional line and the list. Escape, Close or a tap outside closes it, Tab stays inside, and focus goes back to what opened it. The creature picker (RosterPicker) fills it with its list (a dropdown, DropList, is the lighter pick from a page). From a drawer a choice is a drill-in view instead, never a sheet.',
-  controls: { open: { kind: 'toggle' }, status: { kind: 'toggle' } },
-  defaults: { open: true, status: true },
-  presets: [
-    { name: 'Open, with a line under the title', props: {} },
-    { name: 'Open, no line', props: { status: false } },
-  ],
-  render: (p) => (
-    <PickSheetDemo key={`${String(bool(p, 'open'))}-${String(bool(p, 'status'))}`} p={p} />
-  ),
-};
-
 /** The dropdown panel on its own: a trigger in the shared look and a short plain list hanging from it. */
 function DropListDemo({ p }: { p: Props }) {
   const [open, setOpen] = useState(bool(p, 'open'));
@@ -815,12 +819,34 @@ const dropChevron: Entry = {
   ),
 };
 
+const closeButton: Entry = {
+  name: 'CloseButton',
+  file: 'apps/activity/src/ui/CloseButton.tsx',
+  covers: ['CloseGlyph'],
+  group: 'Slots',
+  description:
+    'The one close button: a bare pixel X. Size panel (44 px, in the heading row of a drawer or a side panel; a drawer shows it to the keyboard only) or inline (the small X of an alert, with a finger-sized target around it). Never build a local one.',
+  controls: { size: { kind: 'select', options: ['panel', 'inline'] } },
+  defaults: { size: 'panel' },
+  presets: [
+    { name: 'Panel', props: {} },
+    { name: 'Inline', props: { size: 'inline' } },
+  ],
+  render: (p) => (
+    <CloseButton
+      size={str(p, 'size') === 'inline' ? 'inline' : 'panel'}
+      onClick={() => undefined}
+    />
+  ),
+};
+
 export const slotEntries: readonly Entry[] = [
+  closeButton,
   dungeonSetup,
-  pickSheet,
   dropList,
   dropChevron,
   creatureConfigurator,
+  teamCreaturePanel,
   dungeonTeam,
   slotButton,
   placedCount,

@@ -124,6 +124,15 @@ describe('Drawer', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
+  it('keeps Tab to itself: a drawer around it does not also trap', () => {
+    const outer = vi.fn();
+    const p = draw(<div onKeyDown={outer}>{sheet()}</div>);
+    const pinned = first(byName(p.root, 'button', 'Pinned'));
+    pinned.focus();
+    p.key(pinned, 'Tab');
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it('keeps Tab inside: from the last control to the first, and in from outside', () => {
     const p = draw(sheet());
     const handle = first(byClass(p.root, 'drawer-handle'));

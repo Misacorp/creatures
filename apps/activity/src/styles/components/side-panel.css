@@ -46,28 +46,9 @@
   min-width: 0;
 }
 
-/* The X: the drawer's close button (`drawer.css`), in the heading row. */
+/* The X: `ui/CloseButton` (`close-button.css`); here only its place in the heading row. */
 button.side-panel-close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-height: 2.75rem;
   margin: -0.5rem -0.5rem 0 0;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--haze);
-}
-
-button.side-panel-close:hover:not(:disabled) {
-  color: var(--bone);
-}
-
-button.side-panel-close:active:not(:disabled) {
-  box-shadow: none;
-  transform: none;
 }
 
 .side-panel-body {

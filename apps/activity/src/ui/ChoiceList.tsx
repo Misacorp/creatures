@@ -1,4 +1,5 @@
 import type { ComponentChildren, Ref } from 'preact';
+import { CheckMark } from './CheckMark';
 
 /**
  * A short list of big choice buttons that each say what they do (a mystery room's two options, the camp's
@@ -48,9 +49,9 @@ export function ChoiceButton({
       <strong>
         {label}
         {selected === true && (
-          <span class="choice-check" aria-hidden="true">
+          <span class="choice-check">
             {' '}
-            {'✓'}
+            <CheckMark />
           </span>
         )}
       </strong>
