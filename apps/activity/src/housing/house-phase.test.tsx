@@ -37,7 +37,7 @@ describe('the house phase', () => {
   it("is the living room's phase inside the house, whatever page of it is open", async () => {
     page = createPage();
     seen.length = 0;
-    page.draw(<HouseHost load={load} phase="night" creatures={[]} now={0} />);
+    page.draw(<HouseHost load={load} phase="night" creatures={[]} now={0} book={() => null} />);
     await settle(page);
     expect(seen.at(-1)).toBe('night');
   });
@@ -45,7 +45,7 @@ describe('the house phase', () => {
   it('defaults to day when the host is given none', async () => {
     page = createPage();
     seen.length = 0;
-    page.draw(<HouseHost load={load} creatures={[]} now={0} />);
+    page.draw(<HouseHost load={load} creatures={[]} now={0} book={() => null} />);
     await settle(page);
     expect(seen.at(-1)).toBe('day');
   });

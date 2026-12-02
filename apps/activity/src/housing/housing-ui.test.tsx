@@ -1,19 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byClass, byName, createPage, type Page } from '../test-dom';
 import { viewOf } from '../valley/valley-nav';
-import { HouseRows, houseRowLines } from './HouseRows';
+import { houseRowLines } from './house-lines';
 import { YourHouseRow } from '../valley/YourHouseRow';
 import { HouseScene, roomLabel } from './HouseScene';
-import { RoomFocus, focusScale, spotLayers } from './RoomFocus';
+import { RoomFocus, spotLayers } from './RoomFocus';
 import { placedNames, standsAt } from './HousePlace';
-import { defaultHouseScale } from './HouseScene';
 import { sceneHouse, sceneOwn, MANSION, HUT } from './house-scene-sample';
 
-function first<T>(list: readonly T[]): T {
-  const [el] = list;
-  if (el === undefined) throw new Error('not found');
-  return el;
-}
 import { displayText, spotLabel } from './house-text';
 import {
   afterBuild,
@@ -137,7 +131,7 @@ describe('HouseScene', () => {
     expect(Reflect.get(view, 'scrollLeft')).toBe(200);
   });
 
-  it('says who is asleep in a room on its button, and the whole house as a postcard when the cutaway cannot show it', () => {
+  it('says who is asleep in a room on its button', () => {
     stubWindow();
     page = createPage();
     page.draw(
@@ -149,25 +143,9 @@ describe('HouseScene', () => {
     );
     const names = byClass(page.root, 'house-room').map((r) => r.getAttribute('aria-label') ?? '');
     expect(names.some((n) => / asleep$/.test(n))).toBe(true);
-    // The mansion is wider than a phone at any scale of 2 or 1: the postcard shows all of it above.
-    expect(byClass(page.root, 'house-postcard-band')).toHaveLength(1);
-    expect(roomLabel('Loft', [])).toBe('Loft');
-  });
-
-  it('shows no postcard when the cutaway shows the whole house', () => {
-    stubWindow();
-    page = createPage();
-    page.draw(
-      <HouseScene house={sceneHouse({ parts: HUT })} mode="own" onRoom={() => undefined} />,
-    );
+    // The scene is a canvas: it is a map you pan, never a page with a postcard above it.
     expect(byClass(page.root, 'house-postcard-band')).toHaveLength(0);
-  });
-
-  it('uses whole scales only: 2 on a phone, 3 from 700 px', () => {
-    expect(defaultHouseScale(390)).toBe(2);
-    expect(defaultHouseScale(699)).toBe(2);
-    expect(defaultHouseScale(700)).toBe(3);
-    expect(defaultHouseScale(1100)).toBe(3);
+    expect(roomLabel('Loft', [])).toBe('Loft');
   });
 });
 
@@ -177,15 +155,7 @@ describe('RoomFocus', () => {
   it('makes every spot of your own room a button with a spoken name, and an empty one is marked', () => {
     const onSpot = vi.fn();
     page = createPage();
-    page.draw(
-      <RoomFocus
-        house={house}
-        roomId="hut:hearth"
-        mode="own"
-        onSpot={onSpot}
-        onSkin={() => undefined}
-      />,
-    );
+    page.draw(<RoomFocus house={house} roomId="hut:hearth" mode="own" onSpot={onSpot} />);
     const spots = byClass(page.root, 'house-spot');
     expect(spots.length).toBeGreaterThanOrEqual(8);
     for (const s of spots) expect(s.getAttribute('aria-label')).toMatch(/: /);
@@ -193,44 +163,13 @@ describe('RoomFocus', () => {
     expect(window?.getAttribute('aria-label')).toBe('Window: Cosy Curtains');
     page.click(window as NonNullable<typeof window>);
     expect(onSpot).toHaveBeenCalledWith('window-a', expect.anything());
-    // Layer chips say "look" so they never read like a spot ("Ceiling: Oak Lamp").
-    expect(byName(page.root, 'button', /^Wallpaper look: /)).toHaveLength(1);
-    expect(byName(page.root, 'button', /^Floor look: /)).toHaveLength(1);
-    // The room's own layers (housing C5): a trim left off is none; a ceiling left as built is its starter.
-    expect(first(byName(page.root, 'button', /^Trim look: /)).getAttribute('aria-label')).toBe(
-      'Trim look: none',
-    );
-    expect(byName(page.root, 'button', 'Ceiling look: Plain Ceiling, White and oak')).toHaveLength(
-      1,
-    );
   });
 
-  it('names a chosen pattern by its colour on the chip, and asks for the layer it shows', () => {
-    page = createPage();
-    const onSkin = vi.fn();
-    const first0 = house.rooms[0];
-    if (first0 === undefined) throw new Error('no room');
-    const dressed = {
-      ...house,
-      rooms: [
-        { ...first0, wall: 'paper-damask:rose', ceiling: 'ceiling-beamed:dark' },
-        ...house.rooms.slice(1),
-      ],
-    };
-    page.draw(<RoomFocus house={dressed} roomId={first0.id} mode="own" onSkin={onSkin} />);
-    expect(byName(page.root, 'button', 'Wallpaper look: Damask Paper, Rose')).toHaveLength(1);
-    const ceiling = first(byName(page.root, 'button', 'Ceiling look: Beamed Ceiling, Dark boards'));
-    page.click(ceiling);
-    expect(onSkin).toHaveBeenCalledWith('ceiling', expect.anything());
-    expect(byClass(page.root, 'house-chips')[0]?.getAttribute('data-chips')).toBe('4');
-  });
-
-  it('shows no spot buttons for empty places or chips in a visit', () => {
+  it('shows no spot buttons for empty places in a visit', () => {
     page = createPage();
     page.draw(<RoomFocus house={house} roomId="hut:hearth" mode="visit" />);
     const spots = byClass(page.root, 'house-spot');
     for (const s of spots) expect(s.getAttribute('data-empty')).toBeNull();
-    expect(byClass(page.root, 'house-chips')).toHaveLength(0);
   });
 
   it('puts the housemate between the layers as a creature button', () => {
@@ -251,13 +190,6 @@ describe('RoomFocus', () => {
     expect(layers.get('sofa')).toBe(0);
     expect(layers.get('shelf')).toBe(1);
     expect(layers.get('lamp')).toBe(2);
-  });
-
-  it('draws at the largest whole scale up to 4 that fits, never under 2', () => {
-    expect(focusScale(390, 116)).toBe(3);
-    expect(focusScale(1000, 116)).toBe(4);
-    expect(focusScale(390, 228)).toBe(2);
-    expect(focusScale(300, 228)).toBe(2);
   });
 });
 
@@ -286,11 +218,11 @@ describe('the words', () => {
   });
 });
 
-describe('the rows', () => {
+describe('the tools’ lines', () => {
   const house = sceneHouse({ parts: ['hut', 'cottage'] });
   const own = sceneOwn(house);
 
-  it('say what is next at each place', () => {
+  it('say what is next at each tool', () => {
     const lines = houseRowLines(house, own, 7);
     expect(lines.build).toBe('next: House');
     expect(lines.buildPips?.total).toBeGreaterThan(0);
@@ -304,17 +236,6 @@ describe('the rows', () => {
     expect(houseRowLines(sceneHouse({ parts: MANSION }), { ...own, buildable: [] }, 1).build).toBe(
       'everything is built',
     );
-  });
-
-  it('are place rows that open their page', () => {
-    const onOpen = vi.fn();
-    page = createPage();
-    page.draw(<HouseRows house={house} own={own} houses={7} onOpen={onOpen} />);
-    const buttons = byClass(page.root, 'vy-row');
-    expect(buttons).toHaveLength(5);
-    page.click(buttons[4] as NonNullable<(typeof buttons)[number]>);
-    expect(onOpen).toHaveBeenCalledWith('visits');
-    expect(byClass(page.root, 'vy-row-pip')).toHaveLength(1);
   });
 
   it('give the valley a third House row, "Your house"', () => {

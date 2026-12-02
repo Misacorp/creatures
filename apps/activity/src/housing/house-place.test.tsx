@@ -6,7 +6,7 @@ import { SAMPLE_STATE } from '../creature-card-sample';
 import { byClass, byName, createPage, visibleText, type FakeElement, type Page } from '../test-dom';
 import { SAMPLE_NOW, sampleHouse, sampleList, sampleOwn } from './house-sample';
 
-/** The House place on the panels' sample data: the network is a stand-in, everything else is the real page. */
+/** The House place on the panels' sample data (the requests it makes): the network is a stand-in, everything else is the real place. */
 
 const placeCalls: [
   string,
@@ -96,7 +96,13 @@ async function settle(p: Page): Promise<void> {
 
 async function open(): Promise<Page> {
   page = createPage();
-  page.draw(<HousePlace creatures={SAMPLE_STATE.creatures} now={SAMPLE_NOW} />);
+  page.draw(
+    <HousePlace
+      creatures={SAMPLE_STATE.creatures}
+      now={SAMPLE_NOW}
+      book={(which) => <p>The {which} page</p>}
+    />,
+  );
   await settle(page);
   return page;
 }
@@ -108,48 +114,6 @@ function first(list: FakeElement[]): FakeElement {
 }
 
 describe('the House place on sample data', () => {
-  it('shows the scene, the two skin chips, the five rows and the guestbook', async () => {
-    const p = await open();
-    expect(byClass(p.root, 'house-room').length).toBeGreaterThanOrEqual(4);
-    // The roof and the walls are dropdown triggers, not chips.
-    const roof = first(byName(p.root, 'button', /^Roof look: /));
-    expect(roof.getAttribute('class')).toContain('equip-trigger');
-    expect(byName(p.root, 'button', /^Walls look: /)).toHaveLength(1);
-    // The house frame (housing C5) beside them, drawn as its starter until chosen.
-    expect(byName(p.root, 'button', 'Frame look: Timber Frame, Oak')).toHaveLength(1);
-    const rows = byClass(p.root, 'vy-row');
-    expect(
-      rows
-        .map((r) => r.getAttribute('aria-label') ?? '')
-        .filter((l) => /^(Build|Workbench|Catalogue|Mailbox|Visit)/.test(l)),
-    ).toHaveLength(5);
-    expect(visibleText(p.root)).toContain('Juno');
-    // The place has no Back of its own.
-    expect(byName(p.root, 'button', /Back/)).toHaveLength(0);
-  });
-
-  it('opens Build as a list of parts and a part as its own page, with Back to the list and then the house', async () => {
-    const p = await open();
-    p.click(first(byName(p.root, 'button', /^Build, /)));
-    await settle(p);
-    expect(visibleText(p.root)).toContain('Build');
-    expect(byName(p.root, 'button', 'Pay in')).toHaveLength(0);
-    const part = first(byName(p.root, 'button', /^Cellar, /));
-    p.click(part);
-    await settle(p);
-    // The part's page: its name is the title, "Pay in" is there, Back goes to the parts.
-    expect(byName(p.root, 'button', 'Pay in')).toHaveLength(1);
-    expect(first(byName(p.root, 'button', /Back/)).getAttribute('class')).toContain('drill-back');
-    expect(visibleText(first(byClass(p.root, 'drill-head')))).toContain('Cellar');
-    p.click(first(byName(p.root, 'button', /Back/)));
-    await settle(p);
-    expect(byName(p.root, 'button', 'Pay in')).toHaveLength(0);
-    expect(visibleText(first(byClass(p.root, 'drill-head')))).toContain('Build');
-    p.click(first(byName(p.root, 'button', /Back/)));
-    await settle(p);
-    expect(byClass(p.root, 'house-room').length).toBeGreaterThan(0);
-  });
-
   it('focuses a room, opens a spot in a drawer, and moves a piece with no free copy: one request names the old spot and the new one', async () => {
     const p = await open();
     p.click(first(byName(p.root, 'button', 'Hearth')));
@@ -201,16 +165,11 @@ describe('the House place on sample data', () => {
     expect(byName(p.root, 'button', 'Pay in')).toHaveLength(0);
     expect(byClass(p.root, 'house-room').length).toBeGreaterThan(0);
     expect(visibleText(p.root)).toContain('The Cellar is built');
-    expect(byClass(p.root, 'alert').some((a) => a.getAttribute('class')?.includes('success'))).toBe(
-      true,
-    );
     // The new room is a button in the scene, and is revealed.
     expect(byName(p.root, 'button', 'Cellar').length).toBeGreaterThan(0);
     expect(byClass(p.root, 'house-reveal').length).toBeGreaterThan(0);
     // The note goes when the player goes on.
     p.click(first(byName(p.root, 'button', /^Build, /)));
-    await settle(p);
-    p.click(first(byName(p.root, 'button', /Back/)));
     await settle(p);
     expect(visibleText(p.root)).not.toContain('The Cellar is built');
   });

@@ -14,9 +14,6 @@ import { useActionRunner } from '../use-action-runner';
 import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
 import { onDrillKey } from '../ui/drill-keys';
-import { SidePanel } from '../ui/SidePanel';
-import { useWide } from '../ui/wide-layout';
-import { WideLayout } from '../ui/WideLayout';
 import { HOUSE_ERRORS } from './housing-api';
 import { useHouseApi } from './house-api-context';
 import { HouseActionIds } from './use-house';
@@ -46,11 +43,6 @@ export interface VisitHouseProps {
   onToday?: (today: VisitToday, giftUsed: boolean) => void;
   /** A house already in hand (the workbench's samples and tests): nothing is requested. */
   house?: HouseView;
-  /**
-   * The visit is drawn as the place's canvas (`valley/PlaceCanvas`, the valley's House with housing on): the house fills the view, a
-   * corner button opens the guestbook in a drawer over its edge, and the gift or stamp is pinned under the scene. Absent: the page.
-   */
-  canvas?: boolean;
 }
 
 /** What the server turned a visitor away with that the screen did not know: the owner's mailbox is full, or the house is gone. */
@@ -105,7 +97,6 @@ export function VisitHouse({
   onBack,
   onToday,
   house: given,
-  canvas = false,
 }: VisitHouseProps) {
   const api = useHouseApi();
   const loaded = useLoaded(
@@ -117,10 +108,9 @@ export function VisitHouse({
   const [today, setToday] = useState<VisitToday>(initialToday);
   const [gifted, setGifted] = useState(false);
   const [blocked, setBlocked] = useState<Blocked>(null);
-  // The guestbook's drawer (a canvas visit): open, and the button that opened it.
+  // The guestbook's drawer : open, and the button that opened it.
   const [bookFrom, setBookFrom] = useState<{ from: Opener | null } | null>(null);
   const [guestbook, setGuestbook] = useState<readonly GuestbookEntry[] | null>(null);
-  const wide = useWide();
   const memory = useRef<ScrollMemory['current']>(null) as ScrollMemory;
   const { busy, error, setError, runKeyed } = useActionRunner({
     errorText: (err) => errorText(err, undefined, HOUSE_ERRORS),
@@ -192,16 +182,6 @@ export function VisitHouse({
     </div>
   );
   const book = <Guestbook entries={guestbook ?? house?.guestbook ?? []} now={now} />;
-  const alerts = error !== null && (
-    <Alert
-      level="alert"
-      onDismiss={() => {
-        setError(null);
-      }}
-    >
-      {error}
-    </Alert>
-  );
   const stageScene =
     house === null ? (
       loaded.failed ? (
@@ -222,69 +202,12 @@ export function VisitHouse({
           setRoom(id);
         }}
         memory={memory}
-        {...(canvas ? { canvas: true } : {})}
       />
     ) : (
-      <RoomFocus house={house} roomId={room} mode="visit" {...(canvas ? { canvas: true } : {})} />
+      <RoomFocus house={house} roomId={room} mode="visit" />
     );
-  const main = stageScene;
-  if (canvas) {
-    return (
-      <section class="house-visit pc-host hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
-        <DrillHead
-          title={roomName === null ? title : `${title}: ${roomName}`}
-          backLabel={room === null ? 'to the houses' : 'to the house'}
-          onBack={back}
-          scroll
-          focus
-        />
-        <PlaceCanvas
-          label={title}
-          error={error}
-          onDismissError={() => {
-            setError(null);
-          }}
-          scene={<div class="hc-stage">{stageScene}</div>}
-          overlay={
-            house !== null && (
-              <CanvasTools
-                label="The guestbook"
-                layout="column"
-                tools={[
-                  {
-                    id: 'guestbook',
-                    name: 'The guestbook. Open',
-                    picture: <Glyph id="paw" scale={2} />,
-                    label: 'Guestbook',
-                    expanded: bookFrom !== null,
-                    onOpen: (opener) => {
-                      setBookFrom({ from: opener });
-                    },
-                  },
-                ]}
-              />
-            )
-          }
-          below={house === null ? null : actions}
-          left={null}
-          right={
-            bookFrom === null
-              ? null
-              : {
-                  title: 'Guestbook',
-                  returnFocusTo: bookFrom.from,
-                  onClose: () => {
-                    setBookFrom(null);
-                  },
-                  children: <PanelBody>{book}</PanelBody>,
-                }
-          }
-        />
-      </section>
-    );
-  }
   return (
-    <section class="house-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
+    <section class="house-visit pc-host hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
       <DrillHead
         title={roomName === null ? title : `${title}: ${roomName}`}
         backLabel={room === null ? 'to the houses' : 'to the house'}
@@ -292,25 +215,48 @@ export function VisitHouse({
         scroll
         focus
       />
-      {alerts}
-      <WideLayout
-        wide={wide}
-        main={main}
-        panel={
-          house === null ? null : (
-            <SidePanel title="Guestbook" titleId="house-visit-book" footer={actions}>
-              {book}
-            </SidePanel>
+      <PlaceCanvas
+        label={title}
+        error={error}
+        onDismissError={() => {
+          setError(null);
+        }}
+        scene={<div class="hc-stage">{stageScene}</div>}
+        overlay={
+          house !== null && (
+            <CanvasTools
+              label="The guestbook"
+              layout="column"
+              tools={[
+                {
+                  id: 'guestbook',
+                  name: 'The guestbook. Open',
+                  picture: <Glyph id="paw" scale={2} />,
+                  label: 'Guestbook',
+                  expanded: bookFrom !== null,
+                  onOpen: (opener) => {
+                    setBookFrom({ from: opener });
+                  },
+                },
+              ]}
+            />
           )
         }
-      >
-        {!wide && house !== null && (
-          <>
-            {book}
-            {actions}
-          </>
-        )}
-      </WideLayout>
+        below={house === null ? null : actions}
+        left={null}
+        right={
+          bookFrom === null
+            ? null
+            : {
+                title: 'Guestbook',
+                returnFocusTo: bookFrom.from,
+                onClose: () => {
+                  setBookFrom(null);
+                },
+                children: <PanelBody>{book}</PanelBody>,
+              }
+        }
+      />
     </section>
   );
 }

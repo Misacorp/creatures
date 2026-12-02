@@ -5353,6 +5353,62 @@ try {
     },
   );
 
+  // The House's tab of the Collection group (the valley off): the same canvas, in a box as high as the window leaves, no page scroll.
+  scenario(
+    'the House tab with the valley off is the same canvas in a bounded box',
+    () => {
+      const samples = houseSamples;
+      answerOverride.set('/api/config', () => ({
+        ...ROUTES.get('/api/config')(),
+        valley: false,
+        housing: true,
+      }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+    },
+    async () => {
+      await waitFor(page.locator('.main-nav'));
+      // Wide: the rail has the House; a phone: the Collection's group opens a tray with it.
+      const direct = page.locator('.main-nav button.nav-btn', { hasText: /^House$/ });
+      if ((await direct.count()) === 0) {
+        await page
+          .locator('.main-nav button.nav-btn', { hasText: /Collection|Creatures/ })
+          .first()
+          .click();
+      }
+      await page
+        .locator('button.nav-btn, .nav-tray button', { hasText: /^House$/ })
+        .first()
+        .click();
+      await waitFor(page.locator('.nav-screen .house-place.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(500);
+      const box = await page.evaluate(() => {
+        const el = document.querySelector('.nav-screen .house-place.pc-host');
+        const r = el.getBoundingClientRect();
+        const dock = document.querySelector('.main-nav.dock');
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+          dockTop: dock === null ? window.innerHeight : dock.getBoundingClientRect().top,
+          inner: window.innerHeight,
+        };
+      });
+      if (box.height < 300)
+        throw new Error(`the House's box is only ${String(box.height)} px high`);
+      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+        throw new Error(
+          `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
+        );
+      await shot('house-tab-shell');
+      // A drawer opens from the same tools and never leaves the box.
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+      await waitFor(leftPanel);
+      await shot('house-tab-shell-build');
+    },
+  );
+
   // --- The Fairground as a canvas (Misa's pick A, stalls, 2026-11-20): the games API answers per state ---------------------
   // The four states of a show day come from the captured games fixtures (never edited): entries open, locked (stands filling), the
   // show live, and after it (results). The fixtures name their own creatures; the scenario's five are put in their place when read.

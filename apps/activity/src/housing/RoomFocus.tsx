@@ -12,7 +12,6 @@ import { type HousemateView, type HouseView, type RoomPhase } from '@creatures/g
 import { housing } from '@creatures/game/housing-content';
 import { cssVars } from '../css-vars';
 import { creatureName, getSpecies } from '../game';
-import { useElementWidth } from '../hooks';
 import { useSize } from '../valley/parts';
 import { shinyPalette } from '../art';
 import { SmallCreature } from '../SmallCreature';
@@ -48,28 +47,14 @@ import {
   wallMark,
   type MarkLook,
 } from './house-marks';
-import { SkinTrigger } from './SkinTrigger';
-import { hasGroundChoice } from './spot-view';
 
-const FALLBACK_WIDTH = 390;
-/** The focus view's biggest scale; a room is drawn at the largest integer up to it that fits (never less than 2). */
-export const FOCUS_MAX_SCALE = 4;
-export const FOCUS_MIN_SCALE = 2;
-/** The focused room's picture may reach this far past the page's padding on both sides together (CSS px): a one-cell room is scale 3 on a 390 px phone. */
+/** The width a room's picture may reach past the stage on both sides together (CSS px): a one-cell room is scale 3 on a 390 px phone. */
 export const FOCUS_BLEED = 12;
-
-/** The integer scale of a focused room `roomWidth` scene px wide in a box `boxWidth` CSS px wide. */
-export function focusScale(boxWidth: number, roomWidth: number): number {
-  return Math.min(
-    FOCUS_MAX_SCALE,
-    Math.max(FOCUS_MIN_SCALE, Math.floor(boxWidth / Math.max(1, roomWidth))),
-  );
-}
 
 /** How much of its width a room may overflow the stage on each side when no drawer can cover it (a phone). */
 export const ROOM_BLEED = 0.08;
 
-/** A room in a canvas fills at most this many times its size. */
+/** A room fills at most this many times its size. */
 export const CANVAS_FOCUS_MAX_SCALE = 10;
 
 /**
@@ -310,13 +295,9 @@ export interface RoomFocusProps {
   mode: 'own' | 'visit';
   /** Own house: a spot was tapped (its picker opens); `opener` is the spot's button. */
   onSpot?: (spotId: string, opener: Opener) => void;
-  /** Own house: the wallpaper, floor, trim or ceiling chip (or an outdoor room's ground) was tapped. */
-  onSkin?: (kind: 'wall' | 'floor' | 'trim' | 'ceiling' | 'ground', opener: Opener) => void;
   /** The spot whose picker is open (it keeps a ring). */
   selectedSpot?: string | null;
-  /** The room is in a place's canvas (`valley/PlaceCanvas`): each spot and the housemate wear a name plate, and none shows a ring. */
-  canvas?: boolean;
-  /** In a canvas: the width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
+  /** The width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
   reserve?: number;
   /** The width a left drawer covers while it is open: the room is centred in what both drawers leave clear. */
   reserveLeft?: number;
@@ -435,9 +416,7 @@ export function RoomFocus({
   roomId,
   mode,
   onSpot,
-  onSkin,
   selectedSpot = null,
-  canvas = false,
   reserve = 0,
   reserveLeft = 0,
   fitReserve,
@@ -445,9 +424,7 @@ export function RoomFocus({
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   useDragScroll(viewRef);
-  const boxWidth = useElementWidth(rootRef, FALLBACK_WIDTH);
-  const unmeasured = useRef<HTMLDivElement>(null);
-  const stage = useSize(canvas ? rootRef : unmeasured);
+  const stage = useSize(rootRef);
   const phase = useHousePhase();
   const natural = useMemo(
     () =>
@@ -462,7 +439,7 @@ export function RoomFocus({
   // A canvas: the room is as big as fits beside a drawer, and the rest of the house goes on around it (dimmed, the real rooms next to
   // it, the sky above and the lawn under), so the stage is full. `composeHouse` is drawn a little bigger than the stage (stepped).
   const canvasScale =
-    canvas && natural !== null
+    natural !== null
       ? canvasFocusScale(
           stage.width,
           stage.height,
@@ -475,7 +452,6 @@ export function RoomFocus({
         )
       : 1;
   const scrolls =
-    canvas &&
     natural !== null &&
     (fitReserve ?? reserve + reserveLeft) === 0 &&
     stage.width > 0 &&
@@ -485,25 +461,23 @@ export function RoomFocus({
   // the middle of what a drawer leaves clear without the picture's own edge showing.
   const houseSize = useMemo(
     () =>
-      canvas
-        ? composeHouse(house, {
-            content: housing,
-            creatures: 'skip',
-            drawing: HOUSE_DRAWING,
-            phase,
-          })
-        : null,
-    [house, phase, canvas],
+      composeHouse(house, {
+        content: housing,
+        creatures: 'skip',
+        drawing: HOUSE_DRAWING,
+        phase,
+      }),
+    [house, phase],
   );
-  const houseWidth = houseSize?.width ?? 0;
-  const houseHeight = houseSize?.height ?? 0;
+  const houseWidth = houseSize.width;
+  const houseHeight = houseSize.height;
   const aroundWidth = houseWidth + 2 * sceneMinWidth(stage.width, canvasScale);
   // Sky a stage's height above the house and earth a stage's height under it: a room on any floor can stand in the stage's middle.
   const stageSteps = sceneMinWidth(stage.height, canvasScale);
   const aroundHeight = houseHeight + 2 * stageSteps;
   const around = useMemo(
     () =>
-      canvas && stage.width > 0 && stage.height > 0
+      stage.width > 0 && stage.height > 0
         ? composeHouse(house, {
             content: housing,
             creatures: 'skip',
@@ -514,15 +488,7 @@ export function RoomFocus({
             extraBelow: stageSteps,
           })
         : null,
-    [
-      house,
-      phase,
-      canvas,
-      canvasScale,
-      stage.width > 0 && stage.height > 0,
-      aroundWidth,
-      aroundHeight,
-    ],
+    [house, phase, canvasScale, stage.width > 0 && stage.height > 0, aroundWidth, aroundHeight],
   );
   // How lit each sleeper's bed is, so the creature is tinted like the room around it.
   const levels = useMemo(
@@ -542,7 +508,7 @@ export function RoomFocus({
     view.scrollLeft = Math.max(0, Math.round((at.x + at.w / 2) * canvasScale - stage.width / 2));
   }, [scrolls, roomId, canvasScale, around === null, stage.width]);
   if (model === null) return <p class="muted">That room is gone.</p>;
-  const scale = canvas ? canvasScale : focusScale(boxWidth + FOCUS_BLEED, model.width);
+  const scale = canvasScale;
   const layers = spotLayers(model.spots);
   // The empty spots of your own room that wear a mark: none meets another (a lamp's slot on a big floor spot hides the big one's).
   const marked = visibleMarks(
@@ -557,7 +523,6 @@ export function RoomFocus({
         h: spot.h,
       })),
   );
-  const view = house.rooms.find((r) => r.id === roomId);
   const own = mode === 'own';
   const owner = own ? null : house.owner.name;
   return (
@@ -565,7 +530,7 @@ export function RoomFocus({
       class="house-focus"
       data-mode={mode}
       data-scale={scale}
-      data-canvas={canvas ? 'yes' : undefined}
+      data-canvas="yes"
       data-around={around === null ? undefined : 'yes'}
       data-scroll={scrolls ? 'yes' : undefined}
       ref={rootRef}
@@ -618,7 +583,7 @@ export function RoomFocus({
                 owner={owner}
                 phase={phase}
                 level={levelAt(levels, model.width, c.x + 8, c.y + 8)}
-                plate={canvas}
+                plate
               />
             ))}
             <SceneLayer
@@ -641,7 +606,7 @@ export function RoomFocus({
                     selected={false}
                     onPick={undefined}
                     peek={{ title: text.title, short: undefined, lines: text.lines, piece: null }}
-                    {...(canvas ? { plate: text.title } : {})}
+                    plate={text.title}
                   />
                 );
               }
@@ -663,7 +628,7 @@ export function RoomFocus({
                         }
                       : undefined
                   }
-                  {...(canvas ? { plate: SPOT_NAMES[spot.type] } : {})}
+                  plate={SPOT_NAMES[spot.type]}
                   {...(own && marked.has(spot.spotId)
                     ? { mark: phase === 'day' ? ('day' as const) : ('night' as const) }
                     : {})}
@@ -684,56 +649,6 @@ export function RoomFocus({
         </div>
       </div>
       <PanHint target={viewRef} id="house-room" />
-      {own && !canvas && view !== undefined && onSkin !== undefined && (
-        <RoomChips house={house} roomId={roomId} onSkin={onSkin} />
-      )}
-    </div>
-  );
-}
-
-/**
- * A room's look chips: wallpaper, floor, trim and ceiling (an outdoor room's ground). In the page they sit under the room; in a
- * canvas place they are the strip under the scene (`PlaceCanvas` `below`).
- */
-export function RoomChips({
-  house,
-  roomId,
-  onSkin,
-}: {
-  house: HouseView;
-  roomId: string;
-  onSkin: NonNullable<RoomFocusProps['onSkin']>;
-}) {
-  const view = house.rooms.find((r) => r.id === roomId);
-  if (view === undefined) return null;
-  const outdoor = housing.rooms.find((k) => k.id === view.kind)?.outdoor ?? false;
-  if (outdoor) {
-    return hasGroundChoice(view.kind) ? (
-      <div class="house-chips" data-chips="1">
-        <SkinTrigger
-          kind="ground"
-          id={view.floor}
-          onOpen={(opener) => {
-            onSkin('ground', opener);
-          }}
-        />
-      </div>
-    ) : null;
-  }
-  return (
-    <div class="house-chips-box">
-      <div class="house-chips" data-chips="4">
-        {(['wall', 'floor', 'trim', 'ceiling'] as const).map((layer) => (
-          <SkinTrigger
-            key={layer}
-            kind={layer}
-            id={view[layer]}
-            onOpen={(opener) => {
-              onSkin(layer, opener);
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 }

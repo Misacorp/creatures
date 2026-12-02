@@ -727,6 +727,18 @@ export function Game({
     setHomeAt('house');
     goTo('home');
   };
+  // What the House place is given besides the game's data: the books of its left drawer and the shelf of keepsakes.
+  const houseBooks = {
+    book: (page: 'journal' | 'stats') => (
+      <HomeBook
+        page={page}
+        creatures={game.creatures}
+        tripsFinished={game.slots.tripsFinished}
+        bare
+      />
+    ),
+    ...(keepsakesOf(systems).length === 0 ? {} : { keepsakes: <Keepsakes visit={systems} /> }),
+  };
   // "View" in a creature's popover (the valley's scenes): the creature's page, on the Creatures page of the paddock.
   useCreatureViewer(
     valleyOn
@@ -966,19 +978,7 @@ export function Game({
             onSpent={() => {
               refreshState();
             }}
-            canvas={{
-              book: (page) => (
-                <HomeBook
-                  page={page}
-                  creatures={game.creatures}
-                  tripsFinished={game.slots.tripsFinished}
-                  bare
-                />
-              ),
-              ...(keepsakesOf(systems).length === 0
-                ? {}
-                : { keepsakes: <Keepsakes visit={systems} /> }),
-            }}
+            {...houseBooks}
           />
         )}
       {tab === 'house' && housing && (
@@ -989,6 +989,7 @@ export function Game({
           onSpent={() => {
             refreshState();
           }}
+          {...houseBooks}
         />
       )}
       {tab === 'collection' &&

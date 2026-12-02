@@ -1,11 +1,29 @@
 /*
-  The house as a place's canvas (`housing/HousePlace` with `canvas`, `housing/VisitHouse` with `canvas`; the rule is "A place is a
+  The house as a place's canvas (`housing/HousePlace`, `housing/VisitHouse`; the rule is "A place is a
   canvas" in `docs/design/ux-patterns.md`). The cutaway (`HouseScene`, `canvas`) fills the stage and pans itself by drag like a map; the
   panels are the shared drawers (`valley/PlaceCanvas`), the collections' buttons (`.pc-tool`, `canvas.css`) are the Places flag's look (`.vy-hatch`)
   with the same name plate as every other clickable thing. Nothing here scrolls the page.
 */
 
 /* The root is the shared `.pc-host` (canvas.css): the column that fills the place's section. */
+
+/*
+  The Collection group's tab (the valley off): the page flows and the window scrolls, so the canvas is given a box as high as the
+  window leaves under the HUD and above the dock (a phone), or under the HUD and the living-room band beside the rail (a wide window, where the band is about 14.75 rem).
+*/
+.nav-screen .house-place.pc-host {
+  height: calc(
+    100dvh - var(--discord-safe-area-inset-top, 0px) - var(--hud-h) - var(--dock-h) -
+      var(--dock-safe) - 2.5rem
+  );
+  min-height: 24rem;
+}
+
+@media (min-width: 60rem) {
+  .nav-screen .house-place.pc-host {
+    height: calc(100dvh - 15.5rem);
+  }
+}
 
 .house-visit > .drill-head {
   flex: none;

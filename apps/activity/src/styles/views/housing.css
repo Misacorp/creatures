@@ -1,18 +1,12 @@
 /*
   The player's house (src/housing/): the cutaway scene (HouseScene.tsx), one room at a larger scale (RoomFocus.tsx), the
-  host page (HousePlace.tsx) and a visit (VisitHouse.tsx). The pictures are canvases at one pixel per scene pixel, shown at an
+  place (HousePlace.tsx) and a visit (VisitHouse.tsx). The pictures are canvases at one pixel per scene pixel, shown at an
   integer scale (JS sets --hw and --hh, the stage in CSS px, and every button's --x --y --w --h with style.setProperty; there
   are no inline style attributes) with `image-rendering: pixelated`, so the art stays crisp. The housing panels
   (C2) have their own file, housing-panels.css.
 */
 .house-place {
   min-width: 0;
-}
-
-.house-home {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
 }
 
 /* --- The scene --- */
@@ -22,10 +16,9 @@
   min-width: 0;
 }
 
-/* The scene pans both ways inside a box at most 60vh high; it starts on the Hearth at the ground. */
+/* The scene pans both ways inside the stage; it starts on the Hearth at the ground. */
 .house-view {
   overflow: auto;
-  max-height: 60vh;
   overscroll-behavior: contain;
   scrollbar-width: none;
   background: var(--night);
@@ -90,13 +83,6 @@
 
 .house-front {
   z-index: 2;
-}
-
-/* The whole house as a small picture above a cutaway that cannot show all of it. */
-.house-postcard-band {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 0.5rem;
 }
 
 /* The things in the picture are buttons laid over it: the art is the button, so no raised panel. */
@@ -218,52 +204,7 @@
   box-shadow: var(--ring);
 }
 
-/*
- * --- Chips under the scene or the room (roof, walls, frame; wallpaper, floor, trim, ceiling) ---
- * Equal columns, never a sideways scroll: the house's three in two columns on a phone and one row on a wide window, a room's four
- * in two rows of two until the row is wide enough for four. A chip shows a short name (`chipName`); the spoken name is whole.
- */
-.house-chips {
-  display: grid;
-  grid-template-columns: repeat(var(--chips, 2), minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.house-chips[data-chips='1'] {
-  --chips: 1;
-}
-
-/* The house's three: two columns on a phone (Frame on a second row), three in a row on a wide window. */
-@media (width >= 700px) {
-  .house-chips[data-chips='3'] {
-    --chips: 3;
-  }
-}
-
-/* A room's four: one row once the row itself is wide enough for four readable chips (its width, not the window's). */
-.house-chips-box {
-  container-type: inline-size;
-}
-
-@container (min-width: 600px) {
-  .house-chips[data-chips='4'] {
-    --chips: 4;
-  }
-}
-
-.house-chips .hp-skin-trigger {
-  margin-right: 0;
-  padding-inline: 0.5rem;
-}
-
-.house-chips .equip-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Every chip's picture in one fixed 16 px box (a tile is cropped to it), so the names line up and keep their room. */
+/* Every look row's picture in one fixed 16 px box (a tile is cropped to it), so the names line up and keep their room. */
 .hp-chip-pic {
   display: grid;
   flex: none;
@@ -305,17 +246,7 @@
   margin: 0;
 }
 
-/* --- The page and a visit --- */
-.house-finds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+/* --- A visit --- */
 .house-visit > * + * {
   margin-top: 0.75rem;
 }
