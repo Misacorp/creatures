@@ -3608,7 +3608,10 @@ try {
       await page.waitForTimeout(300);
       await shot('paddock-creatures-page');
       // A card's quiet Evolve opens the page on its evolve step, one tap.
-      await rightPanel.getByRole('button', { name: /^Close/ }).first().click();
+      await rightPanel
+        .getByRole('button', { name: /^Close/ })
+        .first()
+        .click();
       await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
       await leftPanel.locator('li.creature-card .cc-do button').first().click();
       await waitFor(rightPanel.locator('.evolve-forms'));
