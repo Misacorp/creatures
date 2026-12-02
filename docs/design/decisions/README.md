@@ -625,6 +625,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-02 A creature in the Paddock opens its page directly; the Collection list stays quiet
 - 2026-12-02 \[Misa\] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
 - 2026-12-01 Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05) (amended)
 - 2026-12-01 The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back

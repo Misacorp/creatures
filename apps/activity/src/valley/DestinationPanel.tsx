@@ -65,7 +65,7 @@ interface Draft {
 
 const EMPTY_DRAFT: Draft = { creatureId: null, seatId: null };
 
-/** The seat a send uses the scout's own, else the first free one; null when a seat must be bought. */
+/** The seat a send uses: the scout's own, else the first free one; null when a seat must be bought. */
 function seatForSend(visit: ValleyVisit, own: string | null): string | null {
   return own ?? visit.seats.find((s) => s.creatureId === null)?.id ?? null;
 }
@@ -528,7 +528,7 @@ export function DestinationPanel({
     })();
   };
 
-  // A send that bought its seat first once the new seat is in the visit, the scout goes to it.
+  // A send that bought its seat first: once the new seat is in the visit, the scout goes to it.
   const [afterBuy, setAfterBuy] = useState(false);
   const freeSeat = visit.seats.find((s) => s.creatureId === null);
   useEffect(() => {

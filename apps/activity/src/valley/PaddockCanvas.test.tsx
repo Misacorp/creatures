@@ -214,14 +214,14 @@ describe('the Paddock canvas: the scene', () => {
 });
 
 describe('the Paddock canvas: the creature row (variation A)', () => {
-  it('shows the shared tray under the scene, one button for each free creature, and a tap opens that creature’s drawer', () => {
+  it('shows the shared tray under the scene, one button for each free creature, and a tap opens that creature’s page', () => {
     const p = draw(home, { row: true });
     expect(byClass(p.root, 'pc-below')).toHaveLength(1);
     expect(byClass(p.root, 'vy-tray')).toHaveLength(1);
     const mons = byClass(p.root, 'vy-mon');
     expect(mons.length).toBe(free.length);
     p.click(mons[0] as FakeElement);
-    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
   });
 
   it('says what a tap does here: the creature’s page, never "Opens the Paddock"', () => {
@@ -273,39 +273,28 @@ describe('the Paddock canvas: what a drop means', () => {
 });
 
 describe('the Paddock canvas: what a click opens', () => {
-  it('a creature opens in the right drawer with where it is; Help build the Paddock posts it', () => {
-    const calls: Calls = { posts: [] };
-    const p = draw(withCommons(home), { withActions: true, calls });
+  it('a creature opens its own page in the right drawer, with no middle step', () => {
+    const p = draw(withCommons(home), { withActions: true });
     p.click(target(p, /at home in the Paddock/));
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
-    expect(visibleText(p.root)).toMatch(/At home in the Paddock/);
-    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
-    expect(byClass(p.root, 'cc-name')).toHaveLength(0);
-    expect(byClass(p.root, 'xp-static')).toHaveLength(1);
-    expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(1);
-    p.click(byName(p.root, 'button', /^Help build the Paddock/)[0] as FakeElement);
-    const [[place, who] = []] = calls.posts;
-    expect(place).toBe('paddock');
-    expect(free.some((c) => c.id === who)).toBe(true);
-  });
-
-  it('with no project the creature is only shown: no help button', () => {
-    const p = draw(home);
-    p.click(target(p, /at home in the Paddock/));
-    expect(byName(p.root, 'button', /^Help build the Paddock/)).toHaveLength(0);
-    expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(1);
-  });
-
-  it('"Open its page" is the creature’s own page, a step of the same panel with a Back to the creature', () => {
-    const p = draw(home);
-    p.click(target(p, /at home in the Paddock/));
-    p.click(byName(p.root, 'button', /^Open its page/)[0] as FakeElement);
-    expect(
-      byClass(p.root, 'creature-page').length + byClass(p.root, 'cp-back').length,
-    ).toBeGreaterThan(0);
     expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(0);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(0);
+    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
+  });
+
+  it('Back on the page closes the drawer', () => {
+    const p = draw(home);
+    p.click(target(p, /at home in the Paddock/));
     p.click(byClass(p.root, 'cp-back')[0] as FakeElement);
-    expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(1);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(0);
+  });
+
+  it('a card of the Creatures list opens its page in the right drawer, the list staying in the left', () => {
+    const p = draw(home);
+    p.click(target(p, /^Creatures:|show all your creatures/));
+    expect(byClass(p.root, 'creature-cards').length).toBeGreaterThan(0);
+    p.click(byName(p.root, 'button', /^Open /)[0] as FakeElement);
+    expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
   });
 
   it('Evolve is a step of the same drawer (no sheet over it): its Back returns to the page, and evolving closes it', () => {
@@ -320,7 +309,7 @@ describe('the Paddock canvas: what a click opens', () => {
     const p = draw(sampleValley(ready, []), {
       creatures: ready,
       onEvolve: (species) => evolved.push(species),
-      start: { creature: first.id, page: true },
+      start: { creature: first.id },
     });
     p.click(byName(p.root, 'button', /^Evolve/)[0] as FakeElement);
     // The step has its own Back and the one confirm; no drawer sheet is drawn.
@@ -375,7 +364,7 @@ describe('the Paddock canvas: what a click opens', () => {
   });
 
   it('can start with a creature’s page open (the popover’s "View")', () => {
-    const p = draw(home, { start: { creature: a.id, page: true } });
+    const p = draw(home, { start: { creature: a.id } });
     expect(byName(p.root, 'button', /^Open its page/)).toHaveLength(0);
     expect(byClass(p.root, 'cp-back').length).toBeGreaterThan(0);
   });

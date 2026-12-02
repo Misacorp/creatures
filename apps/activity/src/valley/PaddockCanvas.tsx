@@ -3,8 +3,8 @@
  * it and everything is done by clicking something in it. Nothing scrolls. The place opens straight on this scene; the HUD's back leaves
  * for the valley.
  *
- * - A roaming creature is a tap with its plate (level and name): it opens in the right drawer (`CreatureHub`: where it is, help build, and
- *   "Open its page", the Creatures page's page as the next step). A hand still picks it up and puts it down anywhere in the yard (a drag
+ * - A roaming creature is a tap with its plate (level and name): it opens in the right drawer as the creature's own page (`CreatureStep`, the
+ *   Creatures page's page, with the pickers and the evolve screen as further steps; no middle step). A hand still picks it up and puts it down anywhere in the yard (a drag
  *   never opens a drawer). The roamers stay on the yard's ground: inside the trees, below the horizon (`yardFor`).
  * - A creature of the tray opens the same drawer (UX audit U03); carried onto the helper spot it is posted as the helper, carried into
  *   the yard it comes home (a creature posted at a place's builders' seat leaves it).
@@ -22,13 +22,14 @@ import type { ComponentProps } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Creature, ValleyVisit } from '../api';
 import { Collection } from '../Collection';
+import type { PageFocus } from '../creature-card-view';
 import { creatureName } from '../game';
 import { dropOutcome } from '../slot-outcome';
 import { usePrefersReducedMotion } from '../hooks';
 import type { PendingCatch } from '../talent-types';
 import { type CommonsActions, type CommonsStart } from './CommonsBoard';
 import { BuildersCorner, cornerWords } from './BuildersCorner';
-import { CreatureHub, CreatureStep, GatePanel } from './PaddockPanels';
+import { CreatureStep, GatePanel } from './PaddockPanels';
 import { CanvasTarget, PanelBody, PlaceCanvas, type CanvasPanel, type Opener } from './PlaceCanvas';
 import { Draggable, PLATES_Z } from './PlaceScene';
 import { SceneFrame, type SceneGeometry } from './SceneFrame';
@@ -50,7 +51,6 @@ import {
   paddockLayout,
   paddockSceneDraw,
   roamersOf,
-  whereLine,
 } from './paddock-canvas';
 import { CREATURE_PX } from './place-cast';
 import { placeScale } from './place-layout';
@@ -71,7 +71,7 @@ const TICK_MS = 125;
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
-  | { kind: 'creature'; id: string; step: 'hub' | 'page'; from: Opener | null }
+  | { kind: 'creature'; id: string; focus: PageFocus; from: Opener | null }
   | { kind: 'gate'; from: Opener | null }
   | { kind: 'helper'; from: Opener | null };
 
@@ -84,9 +84,8 @@ export type PaddockStart = CommonsStart & {
   creatures?: boolean;
   helper?: boolean;
   gate?: boolean;
-  /** A creature's drawer, and the step it opens on. */
+  /** A creature's page, in the right drawer. */
   creature?: string;
-  page?: boolean;
 };
 
 export interface PaddockCanvasProps {
@@ -135,7 +134,7 @@ export function PaddockCanvas({
         ? {
             kind: 'creature',
             id: start.creature,
-            step: start.page === true ? 'page' : 'hub',
+            focus: null,
             from: null,
           }
         : start.gate === true
@@ -158,7 +157,7 @@ export function PaddockCanvas({
   useEffect(() => {
     if (request === null) return;
     if (creatures.some((c) => c.id === request)) {
-      drawers.openRight({ kind: 'creature', id: request, step: 'page', from: null });
+      drawers.openRight({ kind: 'creature', id: request, focus: null, from: null });
     }
     handled?.();
   }, [request]);
@@ -214,28 +213,14 @@ export function PaddockCanvas({
   if (right?.kind === 'creature') {
     const one = creatures.find((c) => c.id === right.id);
     if (one !== undefined) {
-      const hub = right.step === 'hub';
       rightPanel = {
         title: creatureName(one),
-        // The page's own head has the Back (to the hub); the hub's first step has none but the X.
-        wizard: !hub,
+        // The page's own head has the Back (which closes the drawer).
+        wizard: true,
         returnFocusTo: right.from,
         backLabel: words.back,
         onClose: drawers.closeRight,
-        children: hub ? (
-          <CreatureHub
-            key={`hub-${right.id}`}
-            creature={one}
-            state={state}
-            where={whereLine(one, visit, studying)}
-            helper={post}
-            busy={busy}
-            onPage={() => {
-              drawers.setRight({ ...right, step: 'page' });
-            }}
-            onClose={drawers.closeRight}
-          />
-        ) : (
+        children: (
           <CreatureStep
             key={`page-${right.id}`}
             creature={one}
@@ -244,9 +229,8 @@ export function PaddockCanvas({
             busy={busy}
             actions={collection}
             loadGames={collection.loadGames}
-            onBack={() => {
-              drawers.setRight({ ...right, step: 'hub' });
-            }}
+            focus={right.focus}
+            onBack={drawers.closeRight}
             onAnswerCatch={openGate}
           />
         ),
@@ -304,6 +288,9 @@ export function PaddockCanvas({
             openRequest={null}
             onOpenHandled={undefined}
             catchesElsewhere={openGate}
+            openElsewhere={(id, focus) => {
+              drawers.openRight({ kind: 'creature', id, focus, from: null });
+            }}
           />
         </PanelBody>
       ),
@@ -345,7 +332,7 @@ export function PaddockCanvas({
             hearthOpen={place?.state === 'open'}
             busy={busy}
             onCreature={(id, opener) => {
-              drawers.openRight({ kind: 'creature', id, step: 'hub', from: opener });
+              drawers.openRight({ kind: 'creature', id, focus: null, from: opener });
             }}
             onGate={(opener) => {
               drawers.openRight({ kind: 'gate', from: opener });
@@ -384,7 +371,7 @@ export function PaddockCanvas({
               drag={hand.drag}
               filterBusy
               onPick={(id) => {
-                drawers.openRight({ kind: 'creature', id, step: 'hub', from: null });
+                drawers.openRight({ kind: 'creature', id, focus: null, from: null });
               }}
             />
           ) : undefined

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Creature, GameState } from '../api';
 import { CreaturePage, type CardActions } from '../CreaturePage';
 import { EvolveContent } from '../EvolveDrawer';
+import type { PageFocus } from '../creature-card-view';
 import { creatureName } from '../game';
 import type { GearState } from '../gear-types';
 import type { CreatureGames } from '../games-types';
@@ -26,6 +27,7 @@ export function CreaturePageStep({
   onBack,
   onAnswerCatch,
   flip,
+  focus = null,
 }: {
   creature: Creature;
   state: GameState;
@@ -37,6 +39,8 @@ export function CreaturePageStep({
   /** "Answer a waiting catch" on the page: the gate. */
   onAnswerCatch: () => void;
   flip?: FlipProps | undefined;
+  /** A part of the page to open on (a gear slot or the talents), when the page was opened from a card's icon. */
+  focus?: PageFocus;
 }) {
   const [evolving, setEvolving] = useState(false);
   const close = (): void => {
@@ -81,7 +85,7 @@ export function CreaturePageStep({
               setEvolving(true);
             },
           }}
-          focus={null}
+          focus={focus}
           backLabel="Back"
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}

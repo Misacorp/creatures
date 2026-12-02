@@ -3542,18 +3542,15 @@ try {
       await page.mouse.up();
       await page.waitForTimeout(200);
       if ((await rightPanel.count()) > 0) throw new Error('a drag opened a drawer');
-      // A tap opens it in the right drawer: where it is, and its page one step on.
+      // A tap opens its own page in the right drawer: no middle step.
       await roamers.first().evaluate((el) => el.click());
-      const openPage = rightPanel.getByRole('button', { name: /^Open its page/ });
-      await waitFor(openPage);
+      const back = rightPanel.getByRole('button', { name: /Back/ });
+      await waitFor(back);
+      if ((await rightPanel.getByRole('button', { name: /^Open its page/ }).count()) > 0)
+        throw new Error('a creature in the Paddock still has an "Open its page" step');
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creature');
-      await openPage.click();
-      const back = rightPanel.getByRole('button', { name: /Back/ });
-      await waitFor(back);
-      await page.waitForTimeout(300);
-      await shot('paddock-creature-page');
       // Evolve is a step of the same drawer, not a sheet over it: its own Back returns to the creature's page.
       await rightPanel
         .getByRole('button', { name: /^Evolve/ })
@@ -3569,8 +3566,6 @@ try {
       await evolveBack.first().click();
       await waitFor(rightPanel.getByRole('button', { name: /^Evolve/ }));
       await back.first().click();
-      await waitFor(openPage);
-      await page.keyboard.press('Escape');
       await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
       // The gate is a tap while newcomers wait: the same cards and the one Confirm as the Creatures page had.
       const gate = page.locator('button.cv-target[aria-label^="The gate"]').locator('visible=true');
@@ -3593,11 +3588,30 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
-      // A tap on a tray creature opens that creature's card in the right drawer, the same as at the Bonfire (U03).
+      // The list's open targets are at least 44 px, and only one gold button is on it (the page holds the Evolve).
+      const small = await leftPanel
+        .locator('li.creature-card button.cc-open, li.creature-card button.cc-slot:not([disabled])')
+        .evaluateAll((els) =>
+          els
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.height < 43.5 || r.width < 43.5)
+            .map((r) => `${String(Math.round(r.width))}x${String(Math.round(r.height))}`),
+        );
+      if (small.length > 0) throw new Error(`card targets under 44 px: ${small.join(', ')}`);
+      if ((await leftPanel.locator('li.creature-card button.primary').count()) > 0)
+        throw new Error('the Creatures list has a gold button on its cards');
+      // A card opens that creature's page in the right drawer, the list staying in the left one.
+      await leftPanel.locator('li.creature-card button.cc-open').first().click();
+      await waitFor(rightPanel.getByRole('button', { name: /Back/ }));
+      await page.waitForTimeout(300);
+      await shot('paddock-creatures-page');
+      // A tap on a tray creature opens that creature's page in the right drawer, the same as at the Bonfire (U03).
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(500);
       await page.locator('section[aria-label="Your creatures"] button').first().click();
-      await waitFor(rightPanel.locator('.cs-summary'));
+      await waitFor(rightPanel.getByRole('button', { name: /Back/ }));
       await page.waitForTimeout(300);
       await shot('u03-tray-tap-paddock');
     },
