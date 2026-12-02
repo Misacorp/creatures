@@ -124,3 +124,20 @@ describe('the shared marks: hover look', () => {
     }
   });
 });
+
+describe('the shared marks: the night look', () => {
+  it('is the set’s own palette and its `hover` variant, and day stays the default', () => {
+    for (const name of [
+      'slot-floor-left',
+      'slot-floor-mid',
+      'slot-floor-right',
+      'slot-wall',
+    ] as const) {
+      expect(sharedMark(name, 'night')).toBe(art[name]?.sprite);
+      expect(sharedMarkHover(name, 'night')).toBe(art[name]?.variants?.['hover']);
+      expect(sharedMark(name)).toBe(sharedMark(name, 'day'));
+      expect(sharedMarkHover(name)).toBe(sharedMarkHover(name, 'day'));
+      expect(sharedMark(name, 'night').rows).toEqual(sharedMark(name).rows);
+    }
+  });
+});
