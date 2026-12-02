@@ -339,18 +339,29 @@ export function FoldedTray({
   label,
   open,
   onToggle,
+  live,
   children,
 }: {
   /** The handle's plate ("Your creatures"). */
   label: string;
   open: boolean;
   onToggle: (open: boolean) => void;
+  /** Text for assistive technology (the drop's "Added X"): kept outside the hidden tray, so it is heard while the tray is folded. */
+  live?: ComponentChildren;
   children: ComponentChildren;
 }) {
   const pulled = useRef<number | null>(null);
   const swallow = useRef(false);
   return (
-    <div class="vy-tray-fold" data-open={open ? 'yes' : undefined}>
+    <div
+      class="vy-tray-fold"
+      data-open={open ? 'yes' : undefined}
+      onKeyDown={(event) => {
+        // Escape (with the focus in the tray or on its handle) folds an open tray away.
+        if (open && event.key === 'Escape') onToggle(false);
+      }}
+    >
+      {live !== undefined && live !== null && <LiveRegion>{live}</LiveRegion>}
       <div class="vy-tray-over" hidden={!open}>
         {children}
       </div>

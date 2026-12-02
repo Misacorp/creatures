@@ -169,6 +169,15 @@ export function caveFits(layout: CaveLayout, p: CavePlanInput): boolean {
 /** A landscape field shorter than this (px) cannot hold seven rows of 44 px rooms and their plates, with or without the arch: it may turn the map across. */
 export const SHORT_FIELD = 560;
 
+/**
+ * What the trimmed plan reads of the run: where it stands and what it may go to. It changes when the team moves, so the plan is made again
+ * (the rooms that keep a plate, and so the row pitch, move with it).
+ */
+export const runKey = (run: MapRun | null | undefined): string =>
+  run === null || run === undefined
+    ? '-'
+    : `${run.status}|${run.at ?? ''}|${run.reachable.join(',')}`;
+
 /** The layout for a field: `across` only in a short landscape one. */
 export function planCave(p: CavePlanInput): CaveLayout {
   const canAcross = p.field.width > p.field.height && p.field.height < SHORT_FIELD;

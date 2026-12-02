@@ -10,6 +10,7 @@
  *
  * Default `a`.
  */
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { caveFits, type CavePlanInput } from './map-layout';
 
 export type TrayFold = 'a' | 'b';
@@ -33,5 +34,26 @@ export const TRAY_GIVE = TRAY_H - HANDLE_H;
 export function needsFold(fold: TrayFold, p: CavePlanInput): boolean {
   if (fold === 'a') return false;
   if (p.field.width <= 0 || p.field.height <= 0 || p.field.width > p.field.height) return false;
-  return !caveFits('down', p) && !caveFits('compact', p);
+  // Nothing folds while a layout fits with the tray open; the trimmed one is the day's map only (an Undercroft is dragged anyway).
+  const trimmed = p.undercroft.length === 0 && caveFits('trimmed', p);
+  return !caveFits('down', p) && !caveFits('compact', p) && !trimmed;
+}
+
+/**
+ * The folded tray's open state. It folds again by itself when a drawer opens (`drawerOpen`) and on `close()` (a drop onto the mouth); the
+ * handle opens and closes it (`setOpen`), and Escape is `FoldedTray`'s own.
+ */
+export function useTrayOpen(drawerOpen: boolean): {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  close: () => void;
+} {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (drawerOpen) setOpen(false);
+  }, [drawerOpen]);
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+  return { open, setOpen, close };
 }

@@ -39,6 +39,7 @@ import { PLATE_ROOM, SHEET_TOP, mapSize, startOffset, type MapSize } from './map
 import {
   optionsFor,
   platedRooms,
+  runKey,
   mouthScaleOf,
   orientationOf,
   planCave,
@@ -269,7 +270,7 @@ function Mouth({
             ) : scale < 2 ? (
               // Half size (the compact layouts): a figure is 16 px, too small to be a tap of its own, so it is only drawn; the tray and the
               // Pack open the creature, and the Enter plate is the arch's one target.
-              <span class="cave-creature" data-creature={c.id} aria-hidden="true">
+              <span class="cave-creature" aria-hidden="true">
                 <Figure c={c} scale={scale} partner={partner} />
               </span>
             ) : (
@@ -561,7 +562,7 @@ function CaveField(p: CaveSceneProps) {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [map, undercroft, wide, hasMouth, trayFold?.variant, trayFold?.give]);
+  }, [map, undercroft, wide, hasMouth, trayFold?.variant, trayFold?.give, runKey(p.run)]);
   return (
     <div class="cave-field" data-layout={way} ref={field}>
       {p.mouth !== null && <Mouth mouth={p.mouth} scale={mouthScaleOf(way)} partner={p.partner} />}

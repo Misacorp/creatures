@@ -91,8 +91,15 @@
   padding: 0 0.5rem 0.5rem;
 }
 
+/* The hint is an overlay on the scene's foot, never a row of the flow: a drawer opening or closing must not change the layout. */
 .cave-scene > .rc-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   padding: 0 0.5rem 0.25rem;
+  pointer-events: none;
 }
 
 .cave-nomap {

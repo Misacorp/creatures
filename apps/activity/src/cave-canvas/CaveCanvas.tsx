@@ -44,7 +44,7 @@ import {
   type SetupModel,
 } from './panels';
 import { sceneCreatureOf, sceneMapOf } from './scene-model';
-import { CAVE_TRAY_FOLD, TRAY_GIVE, type TrayFold } from './tray-fold';
+import { CAVE_TRAY_FOLD, TRAY_GIVE, useTrayOpen, type TrayFold } from './tray-fold';
 import {
   MOUTH_SEAT,
   TRAY_SEAT,
@@ -136,6 +136,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
     };
   });
   const { right, left, setRight, setLeft } = drawers;
+  const trayState = useTrayOpen(right !== null || left !== null);
   const [hint, setHint] = useState<string | null>(null);
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
@@ -143,7 +144,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
   // The tray under the scene: folded to a handle where the map needs the room (taste switch `b`), opened over the scene by a tap.
   const variant = props.trayFold ?? CAVE_TRAY_FOLD;
   const [needFold, setNeedFold] = useState(false);
-  const [trayOpen, setTrayOpen] = useState(false);
   const folded = variant === 'b' && needFold;
 
   // What stands open by itself follows the screen: a choice the run waits on, the result, the reason of a blocked day.
@@ -297,6 +297,8 @@ export function CaveCanvas(props: CaveCanvasProps) {
       const result = resolveCaveDrop(setupState.slots, creatureId, seatTarget(seat), nameOf, busy);
       setHint(result.outcome.hint);
       announce(result.outcome.announce);
+      // The creature is placed: the tray folds away again.
+      trayState.close();
       if (result.outcome.status === 'valid') setupState.change(result.slots);
       return result.outcome;
     },
@@ -444,9 +446,9 @@ export function CaveCanvas(props: CaveCanvasProps) {
         oneRow
         partner={partner}
         marks={(c) => trayMark(c, onTeam.has(c.id))}
-        live={announcement}
+        live={folded ? undefined : announcement}
         onPick={(id) => {
-          const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
+          const el = document.querySelector<HTMLElement>(`.cave-tray [data-creature="${id}"]`);
           openRight({ kind: 'mine', creatureId: id }, el === null ? null : openerOf(el));
         }}
       />
@@ -454,7 +456,12 @@ export function CaveCanvas(props: CaveCanvasProps) {
   ) : null;
   const below: ComponentChildren =
     hasTray && folded ? (
-      <FoldedTray label="Your creatures" open={trayOpen} onToggle={setTrayOpen}>
+      <FoldedTray
+        label="Your creatures"
+        open={trayState.open}
+        onToggle={trayState.setOpen}
+        live={announcement}
+      >
         {tray}
       </FoldedTray>
     ) : (

@@ -17,6 +17,7 @@ import {
   mouthBox,
   platedFloors,
   platedRooms,
+  runKey,
   orientationOf,
   planCave,
   sizeOptions,
@@ -242,5 +243,30 @@ describe('the trimmed map: the plates of rooms beyond the next choice are droppe
     expect(caveFits('trimmed', folded)).toBe(true);
     // Keeping every plate does not fit even then.
     expect(caveFits('compact', folded)).toBe(false);
+  });
+});
+
+describe('the plan follows the run', () => {
+  it('the run key changes when the team moves, so the trimmed plan is made again', () => {
+    const at = (id: string | null, reachable: string[]) =>
+      ({ ...(sampleState('midway') as DungeonRunState), at: id, reachable }) as DungeonRunState;
+    const a = at('f1l0', ['f2l0', 'f2l1']);
+    const b = at('f2l0', ['f3l1']);
+    expect(runKey(a)).not.toBe(runKey(b));
+    expect(runKey(a)).toBe(runKey({ ...a }));
+    expect(runKey(null)).not.toBe(runKey(a));
+    // And the plates it keeps, and so the row pitch, move with it.
+    expect(platedFloors(SAMPLE_MAP, platedRooms(SAMPLE_MAP, a))).not.toEqual(
+      platedFloors(SAMPLE_MAP, platedRooms(SAMPLE_MAP, b)),
+    );
+  });
+});
+
+describe('needsFold also asks the trimmed layout', () => {
+  it('does not fold when the trimmed map fits with the tray open', () => {
+    const f = field(360, 640, false);
+    expect(caveFits('compact', plan(f))).toBe(false);
+    expect(caveFits('trimmed', plan(f))).toBe(true);
+    expect(needsFold('b', plan(f))).toBe(false);
   });
 });
