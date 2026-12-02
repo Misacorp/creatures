@@ -982,7 +982,6 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
               canvas
               reserve={wide ? DRAWER_PX : 0}
               reserveLeft={wide && leftPanel !== null ? DRAWER_PX : 0}
-              fitReserve={wide ? 2 * DRAWER_PX : 0}
               selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
               onSpot={(spotId, opener) => {
                 askPicker({ kind: 'spot', roomId, spotId }, opener);

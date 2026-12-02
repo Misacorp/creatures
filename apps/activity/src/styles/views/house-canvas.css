@@ -235,3 +235,27 @@
 .house-spot:is(:hover, :focus-visible) .slot-mark-hover {
   display: block;
 }
+
+/* A room too wide for a phone's stage at scale 2 pans sideways inside its view, never up or down (`RoomFocus` `scrolls`). */
+.house-focus[data-scroll] > .house-focus-view {
+  overflow-x: auto;
+  overflow-y: hidden;
+  justify-content: flex-start;
+}
+
+/*
+  In a canvas the view holds one pan box: it clips the house (nothing moves up or down) and is as wide as the house when the room pans
+  sideways (`RoomFocus` `scrolls`), else as the view.
+*/
+.house-pan {
+  display: contents;
+}
+
+.house-focus[data-around] .house-pan {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--pan-w, 100%);
+  align-self: stretch;
+  overflow: hidden;
+}

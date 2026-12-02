@@ -7,7 +7,7 @@
  * displays are tappable pictures that open a popover with the name, the set and a line. The wallpaper and the floor are two
  * small dropdown triggers under the room (own house) that ask for the skin picker (`onSkin`).
  */
-import { useMemo, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { type HousemateView, type HouseView, type RoomPhase } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
 import { cssVars } from '../css-vars';
@@ -85,6 +85,7 @@ export function canvasFocusScale(
   roomHeight: number,
   reserve = 0,
   allowBleed = false,
+  minScale = 1,
 ): number {
   // With no drawer to run under (a phone) the room may overflow the stage by up to `ROOM_BLEED` of its width on each side: the house
   // around it hides the bleed, and the next scale is worth more than a few pixels.
@@ -96,7 +97,7 @@ export function canvasFocusScale(
       boxHeight / Math.max(1, roomHeight),
     ),
   );
-  return Math.min(CANVAS_FOCUS_MAX_SCALE, Math.max(1, fit));
+  return Math.min(CANVAS_FOCUS_MAX_SCALE, Math.max(minScale, fit));
 }
 
 /** Each spot's stacking layer: the biggest box lowest, so what is small (and what hangs in front of something big) is the one that is tapped. */
@@ -334,6 +335,7 @@ export function aroundPlace(
   stage: { width: number; height: number },
   reserve = 0,
   reserveLeft = 0,
+  scrollX = false,
 ): { planeLeft: number; planeTop: number; roomLeft: number; roomTop: number } {
   const clamp = (v: number, full: number, view: number): number =>
     Math.min(0, Math.max(view - full, v));
@@ -347,6 +349,11 @@ export function aroundPlace(
     plane.height * scale,
     stage.height,
   );
+  // A room wider than the stage pans sideways inside its view (the view scrolls, opened on the room's middle): the plane and the room
+  // then stand at their own places and only the scroll moves them.
+  if (scrollX) {
+    return { planeLeft: 0, planeTop, roomLeft: at.x * scale, roomTop: planeTop + at.y * scale };
+  }
   return {
     planeLeft,
     planeTop,
@@ -362,10 +369,11 @@ function aroundAt(
   stage: { width: number; height: number },
   reserve: number,
   reserveLeft: number,
+  scrollX: boolean,
 ): Record<string, string> {
   const at = around.rooms.find((r) => r.roomId === roomId);
   if (at === undefined) return {};
-  const p = aroundPlace(at, around, scale, stage, reserve, reserveLeft);
+  const p = aroundPlace(at, around, scale, stage, reserve, reserveLeft, scrollX);
   return { '--rl': `${String(p.roomLeft)}px`, '--rt': `${String(p.roomTop)}px` };
 }
 
@@ -377,6 +385,7 @@ function HouseAround({
   stage,
   reserve,
   reserveLeft,
+  scrollX,
 }: {
   around: SceneModel;
   roomId: string;
@@ -384,12 +393,13 @@ function HouseAround({
   stage: { width: number; height: number };
   reserve: number;
   reserveLeft: number;
+  scrollX: boolean;
 }) {
   const at = around.rooms.find((r) => r.roomId === roomId);
   const p =
     at === undefined
       ? { planeLeft: 0, planeTop: 0 }
-      : aroundPlace(at, around, scale, stage, reserve, reserveLeft);
+      : aroundPlace(at, around, scale, stage, reserve, reserveLeft, scrollX);
   return (
     <div
       class="house-around"
@@ -460,12 +470,20 @@ export function RoomFocus({
           natural.height,
           fitReserve ?? reserve + reserveLeft,
           (fitReserve ?? reserve + reserveLeft) === 0,
+          // A phone never draws a room under 2: a room too wide for the stage at 2 pans sideways inside its view.
+          (fitReserve ?? reserve + reserveLeft) === 0 ? 2 : 1,
         )
       : 1;
+  const scrolls =
+    canvas &&
+    natural !== null &&
+    (fitReserve ?? reserve + reserveLeft) === 0 &&
+    stage.width > 0 &&
+    natural.width * canvasScale > stage.width * (1 + 2 * ROOM_BLEED);
   const model = natural;
   // How wide the house is by itself: the sky and lawn go on a stage's width past it on both sides, so a room near either end can stand in
   // the middle of what a drawer leaves clear without the picture's own edge showing.
-  const houseWidth = useMemo(
+  const houseSize = useMemo(
     () =>
       canvas
         ? composeHouse(house, {
@@ -473,11 +491,16 @@ export function RoomFocus({
             creatures: 'skip',
             drawing: HOUSE_DRAWING,
             phase,
-          }).width
-        : 0,
+          })
+        : null,
     [house, phase, canvas],
   );
+  const houseWidth = houseSize?.width ?? 0;
+  const houseHeight = houseSize?.height ?? 0;
   const aroundWidth = houseWidth + 2 * sceneMinWidth(stage.width, canvasScale);
+  // Sky a stage's height above the house and earth a stage's height under it: a room on any floor can stand in the stage's middle.
+  const stageSteps = sceneMinWidth(stage.height, canvasScale);
+  const aroundHeight = houseHeight + 2 * stageSteps;
   const around = useMemo(
     () =>
       canvas && stage.width > 0 && stage.height > 0
@@ -487,7 +510,8 @@ export function RoomFocus({
             drawing: HOUSE_DRAWING,
             phase,
             minWidth: aroundWidth,
-            minHeight: sceneMinWidth(stage.height, canvasScale),
+            minHeight: aroundHeight,
+            extraBelow: stageSteps,
           })
         : null,
     [
@@ -497,7 +521,7 @@ export function RoomFocus({
       canvasScale,
       stage.width > 0 && stage.height > 0,
       aroundWidth,
-      sceneMinWidth(stage.height, canvasScale),
+      aroundHeight,
     ],
   );
   // How lit each sleeper's bed is, so the creature is tinted like the room around it.
@@ -505,6 +529,14 @@ export function RoomFocus({
     () => (model === null ? null : levelMap(model.lighting.lights, model.width, model.height)),
     [model],
   );
+  // A room too wide for a phone's stage pans sideways inside its view, opened on its middle (and never up or down).
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (view === null || !scrolls || around === null) return;
+    const at = around.rooms.find((r) => r.roomId === roomId);
+    if (at === undefined) return;
+    view.scrollLeft = Math.max(0, Math.round((at.x + at.w / 2) * canvasScale - stage.width / 2));
+  }, [scrolls, roomId, canvasScale, around === null, stage.width]);
   if (model === null) return <p class="muted">That room is gone.</p>;
   const scale = canvas ? canvasScale : focusScale(boxWidth + FOCUS_BLEED, model.width);
   const layers = spotLayers(model.spots);
@@ -531,109 +563,120 @@ export function RoomFocus({
       data-scale={scale}
       data-canvas={canvas ? 'yes' : undefined}
       data-around={around === null ? undefined : 'yes'}
+      data-scroll={scrolls ? 'yes' : undefined}
       ref={rootRef}
     >
       <div class="house-focus-view" ref={viewRef} data-audit-clip>
-        {around !== null && (
-          <HouseAround
-            around={around}
-            roomId={roomId}
-            scale={scale}
-            stage={stage}
-            reserve={reserve}
-            reserveLeft={reserveLeft}
-          />
-        )}
         <div
-          class="house-stage"
-          role="group"
-          aria-label={model.rooms[0]?.name ?? 'Room'}
-          ref={cssVars({
-            '--hw': `${String(model.width * scale)}px`,
-            '--hh': `${String(model.height * scale)}px`,
-            ...(around === null
-              ? {}
-              : aroundAt(around, roomId, scale, stage, reserve, reserveLeft)),
-          })}
+          class="house-pan"
+          ref={cssVars(
+            around !== null && scrolls
+              ? { '--pan-w': `${String(around.width * canvasScale)}px` }
+              : {},
+          )}
         >
-          <SceneLayer
-            placements={model.back}
-            width={model.width}
-            height={model.height}
-            layer="back"
-            lighting={model.lighting}
-          />
-          {model.creatures.map((c) => (
-            <Sleeper
-              key={c.spotId}
-              mate={c}
-              at={c}
+          {around !== null && (
+            <HouseAround
+              around={around}
+              roomId={roomId}
               scale={scale}
-              owner={owner}
-              phase={phase}
-              level={levelAt(levels, model.width, c.x + 8, c.y + 8)}
-              plate={canvas}
+              stage={stage}
+              reserve={reserve}
+              reserveLeft={reserveLeft}
+              scrollX={scrolls}
             />
-          ))}
-          <SceneLayer
-            placements={model.front}
-            width={model.width}
-            height={model.height}
-            layer="front"
-            lighting={model.lighting}
-          />
-          {model.spots.map((spot) => {
-            if (spot.type === 'display') {
-              const text = displayText(spot.display, 'Display');
+          )}
+          <div
+            class="house-stage"
+            role="group"
+            aria-label={model.rooms[0]?.name ?? 'Room'}
+            ref={cssVars({
+              '--hw': `${String(model.width * scale)}px`,
+              '--hh': `${String(model.height * scale)}px`,
+              ...(around === null
+                ? {}
+                : aroundAt(around, roomId, scale, stage, reserve, reserveLeft, scrolls)),
+            })}
+          >
+            <SceneLayer
+              placements={model.back}
+              width={model.width}
+              height={model.height}
+              layer="back"
+              lighting={model.lighting}
+            />
+            {model.creatures.map((c) => (
+              <Sleeper
+                key={c.spotId}
+                mate={c}
+                at={c}
+                scale={scale}
+                owner={owner}
+                phase={phase}
+                level={levelAt(levels, model.width, c.x + 8, c.y + 8)}
+                plate={canvas}
+              />
+            ))}
+            <SceneLayer
+              placements={model.front}
+              width={model.width}
+              height={model.height}
+              layer="front"
+              lighting={model.lighting}
+            />
+            {model.spots.map((spot) => {
+              if (spot.type === 'display') {
+                const text = displayText(spot.display, 'Display');
+                return (
+                  <SpotButton
+                    key={spot.spotId}
+                    spot={spot}
+                    scale={scale}
+                    layer={layers.get(spot.spotId) ?? 0}
+                    label={`${text.title}: ${text.lines[0] ?? 'nothing yet'}`}
+                    selected={false}
+                    onPick={undefined}
+                    peek={{ title: text.title, short: undefined, lines: text.lines, piece: null }}
+                    {...(canvas ? { plate: text.title } : {})}
+                  />
+                );
+              }
+              if (!own && spot.pieceId === null) return null;
+              const piece =
+                spot.pieceId === null ? null : housing.pieces.find((p) => p.id === spot.pieceId);
               return (
                 <SpotButton
                   key={spot.spotId}
                   spot={spot}
                   scale={scale}
                   layer={layers.get(spot.spotId) ?? 0}
-                  label={`${text.title}: ${text.lines[0] ?? 'nothing yet'}`}
-                  selected={false}
-                  onPick={undefined}
-                  peek={{ title: text.title, short: undefined, lines: text.lines, piece: null }}
-                  {...(canvas ? { plate: text.title } : {})}
+                  label={spotLabel(spot.type, spot.pieceId)}
+                  selected={selectedSpot === spot.spotId}
+                  onPick={
+                    own
+                      ? (opener) => {
+                          onSpot?.(spot.spotId, opener);
+                        }
+                      : undefined
+                  }
+                  {...(canvas ? { plate: SPOT_NAMES[spot.type] } : {})}
+                  {...(own && marked.has(spot.spotId)
+                    ? { mark: phase === 'day' ? ('day' as const) : ('night' as const) }
+                    : {})}
+                  peek={
+                    spot.pieceId === null
+                      ? null
+                      : {
+                          title: itemName(spot.pieceId),
+                          short: piece?.line,
+                          lines: [],
+                          piece: spot.pieceId,
+                        }
+                  }
                 />
               );
-            }
-            if (!own && spot.pieceId === null) return null;
-            const piece =
-              spot.pieceId === null ? null : housing.pieces.find((p) => p.id === spot.pieceId);
-            return (
-              <SpotButton
-                key={spot.spotId}
-                spot={spot}
-                scale={scale}
-                layer={layers.get(spot.spotId) ?? 0}
-                label={spotLabel(spot.type, spot.pieceId)}
-                selected={selectedSpot === spot.spotId}
-                onPick={
-                  own
-                    ? (opener) => {
-                        onSpot?.(spot.spotId, opener);
-                      }
-                    : undefined
-                }
-                {...(canvas ? { plate: SPOT_NAMES[spot.type] } : {})}
-                {...(own && marked.has(spot.spotId)
-                  ? { mark: phase === 'day' ? ('day' as const) : ('night' as const) }
-                  : {})}
-                peek={
-                  spot.pieceId === null
-                    ? null
-                    : {
-                        title: itemName(spot.pieceId),
-                        short: piece?.line,
-                        lines: [],
-                        piece: spot.pieceId,
-                      }
-                }
-              />
-            );
-          })}
+            })}
+          </div>
         </div>
       </div>
       <PanHint target={viewRef} id="house-room" />

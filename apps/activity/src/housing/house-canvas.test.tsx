@@ -271,6 +271,8 @@ describe('a room in a canvas', () => {
     expect(canvasFocusScale(338, 560, 116, 64, 0, true)).toBe(3);
     // Too wide for the phone at 2: it is 1 (a room never pans; the house goes on around it).
     expect(canvasFocusScale(390, 560, 336, 64)).toBe(1);
+    // A phone never draws a room under 2 (a room too wide for it pans sideways instead).
+    expect(canvasFocusScale(390, 560, 336, 64, 0, true, 2)).toBe(2);
   });
 
   it('leaves room for the drawer on a wide window, so an open drawer never covers half of it', () => {

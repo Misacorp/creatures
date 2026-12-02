@@ -5104,7 +5104,26 @@ try {
         // The room is whole inside the stage: it never pans sideways.
         const room = await page.locator('.house-focus .house-stage').first().boundingBox();
         // (A phone's room may overflow its stage by 8% of its width on each side: the house around it hides the bleed.)
-        const bleed = room === null ? 1 : room.width * 0.08 + 1;
+        // A phone draws a room at scale 2 or more; one too wide for the stage then pans sideways inside its view (`data-scroll`), never up
+        // or down.
+        const roomInfo = await page.evaluate(() => {
+          const f = document.querySelector('.house-focus');
+          const v = document.querySelector('.house-focus-view');
+          return {
+            scale: Number(f?.getAttribute('data-scale') ?? 0),
+            scrolls: f?.getAttribute('data-scroll') === 'yes',
+            scrollW: v?.scrollWidth ?? 0,
+            clientW: v?.clientWidth ?? 0,
+            scrollH: (v?.scrollHeight ?? 0) - (v?.clientHeight ?? 0),
+          };
+        });
+        if (width < 960 && roomInfo.scale < 2)
+          throw new Error(`a phone's room is drawn at scale ${String(roomInfo.scale)}`);
+        if (roomInfo.scrollH > 1)
+          throw new Error(`the room pans up and down by ${String(roomInfo.scrollH)} px`);
+        if (roomInfo.scrolls && roomInfo.scrollW <= roomInfo.clientW)
+          throw new Error('a room that should pan sideways cannot');
+        const bleed = room === null || roomInfo.scrolls ? 1e6 : room.width * 0.08 + 1;
         if (
           room === null ||
           room.x < view.x - bleed ||
@@ -5120,6 +5139,7 @@ try {
           // On a phone no spot is cut by the stage (the room may overflow it a little at its edges, where only the house shows).
           if (
             width < 960 &&
+            !(await page.locator('.house-focus[data-scroll]').count()) &&
             (box.x < view.x - 1 ||
               box.x + box.width > view.x + view.width + 1 ||
               box.y < view.y - 1 ||
