@@ -427,7 +427,8 @@ button.cv-target::before {
 
 /* A creature is carried over it. */
 button.cv-target.cv-over {
-  box-shadow: inset 0 0 0 2px var(--gold);
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
 }
 
 /* The outline of something not there yet: dashed, the price inside. */
