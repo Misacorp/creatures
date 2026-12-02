@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
+
+ID: `2026-12-02-creature-pickers-work-one-way-a` · Status: current
+
+**Decision.** Amends 2026-12-01 "One look each for picked, drop here and recommended". Every "which creature" list is `ui/CreatureList` (picture, name in rarity colour, level; no element chips in the pickers) with at most one right-hand `badge(option)` for the one thing that matters to that pick: the `SuggestMark` for the Cave and raid roster, the Crafting level for Dismantle, the worn tile for Equip on. A tap picks on every list. Where a pick spends or destroys (Dismantle), the tap only picks and opens the confirmation step, whose gold footer button is the single action (no radios, no Next on the who step). "In use" (worn, slotted, saved, in the team now) is always `ui/InUseMark`, the `CheckMark` on a small badge in the corner of its row, tile or choice (a slot number may sit beside it as plain text); it replaces the word "Worn", "Wears it now", "In the team", the Talent Book's tinted row and boxed "Slot 1" chip, and the gold ring with a tick on the saved Knack. "Picked" is only `--ring-picked` (the shown item tile uses `--outline-picked` in place of its pale inner frame). The bag's green ticked box is the multi-select checkbox control itself and stays. A Knack that is locked for the weekend greys its rows with the slots' padlock (`ChoiceButton locked`, still readable, `aria-disabled`); a talent that does nothing for the creature has a greyed Learn button and goes last. The Cave picker no longer shows "In this slot:" lines.
+
+**Reasoning.** The audit (CG05, CG06, CG13) found five ways of asking "which creature", six looks for "in use" and a locked or useless choice that looked live: a mark learned in one picker did not carry to the next. Misa's rule is to learn a mark once. The server already refuses a locked Knack (`knackLocked`) and a talent not in the line's book; it does not refuse learning an idle talent (it may work after a role change), so the greying is a presentation only and no rule moved to the client.
+
 ## 2026-12-02: Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
 
 ID: `2026-12-02-canvas-drawers-in-the-raid-and` · Status: current · Amends: `2026-11-15-drawers-lie-over-a-canvas-place`

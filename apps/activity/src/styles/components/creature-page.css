@@ -115,12 +115,6 @@ button.ip-act {
   opacity: 0.5;
 }
 
-.book-entry.elsewhere .book-slot-mark,
-.book-entry.available .book-slot-mark {
-  color: var(--haze);
-  box-shadow: inset 0 0 0 2px var(--haze);
-}
-
 /* --- The set bonuses of a creature's worn gear: one compact line under the gear list. --- */
 
 .cp-sets {

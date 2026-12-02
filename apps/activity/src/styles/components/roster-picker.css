@@ -22,6 +22,7 @@
 }
 
 .roster-option {
+  position: relative;
   margin: 0; /* a label's own top margin (base) */
   display: flex;
   flex: none; /* never squeezed: the list scrolls instead */
@@ -41,10 +42,6 @@
 .roster-option:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--px) var(--gold);
-}
-
-.roster-option.on-board {
-  background: var(--mine);
 }
 
 .roster-option.disabled {
@@ -185,6 +182,21 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+}
+
+/* The row's one right-hand badge (`badge`): the thing that matters to this pick; it keeps its size and the name gives way. */
+.ro-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: auto;
+  color: var(--haze);
+  font-size: var(--fs-small);
+  text-align: right;
+}
+
+.ro-craft {
+  white-space: nowrap;
 }
 
 /* The caller's right-end detail of a row that can be picked (`side`): a job's clock badge. */

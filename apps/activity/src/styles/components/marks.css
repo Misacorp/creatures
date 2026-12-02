@@ -7,6 +7,8 @@
   - `.drop-over` / `.drop-refused`: a place a carried creature is over (it would take it) or is refused by. `ui/drop-props.ts` sets them.
     The raid board's outlines are the model: solid green is "drop here", dashed red and hatched is "not here". A place that is art, not
     a box (the Cave's mouth), draws the same outline on an `::after` above the art (cave-canvas.css).
+  - `.in-use-mark`: the tick badge in the corner of the row or tile that is worn, slotted, saved or in the team now
+    (ui/InUseMark.tsx); its container is `position: relative`. Never the picked mark: that is the ring.
   - `.suggest-mark`: "Good fit" / "Recommended" (ui/SuggestMark.tsx): a green tick (on no square of its own) and the words, a quiet pill.
 */
 
@@ -37,4 +39,18 @@
   font-size: var(--fs-small);
   line-height: 1;
   white-space: nowrap;
+}
+
+/* In use: the pixel check (`ui/CheckMark`) on a small dark badge in the top right corner of its row or tile. */
+.in-use-mark {
+  position: absolute;
+  z-index: 2;
+  top: var(--px);
+  right: var(--px);
+  display: grid;
+  place-items: center;
+  padding: 0.125rem;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(var(--good-rgb) / 60%);
+  pointer-events: none;
 }

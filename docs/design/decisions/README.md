@@ -518,6 +518,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-02 Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
 - 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
 - 2026-12-02 Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
 - 2026-12-02 Fight side elements: centred, pips, overlays above the head

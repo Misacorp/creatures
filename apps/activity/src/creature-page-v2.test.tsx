@@ -178,6 +178,33 @@ describe('the Knack section of the creature page', () => {
     expect(byClass(open, 'choice').length).toBeGreaterThan(1);
   });
 
+  it('greys the Knack rows with the slots padlock once the answer is locked, and a tap says why again', async () => {
+    const onKnack = vi.fn(() => Promise.resolve('locked' as const));
+    const { root, page: p } = draw('v2: Knack saved', { actions: { onKnack } });
+    p.click(slotButton(root, /^Knack: /));
+    const dialog = first(byRole(root, 'dialog'));
+    // Before the server has said so, the rows look and work as usual.
+    expect(byClass(dialog, 'choice-locked')).toHaveLength(0);
+    p.click(first(byClass(dialog, 'choice')));
+    await flush();
+    const open = first(byRole(root, 'dialog'));
+    const rows = byClass(open, 'choice');
+    expect(rows.length).toBeGreaterThan(1);
+    expect(byClass(open, 'choice-locked')).toHaveLength(rows.length);
+    // The same padlock as a locked gear or talent slot, on every row; the rows stay readable and are announced as unavailable.
+    expect(byClass(open, 'lock-icon')).toHaveLength(rows.length);
+    expect(rows.every((r) => r.getAttribute('aria-disabled') === 'true')).toBe(true);
+    expect(visibleText(rows[1] as FakeElement).length).toBeGreaterThan(20);
+    // The saved one keeps its tick; the explanation line stays.
+    expect(byClass(rows[0] as FakeElement, 'in-use-mark')).toHaveLength(1);
+    expect(visibleText(open)).toContain('has fought this weekend');
+    // A tap on a locked row asks the server nothing more: it only says why.
+    p.click(rows[1] as FakeElement);
+    await flush();
+    expect(onKnack).toHaveBeenCalledTimes(1);
+    expect(visibleText(first(byRole(root, 'dialog')))).toContain('has fought this weekend');
+  });
+
   it('says so, and stays open, when the save failed', async () => {
     const { root, page: p } = draw('v2: Knack saved', {
       actions: { onKnack: vi.fn(() => Promise.resolve('failed' as const)) },
@@ -251,10 +278,8 @@ describe('the Talent Book under combat v2', () => {
     // Slot 2 holds its talent first; then the learned one that is in no slot; then in slot 1; then the rest to learn.
     expect(rows.length).toBeGreaterThanOrEqual(7);
     expect(rows[0]?.getAttribute('class')).toContain('in-use');
-    expect(visibleText(first(byClass(rows[0] as FakeElement, 'book-slot-mark')))).toBe(
-      'In use, Slot 2',
-    );
-    expect(byClass(rows[0] as FakeElement, 'check-mark')).toHaveLength(1);
+    expect(visibleText(first(byClass(rows[0] as FakeElement, 'book-slot-mark')))).toBe('Slot 2');
+    expect(byClass(rows[0] as FakeElement, 'in-use-mark')).toHaveLength(1);
     expect(byClass(dialog, 'golden').length).toBeGreaterThan(0);
     // A golden entry also says it in words and a star, not only in colour.
     expect(byClass(dialog, 'golden-mark').length).toBeGreaterThan(0);
@@ -421,5 +446,53 @@ describe('the Knack part of the raid configurator', () => {
       />,
     );
     expect(byClass(page.root, 'cp-title').map((h) => visibleText(h))).toEqual(['Stats']);
+  });
+});
+
+describe('a talent that does nothing for this creature, in the Talent Book', () => {
+  /** The scene's book with its first talent still to learn marked idle (it does nothing for this creature). */
+  function drawWithIdleFirst(): { dialog: FakeElement; idleName: string } {
+    const scene = pageScene('v2: the book', { bait: 100 });
+    const v2 = creatureV2(scene.creature);
+    if (v2 === null) throw new Error('v2');
+    const first = v2.talentsV2.book.find((b) => !b.learned);
+    if (first === undefined) throw new Error('the scene has a talent still to learn');
+    const book = v2.talentsV2.book.map((b) => (b.id === first.id ? { ...b, idle: true } : b));
+    const creature: Creature = { ...scene.creature, talentsV2: { ...v2.talentsV2, book } };
+    page = createPage();
+    page.draw(
+      <CreaturePage
+        creature={creature}
+        state={scene.state}
+        gear={scene.gear}
+        busy={false}
+        actions={actionsWith()}
+        focus={null}
+        onBack={() => undefined}
+        onAnswerCatch={() => undefined}
+      />,
+    );
+    page.click(slotButton(page.root, /^Talent slot 2: /));
+    return { dialog: firstOf(byRole(page.root, 'dialog')), idleName: first.name };
+  }
+  const firstOf = (list: FakeElement[]): FakeElement => {
+    const [el] = list;
+    if (el === undefined) throw new Error('not found');
+    return el;
+  };
+
+  it('moves to the end of the list and has a greyed Learn button', () => {
+    const { dialog, idleName } = drawWithIdleFirst();
+    const rows = byClass(dialog, 'book-entry');
+    const last = rows[rows.length - 1] as FakeElement;
+    expect(visibleText(last)).toContain(idleName);
+    const learn = firstOf(byName(last, 'button', /^Learn /));
+    expect(learn.hasAttribute('disabled')).toBe(true);
+    // The others that can be learned stay live.
+    const live = rows
+      .slice(0, -1)
+      .flatMap((r) => byName(r, 'button', /^Learn /))
+      .filter((b) => !b.hasAttribute('disabled'));
+    expect(live.length).toBeGreaterThan(0);
   });
 });

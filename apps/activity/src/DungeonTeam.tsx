@@ -15,7 +15,6 @@ import { GlossaryTag } from './Glossary';
 import { usePopoverHost } from './PopoverHost';
 import {
   IN_TEAM_NOTE,
-  SHOW_PICKER_EFFECTS,
   dungeonPickerOptions,
   pickerTitle,
   placedLine,
@@ -196,9 +195,9 @@ export function DungeonTeam(props: Props) {
               creatures,
               slots,
               slot: picking,
-              showEffects: SHOW_PICKER_EFFECTS,
+              showEffects: false,
             })}
-            showEffects={SHOW_PICKER_EFFECTS}
+            showEffects={false}
             placedNote={IN_TEAM_NOTE}
             anchor={() =>
               stripRef.current?.querySelector<HTMLElement>(`[data-slot="${String(picking)}"]`) ??

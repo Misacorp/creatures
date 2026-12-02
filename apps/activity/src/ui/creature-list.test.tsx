@@ -11,6 +11,7 @@ import {
 } from '../test-dom';
 import { CreatureList } from './CreatureList';
 import { RosterPicker } from './RosterPicker';
+import { recommendedBadge } from './SuggestMark';
 
 let page: Page | null = null;
 afterEach(() => {
@@ -157,7 +158,9 @@ describe('the shared creature list', () => {
     expect((stuck.childNodes as FakeElement[]).at(-1)).toBe(side);
     expect(byClass(first(byClass(stuck, 'ro-text')), 'ro-reason')).toHaveLength(0);
     const wearer = options[2] as FakeElement;
-    expect(visibleText(first(byClass(wearer, 'ro-side')))).toBe('Wears it now');
+    // A row that is in use now wears the tick badge, not words; the words are for screen readers.
+    expect(byClass(wearer, 'ro-side')).toHaveLength(0);
+    expect(visibleText(first(byClass(wearer, 'in-use-mark')))).toBe('Wears it now');
     // Nothing to say, nothing drawn.
     expect(byClass(options[1] as FakeElement, 'ro-side')).toHaveLength(0);
   });
@@ -375,5 +378,47 @@ describe('the creature sheet that opens from a page', () => {
     const { p, onClose } = drawSheet();
     p.key(first(byRole(p.root, 'dialog')), 'Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the right-hand badge and the in-use tick', () => {
+  it('draws the one badge of a row after the row, and nothing for a row it returns nothing for', () => {
+    page = createPage();
+    page.draw(
+      <CreatureList
+        options={[option('a'), option('b')]}
+        selection={{ mode: 'pick', onPick: () => undefined }}
+        badge={(o) => (o.id === 'a' ? <span>Crafting level 3</span> : null)}
+      />,
+    );
+    const [a, b] = byRole(page.root, 'option');
+    expect(visibleText(first(byClass(a as FakeElement, 'ro-badge')))).toBe('Crafting level 3');
+    expect(byClass(b as FakeElement, 'ro-badge')).toHaveLength(0);
+  });
+
+  it('shows the Recommended mark as that badge, not on the name line', () => {
+    page = createPage();
+    page.draw(
+      <CreatureList
+        options={[option('a', { recommended: true }), option('b')]}
+        selection={{ mode: 'pick', onPick: () => undefined }}
+        badge={recommendedBadge}
+      />,
+    );
+    const [a, b] = byRole(page.root, 'option');
+    const badge = first(byClass(a as FakeElement, 'ro-badge'));
+    expect(byClass(badge, 'suggest-mark')).toHaveLength(1);
+    expect(byClass(first(byClass(a as FakeElement, 'ro-line')), 'suggest-mark')).toHaveLength(0);
+    expect(byClass(b as FakeElement, 'suggest-mark')).toHaveLength(0);
+  });
+
+  it('marks a creature that is in use (worn, posted, in the team) with the tick badge, never with words or a tint', () => {
+    const p = drawList();
+    const row = byRole(p.root, 'option')[2] as FakeElement;
+    expect(byClass(row, 'in-use-mark')).toHaveLength(1);
+    expect(byClass(row, 'check-mark')).toHaveLength(1);
+    // The words are for screen readers only; no visible note, no `ro-note` line.
+    expect(byClass(row, 'ro-note')).toHaveLength(0);
+    expect(byClass(byRole(p.root, 'option')[1] as FakeElement, 'in-use-mark')).toHaveLength(0);
   });
 });

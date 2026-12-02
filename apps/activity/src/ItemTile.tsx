@@ -4,6 +4,7 @@ import { ItemCorners, ItemSprite } from './GearArt';
 import type { GearItem } from './gear-types';
 import { isFestivalBase } from './gear-view';
 import type { ClickKeys } from './ui/multi-select';
+import { InUseMark } from './ui/InUseMark';
 import { SelectCheck } from './ui/SelectCheck';
 import { CreatureFigure } from './ui/CreatureFigure';
 
@@ -26,7 +27,7 @@ export interface TileChoice {
 /**
  * One item in an item grid: the one look for every grid of items (the creature page's item picker and the
  * Workshop bag). A square button, the item's art filling it, its rarity as the single edge (its colour and its
- * shape, `rarity-edge`), the slot icon and the item level together on a dark strip along the bottom, and at the top right a small gold flag ("Worn") or the
+ * shape, `rarity-edge`), the slot icon and the item level together on a dark strip along the bottom, and at the top right the tick badge of an item in use (`InUseMark`) or the
  * small picture of another creature that wears it. `selected` lights it from inside with a light edge (the
  * item shown, or shown last); `blocked` dims an item that cannot be worn (or that another creature wears). A selected tile scrolls itself into view (when it is selected and again when its details
  * close), so a closed detail never leaves the player lost in a long grid.
@@ -43,7 +44,7 @@ export function ItemTile({
   selected,
   pressed = selected,
   blocked = false,
-  flag = null,
+  inUse = false,
   wearer = null,
   choice,
   buttonProps,
@@ -58,8 +59,8 @@ export function ItemTile({
   /** `aria-pressed`: the item whose details are open (defaults to `selected`). */
   pressed?: boolean;
   blocked?: boolean;
-  /** A short word at the top right ("Worn"); hidden from screen readers, so say it in `label` too. */
-  flag?: string | null;
+  /** The item is worn now (or slotted, saved): the tick badge (`InUseMark`) at the top right. Say it in `label` too. */
+  inUse?: boolean;
   /** The species of another creature that wears it: its small picture at the top right. Decoration: say who in `label`. */
   wearer?: string | null;
   /** The bag's multi-select; absent for a plain grid. */
@@ -109,9 +110,9 @@ export function ItemTile({
         }}
       >
         <ItemSprite baseId={item.baseId} scale={5} />
-        {flag !== null && (
-          <span class="item-tile-flag pix" aria-hidden="true">
-            {flag}
+        {inUse && (
+          <span class="item-tile-inuse" aria-hidden="true">
+            <InUseMark />
           </span>
         )}
         {wearer !== null && (

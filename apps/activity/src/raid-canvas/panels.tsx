@@ -27,6 +27,7 @@ import type { TeamConfigure } from '../TeamCreaturePage';
 import { ActionButton } from '../ui/ActionButton';
 import { BossHead } from '../ui/BossHead';
 import { CreatureList } from '../ui/CreatureList';
+import { recommendedBadge } from '../ui/SuggestMark';
 import { GameIcon } from '../ui/GameIcon';
 import { MoveTile } from '../ui/MoveTile';
 import { Tag } from '../ui/Tag';
@@ -314,6 +315,7 @@ function SeatPanel({ ctx, slot }: { ctx: PanelCtx; slot: number }) {
         options={options}
         showEffects={false}
         placedNote="On the board · moves here"
+        badge={recommendedBadge}
         class="flat"
         selection={{
           mode: 'pick',

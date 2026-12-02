@@ -4,7 +4,7 @@ import { talentViewOf, type BookTalentV2, type CreatureV2 } from '../combat-v2-v
 import { TalentChip } from '../TalentChip';
 import { resourceCount, resourceMark } from '../resource-count';
 import { CountBadge } from '../ui/CountBadge';
-import { CheckMark } from '../ui/CheckMark';
+import { InUseMark } from '../ui/InUseMark';
 import { StepBody } from '../valley/PanelStep';
 import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { resourceName } from '@creatures/game';
@@ -30,6 +30,10 @@ export interface TalentBookV2DrawerProps {
 type Where = 'here' | 'learned' | 'elsewhere' | 'new';
 
 const ORDER: Readonly<Record<Where, number>> = { here: 0, learned: 1, elsewhere: 2, new: 3 };
+
+/** A talent still to learn that does nothing for this creature goes after every other row (and its Learn button is greyed). */
+const idleAtEnd = (entry: BookTalentV2, where: Where): number =>
+  entry.idle && where === 'new' ? 1 : 0;
 
 function whereOf(entry: BookTalentV2, tapped: number): Where {
   if (!entry.learned) return 'new';
@@ -61,7 +65,11 @@ export function TalentBookV2Content({
   // line's own order inside each group (the sort is stable).
   const rows = book
     .map((entry) => ({ entry, where: whereOf(entry, slot) }))
-    .sort((a, b) => ORDER[a.where] - ORDER[b.where]);
+    .sort(
+      (a, b) =>
+        idleAtEnd(a.entry, a.where) - idleAtEnd(b.entry, b.where) ||
+        ORDER[a.where] - ORDER[b.where],
+    );
   const afford = bait >= learnBait;
   const anyNew = rows.some((r) => r.where === 'new');
   return (
@@ -78,19 +86,13 @@ export function TalentBookV2Content({
         <ul class="book-list">
           {rows.map(({ entry, where }) => (
             <li key={entry.id} class={`book-entry ${where === 'here' ? 'in-use' : 'available'}`}>
+              {where === 'here' && <InUseMark label="In use" />}
               <div class="book-talent">
                 <TalentChip talent={talentViewOf(entry)} />
               </div>
               {entry.slot !== null && (
                 <span class="book-slot-mark">
-                  <span class="visually-hidden">
-                    {where === 'here' ? 'In use, ' : 'Already in '}
-                  </span>
-                  {where === 'here' && (
-                    <>
-                      <CheckMark />{' '}
-                    </>
-                  )}
+                  {where === 'here' ? '' : <span class="visually-hidden">Already in </span>}
                   Slot {entry.slot}
                 </span>
               )}
@@ -98,7 +100,7 @@ export function TalentBookV2Content({
                 <button
                   type="button"
                   class="book-use"
-                  disabled={busy || !afford}
+                  disabled={busy || !afford || entry.idle}
                   aria-label={`Learn ${entry.name} for ${String(learnBait)} ${resourceName('bait')}`}
                   onClick={() => {
                     onLearn(creature, entry.id);

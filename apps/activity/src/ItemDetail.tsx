@@ -94,6 +94,7 @@ function EquipView({
         options={equipOptions(item, creatures)}
         selection={{ mode: 'pick', onPick }}
         placedNote={WEARS_IT_NOTE}
+        chips={false}
         reasonSide
         class="flat"
       />

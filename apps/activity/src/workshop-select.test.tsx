@@ -585,6 +585,21 @@ describe('ending the selection', () => {
   });
 });
 
+/** Who dismantles: a tap on the first free creature picks it and opens the confirmation (the step has no Next). */
+const tapWho = (p: Page): void => {
+  p.click(
+    first(
+      find(
+        first(dialogs(p)),
+        (e) =>
+          e.localName === 'li' &&
+          (e.getAttribute('class') ?? '').includes('roster-option') &&
+          e.getAttribute('aria-disabled') !== 'true',
+      ),
+    ),
+  );
+};
+
 describe('dismantling the selection', () => {
   const dismantle = (p: Page): FakeElement => first(byName(bar(p), 'button', 'Dismantle'));
   const next = (p: Page): FakeElement => first(byClass(first(dialogs(p)), 'send-button'));
@@ -606,7 +621,7 @@ describe('dismantling the selection', () => {
     p.click(dismantle(p));
     expect(visibleText(first(dialogs(p)))).toContain('Who dismantles');
     expect(actions.checkDismantle).not.toHaveBeenCalled();
-    p.click(next(p));
+    tapWho(p);
     expect(visibleText(first(byClass(p.root, 'drill-head')))).toContain(
       'Dismantle 2 items (1 Common, 1 Rare)?',
     );
@@ -646,7 +661,7 @@ describe('dismantling the selection', () => {
     p.click(dismantle(p));
     await settle(p);
     p.click(next(p));
-    p.click(next(p));
+    tapWho(p);
     await settle(p);
     p.click(next(p));
     await settle(p);
@@ -663,7 +678,7 @@ describe('dismantling the selection', () => {
     const p = draw(actions);
     p.click(boxOf(p, 'kelp-cap'));
     p.click(dismantle(p));
-    p.click(next(p));
+    tapWho(p);
     await settle(p);
     p.click(next(p));
     await settle(p);
@@ -705,7 +720,7 @@ describe('dismantling one item from its card', () => {
     // Still one drawer at a time: the card's drawer is replaced by the flow's (the same frame as the bag's).
     expect(dialogs(p)).toHaveLength(1);
     const send = (): FakeElement => first(byClass(first(dialogs(p)), 'send-button'));
-    p.click(send());
+    tapWho(p);
     await settle(p);
     p.click(send());
     await settle(p);
@@ -747,7 +762,7 @@ describe('dismantling one item from its card', () => {
     p.click(tile(p, 'kelp-cap'));
     p.click(cardButton(p));
     const send = (): FakeElement => first(byClass(first(dialogs(p)), 'send-button'));
-    p.click(send());
+    tapWho(p);
     await settle(p);
     p.click(send());
     await settle(p);

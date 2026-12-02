@@ -534,7 +534,9 @@ describe('the creature page: the item picker drawer', () => {
     p.click(slotButton(root, /^Hat: /));
     const dialog = first(byRole(root, 'dialog'));
     const cells = byClass(dialog, 'item-tile');
-    expect(visibleText(first(byClass(cells[0] as FakeElement, 'item-tile-flag')))).toBe('Worn');
+    // The worn one wears the tick badge (the one "in use" mark), not a word.
+    expect(byClass(cells[0] as FakeElement, 'in-use-mark')).toHaveLength(1);
+    expect(byClass(cells[0] as FakeElement, 'item-tile-flag')).toHaveLength(0);
     p.click(cells[0] as FakeElement);
     expect(cells[0]?.getAttribute('aria-pressed')).toBe('true');
     p.click(first(byName(dialog, 'button', 'Take off')));
@@ -734,7 +736,8 @@ describe('the creature page: talent slots and the Talent Book', () => {
     p.click(slotButton(root, /^Talent slot 1: /));
     const dialog = first(byRole(root, 'dialog'));
     const here = first(byClass(dialog, 'in-use'));
-    expect(visibleText(first(byClass(here, 'book-slot-mark')))).toBe('In use, Slot 1');
+    expect(visibleText(first(byClass(here, 'book-slot-mark')))).toBe('Slot 1');
+    expect(byClass(here, 'in-use-mark')).toHaveLength(1);
     expect(find(here, (e) => e.localName === 'button')).toHaveLength(0);
     expect(byClass(dialog, 'book-entry')[0]).toBe(here);
   });

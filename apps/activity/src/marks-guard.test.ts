@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest';
  * `.selected`, `.active`, `[data-selected]`) draws its gold ring with `var(--ring-picked)` (or `--outline-picked`), never its own
  * `inset 0 0 0 ... var(--gold)`; and a drop look (`.drop-over`, `.drop-refused`, `[data-over]`) comes from the drop tokens. The
  * stylesheets that still own a copy are listed with the reason; the list only shrinks.
+ *
+ * It also keeps the old looks of "in use" from coming back (CG06, 2026-12-02): "in use" (worn, slotted, saved, in the team now) is the
+ * `InUseMark` tick badge in a corner and nothing else: not a word ("Worn", "Wears it now", "In the team"), not a tinted row with a gold
+ * bar, not a boxed "Slot 1" chip, not a gold ring with a tick after the name.
  */
 
 const sheets = import.meta.glob<string>('./styles/**/*.css', {
@@ -77,5 +81,61 @@ describe('the picked ring and the drop look', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+const sources = import.meta.glob<string>(
+  [
+    './ItemTile.tsx',
+    './ui/CreatureList.tsx',
+    './ui/ChoiceList.tsx',
+    './creature-page/TalentBook*.tsx',
+    './creature-page/KnackPicker.tsx',
+    './creature-page/ItemPicker.tsx',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+describe('the one "in use" mark', () => {
+  const all = (): string => Object.values(sheets).join('\n');
+
+  it('scans the sources it guards', () => {
+    expect(Object.keys(sources).length).toBe(7);
+  });
+
+  it('is not a word in a tile corner, a tinted row, a gold bar or a boxed slot chip', () => {
+    const css = all();
+    expect(css).not.toMatch(/\.item-tile-flag/);
+    expect(css).not.toMatch(/\.roster-option\.on-board/);
+    for (const rule of rulesOf(css)) {
+      if (/\.book-entry\.in-use/.test(rule.selector)) expect(rule.body).toBe('');
+      if (/\.book-slot-mark/.test(rule.selector))
+        expect(rule.body).not.toMatch(/box-shadow|background/);
+    }
+  });
+
+  it('is drawn by the tiles, rows and choices with `InUseMark`, never with a flag, a note or an inline check', () => {
+    const text = (name: string): string =>
+      Object.entries(sources).find(([file]) => file.endsWith(name))?.[1] ?? '';
+    expect(text('/ItemTile.tsx')).toContain('InUseMark');
+    expect(text('/ItemTile.tsx')).not.toMatch(/item-tile-flag/);
+    expect(text('/ui/CreatureList.tsx')).toContain('InUseMark');
+    expect(text('/ui/CreatureList.tsx')).not.toMatch(/\{placedNote\}/);
+    expect(text('/ui/CreatureList.tsx')).not.toContain('<SuggestMark');
+    for (const book of ['/TalentBookDrawer.tsx', '/TalentBookV2Drawer.tsx']) {
+      expect(text(book)).toContain('InUseMark');
+      expect(text(book)).not.toContain('<CheckMark');
+    }
+    expect(text('/KnackPicker.tsx')).toContain('inUse=');
+    expect(text('/KnackPicker.tsx')).not.toContain('selected=');
+    expect(text('/ItemPicker.tsx')).not.toMatch(/flag=/);
+  });
+
+  it('keeps the picked ring one look: the item tile shown is ringed with the picked outline, not a pale inner frame', () => {
+    const tile =
+      Object.entries(sheets).find(([file]) => file.endsWith('/item-tile.css'))?.[1] ?? '';
+    expect(tile).not.toMatch(/var\(--bone\)/);
+    const shown = rulesOf(tile).find((r) => /item-tile\.selected/.test(r.selector));
+    expect(shown?.body).toContain('var(--outline-picked)');
   });
 });

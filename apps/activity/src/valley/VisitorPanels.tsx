@@ -241,7 +241,7 @@ export function RerollPanel({
                     item={p}
                     label={`${itemLabel(p)}${p.equippedOn === null ? '' : ', worn'}`}
                     selected={p.id === picked}
-                    flag={p.equippedOn === null ? null : 'Worn'}
+                    inUse={p.equippedOn !== null}
                     onSelect={() => {
                       setPicked(p.id);
                       wizard.goTo('confirm');

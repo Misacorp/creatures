@@ -41,3 +41,32 @@ describe('the ChoiceButton picture', () => {
     expect(byClass(root, 'choice-pic')).toHaveLength(0);
   });
 });
+
+describe('the ChoiceButton in-use tick and padlock', () => {
+  function draw(props: { inUse?: boolean; locked?: boolean }) {
+    page = createPage();
+    page.draw(
+      <ChoiceList label="Knacks">
+        <ChoiceButton label="Zoom" disabled={false} onClick={() => undefined} {...props} />
+      </ChoiceList>,
+    );
+    return page.root;
+  }
+
+  it('shows the tick badge in the corner for the choice in use, and no ring class', () => {
+    const root = draw({ inUse: true });
+    const [button] = byClass(root, 'choice');
+    expect(byClass(root, 'in-use-mark')).toHaveLength(1);
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+    expect(button?.getAttribute('class')).not.toContain('selected');
+  });
+
+  it('greys a locked choice with the slots padlock and announces it as unavailable, still tappable', () => {
+    const root = draw({ locked: true });
+    const [button] = byClass(root, 'choice');
+    expect(button?.getAttribute('class')).toContain('choice-locked');
+    expect(byClass(root, 'lock-icon')).toHaveLength(1);
+    expect(button?.getAttribute('aria-disabled')).toBe('true');
+    expect(button?.hasAttribute('disabled')).toBe(false);
+  });
+});
