@@ -24,6 +24,7 @@ export function PanHint({
   target,
   id,
   axis = 'x',
+  size = 'normal',
 }: {
   /** The box that scrolls sideways (up and down with `axis` `y`). */
   target: RefObject<HTMLElement | null>;
@@ -31,6 +32,8 @@ export function PanHint({
   id: string;
   /** Which way the box pans: sideways (default) or up and down (the Cave's Undercroft). The edges are then top and bottom. */
   axis?: 'x' | 'y';
+  /** `normal` (default): a 24 px fade and an 8 by 16 arrow. `small`: half that, for a narrow box (a row of tools, a small panel). */
+  size?: 'normal' | 'small';
 }) {
   const [edges, setEdges] = useState<Edges>({ left: false, right: false });
   const layer = useRef<HTMLDivElement>(null);
@@ -128,7 +131,7 @@ export function PanHint({
   return (
     <div
       ref={layer}
-      class={`pan-hint${shown ? '' : ' off'}${axis === 'y' ? ' pan-hint-y' : ''}`}
+      class={`pan-hint${shown ? '' : ' off'}${axis === 'y' ? ' pan-hint-y' : ''}${size === 'small' ? ' pan-hint-small' : ''}`}
       aria-hidden="true"
       data-pan-hint={id}
     >
