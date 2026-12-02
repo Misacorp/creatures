@@ -17,10 +17,28 @@ export const DENSE_BELOW = 0.75;
 export interface MapSize {
   /** The map's width in CSS px. */
   size: number;
-  /** The map is taller than the box: it is dragged up and down. */
+  /** The map is bigger than the box: it is dragged (up and down, or sideways when it runs across). */
   tall: boolean;
   /** Plain fights print no name under them. */
   dense: boolean;
+}
+
+/** The smallest share of the coordinate space a map that runs across, or the phone's compact one, is drawn at: a 46 unit room is then 44 px. */
+export const ROOM_SHARE = 0.96;
+
+/** Room kept under the map for the last room's name plate (px; `.cave-sheet`'s bottom padding). */
+export const PLATE_ROOM = 28;
+
+/** The sheet's own top padding (px; `.cave-sheet`): the map's room is the box less this and `PLATE_ROOM`, so a map that fits is not cut. */
+export const SHEET_TOP = 8;
+
+export interface MapSizeOptions {
+  /** The smallest share of the coordinate space that still reads (default: `READABLE`, or `READABLE_UNDERCROFT` when `deep`). */
+  share?: number;
+  /** The map runs left to right: a map too big is dragged sideways and is as tall as the box, not as wide. */
+  across?: boolean;
+  /** A map too big is drawn at the smallest size that reads (`share`), so the least of it is left to drag (the phone's compact map). */
+  floor?: boolean;
 }
 
 /**
@@ -30,10 +48,22 @@ export function mapSize(
   box: { width: number; height: number },
   layout: { width: number; height: number },
   deep: boolean,
+  opts: MapSizeOptions = {},
 ): MapSize {
   const ratio = layout.width / layout.height;
   const fits = Math.min(box.width, box.height * ratio);
-  const readable = fits / layout.width >= (deep ? READABLE_UNDERCROFT : READABLE);
+  const share = opts.share ?? (deep ? READABLE_UNDERCROFT : READABLE);
+  const readable = fits / layout.width >= share;
+  if (opts.across === true && !readable) {
+    // As tall as the box lets it (never below the share that keeps a room 44 px), as long as the floors need: dragged sideways.
+    const scale = Math.max(share, Math.min(DRAGGED_MAX, box.height / layout.height));
+    const size = Math.floor(layout.width * scale);
+    return { size, tall: true, dense: size / layout.width < DENSE_BELOW };
+  }
+  if (opts.floor === true && !readable) {
+    const size = Math.floor(Math.min(box.width, layout.width * share));
+    return { size, tall: true, dense: size / layout.width < DENSE_BELOW };
+  }
   const size = Math.floor(readable ? fits : Math.min(box.width, layout.width * DRAGGED_MAX));
   return { size, tall: !readable, dense: size / layout.width < DENSE_BELOW };
 }

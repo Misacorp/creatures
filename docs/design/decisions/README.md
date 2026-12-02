@@ -346,6 +346,7 @@ Superseded: 1 entry (see the topic file).
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
+- 2026-12-02 The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
 - 2026-12-01 The Cave holds still under a drawer; its walls stand at the map; no second camp fire
 - 2026-12-01 The Cave's camp, pack and depth open as drawer steps
 - 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set (amended)

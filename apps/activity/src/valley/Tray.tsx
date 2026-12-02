@@ -326,6 +326,73 @@ export function Tray({
   );
 }
 
+/** An upward drag of this many px on a folded tray's handle opens it (a finger pulling the tray up). */
+const PULL_OPEN = 8;
+
+/**
+ * A tray that folds away to a handle until it is wanted: the handle is a slim wooden tab under the scene, the tray (its `children`) opens
+ * over the foot of the scene, lying on the handle, so the scene does not move or change size. A tap on the handle, or a drag started on it
+ * and pulled up, opens it; the handle closes it again. The tray stays mounted while folded (a hand carrying a creature, or a line for
+ * assistive technology, lives in it) and is only hidden.
+ */
+export function FoldedTray({
+  label,
+  open,
+  onToggle,
+  children,
+}: {
+  /** The handle's plate ("Your creatures"). */
+  label: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  children: ComponentChildren;
+}) {
+  const pulled = useRef<number | null>(null);
+  const swallow = useRef(false);
+  return (
+    <div class="vy-tray-fold" data-open={open ? 'yes' : undefined}>
+      <div class="vy-tray-over" hidden={!open}>
+        {children}
+      </div>
+      <button
+        type="button"
+        class="vy-tray-handle tap-44"
+        aria-expanded={open}
+        aria-label={`${label}. ${open ? 'Folds them away.' : 'Opens them.'}`}
+        onPointerDown={(event) => {
+          pulled.current = event.clientY;
+        }}
+        onPointerMove={(event) => {
+          if (pulled.current === null || open) return;
+          if (pulled.current - event.clientY >= PULL_OPEN) {
+            pulled.current = null;
+            swallow.current = true;
+            onToggle(true);
+          }
+        }}
+        onPointerUp={() => {
+          pulled.current = null;
+        }}
+        onPointerCancel={() => {
+          pulled.current = null;
+        }}
+        onClick={() => {
+          if (swallow.current) {
+            swallow.current = false;
+            return;
+          }
+          onToggle(!open);
+        }}
+      >
+        <Nameplate size="sm" tone="bone">
+          {label}
+        </Nameplate>
+        <span class="vy-tray-chevron" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 /**
  * What a canvas place's hand needs (`useCanvasDrop`): the root element that holds the scene and the tray (`stripRef`, for the
  * hit test and the edge scroll), the drag itself, and the seat a carried creature is over. Spread `host` on the place's root

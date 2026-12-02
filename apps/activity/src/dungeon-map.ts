@@ -55,13 +55,24 @@ export function nodeLevel(id: string): number {
   return found === null ? 0 : Number(found[1]);
 }
 
-interface MapLayoutOptions {
-  /** The width of the coordinate space (default `MAP_WIDTH`). */
+/**
+ * Which way the map runs. `down` is the usual one: the entrance row at the top, the floor boss at the bottom, the rooms of a row side by
+ * side. `across` turns it: the entrance at the left, the floor boss at the right, the rooms of a floor stacked in that floor's column (a short
+ * landscape window, where seven rows down do not fit: the Cave canvas chooses, `cave-canvas/map-layout.ts`).
+ */
+export type Orientation = 'down' | 'across';
+
+export interface MapLayoutOptions {
+  /** Which way the map runs (default `down`). */
+  orientation?: Orientation;
+  /** The width of the coordinate space (default `MAP_WIDTH`); `down` only (an `across` map is as wide as its floors need). */
   width?: number;
-  /** The distance between two rows (default 74). */
+  /** The distance between two floors along the way (default 74 down, 82 across, where a name plate sets the column's width). */
   floorGap?: number;
-  /** Space left above the entrance row and below the boss (default 44). */
+  /** Space left before the entrance floor and after the boss's (default 44). */
   padding?: number;
+  /** `across` only: the distance between two lanes of a column (default 74: a room, its name plate and the gap). */
+  laneGap?: number;
 }
 
 /** A room placed on the picture. `x` and `y` are its centre; `size` its diameter. */
@@ -90,9 +101,14 @@ export interface LaidEdge {
 export interface MapLayout {
   width: number;
   height: number;
+  /** Which way the map runs (the paths bend, the start markers point and the Undercroft's levels follow along it). */
+  orientation: Orientation;
   nodes: LaidNode[];
   edges: LaidEdge[];
 }
+
+/** An `across` column's lanes: the room of the top lane stands this far (units) from the top. Room for the biggest room and a little air. */
+const ACROSS_LANE_PAD = 30;
 
 /** Where a room goes when the map has a lane it does not know (the middle one). */
 const MIDDLE = 1;
@@ -104,11 +120,13 @@ const MIDDLE = 1;
  * a room the map does not have is left out. Always finite numbers, even for a map with no rooms.
  */
 export function mapLayout(map: DungeonMapView, opts: MapLayoutOptions = {}): MapLayout {
-  const width = opts.width ?? MAP_WIDTH;
-  const gap = opts.floorGap ?? 74;
+  const across = opts.orientation === 'across';
+  const gap = opts.floorGap ?? (across ? 82 : 74);
   const padding = opts.padding ?? 44;
   const floors = Math.max(1, map.floors, ...map.nodes.map((n) => n.floor + 1));
-  const height = padding * 2 + (floors - 1) * gap;
+  const laneGap = opts.laneGap ?? 74;
+  const width = across ? padding * 2 + (floors - 1) * gap : (opts.width ?? MAP_WIDTH);
+  const height = across ? ACROSS_LANE_PAD * 2 + 2 * laneGap : padding * 2 + (floors - 1) * gap;
   // The lanes sit inside a margin that keeps the biggest room (and its glow) on the screen.
   const margin = Math.round(width * 0.175);
   const laneX = (lane: number): number =>
@@ -116,17 +134,21 @@ export function mapLayout(map: DungeonMapView, opts: MapLayoutOptions = {}): Map
   const perFloor = new Map<number, number>();
   for (const node of map.nodes) perFloor.set(node.floor, (perFloor.get(node.floor) ?? 0) + 1);
 
+  const laneOf = (node: DungeonMapNode): number =>
+    Number.isFinite(node.lane) ? node.lane : MIDDLE;
+  const alone = (node: DungeonMapNode): boolean => perFloor.get(node.floor) === 1;
   const nodes: LaidNode[] = map.nodes.map((node) => ({
     id: node.id,
     level: nodeLevel(node.id),
     floor: node.floor,
     lane: node.lane,
     kind: node.kind,
-    x:
-      perFloor.get(node.floor) === 1
-        ? width / 2
-        : laneX(Number.isFinite(node.lane) ? node.lane : MIDDLE),
-    y: padding + node.floor * gap,
+    x: across ? padding + node.floor * gap : alone(node) ? width / 2 : laneX(laneOf(node)),
+    y: across
+      ? alone(node)
+        ? height / 2
+        : ACROSS_LANE_PAD + Math.min(2, Math.max(0, laneOf(node))) * laneGap
+      : padding + node.floor * gap,
     size: NODE_SIZE[node.kind],
   }));
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -140,7 +162,7 @@ export function mapLayout(map: DungeonMapView, opts: MapLayoutOptions = {}): Map
       edges.push({ from: a.id, to: b.id, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
     }
   }
-  return { width, height, nodes, edges };
+  return { width, height, orientation: across ? 'across' : 'down', nodes, edges };
 }
 
 /** The space between two stacked levels, in units: a gap, the divider line, then the label of the level below. */
@@ -154,9 +176,13 @@ export interface LaidBand {
   kind: 'undercroft';
   /** The Undercroft level it holds. */
   level: number;
+  /** The band's place in units: `down` it spans the map's width from `y` for `height`; `across` the map's height from `x` for `width`. */
+  x: number;
   y: number;
+  width: number;
   height: number;
-  /** Where the label stands (its centre), in units: in the seam at the band's top. */
+  /** Where the label stands (its centre), in units: in the seam at the band's start (`labelY` down, `labelX` across). */
+  labelX: number;
   labelY: number;
   label: string;
   /** The level's keeper stands on a cracked floor. */
@@ -185,41 +211,54 @@ export function stackLayout(
   opts: MapLayoutOptions = {},
 ): StackLayout {
   const parts = [main, ...undercroft].map((m) => mapLayout(m, opts));
-  const width = parts[0]?.width ?? opts.width ?? MAP_WIDTH;
-  if (undercroft.length === 0) return { ...(parts[0] as MapLayout), bands: [] };
-  const height = parts.reduce((sum, p) => sum + p.height, 0) + LEVEL_SEAM * undercroft.length;
+  const first = parts[0] as MapLayout;
+  const across = first.orientation === 'across';
+  if (undercroft.length === 0) return { ...first, bands: [] };
+  // The levels follow one another along the way: down the map, or across it (each level's own entrance first, its floor boss last).
+  const total =
+    parts.reduce((sum, p) => sum + (across ? p.width : p.height), 0) +
+    LEVEL_SEAM * undercroft.length;
+  const width = across ? total : first.width;
+  const height = across ? first.height : total;
   const nodes: LaidNode[] = [];
   const edges: LaidEdge[] = [];
   const bands: LaidBand[] = [];
-  let y = 0;
-  // From the top: the day's map first, then each Undercroft level in order.
+  let at = 0;
   parts.forEach((part, i) => {
     const map = i === 0 ? main : (undercroft[i - 1] as DungeonMapView);
     if (i > 0) {
+      const span = (across ? part.width : part.height) + LEVEL_SEAM - SEAM_GAP;
+      // Halfway between the line and the level's entrance.
+      const label = at + SEAM_GAP + (LEVEL_SEAM - SEAM_GAP) / 2;
       bands.push({
         kind: 'undercroft',
         level: map.level ?? i,
-        y: y + SEAM_GAP,
-        height: part.height + LEVEL_SEAM - SEAM_GAP,
-        // Halfway between the line and the level's entrance row.
-        labelY: y + SEAM_GAP + (LEVEL_SEAM - SEAM_GAP) / 2,
+        x: across ? at + SEAM_GAP : 0,
+        y: across ? 0 : at + SEAM_GAP,
+        width: across ? span : width,
+        height: across ? height : span,
+        labelX: across ? label : width / 2,
+        labelY: across ? height / 2 : label,
         label: levelLabel(map),
         crack: map.crack === true,
       });
-      y += LEVEL_SEAM;
+      at += LEVEL_SEAM;
     }
-    for (const n of part.nodes) nodes.push({ ...n, y: n.y + y });
-    for (const e of part.edges) edges.push({ ...e, y1: e.y1 + y, y2: e.y2 + y });
-    y += part.height;
+    const dx = across ? at : 0;
+    const dy = across ? 0 : at;
+    for (const n of part.nodes) nodes.push({ ...n, x: n.x + dx, y: n.y + dy });
+    for (const e of part.edges)
+      edges.push({ ...e, x1: e.x1 + dx, x2: e.x2 + dx, y1: e.y1 + dy, y2: e.y2 + dy });
+    at += across ? part.width : part.height;
   });
-  // The day's map first in the list (the order of the rooms is the order of the picture, top down).
+  // The day's map first in the list (the order of the rooms is the order of the picture, in the way it runs).
   nodes.sort((a, b) => a.level - b.level);
-  return { width, height, nodes, edges, bands };
+  return { width, height, orientation: first.orientation, nodes, edges, bands };
 }
 
 // --- Where a run starts ---
 
-/** A start marker: a small triangle above an entrance room, pointing down into it. Units of the map's space. */
+/** A start marker: a small triangle before an entrance room (above it, pointing down; left of it, pointing right in an `across` map). Units of the map's space. */
 export interface StartMarker {
   /** The entrance room it points into. */
   id: string;
@@ -243,10 +282,23 @@ export function startLevel(state: MapRun | null): number | null {
 }
 
 /** The start markers of a layout: one above every row-0 room of `level`, pointing down into it. */
-export function startMarkers(layout: Pick<MapLayout, 'nodes'>, level: number): StartMarker[] {
+export function startMarkers(
+  layout: Pick<MapLayout, 'nodes'> & { orientation?: Orientation },
+  level: number,
+): StartMarker[] {
+  const across = layout.orientation === 'across';
   return layout.nodes
     .filter((n) => n.level === level && n.floor === 0)
     .map((n) => {
+      if (across) {
+        const tip = n.x - n.size / 2 - START_GAP;
+        const back = tip - START_HEIGHT;
+        const side = START_WIDTH / 2;
+        return {
+          id: n.id,
+          points: `${String(round(tip))},${String(round(n.y))} ${String(round(back))},${String(round(n.y - side))} ${String(round(back))},${String(round(n.y + side))}`,
+        };
+      }
       const apex = n.y - n.size / 2 - START_GAP;
       const base = apex - START_HEIGHT;
       const half = START_WIDTH / 2;
@@ -289,7 +341,11 @@ export function lostAt(history: MapRun['history'], id: string): boolean {
 }
 
 /** The SVG path of an edge: a gentle S that leaves a room straight down and arrives straight down. */
-export function edgePath(edge: LaidEdge): string {
+export function edgePath(edge: LaidEdge, orientation: Orientation = 'down'): string {
+  if (orientation === 'across') {
+    const bend = (edge.x1 + edge.x2) / 2;
+    return `M ${round(edge.x1)} ${round(edge.y1)} C ${round(bend)} ${round(edge.y1)}, ${round(bend)} ${round(edge.y2)}, ${round(edge.x2)} ${round(edge.y2)}`;
+  }
   const mid = (edge.y1 + edge.y2) / 2;
   return `M ${round(edge.x1)} ${round(edge.y1)} C ${round(edge.x1)} ${round(mid)}, ${round(edge.x2)} ${round(mid)}, ${round(edge.x2)} ${round(edge.y2)}`;
 }

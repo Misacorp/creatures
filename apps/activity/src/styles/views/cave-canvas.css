@@ -100,7 +100,36 @@
   text-align: center;
 }
 
-/* --- The map box: the map is as big as it fits; a tall one (the Undercroft) is dragged up and down --- */
+/*
+  --- The field: the arch and the map together, in the room the scene leaves them ---
+  The arch stands over the map (`data-layout` down or compact); in a short landscape window (`across`, `cave-canvas/map-layout.ts`) it stands
+  at the left of a map that runs left to right, so the map has the scene's whole height.
+*/
+.cave-field {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cave-field[data-layout='across'] {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.cave-field[data-layout='across'] > .cave-mouth {
+  margin: 0 0.25rem 0 0.5rem;
+  align-self: center;
+}
+
+.cave-field[data-layout='across'] > .cave-fit {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- The map box: the map is as big as it fits; a tall one (the Undercroft) is dragged up and down, or sideways when it runs across --- */
 .cave-fit {
   position: relative;
   flex: 1;
@@ -121,6 +150,12 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   cursor: grab;
+}
+
+/* A map that runs across is dragged sideways. */
+.cave-scroll[data-tall][data-orientation='across'] {
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .cave-scroll[data-tall].dragging {
@@ -146,6 +181,15 @@
   z-index: 1;
 }
 
+/* Across: the sheet is as wide as the map and as tall as the box, the map in the middle of it. */
+.cave-sheet[data-orientation='across'] {
+  width: max-content;
+  margin: 0 auto;
+  align-self: stretch;
+  align-items: center;
+  justify-content: flex-start;
+}
+
 /* The Undercroft's band: the darker, bluer floor from the seam down, with its own ceiling edge and side walls, to both edges. */
 .cave-under {
   position: absolute;
@@ -164,6 +208,34 @@
     calc(64px * var(--cave-s, 1)) calc(32px * var(--cave-s, 1)),
     calc(32px * var(--cave-s, 1)) calc(32px * var(--cave-s, 1));
   image-rendering: pixelated;
+}
+
+/* Across: the band starts at the seam and runs on to the last floor; its ceiling and floor edges are the wall tile along the top and the bottom. */
+.cave-sheet[data-orientation='across'] .cave-under {
+  top: 0;
+  left: var(--under-left, 100%);
+  right: 0;
+  bottom: 0;
+}
+
+.cave-sheet[data-orientation='across'] .cave-under::before,
+.cave-sheet[data-orientation='across'] .cave-under::after {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: auto;
+  height: calc(32px * var(--cave-s, 1));
+  background-image: var(--under-wall-top, none);
+  background-repeat: repeat-x;
+  background-size: calc(64px * var(--cave-s, 1)) calc(32px * var(--cave-s, 1));
+  transform: none;
+}
+
+.cave-sheet[data-orientation='across'] .cave-under::after {
+  top: auto;
+  bottom: 0;
+  transform: scaleY(-1);
 }
 
 .cave-under::before,

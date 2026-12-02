@@ -546,6 +546,60 @@ main.card:has(.vy-frame) > .hud.hud-float {
   }
 }
 
+/*
+  A tray folded to a handle (`FoldedTray`): a slim wooden tab under the scene; the tray opens over the foot of the scene, lying on the tab, so
+  nothing in the scene moves or changes size. The tab is 28 px (`HANDLE_H` in `cave-canvas/tray-fold.ts`), its tap box 44 (`tap-44`).
+*/
+.vy-tray-fold {
+  position: relative;
+  flex: none;
+}
+
+.vy-tray-over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  z-index: 6;
+}
+
+.vy-tray-over[hidden] {
+  display: none;
+}
+
+.vy-tray-fold .vy-tray-handle,
+.vy-tray-fold .vy-tray-handle:is(:hover, :active) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 1.75rem;
+  min-height: 0;
+  padding: 0;
+  background: #5e3620;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 3px 0 #9a6036;
+  filter: none;
+  transform: none;
+  color: var(--bone);
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* The chevron points up while the tray is folded (pull it up) and down once it is open. */
+.vy-tray-chevron {
+  width: 12px;
+  height: 6px;
+  background: var(--gold);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+.vy-tray-fold[data-open] .vy-tray-chevron {
+  transform: scaleY(-1);
+}
+
 /* More creatures than fit: a gold arrow at the right edge. */
 .vy-tray-more {
   position: absolute;

@@ -25,7 +25,7 @@ import type {
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { NowText, type ScenePlate } from '../raid-canvas/RaidScene';
 import { PlaceCanvas, openerOf, type CanvasPanel, type Opener } from '../valley/PlaceCanvas';
-import { CanvasTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
+import { CanvasTray, FoldedTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
 import { usePlaceDrawers } from '../valley/use-place-drawers';
 import type { TrayInput } from '../valley/tray-state';
 import { kitsOf } from '../reaction-partner-kits';
@@ -44,6 +44,7 @@ import {
   type SetupModel,
 } from './panels';
 import { sceneCreatureOf, sceneMapOf } from './scene-model';
+import { CAVE_TRAY_FOLD, TRAY_GIVE, type TrayFold } from './tray-fold';
 import {
   MOUTH_SEAT,
   TRAY_SEAT,
@@ -84,6 +85,8 @@ export interface CaveCanvasProps {
   onSeeLast: () => void;
   configure?: TeamConfigure | undefined;
   trayInput: TrayInput;
+  /** The tray before a run folds to a handle where the map does not fit (`tray-fold.ts`); default the taste switch. */
+  trayFold?: TrayFold | undefined;
   /** Starts with these drawers open (the workbench shows each). */
   start?: { right?: RightPanel; left?: LeftPanel; closed?: true; touch?: string } | undefined;
 }
@@ -137,6 +140,11 @@ export function CaveCanvas(props: CaveCanvasProps) {
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
+  // The tray under the scene: folded to a handle where the map needs the room (taste switch `b`), opened over the scene by a tap.
+  const variant = props.trayFold ?? CAVE_TRAY_FOLD;
+  const [needFold, setNeedFold] = useState(false);
+  const [trayOpen, setTrayOpen] = useState(false);
+  const folded = variant === 'b' && needFold;
 
   // What stands open by itself follows the screen: a choice the run waits on, the result, the reason of a blocked day.
   const key = autoKey(auto);
@@ -424,26 +432,34 @@ export function CaveCanvas(props: CaveCanvasProps) {
 
   // --- The strip under the scene: the creature tray, before a run ---
   const onTeam = new Set(setupState.slots.filter((s): s is string => s !== null));
+  const hasTray = isSetup && blocked === null && creatures.length > 0;
+  const tray: ComponentChildren = hasTray ? (
+    <div class="rc-tray cave-tray">
+      <CanvasTray
+        creatures={creatures}
+        input={props.trayInput}
+        label="Your creatures. Drag one to the cave mouth to add it, or onto this tray to take it off the team."
+        dropId={TRAY_SEAT}
+        drag={dragDrop}
+        oneRow
+        partner={partner}
+        marks={(c) => trayMark(c, onTeam.has(c.id))}
+        live={announcement}
+        onPick={(id) => {
+          const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
+          openRight({ kind: 'mine', creatureId: id }, el === null ? null : openerOf(el));
+        }}
+      />
+    </div>
+  ) : null;
   const below: ComponentChildren =
-    isSetup && blocked === null && creatures.length > 0 ? (
-      <div class="rc-tray cave-tray">
-        <CanvasTray
-          creatures={creatures}
-          input={props.trayInput}
-          label="Your creatures. Drag one to the cave mouth to add it, or onto this tray to take it off the team."
-          dropId={TRAY_SEAT}
-          drag={dragDrop}
-          oneRow
-          partner={partner}
-          marks={(c) => trayMark(c, onTeam.has(c.id))}
-          live={announcement}
-          onPick={(id) => {
-            const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
-            openRight({ kind: 'mine', creatureId: id }, el === null ? null : openerOf(el));
-          }}
-        />
-      </div>
-    ) : null;
+    hasTray && folded ? (
+      <FoldedTray label="Your creatures" open={trayOpen} onToggle={setTrayOpen}>
+        {tray}
+      </FoldedTray>
+    ) : (
+      tray
+    );
 
   return (
     <div class="pc-host" {...hand.host}>
@@ -487,6 +503,11 @@ export function CaveCanvas(props: CaveCanvasProps) {
             partner={partner}
             stage={stage}
             hint={hint ?? (right === null ? props.error : null)}
+            trayFold={
+              hasTray && variant === 'b'
+                ? { variant, give: folded ? TRAY_GIVE : 0, onNeed: setNeedFold }
+                : undefined
+            }
           />
         }
         below={below}
