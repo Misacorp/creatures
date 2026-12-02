@@ -57,7 +57,7 @@ export function KnackChoices({
   }
 
   const off = busy || saving;
-  const locked = note === 'locked';
+  const locked = v2.knackLocked || note === 'locked';
   return (
     <StepBody
       title="Knack"

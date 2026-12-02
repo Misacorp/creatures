@@ -205,6 +205,34 @@ describe('the Knack section of the creature page', () => {
     expect(visibleText(first(byRole(root, 'dialog')))).toContain('has fought this weekend');
   });
 
+  it('greys the Knack rows on the first view when the server says the creature has fought this weekend', () => {
+    const scene = pageScene('v2: Knack saved', {});
+    const onKnack = vi.fn(() => Promise.resolve('saved' as const));
+    page = createPage();
+    page.draw(
+      <CreaturePage
+        creature={{ ...scene.creature, knackLocked: true }}
+        state={scene.state}
+        gear={scene.gear}
+        busy={false}
+        actions={actionsWith({ onKnack })}
+        focus={null}
+        onBack={() => undefined}
+        onAnswerCatch={() => undefined}
+      />,
+    );
+    page.click(slotButton(page.root, /^Knack: /));
+    const dialog = first(byRole(page.root, 'dialog'));
+    const rows = byClass(dialog, 'choice');
+    expect(rows.length).toBeGreaterThan(1);
+    expect(byClass(dialog, 'choice-locked')).toHaveLength(rows.length);
+    expect(byClass(dialog, 'lock-icon')).toHaveLength(rows.length);
+    // A tap says why, with no request: the server is not asked.
+    page.click(rows[1] as FakeElement);
+    expect(onKnack).not.toHaveBeenCalled();
+    expect(visibleText(first(byRole(page.root, 'dialog')))).toContain('has fought this weekend');
+  });
+
   it('says so, and stays open, when the save failed', async () => {
     const { root, page: p } = draw('v2: Knack saved', {
       actions: { onKnack: vi.fn(() => Promise.resolve('failed' as const)) },
@@ -278,7 +306,9 @@ describe('the Talent Book under combat v2', () => {
     // Slot 2 holds its talent first; then the learned one that is in no slot; then in slot 1; then the rest to learn.
     expect(rows.length).toBeGreaterThanOrEqual(7);
     expect(rows[0]?.getAttribute('class')).toContain('in-use');
-    expect(visibleText(first(byClass(rows[0] as FakeElement, 'book-slot-mark')))).toBe('Slot 2');
+    expect(visibleText(first(byClass(rows[0] as FakeElement, 'book-slot-mark')))).toContain(
+      'Slot 2',
+    );
     expect(byClass(rows[0] as FakeElement, 'in-use-mark')).toHaveLength(1);
     expect(byClass(dialog, 'golden').length).toBeGreaterThan(0);
     // A golden entry also says it in words and a star, not only in colour.

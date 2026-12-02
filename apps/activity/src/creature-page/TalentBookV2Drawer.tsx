@@ -86,13 +86,16 @@ export function TalentBookV2Content({
         <ul class="book-list">
           {rows.map(({ entry, where }) => (
             <li key={entry.id} class={`book-entry ${where === 'here' ? 'in-use' : 'available'}`}>
-              {where === 'here' && <InUseMark label="In use" />}
               <div class="book-talent">
                 <TalentChip talent={talentViewOf(entry)} />
               </div>
               {entry.slot !== null && (
                 <span class="book-slot-mark">
-                  {where === 'here' ? '' : <span class="visually-hidden">Already in </span>}
+                  {where === 'here' ? (
+                    <InUseMark label="In use, " />
+                  ) : (
+                    <span class="visually-hidden">Already in </span>
+                  )}
                   Slot {entry.slot}
                 </span>
               )}

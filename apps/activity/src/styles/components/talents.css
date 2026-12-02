@@ -340,6 +340,14 @@
   vertical-align: middle;
 }
 
+/* The tick sits inside the row, in line with the slot number, not in the row's corner. */
+.book-slot-mark .in-use-mark {
+  position: static;
+  display: inline-grid;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
 /* "Slot 1": plain text beside the tick (the tick is the in-use mark, `ui/InUseMark`). */
 .book-slot-mark {
   flex: none;

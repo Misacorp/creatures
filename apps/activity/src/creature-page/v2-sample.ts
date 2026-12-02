@@ -26,6 +26,8 @@ export interface V2Shape {
   learned: readonly number[];
   /** Which pool indexes are golden. */
   golden?: readonly number[];
+  /** The creature has fought this weekend: its Knack is locked from the first view. */
+  knackLocked?: boolean;
 }
 
 const BASE_CRIT_CHANCE_BP = combatV2.rules.critChanceBp;
@@ -97,6 +99,7 @@ export function withV2(creature: Creature, shape: V2Shape): Creature {
   return {
     ...creature,
     knack: saved?.id ?? null,
+    knackLocked: shape.knackLocked === true,
     knownKnacks: knacks,
     talentsV2,
     statsV2: sampleStatsV2(

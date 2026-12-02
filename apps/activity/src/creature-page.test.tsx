@@ -736,7 +736,7 @@ describe('the creature page: talent slots and the Talent Book', () => {
     p.click(slotButton(root, /^Talent slot 1: /));
     const dialog = first(byRole(root, 'dialog'));
     const here = first(byClass(dialog, 'in-use'));
-    expect(visibleText(first(byClass(here, 'book-slot-mark')))).toBe('Slot 1');
+    expect(visibleText(first(byClass(here, 'book-slot-mark')))).toContain('Slot 1');
     expect(byClass(here, 'in-use-mark')).toHaveLength(1);
     expect(find(here, (e) => e.localName === 'button')).toHaveLength(0);
     expect(byClass(dialog, 'book-entry')[0]).toBe(here);

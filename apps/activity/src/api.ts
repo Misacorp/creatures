@@ -391,10 +391,11 @@ export interface Creature extends CreatureGearFields {
   /** Its talent slots, signature (epic species) and Talent Book. */
   talents: CreatureTalents;
   /**
-   * Combat v2 only (the four are sent together, and only while the server's `COMBAT_V2` flag is on): the saved
+   * Combat v2 only (the five are sent together, and only while the server's `COMBAT_V2` flag is on): the saved
    * Knack (an id, null for none), the Knacks it knows, its v2 talents and its v2 numbers. `creatureV2()` reads them.
    */
   knack?: string | null;
+  knackLocked?: boolean;
   knownKnacks?: KnackView[];
   talentsV2?: CreatureTalentsV2;
   statsV2?: StatsV2;

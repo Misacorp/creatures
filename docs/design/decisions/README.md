@@ -525,7 +525,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row
 - 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
-- 2026-12-01 One look each for picked, drop here and recommended
+- 2026-12-01 One look each for picked, drop here and recommended (amended)
 - 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell (amended)
 - 2026-12-01 One look each for receding and out, as shared tokens
 - 2026-12-01 Pickers open as drawer steps inside a canvas drawer, as sheets only from a page

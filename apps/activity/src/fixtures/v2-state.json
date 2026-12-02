@@ -42,6 +42,7 @@
         "book": []
       },
       "knack": "zoom",
+      "knackLocked": false,
       "knownKnacks": [
         {
           "id": "zoom",
@@ -179,6 +180,7 @@
         "book": []
       },
       "knack": "wide-reach",
+      "knackLocked": false,
       "knownKnacks": [
         {
           "id": "wide-reach",
@@ -320,6 +322,7 @@
         "book": []
       },
       "knack": "wide-warmth",
+      "knackLocked": false,
       "knownKnacks": [
         {
           "id": "wide-warmth",
@@ -463,6 +466,7 @@
         "book": []
       },
       "knack": "detonate",
+      "knackLocked": false,
       "knownKnacks": [
         {
           "id": "detonate",
@@ -618,6 +622,7 @@
         "book": []
       },
       "knack": "steady-mark",
+      "knackLocked": false,
       "knownKnacks": [
         {
           "id": "steady-mark",

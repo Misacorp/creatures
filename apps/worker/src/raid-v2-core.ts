@@ -271,6 +271,25 @@ export function outOf(sql: SqlStorage, weekId: string, party: number): ReadonlyS
  * and until the next Monday's start. False for a v1 week, and when no stage has been played.
  */
 export function hasFoughtThisWeekend(sql: SqlStorage, creatureId: string): boolean {
+  return creaturesThatFought(sql, creatureId);
+}
+
+/**
+ * Every creature that has fought this weekend, as a set: the same rule as `hasFoughtThisWeekend`, read once (one `raid_weeks` row and the
+ * latest week's carries) so a view of a whole roster does not read per creature.
+ */
+export function fightersThisWeekend(sql: SqlStorage): ReadonlySet<string> {
+  const ids = new Set<string>();
+  creaturesThatFought(sql, null, ids);
+  return ids;
+}
+
+/** The one scan behind both: with a `creatureId`, whether it is in a carry; with `collect`, adds every creature in the carries to it. */
+function creaturesThatFought(
+  sql: SqlStorage,
+  creatureId: string | null,
+  collect?: Set<string>,
+): boolean {
   const week = sql
     .exec<{
       week_id: string;
@@ -279,7 +298,15 @@ export function hasFoughtThisWeekend(sql: SqlStorage, creatureId: string): boole
     .toArray()[0];
   if (week === undefined || week.rules_version !== 2) return false;
   for (const { carry } of weekCarries(sql, week.week_id).values()) {
-    if (Object.hasOwn(carry.hp, creatureId) || carry.out.includes(creatureId)) return true;
+    if (collect !== undefined) {
+      for (const id of Object.keys(carry.hp)) collect.add(id);
+      for (const id of carry.out) collect.add(id);
+    } else if (
+      creatureId !== null &&
+      (Object.hasOwn(carry.hp, creatureId) || carry.out.includes(creatureId))
+    ) {
+      return true;
+    }
   }
   return false;
 }

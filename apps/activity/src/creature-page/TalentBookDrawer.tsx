@@ -87,13 +87,16 @@ export function TalentBookContent({
                 key={`${entry.id}-${entry.golden ? 'g' : 'n'}`}
                 class={`book-entry ${where === 'here' ? 'in-use' : where === 'elsewhere' ? 'elsewhere' : 'available'}`}
               >
-                {where === 'here' && <InUseMark label="In use" />}
                 <div class="book-talent">
                   <TalentChip talent={entry} about />
                 </div>
                 {row.slot !== null && (
                   <span class="book-slot-mark">
-                    {where === 'here' ? '' : <span class="visually-hidden">Already in </span>}
+                    {where === 'here' ? (
+                      <InUseMark label="In use, " />
+                    ) : (
+                      <span class="visually-hidden">Already in </span>
+                    )}
                     Slot {row.slot}
                   </span>
                 )}
