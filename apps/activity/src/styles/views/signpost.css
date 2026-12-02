@@ -33,11 +33,10 @@
   box-shadow: var(--frame);
 }
 
-/* The seat a carried creature is over: a gold ring (the picked row's ring elsewhere). */
+/* The seat a carried creature is over: the shared drop look (`--drop-over`). */
 .sp-seat.over {
-  box-shadow:
-    var(--frame),
-    inset 0 0 0 var(--px) var(--gold);
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
 }
 
 .sp-seat-head {

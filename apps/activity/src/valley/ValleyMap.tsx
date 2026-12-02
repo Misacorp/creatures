@@ -37,8 +37,6 @@ import {
   scrollToPlace,
   settledPan,
   startScroll,
-  VALLEY_PAN,
-  valleyScaleFor,
 } from './valley-logic';
 
 /** CSS px at the top of the map that the floating purse and cog cover (an edge chip stays below them). */
@@ -74,7 +72,7 @@ export function ValleyMap({
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const size = useSize(wrapRef);
-  const fit = fitValley(size.width, size.height, valleyScaleFor(size.width));
+  const fit = fitValley(size.width, size.height);
   const s = fit.scale;
   const reduced = usePrefersReducedMotion();
   const moving = !reduced && !isStill();
@@ -117,9 +115,9 @@ export function ValleyMap({
     if (el !== null && fit.panY) el.scrollTop = startScrollY(size.height, s);
   }, [fit.panY, s]);
 
-  // Variant A of `VALLEY_PAN`: a panning map comes to rest where no place is cut by an edge, the floating HUD or the tray. Once at the start
+  // A panning map comes to rest where no place is cut by an edge, the floating HUD or the tray. Once at the start
   // (without a glide), then where a pan stops (a pause in the scrolling, never while a pointer holds the map).
-  const settles = VALLEY_PAN === 'A' && (fit.pans || fit.panY);
+  const settles = fit.pans || fit.panY;
   const settle = (behavior: ScrollBehavior): void => {
     const el = scrollerRef.current;
     if (el === null) return;

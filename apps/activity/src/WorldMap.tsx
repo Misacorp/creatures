@@ -48,11 +48,6 @@ export interface WorldMapProps {
    */
   fill?: boolean;
   /**
-   * With `fill`, in a window wider than the art: the land is centred in the window (the sea stays at the west edge, grass between it and
-   * the land) instead of standing at the west edge with the grass all to the east. A taste call, `SIGNPOST_CENTRE`.
-   */
-  centre?: boolean;
-  /**
    * With `fill`: a box taller than the art gets the map's own ground (grass, the sea at the west edge) above and below it, instead of
    * a flat green band. On by default; the valley's Signpost canvas relies on it.
    */
@@ -75,7 +70,6 @@ export function WorldMap({
   scale: fixed,
   overlay,
   fill = false,
-  centre = false,
   ground = true,
 }: WorldMapProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -94,10 +88,9 @@ export function WorldMap({
   // to the rail), so no dark bar shows beside it. The grass tiles continue the map's own grid (its width is a
   // whole number of tiles). The 6 px are the map's side padding (world-map.css).
   const more = Math.max(0, Math.floor(available - 6 - pixelWidth));
-  // Centred: the art moves east by half the spare width, in whole grass tiles so the ground's grid carries on.
+  // With `fill`, the land is centred in a wider window (Misa, 2026-12-01): the art moves east by half the spare width, in whole grass tiles so the ground's grid carries on.
   const grassStep = GRASS_TILE * scale;
-  const lead =
-    fill && centre && ground ? Math.floor(Math.floor(more / 2) / grassStep) * grassStep : 0;
+  const lead = fill && ground ? Math.floor(Math.floor(more / 2) / grassStep) * grassStep : 0;
   // Moved east (`lead`), the art's sea is drawn with the ground (at the window's west edge), not with the art that moves east.
   const placements = useMemo(() => {
     const all = mapPlacements();

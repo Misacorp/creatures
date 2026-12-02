@@ -2105,25 +2105,14 @@ try {
       await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
       await waitFor(drawer.getByRole('heading', { name: 'Who scouts here?' }));
       await shot('signpost-step-who');
-      // `SCOUT_FLOW`: A picks the scout and lands on the one send screen; B chooses it with the send button under the list; C (as it was)
-      // goes on to the seat, the kit and the confirm table.
+      // Picking the scout lands on the one send screen: no seat step and no kit step.
       await shot('signpost-step-who-list');
       await drawer
         .locator('li[role="option"], label')
         .filter({ hasText: /Sproutle/ })
         .first()
         .click();
-      const seatHeading = drawer.getByRole('heading', { name: 'Which seat?' });
-      const sendButton = drawer.getByRole('button', { name: /^Send Sproutle to Ember Caves/ });
-      await seatHeading.or(sendButton).first().waitFor({ state: 'visible', timeout: 10000 });
-      if (await seatHeading.isVisible()) {
-        await shot('signpost-step-seat');
-        await drawer.getByRole('button', { name: /^Seat 1/ }).click();
-        await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
-        await shot('signpost-step-kit');
-        await drawer.getByRole('button', { name: /^No kit/ }).click();
-        await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
-      }
+      await waitFor(drawer.getByRole('button', { name: /^Send Sproutle to Ember Caves/ }));
       await page.waitForTimeout(300);
       await shot('signpost-step-ready');
       const [first, second] = baseState.creatures;
@@ -2810,7 +2799,7 @@ try {
   );
 
   // Taste shots (VL05, audit 2026-11-30): the valley map on a phone, at its start and after each pan, once the map has settled. A map that
-  // pans pulls a place the edge or the tray would cut fully into view where the pan stops (`VALLEY_PAN`). Pictures only: `--only taste`.
+  // pans pulls a place the edge or the tray would cut fully into view where the pan stops. Pictures only: `--only taste`.
   await scenario(
     'taste: the valley map at the start and after each pan (VL05)',
     () => {
@@ -2857,7 +2846,7 @@ try {
     },
   );
 
-  // Taste shot (VW12): a send that needs a new seat shows the seat's price on the send button (`SCOUT_FLOW` A and B). Pictures only.
+  // Taste shot (VW12): a send that needs a new seat shows the seat's price on the send button. Pictures only.
   await scenario(
     'taste: sending a scout that needs a new seat shows the price on the button (VW12)',
     () => {
@@ -3598,8 +3587,7 @@ try {
       await page.waitForTimeout(500);
       await expectTopmost(creaturesButton().first(), 'the Creatures button');
       await creaturesButton().first().click();
-      // Variant A of `PADDOCK_EVERYONE` is the list of everyone (rows), B the Creatures page (cards).
-      await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
+      await waitFor(leftPanel.locator('li.creature-card'));
       if ((await leftPanel.locator('section.pending-catches').count()) > 0)
         throw new Error('the waiting catches are in the Creatures drawer as well as at the gate');
       await expectNoScroll();
@@ -4887,33 +4875,18 @@ try {
         await waitFor(heading('Paddock'));
         // The Creatures page is the Paddock's left drawer.
         await creaturesButton().click();
-        await waitFor(leftPanel.locator('li.creature-card, li[role="option"]'));
-        // The list of everyone (variant A) opens a creature's page in the right drawer: look through them for the one with pips.
-        const rowsOfList = leftPanel.locator('li[role="option"]');
-        const viaList = (await rowsOfList.count()) > 0;
-        if (viaList) {
-          const n = await rowsOfList.count();
-          for (let i = 0; i < n; i += 1) {
-            await rowsOfList.nth(i).click();
-            await rightPanel.getByRole('button', { name: 'Open its page' }).click();
-            await page.waitForTimeout(400);
-            if ((await rightPanel.locator('button.trial-pips').count()) > 0) break;
-            await rightPanel.getByRole('button', { name: /Back/ }).first().click();
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(300);
-          }
-        }
+        await waitFor(leftPanel.locator('li.creature-card'));
         const pips = page.locator('button.trial-pips');
         await waitFor(pips);
         const labels = await pips.evaluateAll((els) =>
           els.map((el) => el.getAttribute('aria-label')),
         );
-        if (!viaList && !labels.includes('Bronze trial, 2 / 4 boxes ticked'))
+        if (!labels.includes('Bronze trial, 2 / 4 boxes ticked'))
           throw new Error(`the pips are not named: ${labels.join(' | ')}`);
-        if (!viaList && !labels.some((l) => /^Silver trial/.test(l ?? '')))
+        if (!labels.some((l) => /^Silver trial/.test(l ?? '')))
           throw new Error('the creature with Bronze shows no Silver trial next');
         // Only the next trial shows on the card.
-        const cards = viaList ? '' : await page.locator('li.creature-card').first().innerText();
+        const cards = await page.locator('li.creature-card').first().innerText();
         if (/Gold/.test(cards)) throw new Error('a later trial shows on the card');
         await pips.first().scrollIntoViewIfNeeded();
         await expectTopmost(pips.first(), 'the trial pips');
@@ -4929,11 +4902,6 @@ try {
         await shot('trial-list');
         await page.keyboard.press('Escape');
         // An honour: the title, a badge, a ribbon on the sprite.
-        if (viaList) {
-          await shot('trial-list-after');
-          await backToValley();
-          return;
-        }
         const honoured = page.locator('li.creature-card', { hasText: /, Bronze/ });
         await waitFor(honoured);
         await honoured.first().scrollIntoViewIfNeeded();

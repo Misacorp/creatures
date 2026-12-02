@@ -39,8 +39,6 @@ import {
   scrollToPlace,
   settledPan,
   startScroll,
-  VALLEY_PAN,
-  valleyScaleFor,
   startScrollY,
   maxScrollY,
   stepWalker,
@@ -221,14 +219,6 @@ describe('the pan stops (VL05)', () => {
       return sees && !whole;
     }).length;
   };
-
-  it('is variant A, a phone keeping scale 2, with variant B at scale 1 under a desktop', () => {
-    expect(VALLEY_PAN).toBe('A');
-    expect(valleyScaleFor(390)).toBe(2);
-    expect(valleyScaleFor(390, 'B')).toBe(1);
-    expect(valleyScaleFor(800, 'B')).toBe(1);
-    expect(valleyScaleFor(1200, 'B')).toBe(2);
-  });
 
   it('leaves a window that cuts no place where it is', () => {
     const at = { left: 0, top: 0 };

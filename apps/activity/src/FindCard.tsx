@@ -3,6 +3,7 @@ import { autoAnswerLine, type Find, type FindOption } from './find-view';
 import { speciesName } from './game';
 import { CountBadge } from './ui/CountBadge';
 import { FindCreature } from './ui/FindCreature';
+import { SuggestMark } from './ui/SuggestMark';
 
 /** What a row does, in as few words as it takes: the stars a fusion adds, the book, the parts. */
 function OptionDetail({ option }: { option: FindOption }) {
@@ -70,11 +71,7 @@ function OptionRow({
         <span class="find-option-detail">
           <OptionDetail option={option} />
         </span>
-        {option.recommended && !blocked && (
-          <span class="find-rec pix" title="Recommended">
-            ★<span class="visually-hidden"> Recommended</span>
-          </span>
-        )}
+        {option.recommended && !blocked && <SuggestMark label="Recommended" />}
       </label>
     </li>
   );
