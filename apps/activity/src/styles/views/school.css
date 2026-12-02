@@ -24,6 +24,13 @@
   cursor: pointer;
 }
 
+/* On a phone the pips' button is 44 px tall (it sits between bars, where a padded hit area would be covered). */
+@media (max-width: 45rem), (pointer: coarse) {
+  .trial-pips {
+    min-height: 2.75rem;
+  }
+}
+
 .trial-pips-name {
   max-width: 100%;
 }

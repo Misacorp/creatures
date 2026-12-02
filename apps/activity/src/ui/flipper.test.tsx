@@ -257,6 +257,25 @@ describe('FlipNav', () => {
     expect(byClass(page.root, 'flip-word').map(visibleText)).toEqual(['Prev', 'Next']);
   });
 
+  it('compact: only the two arrows and the position, still named for where they lead', () => {
+    page = createPage();
+    const flip = flipOver({
+      list: NAMES,
+      at: 1,
+      noun: 'item',
+      nameOf: (n) => n,
+      pick: () => undefined,
+    });
+    if (flip === undefined) throw new Error('no flip');
+    page.draw(<FlipNav flip={flip} compact />);
+    expect(byClass(page.root, 'flip-word')).toHaveLength(0);
+    expect(byClass(page.root, 'flip-nav-compact')).toHaveLength(1);
+    expect(byName(page.root, 'button', 'Previous item: Ash')).toHaveLength(1);
+    expect(byName(page.root, 'button', 'Next item: Cindle')).toHaveLength(1);
+    expect(byClass(page.root, 'flip-btn-compact')).toHaveLength(2);
+    expect(visibleText(first(byClass(page.root, 'flip-count')))).toBe('2 / 5');
+  });
+
   it('sits in a drawer as a full-width row under the heading, not in the heading', () => {
     page = createPage();
     const flip = flipOver({

@@ -35,6 +35,7 @@ import { ArmchairIcon } from './ui/ArmchairIcon';
 import { DataTable } from './ui/DataTable';
 import { handleFlipKey } from './ui/flip-keys';
 import type { FlipProps } from './ui/flip-logic';
+import { DrillHead } from './ui/DrillHead';
 import { FlipArea, FlipNav } from './ui/Flipper';
 
 /** What a creature's buttons do; the screen that owns the cards supplies it (one action at a time). */
@@ -187,7 +188,7 @@ export function startingDrawer(
 
 /**
  * A creature's page: everything about it in one place that takes the list's spot on the Creatures tab.
- * Back (top left, or Escape) returns to the list; Lounge sits at the top right of the same row. Top to
+ * One head (`DrillHead`): Back at the top left with "Creature", the flip arrows at its right; Escape goes back too. Lounge is one of the buttons under the name. Top to
  * bottom: who it is (one row of name, element and level; the name in its rarity colour;
  * the experience bar; tags) with the buttons for what is ready (the ribbon once the creature waits for
  * one, evolution, a waiting catch), stats with the gear's share, the finale ability (once unlocked), gear
@@ -231,7 +232,7 @@ export function CreaturePage({
    * The owner draws the next creature's page anew, so scroll, drawers and expansions start clean.
    */
   flip?: FlipProps | undefined;
-  /** What the Back button names: the screen it returns to. */
+  /** Where Back returns to ("Creatures"): said to screen readers ("Back to Creatures"); the head shows only "Back". */
   backLabel?: string;
   /** A button for the team the page was opened from ("Remove from team"), last on the page. */
   teamAction?: { label: string; onAct: () => void } | undefined;
@@ -281,26 +282,14 @@ export function CreaturePage({
   }, [id, focus]);
 
   const inStep = frame !== SHEET_FRAME;
+  // The page's one head: Back at the top left with the step's name, the flip arrows at the right of the same row. The creature's own
+  // name is the page's heading below it, so the head says what the page is, not who.
   const topBar = (
-    <div class="cp-top">
-      <button type="button" class="ghost cp-back" onClick={onBack}>
-        <span aria-hidden="true">‹</span> {backLabel}
-      </button>
-      {flip !== undefined && <FlipNav flip={flip} />}
-      {canLounge(creature, state) && (
-        <button
-          type="button"
-          class="lounge-button"
-          disabled={busy}
-          onClick={() => {
-            actions.onLounge(creature);
-          }}
-        >
-          <ArmchairIcon /> Lounge
-        </button>
-      )}
-    </div>
+    <DrillHead title="Creature" backLabel={`to ${backLabel}`} onBack={onBack}>
+      {flip !== undefined && <FlipNav flip={flip} compact />}
+    </DrillHead>
   );
+  const lounges = canLounge(creature, state);
   // What follows the card: the games, About, Rename, the note and the team button. In a step frame they are part of the list, so an
   // open picker replaces them with the card.
   const rest = (
@@ -405,7 +394,7 @@ export function CreaturePage({
           focusFallback={rootRef.current}
           statsExtra={[expeditionRow(creature)]}
           headExtra={
-            hasActions && (
+            (hasActions || lounges) && (
               <div class="cp-actions">
                 <RibbonLine creature={creature} busy={busy} onRibbon={actions.onRibbon} large />
                 {evolveNeed !== undefined && evolveShort === null && (
@@ -451,6 +440,18 @@ export function CreaturePage({
                     disabled={busy}
                     onClick={onAnswerCatch}
                   />
+                )}
+                {lounges && (
+                  <button
+                    type="button"
+                    class="lounge-button"
+                    disabled={busy}
+                    onClick={() => {
+                      actions.onLounge(creature);
+                    }}
+                  >
+                    <ArmchairIcon /> Lounge
+                  </button>
                 )}
               </div>
             )

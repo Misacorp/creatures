@@ -282,7 +282,7 @@ export function Workshop({
           <button
             ref={dismantleButton}
             type="button"
-            class="primary"
+            class="danger"
             disabled={busy}
             onClick={() => {
               setPile(picked);
@@ -509,24 +509,32 @@ export function Workshop({
         },
         onClose: leave,
         node: (chrome) => (
-          <ItemStep flip={flip} onBack={leave} {...chrome}>
-            <FlipArea flip={flip}>
-              <ItemDetail
-                key={selected.id}
-                item={selected}
-                creatures={state.creatures}
-                busy={busy}
-                actions={actions}
-                focusName={!flipped && !backFromFlow}
-                focusDismantle={backFromFlow}
-                onDrill={setDrilling}
-                onDismantle={() => {
-                  setBackFromFlow(false);
-                  setCardFlow(true);
-                }}
-              />
-            </FlipArea>
-          </ItemStep>
+          <ItemDetail
+            item={selected}
+            creatures={state.creatures}
+            busy={busy}
+            actions={actions}
+            focusName={!flipped && !backFromFlow}
+            focusDismantle={backFromFlow}
+            onDrill={setDrilling}
+            onDismantle={() => {
+              setBackFromFlow(false);
+              setCardFlow(true);
+            }}
+            // The step's one head and its pinned footer (Equip, then Dismantle). "Equip on" is a view of the card with its own
+            // head (Back to the item): while it shows, the card's head is left out.
+            frame={(body, footer) => (
+              <ItemStep
+                flip={flip}
+                onBack={leave}
+                {...chrome}
+                showHeader={chrome.showHeader && !drilling}
+                footer={footer}
+              >
+                <FlipArea flip={flip}>{body}</FlipArea>
+              </ItemStep>
+            )}
+          />
         ),
       };
     }

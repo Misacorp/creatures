@@ -230,7 +230,9 @@ describe('the dungeon card: getting the team ready', () => {
     p.click(first(byName(first(byClass(root, 'configurator')), 'button', 'Creature page')));
     const creaturePage = first(byClass(root, 'creature-page'));
     expect(byClass(root, 'dungeon-team')).toHaveLength(0);
-    expect(visibleText(first(byClass(creaturePage, 'cp-back')))).toBe('‹ Dungeon');
+    // One head: Back (said to screen readers as going to the Dungeon), the step's name, the flip arrows with the position.
+    const head = first(byClass(creaturePage, 'drill-head'));
+    expect(nameOf(first(byClass(head, 'cp-back')))).toBe('‹ Back to Dungeon');
     expect(visibleText(creaturePage)).toContain('1 / 3');
     expect(byName(creaturePage, 'button', 'Remove from team')).toHaveLength(1);
     p.click(first(byClass(creaturePage, 'cp-back')));

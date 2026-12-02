@@ -313,6 +313,8 @@ export function useDismantleFlow(props: DismantleFlowProps): {
         blocked={blocked}
         busy={busy}
         reasonShown={!onConfirmStep}
+        // "Dismantle anyway" and "Dismantle" destroy: the red danger button, never the gold one (CG07).
+        danger
         onFinish={finish}
         before={
           onConfirmStep && (

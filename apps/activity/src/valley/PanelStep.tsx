@@ -62,7 +62,7 @@ export function StepBody({
   title,
   backLabel,
   onBack,
-  head,
+  end,
   footer,
   focusBack = false,
   showHeader = true,
@@ -72,8 +72,8 @@ export function StepBody({
   title: string;
   backLabel: string;
   onBack: () => void;
-  /** Under the Back head (an item's flip arrows). */
-  head?: ComponentChildren;
+  /** At the right end of the Back head, in its row (an item's flip arrows): one head per step. */
+  end?: ComponentChildren;
   footer?: ComponentChildren;
   focusBack?: boolean;
   /** Draws the Back head (Back and the title); off, the step starts with its content (Escape still goes back). */
@@ -92,9 +92,10 @@ export function StepBody({
         }}
       >
         {showHeader && (
-          <DrillHead title={title} backLabel={backLabel} onBack={onBack} focus={focusBack} />
+          <DrillHead title={title} backLabel={backLabel} onBack={onBack} focus={focusBack}>
+            {end}
+          </DrillHead>
         )}
-        {head}
         {children}
       </div>
     </PanelBody>
@@ -114,7 +115,10 @@ export const CARD_BESIDE: CardChrome = { showHeader: false, showPager: false };
 /** In place of the list (a phone's page, or the one drawer): the way back and the way to the next item are the card's own. */
 export const CARD_IN_PLACE: CardChrome = { showHeader: true, showPager: true };
 
-/** An item's card as a step of the bag's drawer or page: Back, the flip arrows under it (Left and Right flip), the card. */
+/**
+ * An item's card as a step of the bag's drawer or page: one head, Back at the left with the step's name and the flip arrows at the
+ * right (Left and Right flip too), then the card. `showHeader` off when a view of the card ("Equip on") draws its own head in its place.
+ */
 export function ItemStep({
   flip,
   onBack,
@@ -140,6 +144,7 @@ export function ItemStep({
   children: ComponentChildren;
 }) {
   const live = flip !== undefined && flip.paused !== true;
+  const pager = flip !== undefined && flip.paused !== true && showPager && flip.count > 1;
   return (
     <StepBody
       title={title}
@@ -150,14 +155,7 @@ export function ItemStep({
       onKeys={(event) => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') handleFlipKey(event, flip);
       }}
-      head={
-        live &&
-        showPager && (
-          <div class="ps-flip">
-            <FlipNav flip={flip} />
-          </div>
-        )
-      }
+      end={pager && flip !== undefined && <FlipNav flip={flip} compact />}
     >
       {children}
       {live && <FlipLive flip={flip} />}

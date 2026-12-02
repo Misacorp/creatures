@@ -13,18 +13,50 @@ describe('the 44 px tap target', () => {
   it('is one rule: a centred box of at least 2.75rem on a phone', () => {
     expect(css).toMatch(/@media \(max-width: 45rem\), \(pointer: coarse\)/);
     expect(css).toMatch(
-      /\.tap-44::before,\s*\.gtag-chip::before \{[^}]*width: max\(100%, calc\(2\.75rem/s,
+      /\.tap-44::before,\s*\.gtag-chip::before,[^{]*\{[^}]*width: max\(100%, calc\(2\.75rem/s,
     );
     expect(css).toMatch(
-      /\.tap-44::before,\s*\.gtag-chip::before \{[^}]*height: max\(100%, calc\(2\.75rem/s,
+      /\.tap-44::before,\s*\.gtag-chip::before,[^{]*\{[^}]*height: max\(100%, calc\(2\.75rem/s,
     );
   });
 
   it('caps the tap box of a chip in a row that can wrap, so it never covers the chip above', () => {
     expect(css).toMatch(
-      /\.idc-badge \.gtag-chip::before,\s*\.find-row-tags \.gtag-chip::before \{[^}]*height: max\(100%, 2\.25rem\);/s,
+      /\.idc-badge \.gtag-chip::before,\s*.find-row-tags \.gtag-chip::before,[^{]*\{[^}]*height: max\(100%, 2\.25rem\);/s,
     );
     expect(css).not.toContain('row-gap: 1.75rem');
+  });
+
+  it("also covers the controls CG10 found under 44 px: switch, pad-less buttons, the bag's bulk bar, the lounge corner", () => {
+    for (const selector of [
+      'button.switch',
+      'button.ip-act',
+      '.book-use',
+      'button.bulk-clear',
+      '.bulk-actions > button',
+    ]) {
+      expect(css, selector).toContain(`${selector}::before`);
+    }
+  });
+
+  it('makes a whole modifier line the target of its note, 32 px tall so the lines never cover each other', () => {
+    expect(css).toMatch(
+      /\.line > \.gtag::before \{[^}]*left: 0;[^}]*right: 0;[^}]*height: max\(100%, 2rem\);/s,
+    );
+    expect(css).toMatch(/\.line > \.gtag \{\s*position: static;/);
+  });
+
+  it("gives the bag's select box a 44 px box, the tip's X and the flip arrows theirs, on a phone only", () => {
+    const select = read('src/styles/components/select-grid.css');
+    expect(select).toMatch(
+      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s,
+    );
+    const close = read('src/styles/components/close-button.css');
+    expect(close).toMatch(/button\.close-inline::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s);
+    const flip = read('src/styles/components/flip.css');
+    expect(flip).toMatch(
+      /button\.flip-btn\.flip-btn-compact \{[^}]*min-width: 2\.75rem;[^}]*min-height: 2\.75rem;/s,
+    );
   });
 
   it('is used by the scene plates', () => {

@@ -82,7 +82,7 @@ export function CreaturePageStep({
             },
           }}
           focus={null}
-          backLabel="Back"
+          backLabel={creatureName(creature)}
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}
           loadGames={loadGames}

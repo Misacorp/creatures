@@ -111,6 +111,7 @@ export function WizardFooter<Id extends string>({
   extra,
   badge,
   reasonShown = true,
+  danger = false,
 }: {
   wizard?: Wizard<Id> | undefined;
   /** Why the current step cannot go on; null when it can. Disables the button and is said above it. */
@@ -131,6 +132,8 @@ export function WizardFooter<Id extends string>({
   badge?: ComponentChildren;
   /** False when `before` already says the reason: it is then not repeated, the button stays disabled. */
   reasonShown?: boolean;
+  /** The button destroys something (dismantling): the red danger look, so gold keeps meaning the safe next step. */
+  danger?: boolean;
 }) {
   const words = label ?? wizard?.current.next ?? 'Next';
   const go = (): void => {
@@ -151,7 +154,7 @@ export function WizardFooter<Id extends string>({
       {extra}
       <button
         type="button"
-        class="primary send-button"
+        class={danger ? 'danger send-button' : 'primary send-button'}
         disabled={busy || disabled || blocked !== null}
         onClick={go}
       >

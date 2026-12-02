@@ -36,6 +36,18 @@ button.close-inline::before {
   content: '';
 }
 
+/* On a phone the tip's X answers at least 44 px each way (a pixel over), still centred on the small drawing. */
+@media (max-width: 45rem), (pointer: coarse) {
+  button.close-inline::before {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: calc(2.75rem + 1px);
+    height: calc(2.75rem + 1px);
+    translate: -50% -50%;
+  }
+}
+
 button.close-button:hover:not(:disabled),
 button.close-inline:focus-visible {
   color: var(--bone);

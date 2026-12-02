@@ -427,7 +427,7 @@ describe('a creature page', () => {
   });
 
   const target = roster[3] as Creature;
-  const BACK = '‹ Creatures';
+  const BACK = '‹ Back to Creatures';
 
   function openButton(p: Page, creature: Creature): FakeElement {
     const card = p.document.getElementById(cardDomId(creature.id)) as FakeElement;

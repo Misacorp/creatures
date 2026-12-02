@@ -315,6 +315,9 @@ describe('the dismantle drawer', () => {
     const text = visibleText(pinned);
     expect(text.indexOf('Cannot be undone.')).toBeLessThan(text.indexOf('Dismantle'));
     expect(visibleText(first(byClass(p.root, 'send-button')))).toBe('Dismantle');
+    // Red, not gold: gold is the safe next step (CG07).
+    expect(first(byClass(p.root, 'send-button')).getAttribute('class')).toContain('danger');
+    expect(first(byClass(p.root, 'send-button')).getAttribute('class')).not.toContain('primary');
   });
 });
 
@@ -370,6 +373,7 @@ describe('the warning about worn items', () => {
     // The server is asked about the worn items only, and the words are "Dismantle anyway".
     expect(checkLocks).toHaveBeenCalledWith(['w1', 'w2']);
     expect(visibleText(footer(p))).toBe('Dismantle anyway');
+    expect(footer(p).getAttribute('class')).toContain('danger');
     expect(footer(p).hasAttribute('disabled')).toBe(false);
   });
 

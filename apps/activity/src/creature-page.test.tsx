@@ -129,17 +129,30 @@ function headings(root: FakeElement): string[] {
   return byClass(root, 'cp-title').map((h) => visibleText(h));
 }
 
-describe('the creature page: top row and back', () => {
-  it('has back at the top left and Lounge at the top right of the same row', () => {
+describe('the creature page: head and back', () => {
+  it('has one head, Back at the top left with the step name, and Lounge among the buttons under the name', () => {
     const { root, page: p, onBack, actions, creature } = draw('level 15');
-    const top = first(byClass(root, 'cp-top'));
-    expect(root.childNodes[0]).toBe(top);
-    const buttons = find(top, (e) => e.localName === 'button');
-    expect(buttons.map((b) => visibleText(b))).toEqual(['‹ Creatures', 'Lounge']);
+    const head = first(byClass(root, 'drill-head'));
+    expect(root.childNodes[0]).toBe(head);
+    expect(byClass(root, 'drill-head')).toHaveLength(1);
+    const buttons = find(head, (e) => e.localName === 'button');
+    expect(buttons).toHaveLength(1);
+    expect(nameOf(first(buttons))).toBe('‹ Back to Creatures');
+    expect(visibleText(first(byClass(head, 'drill-title')))).toBe('Creature');
     p.click(first(buttons));
     expect(onBack).toHaveBeenCalledTimes(1);
-    p.click(buttons[1] as FakeElement);
+    // Lounge is not in the head: it is one of the page's buttons, under the name.
+    const lounge = first(byName(root, 'button', 'Lounge'));
+    expect(head.contains(lounge)).toBe(false);
+    expect(first(byClass(root, 'cp-actions')).contains(lounge)).toBe(true);
+    p.click(lounge);
     expect(actions.onLounge).toHaveBeenCalledWith(creature);
+  });
+
+  it('says the creature name once: the head names the step, the page heading names the creature', () => {
+    const { root, creature } = draw('level 15');
+    const head = first(byClass(root, 'drill-head'));
+    expect(visibleText(head)).not.toContain(creature.nickname ?? creature.species);
   });
 
   it('has no Lounge button for the lounger or a creature that is busy', () => {

@@ -610,7 +610,11 @@ describe('dismantling the selection', () => {
     expect(byName(bar(p), 'button', /./)).toHaveLength(2);
     expect(barText(p)).toContain('1 selected');
     expect(byName(bar(p), 'button', 'Clear the selection')).toHaveLength(1);
-    expect(dismantle(p).getAttribute('class')).toContain('primary');
+    // Gold is for safe actions: the destroying one is the red danger button, and the last of the bar.
+    expect(dismantle(p).getAttribute('class')).toContain('danger');
+    expect(dismantle(p).getAttribute('class')).not.toContain('primary');
+    const buttons = byName(bar(p), 'button', /./);
+    expect(buttons[buttons.length - 1]).toBe(dismantle(p));
   });
 
   it('goes straight to Who for free items, then the confirmation naming the count', () => {

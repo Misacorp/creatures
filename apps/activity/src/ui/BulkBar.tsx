@@ -22,7 +22,7 @@ export function BulkBar({
   hint?: string | null;
   /** The X, and Escape: clear the selection and leave the mode. */
   onClear: () => void;
-  /** The actions, as buttons (the first is the main one, gold). */
+  /** The actions, as buttons; a destroying one (Dismantle) is the red `danger` button and comes last, gold stays for safe actions. */
   children: ComponentChildren;
 }) {
   return (

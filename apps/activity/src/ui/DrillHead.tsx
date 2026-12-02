@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 /**
@@ -9,7 +10,8 @@ import { useEffect, useRef } from 'preact/hooks';
  * was entered scrolled down); `focus` puts the focus on Back (the button that opened the view is gone, so
  * Escape would otherwise have nothing to hear it). The title is text; an empty one draws no heading (a drawer's first step, whose
  * drawer already carries the name: the head then shows only its Back, which a canvas drawer leaves out). `word` is the button's visible word
- * ("Back" unless a page is opened from the valley, whose way back says "Valley").
+ * ("Back" unless a page is opened from the valley, whose way back says "Valley"). `children` sit at the right of the same row
+ * (a step's flip arrows, `FlipNav` `compact`): one head per step, never a second row of controls under it.
  */
 export function DrillHead({
   title,
@@ -21,6 +23,7 @@ export function DrillHead({
   disabled = false,
   word = 'Back',
   leaves = false,
+  children,
 }: {
   title: string;
   onBack: () => void;
@@ -35,6 +38,8 @@ export function DrillHead({
    * the Back out (`views/canvas.css`). A page keeps drawing it.
    */
   leaves?: boolean;
+  /** At the right end of the head row (the flip arrows). */
+  children?: ComponentChildren;
 }) {
   const head = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -60,6 +65,9 @@ export function DrillHead({
         <span class="visually-hidden"> {backLabel}</span>
       </button>
       {title !== '' && <Title class="drill-title">{title}</Title>}
+      {children !== undefined && children !== null && children !== false && (
+        <div class="drill-head-end">{children}</div>
+      )}
     </div>
   );
 }

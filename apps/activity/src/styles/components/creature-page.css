@@ -1,17 +1,9 @@
 /*
   The creature page (CreaturePage.tsx and creature-page/): the one-row head (the creature's rarity is the
-  colour of its name), the top row (back at the left, Lounge at the right), the item
+  colour of its name), the buttons under it (Lounge among them; the page's one head is the shared `DrillHead`), the item
   picker's icon grid and detail panel inside the Drawer, and the Talent Book rows. Built for 390 px. Comes
   after the Slot, Drawer and creature-focus rules on purpose.
 */
-
-/* --- The top row: back at the left, Lounge at the right. --- */
-
-.cp-top {
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
 
 /* The pixel armchair: in the text's colour, with a clear gap before the words of the Lounge button. */
 .armchair-icon {
@@ -33,7 +25,8 @@ button.lounge-button {
   justify-content: center;
 }
 
-.cp-top button.lounge-button {
+.cp-actions button.lounge-button {
+  justify-self: start;
   min-height: 2.75rem;
   padding: 0.125rem 0.875rem;
   font-size: var(--fs-heading);
