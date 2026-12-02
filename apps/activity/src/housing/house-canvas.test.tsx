@@ -279,6 +279,25 @@ describe('the House place as a canvas', () => {
   });
 });
 
+describe('the drawers share one state (`usePlaceDrawers`)', () => {
+  it('a spot’s choices take the place of the yard’s mailbox in the right drawer', async () => {
+    const p = await open();
+    // (A phone shows one page at a time: the top drawer.)
+    p.click(first(byName(p.root, 'button', /^Mailbox, /)));
+    await settle(p);
+    expect(byName(p.root, 'button', /^Collect/)).toHaveLength(1);
+    // The page hides the scene: close it, go into a room and open a spot.
+    p.click(first(byClass(p.root, 'drill-back')));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Hearth/)));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Small floor: Cosy Chair/)));
+    await settle(p);
+    expect(byName(p.root, 'button', /^Collect/)).toHaveLength(0);
+    expect(byClass(p.root, 'hp-spot').length).toBeGreaterThan(0);
+  });
+});
+
 describe('the catalogue in a canvas', () => {
   it('opens a tile’s card as a step of the list (Back returns), never as a popover over the drawer', async () => {
     const p = await open();
