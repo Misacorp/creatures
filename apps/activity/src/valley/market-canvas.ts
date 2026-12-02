@@ -7,6 +7,7 @@
  * (`placeGround`, `place-scene.ts`). Pure: the scene's size goes in, placements and boxes come out.
  */
 import { lowerMeadow } from './lower-meadow';
+import { marketDressing } from './market-dressing';
 import { propArt } from './place-prop-art';
 import { PLATE_ROW_PX } from './place-plates';
 import { cornerPlacements, type Pile } from './builders-corner';
@@ -52,14 +53,17 @@ export const marketFit = (corner: boolean): PlaceFit => ({
  * corner's side), the builders' corner (its pile of materials as `corner` says) while there is one, and the stall with the scaffolding
  * rising on it as the project fills (`steps`, V-COM-6; 0 for none). Before the Market is built (`built` false) the stall's place is the
  * art library's `market-building` (Misa's pick B: the frame with scaffolding and a half-hung awning, the same size and ground rows as
- * the stall) and no scaffolding rises over it: the prop is the site.
+ * the stall) and no scaffolding rises over it: the prop is the site. The quiet dressing (`market-dressing.ts`: the trodden square under
+ * the stall, crates, a cart, a lamp, bunting) stands round it where nothing that is tapped or named is covered.
  */
 export function marketSceneDraw(steps: number, corner: Pile | null, built: boolean) {
   return (g: SceneGeometry): Placement[] => {
     const lay = placeLayout(g, marketFit(corner !== null));
     const { box } = lay;
+    const dressing = marketDressing(g, lay, { target: STALL_BOX, broker: BROKER_AT });
     return [
       ...placeGround(g, lay, { trees: 'art' }),
+      ...dressing.ground,
       ...lowerMeadow(g, lay, box.y + FRONT_FEET + Math.ceil(PLATE_ROW_PX / g.s)),
       ...(lay.corner === null
         ? []
@@ -72,6 +76,7 @@ export function marketSceneDraw(steps: number, corner: Pile | null, built: boole
       ...(steps === 0 || !built
         ? []
         : [{ sprite: scaffoldFor('market', steps), x: box.x, y: box.y }]),
+      ...dressing.pieces,
     ];
   };
 }

@@ -79,10 +79,15 @@ export function ValleyMap({
   const tick = useTick(TICK_MS, moving);
   useDragScroll(scrollerRef);
 
-  const { visitorHere, bonfireLevel } = look;
+  const { visitorHere, bonfireLevel, forgeBuilding } = look;
   const drawing = useMemo(
-    () => valleyDrawing(fit.margin, 0, { visitorHere, bonfireLevel }),
-    [fit.margin.left, fit.margin.top, visitorHere, bonfireLevel],
+    () =>
+      valleyDrawing(fit.margin, 0, {
+        visitorHere,
+        bonfireLevel,
+        ...(forgeBuilding === true ? { forgeBuilding } : {}),
+      }),
+    [fit.margin.left, fit.margin.top, visitorHere, bonfireLevel, forgeBuilding],
   );
   const lakeFrame = moving ? Math.floor(tick / 8) % 2 : 0;
   // Layout effects: a new or resized canvas is blank until painted, and no frame may show it so.
