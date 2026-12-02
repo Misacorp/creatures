@@ -11,6 +11,7 @@
  * shows the open panel as its own page. Every action is the game's and the server decides.
  */
 import { communalDrop, cornerState, helperDrop } from './builders-corner';
+import { placeDrop } from './place-drop';
 import type { Creature, ValleyVisit } from '../api';
 import { creatureName } from '../game';
 import { dropOutcome } from '../slot-outcome';
@@ -122,17 +123,23 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
   const drop = useCanvasDrop({
     busy,
     onDrop: (creatureId, seatId) => {
-      if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === communalDrop('signpost')) {
+      const rule = placeDrop({
+        place: 'signpost',
+        creatureId,
+        target: seatId,
+        helperId: signpostPost?.creatureId ?? null,
+        seats: visit.seats,
+        swap: true,
+      });
+      if (rule.kind === 'none') {
+        return dropOutcome('none', null, null, rule.reason === 'cancelled' ? 'Cancelled.' : '');
+      }
+      if (rule.kind === 'help') {
         return helperDrop('signpost', creatureId, signpostPost, commons)
           ? dropOutcome('valid', null, null, '')
           : dropOutcome('none', null, null, '');
       }
-      const seat = visit.seats.find((s) => s.id === seatId);
-      if (seat === undefined || seat.creatureId === creatureId) {
-        return dropOutcome('none', null, null, '');
-      }
-      void actions.post({ seatId, creatureId });
+      void actions.post({ seatId: rule.seat, creatureId });
       return dropOutcome('valid', null, null, '');
     },
   });
