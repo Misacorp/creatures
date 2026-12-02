@@ -863,6 +863,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
 - Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
 - The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
+- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).
 - Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
 
 | Code | Kind | Role | Status | Idea |
@@ -1189,6 +1190,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
 - Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
 - Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
+- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.
 - By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
 
 | Code | Kind | Role | Status | Idea |

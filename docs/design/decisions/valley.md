@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: Market dressing and the Forge under construction are drawn, each variant behind one constant
+
+ID: `2026-12-02-market-dressing-and-the-forge-under` · Status: current
+
+**Decision.** The art session's `valley-market-dressing` is drawn round the Market's stall (`valley/market-dressing.ts`) and `valley-forge-building` stands in the Forge's place on the valley map while its project builds (`valley/forge-building-art.ts`). The variants are two constants, both defaulting to the art session's pick A, for Misa to choose from pictures: `MARKET_CART` (`A` handcart, `B` fruit barrow, `C` little stall) and `FORGE_BUILDING` (`A` hearth rising, `B` new wing, `C` wrapped). A dressing piece is left out where it would cover the broker, its plate, the stall's target, the builders' corner or a side edge by more than a third, so a phone shows fewer pieces; the bunting hangs beyond the broker, not in front of it as in the preview.
+
+**Reasoning.** Pieces that are dropped, not moved, keep every tap target and plate clear at any window, and the one scene solver stays unchanged. The Forge's place is its interior (no outside to dress), so the building art goes on the map, where its sprite is drawn.
+
 ## 2026-12-02: A creature in the Paddock opens its page directly; the Collection list stays quiet
 
 ID: `2026-12-02-a-creature-in-the-paddock-opens` · Status: current
