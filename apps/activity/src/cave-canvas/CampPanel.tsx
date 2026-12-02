@@ -1,14 +1,15 @@
 /**
  * The camp in the Cave's drawer: the camp's pieces (`DungeonCampSteps`) as steps of one wizard, so Back works as it does everywhere and
- * nothing opens over the drawer (who comes in is a creature list step, not a sheet). The head with Back is on every step; Back from
- * the first closes the drawer (`onExit`).
+ * nothing opens over the drawer (who comes in is a creature list step, not a sheet). The head with Back is on every step but the first
+ * (the drawer's own X closes it: `onExit`). The first step's choices are pinned at the foot, Rest the gold one, heading home last.
  */
 import type { Creature } from '../api';
 import {
+  CampActions,
   CampArrange,
-  CampChoices,
   CampKeepsakes,
   CampOut,
+  CampStage,
   CampWho,
   useCampSwap,
 } from '../DungeonCampSteps';
@@ -21,11 +22,13 @@ import type {
 } from '../dungeon-types';
 import { useWizard, type WizardStep } from '../ui/use-wizard';
 import { WizardView } from '../ui/Wizard';
+import { PanelBody } from '../valley/PlaceCanvas';
 
 type Step = 'menu' | 'keepsake' | 'who' | 'out' | 'arrange';
 
 const STEPS: readonly WizardStep<Step>[] = [
-  { id: 'menu', title: 'Pick one', backLabel: 'to the cave' },
+  // No title of its own: the drawer is called Camp.
+  { id: 'menu', title: '', backLabel: 'to the cave' },
   { id: 'keepsake', title: 'Take a keepsake', backLabel: 'to the camp', back: 'menu' },
   { id: 'who', title: 'Choose who comes in', backLabel: 'to the camp', back: 'menu' },
   { id: 'out', title: 'Who goes home?', backLabel: 'to who comes in', back: 'who' },
@@ -56,7 +59,7 @@ export function CampPanel({
   const wizard = useWizard(STEPS, { onExit });
   const step = wizard.step;
   const comesIn = creatures.find((c) => c.id === swap.incoming);
-  return (
+  const wizardView = (
     <WizardView
       key={step}
       wizard={wizard}
@@ -65,28 +68,13 @@ export function CampPanel({
       class="dungeon-camp camp-step"
     >
       {step === 'menu' && (
-        <CampChoices
+        <CampStage
           team={team}
           creatures={creatures}
-          pack={pack}
-          offers={camp.offers}
-          restBp={camp.restBp}
           order={swap.order}
           busy={busy}
           rules={rules}
           onOrder={swap.setOrder}
-          onRest={() => {
-            onAct(restAct(swap.order));
-          }}
-          onKeepsake={() => {
-            wizard.goTo('keepsake');
-          }}
-          onSwap={() => {
-            wizard.goTo('who');
-          }}
-          onHome={() => {
-            onAct({ type: 'home' });
-          }}
         />
       )}
       {step === 'keepsake' && (
@@ -138,5 +126,35 @@ export function CampPanel({
         />
       )}
     </WizardView>
+  );
+  return (
+    <PanelBody
+      footer={
+        step === 'menu' ? (
+          <CampActions
+            creatures={creatures}
+            pack={pack}
+            offers={camp.offers}
+            restBp={camp.restBp}
+            order={swap.order}
+            busy={busy}
+            onRest={() => {
+              onAct(restAct(swap.order));
+            }}
+            onKeepsake={() => {
+              wizard.goTo('keepsake');
+            }}
+            onSwap={() => {
+              wizard.goTo('who');
+            }}
+            onHome={() => {
+              onAct({ type: 'home' });
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {wizardView}
+    </PanelBody>
   );
 }

@@ -67,6 +67,24 @@ export function tagSubjectOf(creature: Creature): TagSubject {
   };
 }
 
+/** What the head needs of a creature that is not yours to manage: another player's, from the raid board. */
+export interface HeadCreature {
+  id?: string;
+  species: string;
+  nickname: string | null;
+  shiny: boolean;
+}
+
+/** A card's own creature (it has what the owner's tags read), not just the facts of another player's. */
+const isOwned = (creature: Creature | HeadCreature): creature is Creature => 'line' in creature;
+
+const tagSubjectOfHead = (creature: Creature | HeadCreature): TagSubject => ({
+  id: creature.id,
+  species: creature.species,
+  name: creature.nickname ?? undefined,
+  shiny: creature.shiny,
+});
+
 /** The tag facts of a `CreatureInfo` (the popover's creature). */
 export function tagSubjectOfInfo(info: CreatureInfo): TagSubject {
   return {
@@ -231,8 +249,12 @@ export function CreatureHead({
   nameless = false,
   scale = 4,
 }: {
-  creature: Creature;
-  state: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
+  /**
+   * The creature. Another player's (`HeadCreature`: species, name, Shiny) has no `state`: its head has no honour, First-on-server or
+   * activity tags, which are the owner's to see.
+   */
+  creature: Creature | HeadCreature;
+  state?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> | undefined;
   nameId?: string;
   /** A drawer that already carries the name in its title (`valley/CreatureSummary`): the portrait and the tags only, no second name. */
   nameless?: boolean;
@@ -249,7 +271,8 @@ export function CreatureHead({
   const sparkleFrame = creature.shiny && shinyColours === undefined;
   const sparkle = glyphOrUnknown('sparkle');
   // With an honour the name shows as its title: "Pip, Silver" (V-TRIAL-1); the plain name otherwise.
-  const honourHeld = useHonour(creature.id);
+  const honourHeld = useHonour(creature.id ?? '');
+  const owned = isOwned(creature) && state !== undefined ? creature : null;
   const name = honourTitle(creatureName(creature), honourHeld);
   const nameClass =
     species === undefined ? 'cc-name' : `cc-name rarity-name rarity-${species.rarity}`;
@@ -294,9 +317,9 @@ export function CreatureHead({
           </div>
         )}
         <NameTags
-          creature={tagSubjectOf(creature)}
-          firstOnServer={isFirstOnServer(creature, state.serverFirsts)}
-          activity={activityBadges(creature, state)}
+          creature={tagSubjectOfHead(creature)}
+          firstOnServer={owned !== null && isFirstOnServer(owned, state?.serverFirsts ?? [])}
+          activity={owned === null || state === undefined ? [] : activityBadges(owned, state)}
           help={onOpen === undefined}
         />
       </div>

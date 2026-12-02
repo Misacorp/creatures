@@ -65,10 +65,8 @@ describe('DungeonDescend', () => {
     const { page: p } = draw();
     const text = visibleText(p.root);
     expect(text).toContain('Depth 15 unlocked');
-    expect(text).toContain(
-      'You beat the floor boss and achieved a new depth. Do you dare delve deeper?',
-    );
-    expect(text).toContain('Banked now');
+    expect(text).toContain('Kept');
+    expect(text).not.toContain('Banked now');
     // The headings say it: no help paragraph under them.
     expect(text).not.toContain('are yours, no matter what happens below');
     expect(text).toContain('Cinder Charm');
@@ -76,17 +74,16 @@ describe('DungeonDescend', () => {
     expect(byName(p.root, 'span', 'Bait: 2')).toHaveLength(1);
     expect(byName(p.root, 'span', 'Essence: 3')).toHaveLength(1);
     expect(byName(p.root, 'span', 'Scrap: 7')).toHaveLength(1);
-    expect(text).toContain('Still at risk');
+    expect(text).toContain('At risk');
+    expect(text).not.toContain('Still at risk');
     expect(text).not.toContain('you risk losing some of them');
     expect(text).not.toContain('In your pack:');
     expect(text).toContain('The Undercroft');
     expect(text).not.toContain('foes are fiercer');
-    expect(text).toContain('4 rooms with a floor boss at the end. Foes are from depth 15.');
-    expect(text).toContain(
-      'Your creatures catch their breath and heal 20% HP. Downed creatures revive to 10% HP.',
-    );
-    expect(text).toContain('Fights in the Undercroft reward double loot.');
-    expect(text).toContain("Once you go down, you fight to the end. If you're lucky,");
+    // The rules are one tap away on the "?" (the glossary's Undercroft), not a wall of words on the card.
+    expect(text).toContain('4 rooms, foes from depth 15, double loot.');
+    expect(text).not.toContain('catch their breath');
+    expect(text).not.toContain('you fight to the end');
     expect(text).toContain('Keep half of your pack if you are defeated.');
     expect(text).toContain('Keep your full pack.');
     expect(byClass(p.root, 'dungeon-descend')).toHaveLength(1);
@@ -118,9 +115,8 @@ describe('DungeonDescend', () => {
     });
     const text = visibleText(p.root);
     expect(text).toContain('The floor cracks open');
-    expect(text).toContain('Another floor waits below. Do you dare delve deeper?');
-    expect(text).toContain('Nothing new this time.');
+    expect(text).toContain('Nothing new.');
     expect(text).toContain('Your pack is empty, so there is nothing to lose.');
-    expect(text).toContain('3 rooms with a floor boss at the end. Foes are from depth 16.');
+    expect(text).toContain('3 rooms, foes from depth 16, double loot.');
   });
 });

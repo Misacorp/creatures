@@ -198,6 +198,21 @@ describe('the raid canvas', () => {
     expect(text).toMatch(/Decline/);
   });
 
+  it('a swap request shows the two creatures as rows with the swap mark between, and lights its two seats on the board', () => {
+    const sample = sampleOf('placing');
+    const p = draw(sample);
+    expect(byClass(p.root, 'selected')).toHaveLength(0);
+    p.click(seat(p, 0));
+    const drawer = byClass(p.root, 'pc-page')[0] as FakeElement;
+    expect(byClass(drawer, 'ro-name')).toHaveLength(2);
+    expect(byClass(drawer, 'rc-swap-mark')).toHaveLength(1);
+    // No second paragraph of prose: the seats are the rows' notes.
+    expect(visibleText(drawer)).not.toMatch(/Seats:/);
+    const request = [...sample.view.v2.swaps.incoming, ...sample.view.v2.swaps.outgoing][0];
+    const lit = byClass(p.root, 'selected').map((el) => el.getAttribute('data-slot'));
+    expect(lit.sort()).toEqual([String(request?.slotA), String(request?.slotB)].sort());
+  });
+
   it('opens an empty seat as a picker for your creatures', () => {
     const p = draw(sampleOf('before the weekend'));
     p.click(seat(p, 0));

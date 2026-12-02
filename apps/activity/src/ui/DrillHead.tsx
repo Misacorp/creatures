@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'preact/hooks';
  * (`onDrillKey`): the head only draws. `level` is the title's heading level (3 in a drawer; 4 under a card's
  * own heading). `scroll` brings the head to the top of the screen when the view opens (a drawer view that
  * was entered scrolled down); `focus` puts the focus on Back (the button that opened the view is gone, so
- * Escape would otherwise have nothing to hear it). The title is text. `word` is the button's visible word
+ * Escape would otherwise have nothing to hear it). The title is text; an empty one draws no heading (a drawer's first step, whose
+ * drawer already carries the name: the head then shows only its Back, which a canvas drawer leaves out). `word` is the button's visible word
  * ("Back" unless a page is opened from the valley, whose way back says "Valley").
  */
 export function DrillHead({
@@ -43,7 +44,11 @@ export function DrillHead({
   }, []);
   const Title = level === 3 ? 'h3' : 'h4';
   return (
-    <div ref={head} class="drill-head" data-leaves={leaves ? 'yes' : undefined}>
+    <div
+      ref={head}
+      class={title === '' ? 'drill-head drill-head-bare' : 'drill-head'}
+      data-leaves={leaves ? 'yes' : undefined}
+    >
       <button
         ref={back}
         type="button"
@@ -54,7 +59,7 @@ export function DrillHead({
         <span aria-hidden="true">‹</span> {word}
         <span class="visually-hidden"> {backLabel}</span>
       </button>
-      <Title class="drill-title">{title}</Title>
+      {title !== '' && <Title class="drill-title">{title}</Title>}
     </div>
   );
 }

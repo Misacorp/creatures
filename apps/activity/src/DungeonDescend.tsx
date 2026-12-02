@@ -8,15 +8,17 @@ import {
   DESCEND_EMPTY_PACK_HELP,
   DESCEND_HOME_BUTTON,
   DESCEND_HOME_LINE,
+  DESCEND_KEPT_HEADING,
+  DESCEND_RISK_HEADING,
   DESCEND_RISK_LINE,
   DESCEND_UNDER_HEADING,
-  descendIntro,
-  descendLines,
   descendTitle,
   packLine,
+  undercroftLine,
 } from './dungeon-text';
 import { packItems } from './dungeon-run';
 import type { DungeonAct, DungeonPack, DungeonPending } from './dungeon-types';
+import { ActionButton } from './ui/ActionButton';
 import { CountBadgeList, type CountItem } from './ui/CountBadge';
 import { GameIcon } from './ui/GameIcon';
 import { RevealShell } from './ui/RevealShell';
@@ -34,44 +36,29 @@ export function nothingBanked(banked: Descent['banked']): boolean {
 }
 
 /**
- * The descent card, after the floor boss (or an Undercroft floor boss on a cracked floor) has fallen: what
- * is banked now (safe), what stays at risk (the pack), what the Undercroft below is like, and two choices:
- * Descend, or head home with everything. It looks like the camp's card. Names and numbers are the
- * server's; picking is an act the screen above sends.
+ * What the way down shows, as pieces that take what to show and what to do: `DescendBody` (the depth, two columns of badges, Kept and At
+ * risk, and what the Undercroft is in one line with a "?" for its rules) and `DescendChoices` (Descend, then Head home, each with one
+ * line). `DungeonDescend` is the page's card; the Cave's drawer puts the choices at its foot. Names and numbers are the server's.
  */
-export function DungeonDescend({
+export function DescendBody({
   descent,
   pack,
   depth,
-  busy,
-  onAct,
 }: {
   descent: Descent;
   pack: DungeonPack;
   /** The run's depth (`state.depth`): the Undercroft's foes fight this much deeper (`depthBonus` a level). */
   depth: number;
-  busy: boolean;
-  onAct: (act: DungeonAct) => void;
 }) {
   const counts = useMemo(() => bankedCounts(descent.banked), [descent.banked]);
   const items = packItems(pack);
-  const lines = descendLines(descent, depth);
   return (
-    <RevealShell
-      id="dungeon-descend-heading"
-      title={descendTitle(descent)}
-      class="dungeon-descend"
-      pix
-      arrive
-      footer={<></>}
-    >
-      <p class="muted prose">{descendIntro(descent)}</p>
-
+    <>
       <div class="descend-ledger">
-        <section class="descend-part" aria-label="Banked now">
-          <h4>Banked now</h4>
+        <section class="descend-part" aria-label={DESCEND_KEPT_HEADING}>
+          <h4>{DESCEND_KEPT_HEADING}</h4>
           {nothingBanked(descent.banked) ? (
-            <p class="muted">Nothing new this time.</p>
+            <p class="muted">Nothing new.</p>
           ) : (
             <>
               {descent.banked.gear.length > 0 && (
@@ -90,9 +77,9 @@ export function DungeonDescend({
           )}
         </section>
 
-        <section class="descend-part" aria-label="Still at risk">
+        <section class="descend-part" aria-label={DESCEND_RISK_HEADING}>
           <h4>
-            Still at risk <GlossaryTag entry="dungeon-pack" look="help" />
+            {DESCEND_RISK_HEADING} <GlossaryTag entry="dungeon-pack" look="help" />
           </h4>
           {items.length === 0 ? (
             <p class="muted">{DESCEND_EMPTY_PACK_HELP}</p>
@@ -106,42 +93,76 @@ export function DungeonDescend({
         <h4 class="descend-under-heading">
           <GameIcon icon={{ kind: 'glyph', id: 'map-descend' }} scale={2} />
           <span>{DESCEND_UNDER_HEADING}</span>
+          <GlossaryTag entry="undercroft" look="help" />
         </h4>
-        <ul class="descend-lines prose">
-          {lines.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <p class="descend-line">{undercroftLine(descent, depth)}</p>
       </section>
+    </>
+  );
+}
 
-      <div class="descend-choices">
-        <div class="descend-choice">
-          <button
-            type="button"
-            class="primary descend-go"
-            disabled={busy}
-            onClick={() => {
-              onAct({ type: 'descend' });
-            }}
-          >
-            {DESCEND_BUTTON}
-          </button>
-          <p class="muted prose">{DESCEND_RISK_LINE}</p>
-        </div>
-        <div class="descend-choice">
-          <button
-            type="button"
-            class="descend-home"
-            disabled={busy}
-            onClick={() => {
-              onAct({ type: 'home' });
-            }}
-          >
-            {DESCEND_HOME_BUTTON}
-          </button>
-          <p class="muted prose">{DESCEND_HOME_LINE}</p>
-        </div>
+/** Descend (the gold one), then heading home (plain, last), each with the one line that says what it costs or keeps. */
+export function DescendChoices({
+  busy,
+  onAct,
+}: {
+  busy: boolean;
+  onAct: (act: DungeonAct) => void;
+}) {
+  return (
+    <div class="descend-choices">
+      <div class="descend-choice">
+        <ActionButton
+          label={DESCEND_BUTTON}
+          wide
+          disabled={busy}
+          onClick={() => {
+            onAct({ type: 'descend' });
+          }}
+        />
+        <p class="muted small">{DESCEND_RISK_LINE}</p>
       </div>
+      <div class="descend-choice">
+        <ActionButton
+          label={DESCEND_HOME_BUTTON}
+          wide
+          quiet
+          disabled={busy}
+          onClick={() => {
+            onAct({ type: 'home' });
+          }}
+        />
+        <p class="muted small">{DESCEND_HOME_LINE}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The descent card of the page, after the floor boss (or an Undercroft floor boss on a cracked floor) has fallen. */
+export function DungeonDescend({
+  descent,
+  pack,
+  depth,
+  busy,
+  onAct,
+}: {
+  descent: Descent;
+  pack: DungeonPack;
+  depth: number;
+  busy: boolean;
+  onAct: (act: DungeonAct) => void;
+}) {
+  return (
+    <RevealShell
+      id="dungeon-descend-heading"
+      title={descendTitle(descent)}
+      class="dungeon-descend"
+      pix
+      arrive
+      footer={<></>}
+    >
+      <DescendBody descent={descent} pack={pack} depth={depth} />
+      <DescendChoices busy={busy} onAct={onAct} />
     </RevealShell>
   );
 }

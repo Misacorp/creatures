@@ -29,10 +29,9 @@ import { parseDungeonAct, parseDungeonReplay } from './dungeon-parse';
 import {
   DESCEND_BUTTON,
   DESCEND_HOME_BUTTON,
-  catchBreathText,
-  reviveText,
-  descendIntro,
-  descendLines,
+  undercroftLine,
+  DESCEND_KEPT_HEADING,
+  DESCEND_RISK_HEADING,
   descendTitle,
   DESCEND_UNDER_HEADING,
   DESCEND_RISK_LINE,
@@ -64,38 +63,24 @@ describe('the descent card words', () => {
   it('titles the card by what fell', () => {
     expect(descendTitle(descent)).toBe('Depth 15 unlocked');
     expect(descendTitle({ level: 2, newDepth: 15 })).toBe('The floor cracks open');
-    expect(descendIntro(descent)).toBe(
-      'You beat the floor boss and achieved a new depth. Do you dare delve deeper?',
-    );
-    expect(descendIntro({ level: 2, newDepth: 15 })).toBe(
-      'Another floor waits below. Do you dare delve deeper?',
-    );
     expect(DESCEND_UNDER_HEADING).toBe('The Undercroft');
   });
 
-  it("says the level's rooms, the foes' depth, the breath and the loot, from what the server sent", () => {
-    expect(catchBreathText(2000)).toBe('20% HP');
-    expect(reviveText(1000)).toBe('10% HP');
+  it("says the level's rooms, the foes' depth and the loot in one line, from what the server sent", () => {
     // The sample run fights at depth 14; one level of depthBonus 1 puts the foes at depth 15.
-    expect(descendLines(descent, 14)).toEqual([
-      '4 rooms with a floor boss at the end. Foes are from depth 15.',
-      'Your creatures catch their breath and heal 20% HP. Downed creatures revive to 10% HP.',
-      'Fights in the Undercroft reward double loot.',
-      "Once you go down, you fight to the end. If you're lucky, finding a camp may give you a chance to return safely.",
-    ]);
+    expect(undercroftLine(descent, 14)).toBe('4 rooms, foes from depth 15, double loot.');
     // A deeper level is fiercer again: depth plus the bonus for each level, as the server scales it.
-    expect(descendLines({ ...descent, level: 2, floors: 3 }, 14)[0]).toBe(
-      '3 rooms with a floor boss at the end. Foes are from depth 16.',
+    expect(undercroftLine({ ...descent, level: 2, floors: 3 }, 14)).toBe(
+      '3 rooms, foes from depth 16, double loot.',
     );
-    expect(descendLines({ ...descent, depthBonus: 3, level: 2 }, 10)[0]).toContain(
-      'Foes are from depth 16.',
+    expect(undercroftLine({ ...descent, depthBonus: 3, level: 2 }, 10)).toContain(
+      'foes from depth 16',
     );
-    expect(descendLines({ ...descent, floors: 1 }, 14)[0]).toContain('1 room with a floor boss');
-    // A descent that sends no revive promises none (combat v2 sends the revive too, decision 2026-11-04).
-    const none = descendLines({ ...descent, reviveBp: 0 }, 14)[1];
-    expect(none).toBe('Your standing creatures catch their breath and heal 20% HP.');
+    expect(undercroftLine({ ...descent, floors: 1 }, 14)).toContain('1 room,');
     // A different multiplier is said as such.
-    expect(descendLines(descent, 14, 3)[2]).toBe('Fights in the Undercroft reward 3× loot.');
+    expect(undercroftLine(descent, 14, 3)).toBe('4 rooms, foes from depth 15, 3× loot.');
+    expect(DESCEND_KEPT_HEADING).toBe('Kept');
+    expect(DESCEND_RISK_HEADING).toBe('At risk');
     expect(DESCEND_BUTTON).toBe('Descend');
     expect(DESCEND_HOME_BUTTON).toBe('Head home with your pack');
     expect(DESCEND_RISK_LINE).toBe('Keep half of your pack if you are defeated.');

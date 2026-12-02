@@ -62,6 +62,7 @@ export function SummaryFrame({
   title,
   badge,
   footer,
+  titleShown = true,
   children,
 }: {
   mode: SummaryMode;
@@ -69,6 +70,11 @@ export function SummaryFrame({
   title: string;
   badge?: ComponentChildren;
   footer?: ComponentChildren;
+  /**
+   * Draw the title and badge. Off for a card that opens under a row which already says them (a stage's row: "Stage 1 · 61% of its HP ·
+   * Cleared"): the title stays for assistive technology, said once on screen.
+   */
+  titleShown?: boolean;
   children: ComponentChildren;
 }) {
   if (mode === 'reveal') {
@@ -80,9 +86,9 @@ export function SummaryFrame({
   }
   return (
     <section class="rs-embed pix-panel" aria-labelledby={id}>
-      <h4 id={id}>
+      <h4 id={id} class={titleShown ? undefined : 'visually-hidden'}>
         {title}
-        {badge !== undefined && <> {badge}</>}
+        {titleShown && badge !== undefined && <> {badge}</>}
       </h4>
       {children}
       {footer}

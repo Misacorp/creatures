@@ -304,7 +304,7 @@ button.camp-home-button {
   font-size: var(--fs-small);
 }
 
-/* --- The descent card: what is banked, what is at risk, what lies below, and two choices --- */
+/* --- The way down: what is kept, what is at risk, what lies below, and two choices --- */
 
 .descend-part {
   margin: 0.5rem 0;
@@ -319,7 +319,7 @@ button.camp-home-button {
   margin: 0.25rem 0;
 }
 
-/* Banked now and still at risk: two columns, one under the other on the narrowest phones. */
+/* Kept and at risk: two columns, one under the other on the narrowest phones. */
 .descend-ledger {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -360,22 +360,16 @@ button.camp-home-button {
   font-size: var(--fs-row);
 }
 
-.descend-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.descend-line {
   margin: 0;
-  padding-left: 1.125rem;
   font-size: var(--fs-row);
-  line-height: 1.35;
 }
 
-/* Descend and Head home with your pack side by side, each with its help text under it. */
+/* Descend (gold) and Head home (plain) one under the other, each with its one line; at a drawer's foot or in the card. */
 .descend-choices {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
-  margin-top: 0.75rem;
   text-align: center;
 }
 
@@ -386,25 +380,14 @@ button.camp-home-button {
 }
 
 .descend-choice p {
-  margin: 0 0 0.25rem;
-  font-size: var(--fs-small);
+  margin: 0;
 }
 
-button.descend-go,
-button.descend-home {
-  width: 100%;
-  min-height: 3rem;
-  padding-inline: 0.5rem;
-  font-size: var(--fs-row);
+.dungeon-descend .descend-choices {
+  margin-top: 0.75rem;
 }
 
-button.descend-home {
-  background: transparent;
-  color: var(--bone);
-  box-shadow: inset 0 0 0 var(--px) var(--haze);
-}
-
-/* The narrowest phones: banked and at risk stack. */
+/* The narrowest phones: kept and at risk stack. */
 @media (max-width: 340px) {
   .descend-ledger {
     grid-template-columns: minmax(0, 1fr);
@@ -431,4 +414,22 @@ button.descend-home {
 /* A curse is a keepsake chip with the bad red at its end instead of the keepsakes' purple. */
 button.run-keepsake.run-curse {
   box-shadow: inset calc(var(--px) * -1) 0 0 var(--bad);
+}
+
+/* The camp's choices: one under the other, Rest the gold one, heading home plain and last (in the card, or pinned at a drawer's foot). */
+.camp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.camp-actions .camp-home {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+}
+
+/* The way down and the result, in a drawer: the outcome as the body's first line (the drawer's own title names the place). */
+.descend-title,
+.result-heading {
+  margin: 0;
 }

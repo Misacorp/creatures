@@ -36,8 +36,6 @@ import { shownRun, type CaveView } from './hold';
 import { nowLine, playingRoom, type NowLine, type PlayingRoom } from './now-line';
 import {
   LeftPanelBody,
-  leftIsWizard,
-  rightIsWizard,
   RightPanelBody,
   leftTitle,
   rightTitle,
@@ -131,8 +129,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
   });
   const { right, left, setRight, setLeft } = drawers;
   const [hint, setHint] = useState<string | null>(null);
-  // A picker is open as a step of the creature drawer: a phone's page then has no head of its own, the step has its Back.
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
@@ -216,7 +212,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
     onWatch: props.onWatch,
     onRetry: props.onRetry,
     onSeeLast: props.onSeeLast,
-    onPickerOpen: setPickerOpen,
     closeRight,
     closeLeft: drawers.closeLeft,
     openRight: (panel) => {
@@ -357,10 +352,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard:
-            rightIsWizard(right.panel) ||
-            right.panel.kind === 'page' ||
-            (right.panel.kind === 'mine' && pickerOpen),
+          wizard: true,
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };
@@ -371,7 +363,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: leftTitle(left.panel),
           children: <LeftPanelBody ctx={ctx} panel={left.panel} />,
           onClose: drawers.closeLeft,
-          wizard: leftIsWizard(left.panel),
+          wizard: true,
           returnFocusTo: left.from,
           backLabel: 'to the cave',
         };

@@ -66,17 +66,53 @@ interface Props {
  * in plain words, the rewards (a badge for each kind earned: the Essence counts up, and the gear then pops
  * in), the route (the map, or the list of rooms it went through), the team with each creature's experience
  * and the keepsakes the run held. "Watch again" plays the run once more from the server's stored events.
- * All names are drawn as text.
+ * All names are drawn as text. The pieces stand apart so a place can put the title and the buttons where
+ * they belong: `ResultTitle`, `DungeonResultBody` (the summary down to the keepsakes) and `ResultActions`
+ * (Try again, the gold one, then Watch again); `DungeonResults` is the page's card.
  */
-export function DungeonResults({
+export function ResultTitle({ run }: { run: DungeonRunSummary }) {
+  return <span class={`result-title ${resultTone(run)}`}>{resultTitle(run)}</span>;
+}
+
+export function ResultActions({
+  canRetry,
+  busy,
+  onWatch,
+  onRetry,
+}: Pick<Props, 'canRetry' | 'busy' | 'onWatch' | 'onRetry'>) {
+  return (
+    <p class="button-row dungeon-result-buttons">
+      {canRetry && (
+        <button type="button" class="primary" disabled={busy} onClick={onRetry}>
+          Try again
+        </button>
+      )}
+      <button type="button" disabled={busy} onClick={onWatch}>
+        Watch again
+      </button>
+    </p>
+  );
+}
+
+export function DungeonResults(props: Props) {
+  const { run, busy, canRetry, onWatch, onRetry } = props;
+  return (
+    <RevealShell
+      id="dungeon-result-heading"
+      title={<ResultTitle run={run} />}
+      class="dungeon-result"
+      footer={<ResultActions canRetry={canRetry} busy={busy} onWatch={onWatch} onRetry={onRetry} />}
+    >
+      <DungeonResultBody {...props} />
+    </RevealShell>
+  );
+}
+
+export function DungeonResultBody({
   run,
   today,
   offset,
-  canRetry,
-  busy,
   error,
-  onWatch,
-  onRetry,
   initialView,
   showMap = true,
 }: Props) {
@@ -94,23 +130,7 @@ export function DungeonResults({
     ...supplyCounts(droppedSupplies(rewards)),
   ];
   return (
-    <RevealShell
-      id="dungeon-result-heading"
-      title={<span class={`result-title ${resultTone(run)}`}>{resultTitle(run)}</span>}
-      class="dungeon-result"
-      footer={
-        <p class="button-row dungeon-result-buttons">
-          <button type="button" disabled={busy} onClick={onWatch}>
-            Watch again
-          </button>
-          {canRetry && (
-            <button type="button" class="primary" disabled={busy} onClick={onRetry}>
-              Try again
-            </button>
-          )}
-        </p>
-      }
-    >
+    <>
       <p role="status" class="result-summary">
         {resultSummary(run)}
         {run.landmark && (
@@ -178,7 +198,7 @@ export function DungeonResults({
       <DungeonNext today={today} offset={offset} />
 
       {error !== null && <Alert level="alert">{error}</Alert>}
-    </RevealShell>
+    </>
   );
 }
 

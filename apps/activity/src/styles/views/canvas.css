@@ -237,6 +237,12 @@
   display: none;
 }
 
+/* A first step with no title of its own and no Back to draw: nothing is left of its head. */
+.pc-side:not([data-keepback]) .drill-head-bare[data-leaves],
+.pc-page:not([data-keepback]) .drill-head-bare[data-leaves] {
+  display: none;
+}
+
 /* A phone's page. */
 .pc-page {
   flex: 1;

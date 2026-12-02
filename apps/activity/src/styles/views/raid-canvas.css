@@ -275,6 +275,16 @@
   min-width: 0;
 }
 
+/* A swap request: the asker's creature, the swap mark, then yours; the mark is a quiet gold centre piece between two rows. */
+.rc-swap-mark {
+  display: flex;
+  justify-content: center;
+}
+
+.rc-swap-empty {
+  margin: 0;
+}
+
 .rc-actions {
   display: flex;
   flex-wrap: wrap;

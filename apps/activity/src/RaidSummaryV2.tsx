@@ -93,6 +93,8 @@ export function RaidSummaryCardV2({
       id={id}
       title={stageTitle(stats)}
       badge={<OutcomeBadge cleared={stats.cleared} />}
+      // A stage's card opens under its row, which says the stage, its share of the boss's HP and whether it was cleared: said once.
+      titleShown={mode === 'reveal'}
       footer={
         <SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} watchLabel="Watch" />
       }
@@ -105,7 +107,7 @@ export function RaidSummaryCardV2({
             </div>
           )}
           <p class={stats.kill ? 'rs-hero-title' : 'rs-hero-title held'}>{boss.name}</p>
-          <p class="rs-hero-line prose">{heroLineV2(stats)}</p>
+          {mode === 'reveal' && <p class="rs-hero-line prose">{heroLineV2(stats)}</p>}
           <SegmentBar
             size="boss"
             current={boss.hpEnd}

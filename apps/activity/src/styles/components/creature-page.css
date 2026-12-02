@@ -227,20 +227,6 @@ button.ip-act {
   min-width: 0;
 }
 
-.fc-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.fc-head-text {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
-  justify-items: start;
-}
-
 .fc-talents {
   display: grid;
   gap: 0.375rem;

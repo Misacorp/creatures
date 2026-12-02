@@ -19,14 +19,15 @@ import { baseOption, pickerOptions, toPickerCreature, type PickerOption } from '
 import { RaidNews } from '../RaidNews';
 import { RaidTimeline } from '../RaidTimeline';
 import type { RaidPhaseId, RaidView, RowSlotView } from '../raid-api';
-import { incomingText, litMove, outgoingText, placeTextV2 } from '../raid-board-v2';
+import { litMove, placeTextV2 } from '../raid-board-v2';
 import { rankLabel } from '../raid-progress';
-import type { BossMoveV2, RaidV2View } from '../raid-v2-api';
+import type { BossMoveV2, RaidV2View, SwapV2 } from '../raid-v2-api';
 import { StageResultRow } from '../StageResultRow';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { ActionButton } from '../ui/ActionButton';
 import { BossHead } from '../ui/BossHead';
 import { CreatureList } from '../ui/CreatureList';
+import { GameIcon } from '../ui/GameIcon';
 import { MoveTile } from '../ui/MoveTile';
 import { Tag } from '../ui/Tag';
 import { TrackStrip } from '../ui/TrackStrip';
@@ -75,8 +76,6 @@ export interface PanelCtx {
   cancelSwap: (id: string) => void;
   setAbility: (id: ActionId) => void;
   setAutofire: (on: boolean) => void;
-  /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
-  onPickerOpen: (open: boolean) => void;
   openRight: (panel: RightPanel | null) => void;
   openLeft: (panel: LeftPanel | null) => void;
   watch: (phase: RaidPhaseId) => void;
@@ -146,7 +145,6 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
       creature={creature}
       configure={ctx.configure}
       parts={ctx.canEdit ? OPEN_PARTS : LOCKED_PARTS}
-      onPickerOpen={ctx.onPickerOpen}
       notes={
         <>
           {out && <p class="muted small">Out this weekend: it cannot be placed.</p>}
@@ -285,6 +283,7 @@ function TheirsPanel({ ctx, slot }: { ctx: PanelCtx; slot: number }) {
         species={c.species}
         name={c.name}
         level={c.level}
+        shiny={c.shiny === true}
         line={`${c.ownerName} · ${place(slot)}`}
         knack={entry?.knackName == null ? null : { name: entry.knackName }}
         talents={talents}
@@ -340,7 +339,6 @@ function MovePanel({ ctx, moveId }: { ctx: PanelCtx; moveId: string }) {
   return (
     <PanelBody>
       <div class="rc-stack">
-        <strong class="pix">{help.name}</strong>
         <p class="muted small">{help.label}</p>
         <p>{help.what}</p>
         <p>{help.rhythm}</p>
@@ -361,7 +359,23 @@ function MovePanel({ ctx, moveId }: { ctx: PanelCtx; moveId: string }) {
   );
 }
 
-/** A swap request: who asks, which seats, Accept or Decline (or Cancel for the asker). */
+/** One creature of a request as a row of the shared list (an empty seat has none). */
+function swapRow(
+  c: NonNullable<SwapV2['creatureA']>,
+  who: string,
+  seat: string,
+  id: string,
+): PickerOption {
+  return {
+    ...baseOption({ id, species: c.species, nickname: c.name, level: c.level }),
+    note: `${who} · ${seat}`,
+  };
+}
+
+/**
+ * A swap request: the two creatures as two rows of the shared list with the swap mark between them (the seats are the rows' notes, and
+ * both are lit on the board while this is open), then Accept (the gold one) and Decline, or Cancel request for the asker.
+ */
 function SwapPanel({ ctx, id }: { ctx: PanelCtx; id: string }) {
   const grid = { rows: ctx.v2.rows, cols: ctx.v2.cols };
   const incoming = ctx.v2.swaps.incoming.find((r) => r.id === id);
@@ -374,10 +388,21 @@ function SwapPanel({ ctx, id }: { ctx: PanelCtx; id: string }) {
       </PanelBody>
     );
   }
-  const seats =
-    request.creatureB === null
-      ? ''
-      : `${placeTextV2(request.slotA, grid)} and ${placeTextV2(request.slotB, grid)}`;
+  const seatA = placeTextV2(request.slotA, grid);
+  const seatB = placeTextV2(request.slotB, grid);
+  const first = request.creatureA;
+  const second = request.creatureB;
+  const rows = (c: SwapV2['creatureA'], who: string, seat: string, key: string) =>
+    c === null ? (
+      <p class="muted rc-swap-empty">{`${seat}: an empty seat`}</p>
+    ) : (
+      <CreatureList
+        class="flat"
+        options={[swapRow(c, who, seat, key)]}
+        chips={false}
+        selection={{ mode: 'show', label: `${who}'s creature` }}
+      />
+    );
   return (
     <PanelBody
       footer={
@@ -416,9 +441,17 @@ function SwapPanel({ ctx, id }: { ctx: PanelCtx; id: string }) {
         )
       }
     >
-      <div class="rc-stack">
-        <p>{incoming !== undefined ? incomingText(incoming, grid) : outgoingText(request, grid)}</p>
-        {seats !== '' && <p class="muted small">{`Seats: ${seats}.`}</p>}
+      <div class="rc-stack rc-swap">
+        <p class="muted small">
+          {incoming !== undefined ? `${request.from} asks to swap.` : `Waiting for ${request.to}.`}
+        </p>
+        {first === null
+          ? null
+          : rows(first, incoming !== undefined ? request.from : 'You', seatA, 'swap-a')}
+        <span class="rc-swap-mark" role="img" aria-label="for">
+          <GameIcon icon={{ kind: 'glyph', id: 'swap' }} scale={3} />
+        </span>
+        {rows(second, incoming !== undefined ? 'You' : request.to, seatB, 'swap-b')}
       </div>
     </PanelBody>
   );

@@ -155,8 +155,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     props.start?.left === undefined ? null : { panel: props.start.left, from: null },
   );
   const [litId, setLitId] = useState<string | null>(null);
-  // A picker is open as a step of the creature drawer: a phone's page then has no head of its own, the step has its Back.
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [litSlot, setLitSlot] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [announcement, announce] = useState('');
@@ -258,7 +256,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           cancelSwap: actions.cancelSwap,
           setAbility: actions.setAbility,
           setAutofire: actions.setAutofire,
-          onPickerOpen: setPickerOpen,
           openRight: (panel) => {
             setRight(panel === null ? null : { panel, from: null });
             if (panel?.kind === 'move') setLitId(panel.moveId);
@@ -294,7 +291,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: right.panel.kind === 'page' || (right.panel.kind === 'mine' && pickerOpen),
+          wizard: true,
           returnFocusTo: right.from,
           backLabel: 'to the raid',
         };
@@ -492,6 +489,11 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     if (paint !== undefined) seatCues.set(s.slot, { ...seatCues.get(s.slot), ...paint });
   }
   const swaps = swapMarks(v2.swaps, party?.row ?? []);
+  const openPanel = right?.panel;
+  const swapOpen =
+    openPanel?.kind === 'swap'
+      ? [...v2.swaps.incoming, ...v2.swaps.outgoing].find((r) => r.id === openPanel.id)
+      : undefined;
   const bySlot = new Map((party?.row ?? []).map((s) => [s.slot, s]));
   const boardModels: BoardRowModel[] = gridRowsV2(grid).map((row, rowIndex) => ({
     zone: row.zone,
@@ -508,9 +510,12 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
       );
       const occupant = model.occupant;
       const bare = config.seatPlates === 'mine' && occupant !== null && !occupant.mine;
+      // The seats of a swap request lit while its drawer is open, with the picked ring a tapped creature's seat has.
+      const asked = swapOpen !== undefined && (swapOpen.slotA === n || swapOpen.slotB === n);
       const selected =
-        (right?.panel.kind === 'mine' || right?.panel.kind === 'page') &&
-        slot.creature?.creatureId === right.panel.creatureId
+        asked ||
+        ((right?.panel.kind === 'mine' || right?.panel.kind === 'page') &&
+          slot.creature?.creatureId === right.panel.creatureId)
           ? true
           : right?.panel.kind === 'theirs' && right.panel.slot === n
             ? true
