@@ -40,4 +40,20 @@ export function nudgePlates(view: HTMLElement): void {
       else plate.setAttribute('data-clipped', 'yes');
     }
   }
+  // A plate inside a big thing (a room) that a plate of a smaller thing covers is left out: the smaller thing is the one that is hard
+  // to name by its place, and the room's name is still its button's.
+  const plates = Array.from(view.querySelectorAll<HTMLElement>('.cv-plate'));
+  const outer = plates.filter((p) => !p.classList.contains('cv-plate-in'));
+  for (const plate of plates) {
+    if (!plate.classList.contains('cv-plate-in') || plate.hasAttribute('data-clipped')) continue;
+    const a = plate.getBoundingClientRect();
+    const covered = outer.some((o) => {
+      const b = o.getBoundingClientRect();
+      return (
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+        Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+      );
+    });
+    if (covered) plate.setAttribute('data-clipped', 'yes');
+  }
 }

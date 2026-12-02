@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
+
+ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
+
+**Decision.** In the House canvas a focused room is drawn at the largest whole scale that fits the stage beside a drawer (never under 1), centred in what the drawer leaves clear, with the real house drawn dimmed around it (neighbouring rooms, sky above, lawn below) so the stage is always full. The cutaway takes the largest whole scale (phone 2, wide 4 at most) at which the building's height fits the stage, never under 2, and opens centred on the Hearth: a building that fits both ways does not pan, the rest pan sideways, and one taller than the stage even at 2 (the estate) pans up and down as well. Scale 1, the whole house, is the dev-only `overview` alternative. A catalogue tile's card is a step of the drawer, not a popover.
+
+**Reasoning.** A room is 112 x 64 scene px, so it cannot fill a tall phone by scaling; extending the real house keeps the pixel scale of the other interiors (a wall-and-floor extension looked like a box in wallpaper). Fitting by height keeps the house large and never pans up and down; the estate (about 1,800 scene px wide) cannot fit a phone's width at any readable scale (rooms would be 18 px tall, under any tap target), so a pan stays and the pan hint is made readable; scale 1 was tried as the default and dropped (the estate's spots were 12 px and its plates collided). A room is sized and centred beside a drawer so a drawer never hides it. The shared pattern bans a sheet over a drawer, so the card is a step.
+
 ## 2026-12-01: Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 
 ID: `2026-12-01-walker-leftovers-in-the-raid-and` · Status: current · Amends: `2026-12-01-a-shared-44-px-tap-box`

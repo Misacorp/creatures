@@ -24,9 +24,17 @@ export interface CataloguePanelProps {
   /** The last load failed: say so and offer a retry. */
   failed: boolean;
   onRetry: () => void;
+  /**
+   * The canvas's way (`docs/design/ux-patterns.md`, "no sheet over a drawer"): the tile picked is held by the host, which draws its card
+   * as a step (beside the list in the other drawer, or in the list's place on a phone). Absent: the card is a popover over the list
+   * (the House page of the flag-off game).
+   */
+  onTile?: (tile: CatalogueTile | null) => void;
+  /** The tile the host shows the card of (its ring in the grid). */
+  selectedTile?: string | null;
 }
 
-function Picture({ tile }: { tile: CatalogueTile }) {
+export function Picture({ tile }: { tile: CatalogueTile }) {
   return tile.picture.kind === 'house' ? (
     <HouseThumb id={tile.picture.id} silhouette={tile.unknown} />
   ) : (
@@ -46,7 +54,7 @@ function cellOf(tile: CatalogueTile): SupplyCell {
   };
 }
 
-function TileCard({ tile }: { tile: CatalogueTile }) {
+export function TileCard({ tile }: { tile: CatalogueTile }) {
   const counts =
     tile.placed === null ? String(tile.owned) : `${String(tile.owned)} / ${String(tile.placed)}`;
   return (
@@ -122,7 +130,13 @@ function Tiles({
  * accordions, what is not found yet as a silhouette. A tile opens a popover with its name, set, where it comes from
  * and the counts. Data in, callbacks out: it fetches nothing.
  */
-export function CataloguePanel({ catalogue, failed, onRetry }: CataloguePanelProps) {
+export function CataloguePanel({
+  catalogue,
+  failed,
+  onRetry,
+  onTile,
+  selectedTile = null,
+}: CataloguePanelProps) {
   const [kind, setKind] = useState<CatalogueKind>('furniture');
   const [open, setOpen] = useState<{ id: string; tile: CatalogueTile } | null>(null);
   const anchor = useRef<HTMLButtonElement | null>(null);
@@ -144,6 +158,7 @@ export function CataloguePanel({ catalogue, failed, onRetry }: CataloguePanelPro
       </div>
     );
   }
+  const shownId = onTile === undefined ? (open?.id ?? null) : selectedTile;
   const { found, total } = catalogueTotals(catalogue);
   const groups = catalogueGroups(catalogue, kind);
   const label = CATALOGUE_KINDS.find((k) => k.id === kind)?.label ?? kind;
@@ -154,6 +169,10 @@ export function CataloguePanel({ catalogue, failed, onRetry }: CataloguePanelPro
   const choose = (id: string, button: HTMLButtonElement) => {
     anchor.current = button;
     const tile = groups.flatMap((g) => g.tiles).find((t) => t.id === id);
+    if (onTile !== undefined) {
+      onTile(selectedTile === id || tile === undefined ? null : tile);
+      return;
+    }
     setOpen(open?.id === id || tile === undefined ? null : { id, tile });
   };
   return (
@@ -168,10 +187,11 @@ export function CataloguePanel({ catalogue, failed, onRetry }: CataloguePanelPro
         onChange={(next) => {
           setKind(next);
           setOpen(null);
+          onTile?.(null);
         }}
       />
       {groups.length === 1 && groups[0] !== undefined ? (
-        <Tiles group={groups[0]} label={label} open={open?.id ?? null} onOpen={choose} />
+        <Tiles group={groups[0]} label={label} open={shownId} onOpen={choose} />
       ) : (
         groups.map((group, index) => (
           <Accordion
@@ -183,7 +203,7 @@ export function CataloguePanel({ catalogue, failed, onRetry }: CataloguePanelPro
             headingLevel={3}
             defaultOpen={index === firstWithFinds}
           >
-            <Tiles group={group} label={group.title} open={open?.id ?? null} onOpen={choose} />
+            <Tiles group={group} label={group.title} open={shownId} onOpen={choose} />
           </Accordion>
         ))
       )}

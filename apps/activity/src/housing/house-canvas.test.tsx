@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_STATE } from '../creature-card-sample';
 import { byClass, byName, createPage, visibleText, type FakeElement, type Page } from '../test-dom';
-import { SAMPLE_NOW, sampleHouse, sampleList, sampleOwn } from './house-sample';
+import { SAMPLE_NOW, sampleCatalogue, sampleHouse, sampleList, sampleOwn } from './house-sample';
 
 /**
  * The valley's House with housing on, drawn as a place's canvas (`HousePlace` with `canvas`, "A place is a canvas"): the house is the
@@ -14,12 +14,12 @@ vi.mock('./housing-api', async (importOriginal) => ({
   fetchOwnHouse: () => Promise.resolve({ house: sampleHouse(), own: sampleOwn('rich') }),
   fetchHouse: () => Promise.resolve({ house: sampleHouse() }),
   fetchHouses: () => Promise.resolve(sampleList()),
-  fetchCatalogue: () => Promise.reject(new Error('not needed here')),
+  fetchCatalogue: () => Promise.resolve(sampleCatalogue()),
   markSeen: () => Promise.resolve(),
 }));
 
 const { HousePlace } = await import('./HousePlace');
-const { canvasFocusScale } = await import('./RoomFocus');
+const { aroundPlace, canvasFocusScale } = await import('./RoomFocus');
 
 let page: Page | null = null;
 
@@ -87,19 +87,23 @@ describe('the House place as a canvas', () => {
 
   it('puts one name plate on every room, the mailbox and the workbench, and one on each collection button', async () => {
     const p = await open();
-    const plates = plateTexts(p.root);
+    const plates = plateTexts(first(byClass(p.root, 'house-scene')));
     for (const name of ['Hearth', 'Loft', 'Mailbox', 'Workbench']) {
       expect(
         plates.filter((t) => t === name),
         name,
       ).toHaveLength(1);
     }
-    for (const name of ['Build', 'Catalogue', 'Visit', 'Journal', 'Stats']) {
+    // The tools (the shared `CanvasTools`, in the overlay) wear one plate each: Build, Bench (the workbench), Looks, Catalogue, Visit, the Mailbox
+    // while gifts wait (the sample has gifts) and the Books behind one tool.
+    const toolPlates = plateTexts(first(byClass(p.root, 'pc-tools')));
+    for (const name of ['Build', 'Bench', 'Looks', 'Catalogue', 'Visit', 'Mailbox', 'Books']) {
       expect(
-        plates.filter((t) => t === name),
+        toolPlates.filter((t) => t === name),
         name,
       ).toHaveLength(1);
     }
+    expect(toolPlates).not.toContain('Journal');
     // One plate per clickable thing: every room button and every fixture holds exactly one.
     for (const el of [...byClass(p.root, 'house-room'), ...byClass(p.root, 'house-fixture')]) {
       expect(byClass(el, 'cv-plate'), el.getAttribute('aria-label') ?? '').toHaveLength(1);
@@ -134,11 +138,14 @@ describe('the House place as a canvas', () => {
     expect(page1.getAttribute('aria-label')).toBe('Mailbox');
     p.click(first(byClass(p.root, 'drill-back')));
     await settle(p);
-    p.click(first(byName(p.root, 'button', /^Journal, /)));
+    // The books are one tool; Journal is a row of its drawer, then a step with Back to the list.
+    p.click(first(byName(p.root, 'button', /^Books, /)));
     await settle(p);
     const page2 = first(byClass(p.root, 'pc-page'));
     expect(page2.getAttribute('data-side')).toBe('left');
-    expect(visibleText(page2)).toContain('The journal page');
+    p.click(first(byName(p.root, 'button', /^Journal/)));
+    await settle(p);
+    expect(visibleText(first(byClass(p.root, 'pc-page')))).toContain('The journal page');
   });
 
   it('focuses a room with a plate on each spot, and a spot opens its choices in the right panel', async () => {
@@ -157,8 +164,22 @@ describe('the House place as a canvas', () => {
     expect(byName(p.root, 'button', /^Empty/).length).toBeGreaterThan(0);
   });
 
-  it('opens a look (the roof) as the right panel, from the strip under the scene', async () => {
+  it('shows no greyed gold button on a spot that already is what it would be set to', async () => {
     const p = await open();
+    p.click(first(byName(p.root, 'button', /^Hearth/)));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Small floor: Cosy Chair/)));
+    await settle(p);
+    // Choosing "Empty" on a spot holding the chair offers "Empty the spot"; choosing the chair itself (already here) offers nothing.
+    expect(byName(p.root, 'button', /^Place here|^Move here/)).toHaveLength(0);
+    expect(byName(p.root, 'button', /Already/)).toHaveLength(0);
+  });
+
+  it('opens a look (the roof) as the right panel, from the Looks tool (no strip under the scene)', async () => {
+    const p = await open();
+    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips')).toHaveLength(0);
+    p.click(first(byName(p.root, 'button', /^Looks, /)));
+    await settle(p);
     p.click(first(byName(p.root, 'button', /^Roof look: /)));
     await settle(p);
     expect(first(byClass(p.root, 'pc-page')).getAttribute('data-side')).toBe('right');
@@ -195,7 +216,9 @@ describe('the House place as a canvas', () => {
     // The room fills the stage (a canvas), and its look chips are the strip under it, not inside the stage.
     expect(first(byClass(p.root, 'house-focus')).getAttribute('data-canvas')).toBe('yes');
     expect(byClass(first(byClass(p.root, 'hc-stage')), 'house-chips')).toHaveLength(0);
-    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips').length).toBeGreaterThan(0);
+    expect(byClass(first(byClass(p.root, 'pc-below')), 'house-chips')).toHaveLength(0);
+    // Its looks are behind the one Looks tool, which stays in the room.
+    expect(byName(p.root, 'button', /^Looks, /)).toHaveLength(1);
   });
 
   it('Escape with a drawer open closes only the drawer: the room stays', async () => {
@@ -227,16 +250,66 @@ describe('the House place as a canvas', () => {
   });
 });
 
+describe('the catalogue in a canvas', () => {
+  it('opens a tile’s card as a step of the list (Back returns), never as a popover over the drawer', async () => {
+    const p = await open();
+    p.click(first(byName(p.root, 'button', /^Catalogue, /)));
+    await settle(p);
+    const tile = first(byClass(first(byClass(p.root, 'pc-page')), 'supply-cell'));
+    p.click(tile);
+    await settle(p);
+    expect(byClass(p.root, 'popover')).toHaveLength(0);
+    expect(byClass(p.root, 'ps-step')).toHaveLength(1);
+    p.click(first(byClass(p.root, 'drill-back')));
+    await settle(p);
+    expect(byClass(p.root, 'ps-step')).toHaveLength(0);
+    expect(byClass(first(byClass(p.root, 'pc-page')), 'supply-cell').length).toBeGreaterThan(0);
+  });
+});
+
 describe('a room in a canvas', () => {
-  it('is drawn at the largest whole scale that fits the stage both ways (never under 2, at most 10)', () => {
+  it('is drawn at the largest whole scale that fits the stage both ways (never under 1, at most 10)', () => {
     // A one-cell room (112 x 64) on a phone stage 390 x 560: width allows 3, height allows 8.
+    // (On a phone, with no drawer, a room may overflow 8% of its width on each side: 402 / 112 / 0.84 is 4.27.)
+    expect(canvasFocusScale(390, 560, 112, 64, 0, true)).toBe(4);
     expect(canvasFocusScale(390, 560, 112, 64)).toBe(3);
     // The same room on a wide stage 1100 x 650: width allows 9, height 10: the width is the limit.
     expect(canvasFocusScale(1100, 650, 112, 64)).toBe(9);
     expect(canvasFocusScale(3000, 3000, 112, 64)).toBe(10);
     // A tall stage is not the limit; a short one is.
     expect(canvasFocusScale(1100, 200, 112, 64)).toBe(3);
-    // Too wide for the phone at 2: it stays 2 and pans.
-    expect(canvasFocusScale(390, 560, 336, 64)).toBe(2);
+    // A room 8% too wide for the phone takes the next scale: 116 x 3 is 348 in a stage 338 wide.
+    expect(canvasFocusScale(338, 560, 116, 64, 0, true)).toBe(3);
+    // Too wide for the phone at 2: it is 1 (a room never pans; the house goes on around it).
+    expect(canvasFocusScale(390, 560, 336, 64)).toBe(1);
+    // A phone never draws a room under 2 (a room too wide for it pans sideways instead).
+    expect(canvasFocusScale(390, 560, 336, 64, 0, true, 2)).toBe(2);
+  });
+
+  it('leaves room for the drawer on a wide window, so an open drawer never covers half of it', () => {
+    // 1280 wide, a 22 rem drawer: 1280 - 352 = 928 -> a 228 px room is 4x, not the 5x the whole width allows.
+    expect(canvasFocusScale(1280, 700, 228, 128)).toBe(5);
+    expect(canvasFocusScale(1280, 700, 228, 128, 352)).toBe(4);
+  });
+
+  it('puts the house around it: the room in the middle of the stage, the plane never showing its own edge', () => {
+    const plane = { width: 400, height: 400 };
+    const stage = { width: 338, height: 560 };
+    // A room in the middle of the plane is centred.
+    const mid = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage);
+    expect(mid.roomLeft + 100).toBe(stage.width / 2);
+    expect(mid.roomTop + 64).toBe(stage.height / 2);
+    // With a drawer's width reserved on the right, the room is centred in what the drawer leaves clear.
+    const beside = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage, 100);
+    expect(beside.roomLeft + 100).toBe((stage.width - 100) / 2);
+    // A left drawer too: the room is centred between the two.
+    const between = aroundPlace({ x: 150, y: 150, w: 100, h: 64 }, plane, 2, stage, 60, 40);
+    expect(between.roomLeft + 100).toBe(40 + (stage.width - 40 - 60) / 2);
+    // A room at the plane's far corner is moved in until the plane's edge meets the stage's.
+    const corner = aroundPlace({ x: 300, y: 336, w: 100, h: 64 }, plane, 2, stage);
+    expect(corner.planeLeft).toBe(stage.width - plane.width * 2);
+    expect(corner.planeTop).toBe(stage.height - plane.height * 2);
+    // A room at the near corner: the plane's top left stays at the stage's.
+    expect(aroundPlace({ x: 0, y: 0, w: 100, h: 64 }, plane, 2, stage).planeLeft).toBe(0);
   });
 });

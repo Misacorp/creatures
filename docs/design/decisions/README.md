@@ -516,6 +516,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row
 - 2026-12-01 The creature page is one drawer step; its pickers are steps inside it

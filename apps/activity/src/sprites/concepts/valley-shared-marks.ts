@@ -329,6 +329,135 @@ const SPOT_ANVIL_DAY = { r: '#e6dcb4', g: '#4d8556' };
 const SPOT_ANVIL_HOVER = { r: '#f6d56a', g: '#4a6a52' };
 const SPOT_ANVIL_HOVER_DAY = { r: '#f2c230', g: '#5f9358' };
 
+// ---- furniture-slot marks (housing): chalk marks on an empty furniture spot, the same chalk as the spot marks
+const SLOT_PALETTE = { r: '#8fa6a8', o: '#4f7476' };
+const SLOT_DAY = { r: '#e6dcb4', o: '#6fa072' };
+const SLOT_HOVER = { r: '#f6d56a', o: '#a89a5a' };
+const SLOT_HOVER_DAY = { r: '#f2c230', o: '#c8b050' };
+/** Only the colours a drawing really uses. */
+const only = (
+  rows: readonly string[],
+  colours: Readonly<Record<string, string>>,
+): Record<string, string> =>
+  Object.fromEntries(Object.entries(colours).filter(([k]) => rows.some((r) => r.includes(k))));
+const slot = (rows: string[]): SpriteDef => ({ palette: only(rows, SLOT_PALETTE), rows });
+
+/** The three slices of the floor mark, 4x8 each: corner brackets and a dotted chalk baseline. */
+const SLOT_FLOOR_LEFT = slot(['rr..', 'r...', 'r...', '....', '....', 'r...', 'r...', 'rrr.']);
+const SLOT_FLOOR_MID = slot(['....', '....', '....', '....', '....', '....', '....', 'r.r.']);
+const SLOT_FLOOR_RIGHT = slot(['..rr', '...r', '...r', '....', '....', '...r', '...r', 'orrr']);
+/** The floor mark at `width` (8 or more, a multiple of 4), composed from the slices so it stays in step with them. */
+function slotFloor(width: number): SpriteDef {
+  const mids = Math.max(0, (width - 8) / 4);
+  const rows = SLOT_FLOOR_LEFT.rows.map(
+    (row, y) =>
+      row + (SLOT_FLOOR_MID.rows[y] ?? '').repeat(mids) + (SLOT_FLOOR_RIGHT.rows[y] ?? ''),
+  );
+  return slot(rows);
+}
+/** B: a faint dotted chalk rectangle, 20x8. */
+function slotFloorB(): SpriteDef {
+  const rows = Array.from({ length: 8 }, () => Array.from({ length: 20 }, () => '.'));
+  const put = (x: number, y: number, c: string): void => {
+    const row = rows[y];
+    if (row !== undefined) row[x] = c;
+  };
+  for (let x = 0; x < 20; x += 2) {
+    put(x, 0, 'o');
+    put(x, 7, 'o');
+  }
+  for (let y = 1; y < 7; y += 2) {
+    put(0, y, 'o');
+    put(19, y, 'o');
+  }
+  for (const [x, y] of [
+    [0, 0],
+    [19, 0],
+    [0, 7],
+    [19, 7],
+  ] as const)
+    put(x, y, 'r');
+  return slot(rows.map((r) => r.join('')));
+}
+/** C: a chalk "X" floor tape at the centre only, 20x8. */
+const SLOT_FLOOR_C = slot([
+  '....................',
+  '....................',
+  '........r..r........',
+  '.........rr.........',
+  '.........rr.........',
+  '........r..r........',
+  '....................',
+  '....................',
+]);
+
+/** The wall mark, 20x16: a chalk nail with a faint dotted frame hanging from it. */
+function slotWall(): SpriteDef {
+  const rows = Array.from({ length: 16 }, () => Array.from({ length: 20 }, () => '.'));
+  const put = (x: number, y: number, c: string): void => {
+    const row = rows[y];
+    if (row !== undefined) row[x] = c;
+  };
+  put(9, 0, 'r');
+  put(10, 0, 'r');
+  put(9, 1, 'r');
+  put(10, 1, 'r');
+  // the faint strings from the nail to the frame's top corners
+  for (const [x, y] of [
+    [8, 2],
+    [6, 3],
+    [4, 4],
+    [11, 2],
+    [13, 3],
+    [15, 4],
+  ] as const)
+    put(x, y, 'o');
+  // the frame: dotted sides, solid corners
+  for (let x = 2; x <= 17; x += 2) {
+    put(x, 5, 'o');
+    put(x, 15, 'o');
+  }
+  for (let y = 7; y <= 13; y += 2) {
+    put(2, y, 'o');
+    put(17, y, 'o');
+  }
+  for (const [x, y] of [
+    [2, 5],
+    [3, 5],
+    [2, 6],
+    [16, 5],
+    [17, 5],
+    [17, 6],
+    [2, 15],
+    [3, 15],
+    [2, 14],
+    [16, 15],
+    [17, 15],
+    [17, 14],
+  ] as const)
+    put(x, y, 'r');
+  return slot(rows.map((r) => r.join('')));
+}
+
+/** A slot mark's sprite entry: `alts.day` and the gold `hover` / `hover-day` recolours. */
+function slotMark(
+  note: string,
+  sprite: SpriteDef,
+  extra: Record<string, SpriteDef> = {},
+): ConceptSet['sprites'][string] {
+  return {
+    kind: 'free',
+    note,
+    sprite,
+    alts: { day: only(sprite.rows, SLOT_DAY) },
+    variants: {
+      hover: recolour(sprite, only(sprite.rows, SLOT_HOVER)),
+      'hover-day': recolour(sprite, only(sprite.rows, SLOT_HOVER_DAY)),
+      ...extra,
+    },
+  };
+}
+
 export const VALLEY_SHARED_MARKS_CONCEPTS: ConceptSet = {
   id: 'valley-shared-marks',
   title: 'Shared marks: ground, empty spots, shadows',
@@ -342,6 +471,7 @@ export const VALLEY_SHARED_MARKS_CONCEPTS: ConceptSet = {
     "Empty-spot markers (`spot-creature` 20x20, `spot-seat` 20x10, `spot-anvil` 24x20): a dotted chalk ring on the ground, with a faint ghost of a small round creature (creature), a faint flat cushion (seat) or a chalk outline of an anvil (anvil). Draw the marker where the creature or anvil would stand: for `spot-creature` the ring is the bottom 8 rows, so the creature's feet row goes on the ring centre (about y 15 in the sprite), centred on x. Show `hover` (a brighter, gold-tinted ring) while the pointer is over it or on tap; `hover-day` is the same for the day palette. Nothing is clickable in the art: the code puts a transparent hit area over the marker. They are meant to be quiet; no text, no box.",
     "Shadows (`shadow-s` 12x3, `shadow-m` 16x4, `shadow-l` 24x5): a dithered dark oval, a solid core, a checker of two tones and a checker edge, never a solid black blob. Draw it under a creature, centred on x under the sprite's bottom row, one row below the feet (the shadow's top row is the row under the feet row), before the creature. Size by creature size (16x16 uses `shadow-m`, small ones `shadow-s`, bosses and 24 px sprites `shadow-l`). By day a darker grass tone, by night a near-black teal; both are meant to sit on the valley grass only.",
     'Variations of `spot-creature`: A (main) a dotted ring with a faint round ghost standing in it; B a hollow stool or cushion with the ghost sitting on it; C only a dotted ring with a "+" of four pairs of pixels. Pick: A, because the ghost says "a creature goes here" at 1x without any explanation, the ring grounds it like the shadows and ground, and B and C need a second glance (B reads as furniture, C as a map marker).',
+    "Furniture-slot marks (housing; they replace the CSS pixel \"+\" on an empty furniture spot): the same dotted chalk as the spot marks, quiet, no text, no box. `slot-floor` (ground spots: floor, rug, yard, poolside, porch, water, fence) is three slices, `slot-floor-left`, `slot-floor-mid` and `slot-floor-right`, 4x8 each, and `slot-floor-20` and `slot-floor-64` are previews composed from them in code. `slot-wall` (wall, window and ceiling spots) is one 20x16 piece. Each has `hover` and `hover-day` (gold ring, while the pointer is over it or on tap) and `alts.day`. How code uses them: draw the floor mark three-slice stretched to the spot's width w (left, as many mid tiles as fit, right; widths are multiples of 4, round up), its bottom row (row 7, the baseline) on the floor line; draw the wall mark centred on the spot's x with its top at the spot's y; put a transparent hit area over the mark, and show `hover` while the pointer is over it or it is tapped. Housing's own light tint (house-light `tintSprite`) may be applied over the night palette indoors.",
   ],
   ...(VALLEY_GLOW_CONCEPTS.backdrop === undefined
     ? {}
@@ -397,6 +527,31 @@ export const VALLEY_SHARED_MARKS_CONCEPTS: ConceptSet = {
         'hover-day': recolour(SPOT_ANVIL, SPOT_ANVIL_HOVER_DAY),
       },
     },
+    'slot-floor-left': slotMark(
+      'Floor slot mark, left slice, 4x8: the left corner brackets and the start of the dotted baseline (row 7). Stretch with `slot-floor-mid` and `slot-floor-right`.',
+      SLOT_FLOOR_LEFT,
+    ),
+    'slot-floor-mid': slotMark(
+      'Floor slot mark, repeatable middle tile, 4x8: only the dotted baseline (row 7). Repeat it across the spot.',
+      SLOT_FLOOR_MID,
+    ),
+    'slot-floor-right': slotMark(
+      'Floor slot mark, right slice, 4x8: the right corner brackets and the end of the baseline.',
+      SLOT_FLOOR_RIGHT,
+    ),
+    'slot-floor-20': slotMark(
+      'Floor slot mark preview, 20x8 (left + 3 mid + right), for a small floor or yard spot. Variations: A (main) corner brackets with a dotted baseline; B a faint dotted chalk rectangle all round; C an "X" floor tape at the centre only. Pick: A, because it says "put something on this footprint" and stretches to any width, B looks like a box (the thing we are replacing) and C hides how wide the spot is.',
+      slotFloor(20),
+      { B: slotFloorB(), C: SLOT_FLOOR_C },
+    ),
+    'slot-floor-64': slotMark(
+      'Floor slot mark preview, 64x8 (left + 14 mid + right), for a large floor spot or a rug.',
+      slotFloor(64),
+    ),
+    'slot-wall': slotMark(
+      "Wall slot mark, 20x16: a chalk nail with a faint dotted frame hanging from it, for wall, window and ceiling spots. One size; centre it on the spot's x, top at the spot's y.",
+      slotWall(),
+    ),
     'shadow-s': {
       kind: 'free',
       note: "Creature shadow, 12x3, for small creatures: draw centred under the sprite's bottom row, one row below the feet.",
