@@ -41,6 +41,39 @@ describe('the creature figure', () => {
     expect(figureLook({ species: 'splashet' }, undefined).palette).toBeUndefined();
   });
 
+  it('transforms the colours with a tint, over the sprite’s own, the palette or the Shiny colours', () => {
+    const own = figureLook({ species: 'splashet' }).sprite.palette;
+    const same = (colours: Readonly<Record<string, string>>) => colours;
+    // an identity tint hands over every colour the figure draws with
+    expect(figureLook({ species: 'splashet' }, undefined, same).palette).toEqual(own);
+    const seen: Record<string, string>[] = [];
+    const dim = (colours: Readonly<Record<string, string>>) => {
+      seen.push({ ...colours });
+      return Object.fromEntries(Object.keys(colours).map((k) => [k, '#101010']));
+    };
+    const dimmed = figureLook({ species: 'splashet' }, undefined, dim).palette;
+    expect(Object.keys(dimmed ?? {}).sort()).toEqual(Object.keys(own).sort());
+    expect(Object.values(dimmed ?? {}).every((c) => c === '#101010')).toBe(true);
+    // a palette laid over the sprite's colours comes first, then the tint
+    const key = Object.keys(own)[0] ?? '';
+    figureLook({ species: 'splashet' }, { [key]: '#abcdef' }, dim);
+    expect(seen[1]?.[key]).toBe('#abcdef');
+    if (SHINY_SPECIES === undefined) throw new Error('no species has a Shiny palette');
+    figureLook({ species: SHINY_SPECIES, shiny: true }, undefined, dim);
+    expect(seen[2]).toMatchObject(shinyPalette(SHINY_SPECIES) ?? {});
+  });
+
+  it('draws a tinted figure as one sprite canvas, like an untinted one', () => {
+    const tinted = draw(
+      <CreatureFigure
+        creature={{ species: 'splashet' }}
+        tint={(c) => Object.fromEntries(Object.keys(c).map((k) => [k, '#101010']))}
+      />,
+    );
+    expect(byClass(tinted.root, 'sprite')).toHaveLength(1);
+    expect(byClass(tinted.root, 'creature-figure')).toHaveLength(0);
+  });
+
   it('draws the sprite with the worn gear, and the bare one with none', () => {
     const base = gearContent.bases[0];
     if (base === undefined) throw new Error('no gear');
