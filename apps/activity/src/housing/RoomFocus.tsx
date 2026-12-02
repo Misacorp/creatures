@@ -532,7 +532,11 @@ export function RoomFocus({
   // A room too wide for a phone's stage pans sideways inside its view, opened on its middle (and never up or down).
   useLayoutEffect(() => {
     const view = viewRef.current;
-    if (view === null || !scrolls || around === null) return;
+    if (view === null) return;
+    if (!scrolls || around === null) {
+      view.scrollLeft = 0;
+      return;
+    }
     const at = around.rooms.find((r) => r.roomId === roomId);
     if (at === undefined) return;
     view.scrollLeft = Math.max(0, Math.round((at.x + at.w / 2) * canvasScale - stage.width / 2));
@@ -569,11 +573,11 @@ export function RoomFocus({
       <div class="house-focus-view" ref={viewRef} data-audit-clip>
         <div
           class="house-pan"
-          ref={cssVars(
+          style={
             around !== null && scrolls
-              ? { '--pan-w': `${String(around.width * canvasScale)}px` }
-              : {},
-          )}
+              ? `--pan-w: ${String(around.width * canvasScale)}px`
+              : undefined
+          }
         >
           {around !== null && (
             <HouseAround

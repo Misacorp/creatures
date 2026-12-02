@@ -5086,6 +5086,41 @@ try {
       await waitFor(page.locator('.pc-tools button[aria-label^="Looks"]'));
       await expectNoScroll();
       await shot('house-room');
+      // Every room, not only the first, is on the stage when opened (a room on the ground floor and one high up).
+      {
+        await page.locator('.hc-stage .drill-back').first().click();
+        await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        const rooms = page.locator('.house-scene button.house-room').locator('visible=true');
+        const count = Math.min(await rooms.count(), 5);
+        for (let i = 0; i < count; i += 1) {
+          await page
+            .locator('.house-scene button.house-room')
+            .locator('visible=true')
+            .nth(i)
+            .click({ force: true });
+          await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+          await page.waitForTimeout(300);
+          const seen = await page.evaluate(() => {
+            const v = document.querySelector('.house-focus-view')?.getBoundingClientRect();
+            const r = document.querySelector('.house-stage')?.getBoundingClientRect();
+            if (v === undefined || r === undefined) return 0;
+            const w = Math.min(v.right, r.right) - Math.max(v.left, r.left);
+            const h = Math.min(v.bottom, r.bottom) - Math.max(v.top, r.top);
+            return (Math.max(0, w) * Math.max(0, h)) / (r.width * r.height);
+          });
+          if (seen < 0.5)
+            throw new Error(`room ${String(i)} is mostly off the stage (${String(seen)} seen)`);
+          await page.locator('.hc-stage .drill-back').first().click();
+          await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        }
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+      }
       // The room fills the stage literally: the house goes on around it, so the picture reaches every edge of the stage, and the
       // room never pans sideways.
       {
