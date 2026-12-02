@@ -4,11 +4,11 @@ import { RaidNews } from './RaidNews';
 import { createPage, visibleText, type Page } from './test-dom';
 import type { RaidChannelState } from './raid-channel';
 
-const state = vi.hoisted(() => ({ value: null as unknown }));
+const state = vi.hoisted(() => ({ value: null as unknown as RaidChannelState }));
 
 vi.mock('./raid-channel', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./raid-channel')>()),
-  fetchRaidChannel: () => Promise.resolve(state.value as RaidChannelState),
+  fetchRaidChannel: () => Promise.resolve(state.value),
 }));
 
 let page: Page | null = null;
