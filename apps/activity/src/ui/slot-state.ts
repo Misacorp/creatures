@@ -15,6 +15,7 @@ export function slotState(
     dragging: drag?.drag?.creatureId ?? null,
     cue: props.cues?.get(slot.index),
     onHover: props.onHoverSlot,
+    elementIcon: props.elementIcon,
     onPointerDown: drag?.startDrag ?? (() => undefined),
     onTap: props.onTap,
   };

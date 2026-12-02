@@ -4,6 +4,22 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
+
+ID: `2026-12-03-taste-rc08-one-shared-result-layout` · Status: current
+
+**Decision.** `RESULT_LAYOUT` (`ui/ResultCard.tsx`), default `A` (today's three looks). `B`: one component, `ResultCard`, used by the raid stage and finale cards (`RaidSummaryCardV2`, `RaidSummaryCard`) and the Cave's result (`DungeonResultBody`): the boss (or the room's foe) with its name and the outcome once, one line, then the rewards as the shared tiles (`Rewards` with `big` and `noZero`, `CountBadge size="big"`, `LootList scale`, no zero, none when nothing was won), then the scoreboard or the route behind one `ui/Accordion` with no frame inside it. Reachable in the workbench: RaidSummaryCard, StageV2 (results) and DungeonResults controls, presets "Taste RC08". The choice is Misa's.
+
+**Reasoning.** The audit (RC08) found each result drawn a different way, with the reward the least visible part. One layout means one reward look to learn, and the reveal's tiles from the finale are reused rather than redrawn.
+
+## 2026-12-03: Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
+
+ID: `2026-12-03-taste-rc13-fewer-cues-on-a` · Status: current
+
+**Decision.** `SEAT_CUES` (`ui/slot-cue.ts`), default `A` (as it is today). `B`: a raid seat shows its element only as a small icon beside the role icon (`SlotButton`'s `elementIcon`), has an outline only when it is yours (one bone one), its owner's initial sits in a neutral badge, and selected (the gold ring), hit (the red ring) and boss-target are one mark each with no fill added. Misa's 2026-11-27 rule for reaction partners is untouched: the partner seat keeps v1's reaction ring in the mark's colour and everything else is dimmed. Reachable in the workbench: RaidCanvas control `seatCues` and presets "Taste RC13". The choice is Misa's.
+
+**Reasoning.** Fifteen frames in four colours made the board busy, and a blue outline (Tide) read like a blue badge (player 1). B drops one colour channel (the element moves to an icon, the owner to a neutral initial) and keeps the others, so the rings that remain mean one thing each. Trade-off for Misa: an element is no longer visible from across the board in colour, and other players' creatures lose their colour identity (their initial remains).
+
 ## 2026-12-02: One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
 
 ID: `2026-12-02-one-head-per-step-the-item` · Status: current

@@ -13,6 +13,7 @@ import { LootList } from './LootList';
 import type { AfterActionStats } from './raid-api';
 import { festivalFind } from './find-view';
 import type { GrantLoot } from './gear-types';
+import { lootIsEmpty } from './gear-view';
 import { rankChangeText } from './raid-progress';
 import { FindCreature } from './ui/FindCreature';
 import {
@@ -209,6 +210,18 @@ export function SectionHead({ children, note }: { children: ComponentChildren; n
 
 // --- Rewards ---
 
+/** Whether a stage paid anything worth a tile: Essence, gear, parts, blueprints, a creature, a rank change or season progress. */
+export function paidAnything(rewards: SummaryRewards): boolean {
+  const loot = rewardLoot(rewards);
+  return (
+    rewards.essence > 0 ||
+    (loot !== null && !lootIsEmpty(loot)) ||
+    rewards.festivalGrant !== null ||
+    rewards.rankChange !== null ||
+    rewards.progress !== null
+  );
+}
+
 /**
  * What the stage paid the caller, all in one place with the finds every screen uses: Essence and each kind
  * of part as count badges (no pile picture), then one list of finds: the gear pieces (`FindItem`), the
@@ -218,14 +231,17 @@ export function SectionHead({ children, note }: { children: ComponentChildren; n
 export function Rewards({
   rewards,
   big = false,
+  noZero = false,
 }: {
   rewards: SummaryRewards;
   /** The moment's size (the finale's reveal): count badges with a large icon and the finds' pictures larger. */
   big?: boolean;
+  /** Leave out the Essence count when it is 0 (the shared result card, `RESULT_LAYOUT` B): no zero rewards. */
+  noZero?: boolean;
 }) {
   const loot = rewardLoot(rewards);
   const counts = [
-    essenceCount(rewards.essence, { entry: true }),
+    ...(noZero && rewards.essence === 0 ? [] : [essenceCount(rewards.essence, { entry: true })]),
     ...partCountItems(loot?.parts ?? {}),
   ].map((item) => (big ? { ...item, size: 'big' as const } : item));
   const festival = rewards.festivalGrant === null ? null : festivalFind(rewards.festivalGrant);

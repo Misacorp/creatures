@@ -33,6 +33,7 @@ import { cssVars } from '../css-vars';
 import { PlaceCanvas } from '../valley/PlaceCanvas';
 import { NowText, SceneTop, type ScenePlate } from '../raid-canvas/RaidScene';
 import { dropClass, dropProps } from '../ui/drop-props';
+import type { FightScale } from '../raid-canvas/fit';
 import { caveSize, caveSprite, caveVars } from './cave-art';
 import { needsFold, type TrayFold } from './tray-fold';
 import { PLATE_ROOM, SHEET_TOP, mapSize, startOffset, type MapSize } from './map-size';
@@ -99,6 +100,8 @@ export interface CaveSceneProps {
   partner?: TrayPartner | undefined;
   /** A room's fight takes the place of the map. */
   stage?: ComponentChildren;
+  /** How big the fight is drawn (RC04); the fight stands in the middle with B and C. */
+  fightScale?: FightScale | undefined;
   hint?: string | null;
   /**
    * The creature tray under the scene may fold (`tray-fold.ts`): `give` is what it has given the scene so far (0 while open), and the scene
@@ -592,6 +595,7 @@ export function CaveScene(p: CaveSceneProps) {
     <div
       class="rc-scene cave-scene cave-rock"
       data-state={p.state}
+      {...(p.fightScale === undefined || p.fightScale === 'A' ? {} : { 'data-fill': p.fightScale })}
       ref={cssVars(caveVars(ART_SCALE))}
     >
       <span class="cave-wall cave-wall-top" aria-hidden="true" />

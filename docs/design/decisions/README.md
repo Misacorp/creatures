@@ -264,6 +264,7 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
+- 2026-12-03 Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
 - 2026-12-02 The finale reveal is a moment on the Arena, and the Log is in player words
 - 2026-12-01 The wide raid layout is centred as a pair; a cut seat drops its Knack line
 - 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window (amended)
@@ -519,6 +520,8 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
+- 2026-12-03 Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
 - 2026-12-02 One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
 - 2026-12-02 Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
 - 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step

@@ -24,6 +24,7 @@ import {
 import {
   HighlightCards,
   MoreNumbers,
+  paidAnything,
   Rewards,
   ScoreboardHead,
   ScoreTable,
@@ -33,6 +34,7 @@ import {
 import { bossSprite } from './sprites/creature-sprites';
 import { Sprite } from './sprites/Sprite';
 import { OutcomeBadge, RevealShell } from './ui/RevealShell';
+import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
 import { SegmentBar } from './ui/SegmentBar';
 import { Tag } from './ui/Tag';
 
@@ -145,7 +147,10 @@ export function RaidSummaryCard({
   onDismiss,
   busy = false,
   detailsOpen = false,
+  layout = RESULT_LAYOUT,
 }: {
+  /** `RESULT_LAYOUT`: A, the card as it was; B, the shared `ResultCard`. */
+  layout?: ResultLayout;
   input: SummaryInput;
   mode: SummaryMode;
   /** The title's id (the card is named by it); one per card on the page. */
@@ -159,6 +164,45 @@ export function RaidSummaryCard({
   detailsOpen?: boolean;
 }) {
   const { stats, rewards } = input;
+  if (layout === 'B') {
+    const sprite = input.boss === null ? undefined : bossSprite(input.boss.id);
+    return (
+      <SummaryFrame
+        mode={mode}
+        id={id}
+        title={summaryTitle(stats)}
+        titleShown={false}
+        footer={<SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} />}
+      >
+        <ResultCard
+          hero={{ name: input.boss?.name ?? 'The boss', sprite, fell: stats.outcome === 'cleared' }}
+          outcome={
+            <>
+              <OutcomeBadge cleared={stats.outcome === 'cleared'} />{' '}
+              <CloseTag close={stats.close} />
+            </>
+          }
+          line={heroLine(stats)}
+          rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
+          fold={{
+            title: 'Scoreboard',
+            meta: String(stats.players.length),
+            children: (
+              <>
+                <ScoreboardHead />
+                <ScoreTable stats={stats} total />
+                <SectionHead>Highlights</SectionHead>
+                <HighlightCards
+                  items={pickHighlights(stats, 3, ['hardest-hitter', 'star-creature', 'backbone'])}
+                />
+                <MoreNumbers stats={stats} open={detailsOpen} />
+              </>
+            ),
+          }}
+        />
+      </SummaryFrame>
+    );
+  }
   return (
     <SummaryFrame
       mode={mode}

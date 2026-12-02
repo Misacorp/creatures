@@ -17,6 +17,7 @@ import { DescendBody, DescendChoices } from '../DungeonDescend';
 import { EventChoices, EventScene } from '../DungeonEvent';
 import { nodeSheet } from '../DungeonNodeDrawer';
 import { DungeonResultBody, ResultActions, ResultTitle } from '../DungeonResults';
+import { RESULT_LAYOUT } from '../ui/ResultCard';
 import { DungeonRunStrip, KEEPSAKE_ONLY_LINE, RunTile } from '../DungeonRunStrip';
 import { DungeonTreats } from '../DungeonTreats';
 import { GlossaryTag } from '../Glossary';
@@ -248,7 +249,7 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
             />
           }
         >
-          <h3 class="result-heading">
+          <h3 class={RESULT_LAYOUT === 'B' ? 'result-heading visually-hidden' : 'result-heading'}>
             <ResultTitle run={run} />
           </h3>
           <DungeonResultBody

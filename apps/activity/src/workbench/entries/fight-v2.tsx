@@ -440,6 +440,7 @@ function ResultsDemo({ p }: { p: Props }) {
                   }}
                   mode="result"
                   id={`workbench-result-${stats.phase}`}
+                  layout={str(p, 'resultLayout') === 'B' ? 'B' : 'A'}
                 />
               }
             />
@@ -471,6 +472,7 @@ function ActionDemo({ p }: { p: Props }) {
 }
 
 const CONTROLS = {
+  resultLayout: { kind: 'select', options: ['A', 'B'] },
   view: { kind: 'select', options: VIEWS },
   slot: { kind: 'number', min: 1, max: 15 },
   players: { kind: 'number', min: 1, max: 15 },

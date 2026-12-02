@@ -213,11 +213,17 @@ export function ScenePlayer({
   onLog,
   bareOthers = false,
   bossScale,
+  grow,
+  elementIcon,
   children,
 }: {
   data: PlayData;
   /** The boss's picture scale (the scene's, so a stage is as big as the placing scene); absent: the boss's own. */
   bossScale?: number;
+  /** Steps the seats are drawn bigger (the scene's, `fit.ts`); absent: none. */
+  grow?: number;
+  /** Seats draw their element as an icon (`SEAT_CUES` B). */
+  elementIcon?: boolean;
   /** Other players' seats print no name, level or Knack. */
   bareOthers?: boolean;
   /** The fight's text so far, as the beats have landed. */
@@ -261,6 +267,8 @@ export function ScenePlayer({
       canvas
       bareOthers={bareOthers}
       {...(bossScale === undefined ? {} : { bossScale })}
+      {...(grow === undefined ? {} : { grow })}
+      {...(elementIcon === true ? { elementIcon } : {})}
       boss={data.boss}
       card={data.card}
       fighters={data.fighters}

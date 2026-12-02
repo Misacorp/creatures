@@ -551,3 +551,13 @@
   min-height: 2rem;
   min-width: 2rem;
 }
+
+/* RC04 B and C (`FIGHT_SCALE`): the fight stands in the middle of the scene on a phone too. */
+.cave-scene[data-fill] > .rc-stage {
+  justify-content: safe center;
+}
+
+/* The stage keeps its own height, so what does not fit overflows the box where `fit.ts` measures it (it would otherwise shrink and clip). */
+.cave-scene[data-fill] > .rc-stage > * {
+  flex: none;
+}

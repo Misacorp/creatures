@@ -31,6 +31,7 @@ import type { TrayInput } from '../valley/tray-state';
 import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
 import { useDungeonSetup } from '../use-dungeon-setup';
+import { FIGHT_SCALE, type FightScale } from '../raid-canvas/fit';
 import { CavePlayback } from './CavePlayback';
 import { CaveScene, type CaveMouth, type SceneCreature } from './CaveScene';
 import { shownRun, type CaveView } from './hold';
@@ -89,6 +90,8 @@ export interface CaveCanvasProps {
   trayFold?: TrayFold | undefined;
   /** Starts with these drawers open (the workbench shows each). */
   start?: { right?: RightPanel; left?: LeftPanel; closed?: true; touch?: string } | undefined;
+  /** How big the fight is drawn (RC04, `raid-canvas/fit.ts`); default the switch `FIGHT_SCALE`. */
+  fightScale?: FightScale | undefined;
 }
 
 /** The mark of a tray creature: the tray's own check when it is on the team, else none. */
@@ -101,6 +104,7 @@ function trayMark(c: Creature, onTeam: boolean): TrayMark {
 
 export function CaveCanvas(props: CaveCanvasProps) {
   const { today, view, creatures, busy } = props;
+  const fightScale = props.fightScale ?? FIGHT_SCALE;
   const setupState = useDungeonSetup({
     today,
     creatures,
@@ -421,6 +425,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onFightDone}
         onRoom={setPlaying}
         onLog={setLog}
+        fightScale={fightScale}
       />
     ) : view.kind === 'playback' ? (
       <CavePlayback
@@ -429,6 +434,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onPlaybackDone}
         onRoom={setPlaying}
         onLog={setLog}
+        fightScale={fightScale}
       />
     ) : undefined;
 
@@ -509,6 +515,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
             mouth={mouth}
             partner={partner}
             stage={stage}
+            fightScale={fightScale}
             hint={hint ?? (right === null ? props.error : null)}
             trayFold={
               hasTray && variant === 'b'
