@@ -263,6 +263,7 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
+- 2026-12-02 The finale reveal is a moment on the Arena, and the Log is in player words
 - 2026-12-01 The wide raid layout is centred as a pair; a cut seat drops its Knack line
 - 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window (amended)
 - 2026-12-01 The raid canvas fits a phone without scrolling or panning (amended)

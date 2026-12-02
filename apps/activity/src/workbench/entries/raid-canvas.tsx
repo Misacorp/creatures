@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { Creature } from '../../api';
-import { RevealCard } from '../../Reveal';
+import { FinaleReveal } from '../../FinaleReveal';
 import type { RaidView } from '../../raid-api';
 import type { Intent } from '../../raid-slots';
 import { summaryBoss } from '../../raid-summary-view';
@@ -153,7 +153,7 @@ function CanvasDemo({ p }: { p: Props }) {
     sampleReveal === undefined
       ? undefined
       : (watch) => (
-          <RevealCard
+          <FinaleReveal
             reveal={sampleReveal}
             busy={false}
             season={{ weekId: view.weekId, season: view.season }}

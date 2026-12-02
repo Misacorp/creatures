@@ -4,6 +4,14 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: The finale reveal is a moment on the Arena, and the Log is in player words
+
+ID: `2026-12-02-the-finale-reveal-is-a-moment` · Status: current
+
+**Decision.** On the Arena (the raid canvas) the finale's result is `FinaleReveal`, built on `ui/RevealShell`: the card centred over the board with the boss in it (beaten if cleared, standing if it held), the rewards large (`Rewards big`: count badges with a scale-6 icon, finds at scale 6), one gold "Watch replay" and the X to close (no "Got it"). A stats line appears only when the numbers are in; the card never says they are not available. The old Raid page and the live pages keep `RevealCard`. The Log drawer is the fight in player words: lines from the pure `raid-canvas/log-view` grouped by round, each a `DataTable` row with the actor's picture, the words (content names, "Row n, lane n" as the board says it), the element icon and the number; bookkeeping events leave no line. The engine's own text is folded under it in a dev build only (`__DEV_TOOLS_BUILD__`, the gate other dev-only views use), not in the DEV panel, which has no view of a fight in play.
+
+**Reasoning.** The finale is the moment the week builds to and read like an error notice (UX audit RC09); the Log was developer text on the one screen meant to explain what happened (RC12). Reusing the shared reveal parts keeps its motion and reduced-motion handling in one place. The raw log sits behind the existing dev-build gate instead of a new one because the DEV panel is a separate lazy module with no access to the scene's fight.
+
 ## 2026-12-01: The wide raid layout is centred as a pair; a cut seat drops its Knack line
 
 ID: `2026-12-01-the-wide-raid-layout-is-centred` · Status: current · Amends: `2026-12-01-the-raid-canvas-tightens-its-gaps`

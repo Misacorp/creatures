@@ -19,7 +19,7 @@ import { nowInput, nowLine } from './now-line';
 import { RaidCanvas, type RaidCanvasProps } from './RaidCanvas';
 import type { RaidCanvasConfig } from './config';
 import type { RaidView } from '../raid-api';
-import { RevealCard } from '../Reveal';
+import { FinaleReveal } from '../FinaleReveal';
 import { summaryBoss } from '../raid-summary-view';
 
 let page: Page | null = null;
@@ -340,7 +340,7 @@ describe("the reveal's Replay plays the fight on the canvas", () => {
     const reveal = sample.reveal;
     if (reveal === undefined) throw new Error('no reveal');
     const card: RaidCanvasProps['reveal'] = (watch) => (
-      <RevealCard
+      <FinaleReveal
         reveal={reveal}
         busy={false}
         season={{ weekId: sample.view.weekId, season: sample.view.season }}

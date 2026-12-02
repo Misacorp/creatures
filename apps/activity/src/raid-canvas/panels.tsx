@@ -36,6 +36,9 @@ import { StepBody } from '../valley/PanelStep';
 import type { Intent } from '../raid-slots';
 import { gearOf, talentsOf } from './extras';
 import type { LeftPanel, RightPanel } from './taps';
+import type { FightLog } from './log-feed';
+import { LogList } from './LogList';
+import { logRounds } from './log-view';
 import type { ActionId } from '../finale-v2';
 import type { FinaleWindow } from '../live';
 
@@ -79,8 +82,8 @@ export interface PanelCtx {
   openRight: (panel: RightPanel | null) => void;
   openLeft: (panel: LeftPanel | null) => void;
   watch: (phase: RaidPhaseId) => void;
-  /** The fight log so far (the events' own text), while a stage plays. */
-  log: readonly string[];
+  /** The fight so far, while a stage plays (what the Log drawer lists); null when nothing plays. */
+  log: FightLog | null;
   /** Whether a stage plays on the scene now. */
   playing: boolean;
 }
@@ -647,18 +650,15 @@ function PlayersPanel({ ctx }: { ctx: PanelCtx }) {
   );
 }
 
-/** The fight log of the stage playing (the engine's own text, as it has happened so far). */
+/** The fight log of the stage playing, in player words (`LogList`), as it has happened so far. */
 function LogPanel({ ctx }: { ctx: PanelCtx }) {
+  const rounds = ctx.log === null ? [] : logRounds(ctx.log.events, ctx.log.context);
   return (
     <PanelBody>
-      {ctx.log.length === 0 ? (
+      {ctx.log === null || rounds.length === 0 ? (
         <p class="muted">Nothing has happened yet.</p>
       ) : (
-        <ol class="replay-log rc-log" aria-label="Fight log">
-          {ctx.log.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ol>
+        <LogList log={ctx.log} />
       )}
     </PanelBody>
   );

@@ -215,12 +215,19 @@ export function SectionHead({ children, note }: { children: ComponentChildren; n
  * blueprints (`FindBlueprint`) and the Festival creature (`FindCreature`); then the server's rank with the
  * season pips. Raids pay no experience today, so there is no XP row (the shared `XpGain` has nothing to show).
  */
-export function Rewards({ rewards }: { rewards: SummaryRewards }) {
+export function Rewards({
+  rewards,
+  big = false,
+}: {
+  rewards: SummaryRewards;
+  /** The moment's size (the finale's reveal): count badges with a large icon and the finds' pictures larger. */
+  big?: boolean;
+}) {
   const loot = rewardLoot(rewards);
   const counts = [
     essenceCount(rewards.essence, { entry: true }),
     ...partCountItems(loot?.parts ?? {}),
-  ];
+  ].map((item) => (big ? { ...item, size: 'big' as const } : item));
   const festival = rewards.festivalGrant === null ? null : festivalFind(rewards.festivalGrant);
   const empty: GrantLoot = { gear: [], converted: [], parts: {}, blueprints: [] };
   return (
@@ -232,7 +239,12 @@ export function Rewards({ rewards }: { rewards: SummaryRewards }) {
         counts={counts}
         pile={false}
       >
-        <LootList loot={loot ?? empty} counted label="Gear, blueprints and creatures">
+        <LootList
+          loot={loot ?? empty}
+          counted
+          scale={big ? 6 : 4}
+          label="Gear, blueprints and creatures"
+        >
           {festival === null ? undefined : (
             <FindCreature creature={festival.creature}>
               {festival.note !== null && <p class="muted find-answered">{festival.note}</p>}

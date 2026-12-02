@@ -28,6 +28,7 @@ import { INTRO_LIVE_MS, REPLAY_PACE, roundBudgetMs } from '../playback-v2';
 import type { BossCardV2 } from '../raid-v2-api';
 import { StageV2 } from '../StageV2';
 import { useStagePlayback } from '../stage/use-stage-playback';
+import { logContextOf, type FightLog } from './log-feed';
 import { nextFetchAfter, replayPhaseOfStage, type Playing } from './playing';
 
 /** What the scene needs to play a stage, from whichever place it comes. */
@@ -220,12 +221,16 @@ export function ScenePlayer({
   /** Other players' seats print no name, level or Knack. */
   bareOthers?: boolean;
   /** The fight's text so far, as the beats have landed. */
-  onLog?: (lines: string[]) => void;
+  onLog?: (log: FightLog) => void;
   children?: ComponentChildren;
 }) {
   const bossAnim = useMemo(
     () => bossAnimSetup(data.boss, data.card, data.fighters),
     [data.boss, data.card, data.fighters],
+  );
+  const logContext = useMemo(
+    () => logContextOf(data),
+    [data.fighters, data.boss, data.card, data.names],
   );
   const pace =
     data.mode === 'replay'
@@ -244,8 +249,13 @@ export function ScenePlayer({
   });
   useEffect(() => {
     if (onLog === undefined) return;
-    onLog(data.events.slice(0, shown).flatMap((event) => (event.text === '' ? [] : [event.text])));
-  }, [shown, data.events]);
+    const events = data.events.slice(0, shown);
+    onLog({
+      events,
+      context: logContext,
+      raw: events.flatMap((event) => (event.text === '' ? [] : [event.text])),
+    });
+  }, [shown, data.events, logContext]);
   return (
     <StageV2
       canvas

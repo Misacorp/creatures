@@ -58,6 +58,7 @@ import { heldView } from './hold';
 import { nowInput, nowLine, type NowLine, type NowTap } from './now-line';
 import { phaseName } from '../raid-text';
 import { LeftPanelBody, RightPanelBody, leftTitle, rightTitle, type PanelCtx } from './panels';
+import type { FightLog } from './log-feed';
 import { isHeld, playingOf } from './playing';
 import {
   ScenePlayer,
@@ -160,7 +161,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   const [litSlot, setLitSlot] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [announcement, announce] = useState('');
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<FightLog | null>(null);
   const [watch, setWatch] = useState<{ week: string; party: number; phase: RaidPhaseId } | null>(
     null,
   );
@@ -218,7 +219,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   }, [finaleDone]);
   // Watching ends with the stage; so does the log of a stage that is no longer on.
   useEffect(() => {
-    if (play === null) setLog([]);
+    if (play === null) setLog(null);
   }, [play === null]);
 
   const grid = { rows: v2.rows, cols: v2.cols };
@@ -651,7 +652,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
             open: false,
             onOpen: () => {
               setWatch(null);
-              setLog([]);
+              setLog(null);
             },
           },
         ]),
