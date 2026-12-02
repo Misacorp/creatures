@@ -53,8 +53,9 @@ export function HouseDemo({ house }: { house: string }) {
                 onHelp={NOTHING}
                 onSettings={NOTHING}
               />
-              <div class="nav-shell" data-place="house">
-                <div class="nav-screen">
+              {/* The game's screen of a tab (`AppFrame`), without the dock or the rail, which the demo does not draw. */}
+              <div class="nav-screen">
+                <div>
                   <HouseHost creatures={SAMPLE_STATE.creatures} now={HOME_NOW} {...BOOKS} />
                 </div>
               </div>
