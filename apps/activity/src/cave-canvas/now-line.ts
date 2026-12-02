@@ -5,6 +5,7 @@
  */
 import { nodeLevel } from '../dungeon-map';
 import { fierceName, nodeFloor, undercroftName } from '../dungeon-text';
+import { formatDuration } from '../time-format';
 import type { DungeonRunState } from '../dungeon-types';
 
 /** What a tap on the line opens. */
@@ -27,7 +28,14 @@ export interface PlayingRoom {
 }
 
 export type NowInput =
-  | { screen: 'setup'; blocked: boolean; placed: number }
+  | {
+      screen: 'setup';
+      /** `closed`: today's run is used (the Cave opens again at the reset); `need_creatures`: fewer than three; null: open. */
+      blocked: 'closed' | 'need_creatures' | null;
+      placed: number;
+      /** How long until the Cave opens again ("5 h 12 min"), when it is closed. */
+      opensIn?: string | undefined;
+    }
   | {
       screen: 'run';
       state: Pick<DungeonRunState, 'at' | 'pending' | 'map' | 'undercroft' | 'level'>;
@@ -66,7 +74,19 @@ function nextPlace(state: Pick<DungeonRunState, 'at' | 'map' | 'undercroft' | 'l
 export function nowLine(input: NowInput): NowLine {
   switch (input.screen) {
     case 'setup':
-      if (input.blocked) return { id: 'blocked', text: 'Not today', tap: 'blocked' };
+      if (input.blocked === 'closed') {
+        return {
+          id: 'blocked',
+          text:
+            input.opensIn === undefined
+              ? 'Closed today'
+              : `Closed today · Opens in ${input.opensIn}`,
+          tap: 'blocked',
+        };
+      }
+      if (input.blocked === 'need_creatures') {
+        return { id: 'blocked', text: 'Bring 3 creatures to enter', tap: 'blocked' };
+      }
       return input.placed < 3
         ? { id: 'pick', text: 'Pick your team · Enter the cave', tap: null }
         : { id: 'enter', text: 'Your team is ready · Enter the cave', tap: 'enter' };
@@ -97,4 +117,9 @@ export function nowLine(input: NowInput): NowLine {
       }
     }
   }
+}
+
+/** How long until the Cave opens again, from the server's reset time and clock: "5 h 12 min"; "less than a minute" at the end. */
+export function opensIn(remainingMs: number): string {
+  return remainingMs <= 0 ? 'a moment' : formatDuration(remainingMs);
 }

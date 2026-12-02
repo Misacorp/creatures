@@ -208,9 +208,24 @@ describe('the raid canvas', () => {
     expect(byClass(drawer, 'rc-swap-mark')).toHaveLength(1);
     // No second paragraph of prose: the seats are the rows' notes.
     expect(visibleText(drawer)).not.toMatch(/Seats:/);
-    const request = [...sample.view.v2.swaps.incoming, ...sample.view.v2.swaps.outgoing][0];
+    const swaps = sample.view.v2?.swaps;
+    const request = [...(swaps?.incoming ?? []), ...(swaps?.outgoing ?? [])][0];
     const lit = byClass(p.root, 'selected').map((el) => el.getAttribute('data-slot'));
     expect(lit.sort()).toEqual([String(request?.slotA), String(request?.slotB)].sort());
+  });
+
+  it('with no raid this week the boss rests alone: no moves or board, and the now line counts down to the next raid', () => {
+    const sample = sampleOf('no raid');
+    const p = draw(sample, {
+      now: sample.view.schedule.weekStart - (3 * 24 + 4) * 3_600_000,
+    });
+    const scene = byClass(p.root, 'rc-scene')[0] as FakeElement;
+    expect(scene.getAttribute('data-state')).toBe('resting');
+    expect(byClass(p.root, 'rc-moves')).toHaveLength(0);
+    expect(byClass(p.root, 'rc-board')).toHaveLength(0);
+    expect(visibleText(byClass(p.root, 'rc-now')[0] as FakeElement)).toMatch(
+      /^Next raid .+ · in 3 d 4 h$/,
+    );
   });
 
   it('opens an empty seat as a picker for your creatures', () => {

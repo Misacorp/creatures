@@ -240,11 +240,14 @@ export function Tray({
   oneRow = false,
   partner,
   tapLabel,
+  note,
 }: {
   creatures: readonly Creature[];
   input: TrayInput;
   onPick: (id: string) => void;
   label: string;
+  /** A short count the tray wears on its top edge, announced politely ("3 / 3": every seat is used while a creature is carried). */
+  note?: string | undefined;
   /** Given: each creature can be picked up and carried (what a drop means is the screen's own business). */
   drag?: TrayDrag;
   /** Given: the screen's own mark for each creature (state `free` and a null `mark`: none), in place of the valley's. */
@@ -312,6 +315,13 @@ export function Tray({
         </div>
       </div>
       {more && <span class="vy-tray-more" aria-hidden="true" />}
+      {note !== undefined && (
+        <span class="vy-tray-note" role="status">
+          <Nameplate size="sm" tone="gold">
+            {note}
+          </Nameplate>
+        </span>
+      )}
     </section>
   );
 }

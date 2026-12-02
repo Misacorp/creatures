@@ -9,7 +9,14 @@ import { balanceMayMove, heldView } from './hold';
 import { nowInput, nowLine, type NowInput } from './now-line';
 import { isHeld, nextFetchIn, playingOf, roundAt, type Playing } from './playing';
 import { TRAY_TARGET } from '../valley/tray-drop';
-import { foreignLaneOwner, resolveCanvasDrop, tapOutcome, type DropContext } from './taps';
+import {
+  foreignLaneOwner,
+  markedSeats,
+  resolveCanvasDrop,
+  tapOutcome,
+  teamFullFor,
+  type DropContext,
+} from './taps';
 
 const NOTHING: NowInput = {
   incoming: null,
@@ -68,6 +75,10 @@ describe('the now line: the first message that applies wins', () => {
   });
   it('with nothing left it says when the next raid is', () => {
     expect(nowLine({ ...NOTHING, nextBoss: 'Monday 13:37' }).text).toBe('Next raid Monday 13:37');
+    // With no raid this week the line counts down to the next one.
+    expect(nowLine({ ...NOTHING, nextBoss: 'Monday 13:37', nextBossIn: '3 d 4 h' }).text).toBe(
+      'Next raid Monday 13:37 · in 3 d 4 h',
+    );
     expect(nowLine(NOTHING).text).toBe('No raid right now');
   });
   it('is read from a real week: nothing placed asks to place', () => {
@@ -408,5 +419,24 @@ describe('the finale clock', () => {
     expect(input.order).toBe('Shield Wall');
     const text = nowLine({ ...input, toPlace: null, incoming: null, fell: null, next }).text;
     expect(text).toContain('Shield Wall');
+  });
+});
+
+describe('a creature lifted from the tray over a full team', () => {
+  const board = new Set(['a', 'b', 'c']);
+
+  it('is "full" only for a creature that is not on the board, while the board can change and every seat is used', () => {
+    expect(teamFullFor('d', board, 3, true)).toBe(true);
+    expect(teamFullFor('a', board, 3, true)).toBe(false);
+    expect(teamFullFor('d', new Set(['a', 'b']), 3, true)).toBe(false);
+    expect(teamFullFor('d', board, 3, false)).toBe(false);
+    expect(teamFullFor(null, board, 3, true)).toBe(false);
+  });
+
+  it('keeps the board calm: only the seat under the pointer wears a drop mark', () => {
+    const seats = [0, 1, 2, 3, 4, 5];
+    expect(markedSeats(seats, false, 4)).toEqual(seats);
+    expect(markedSeats(seats, true, 4)).toEqual([4]);
+    expect(markedSeats(seats, true, null)).toEqual([]);
   });
 });

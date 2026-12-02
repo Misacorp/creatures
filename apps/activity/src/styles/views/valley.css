@@ -505,6 +505,14 @@ main.card:has(.vy-frame) > .hud.hud-float {
     inset 0 6px 0 var(--ink);
 }
 
+/* The count on a tray's top edge ("3 / 3": every seat is used while a creature is carried): over the scene's foot, at the tray's right. */
+.vy-tray-note {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 100%;
+  pointer-events: none;
+}
+
 .vy-tray-scroll {
   overflow-x: auto;
   padding: 8px 6px 4px;

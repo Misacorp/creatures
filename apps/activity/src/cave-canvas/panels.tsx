@@ -37,6 +37,7 @@ import type {
   DungeonToday,
 } from '../dungeon-types';
 import { creatureName } from '../game';
+import { formatZoned } from '../time-format';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import type { PreviewStatusName } from '../use-job-preview';
 import { Alert } from '../ui/Alert';
@@ -103,6 +104,8 @@ export interface PanelCtx {
   setup: SetupModel | null;
   /** A blocked day: why (null: not blocked). */
   blocked: string | null;
+  /** The Cave is closed for today (the run is used), as against too few creatures. */
+  closed: boolean;
   /** The fight's text so far (the Log). */
   log: readonly string[];
   onAct: (act: DungeonAct) => void;
@@ -136,7 +139,7 @@ export const rightTitle = (ctx: PanelCtx, panel: RightPanel): string => {
     case 'result':
       return 'The run';
     case 'blocked':
-      return 'Not today';
+      return ctx.closed ? 'Closed today' : 'Not today';
     case 'retry':
       return 'One more try';
   }
@@ -267,7 +270,11 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
     case 'blocked':
       return (
         <PanelBody>
-          <p role="status">{ctx.blocked ?? blockedText(ctx.today) ?? 'The cave is closed.'}</p>
+          <p role="status">
+            {ctx.closed
+              ? `You already went in today. The Cave opens again ${formatZoned(ctx.today.resetsAt, ctx.today.timezone, 'short')}.`
+              : (ctx.blocked ?? blockedText(ctx.today) ?? 'The Cave is closed.')}
+          </p>
         </PanelBody>
       );
     case 'retry':

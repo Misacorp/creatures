@@ -40,7 +40,7 @@ export interface SceneBoard extends Omit<SlotStripProps, 'emptyLabel'> {
 }
 
 export interface RaidSceneProps {
-  /** `placing`, `playing`, `finale`, `idle` or `over`: the state the scene is in (a hook for its look and for tests). */
+  /** `placing`, `playing`, `finale`, `idle`, `resting` (no raid this week) or `over`: the state the scene is in (a hook for its look and for tests). */
   state: string;
   plates: readonly ScenePlate[];
   boss: { id: string; name: string; element: string; armour: number };

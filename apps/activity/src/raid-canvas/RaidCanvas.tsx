@@ -71,8 +71,10 @@ import { NowText, RaidScene, type ScenePlate } from './RaidScene';
 import {
   firstFreeSeat,
   foreignLaneOwner,
+  markedSeats,
   resolveCanvasDrop,
   tapOutcome,
+  teamFullFor,
   type LeftPanel,
   type RightPanel,
 } from './taps';
@@ -414,14 +416,21 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     if (dragging !== null) popovers?.close();
   }, [dragging === null]);
   const overTray = dragDrop.drag?.over?.slot === TRAY_SLOT;
+  // A creature lifted off the tray while all the seats are used: no seat could take it, so the board stays calm and the tray says "3 / 3".
+  // The refused look is only on the seat under the pointer, the one the player is trying.
+  const teamFull = teamFullFor(dragging, onBoardIds, v2.seats, canEdit);
+  const overSeat = dragDrop.drag?.over?.slot ?? null;
   const statuses =
     dragging === null
       ? null
       : new Map(
-          (party?.row ?? []).map((s) => [
-            s.slot,
-            resolveCanvasDrop(dropCtx, dragging, nameOf(dragging), { kind: 'slot', slot: s.slot })
-              .status,
+          markedSeats(
+            (party?.row ?? []).map((s) => s.slot),
+            teamFull,
+            overSeat,
+          ).map((slot) => [
+            slot,
+            resolveCanvasDrop(dropCtx, dragging, nameOf(dragging), { kind: 'slot', slot }).status,
           ]),
         );
 
@@ -608,6 +617,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         oneRow
         drag={dragDrop}
         marks={(c) => trayMark(c, onBoardIds, outIds)}
+        note={teamFull ? `${String(onBoardIds.size)} / ${String(v2.seats)}` : undefined}
         partner={{ paint: partners.paint, touch: partners.touch }}
         onPick={(id) => {
           const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
@@ -626,9 +636,11 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         : 'playing'
       : finaleOn
         ? 'finale'
-        : canEdit
-          ? 'placing'
-          : 'idle';
+        : party === null
+          ? 'resting'
+          : canEdit
+            ? 'placing'
+            : 'idle';
   const plates: ScenePlate[] = [
     ...(watch === null
       ? []
@@ -735,7 +747,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           onBoss={(b) => {
             openLeft('boss', openerOf(b));
           }}
-          moves={canEdit && play === null ? v2.card.moves : null}
+          moves={canEdit && play === null && state !== 'resting' ? v2.card.moves : null}
           litMove={litId}
           onMove={(move, button) => {
             openRight({ kind: 'move', moveId: move.id }, openerOf(button));

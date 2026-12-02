@@ -431,3 +431,33 @@
 .pc-host[data-over='cave-tray'] .cave-tray {
   box-shadow: inset 0 0 0 var(--px) var(--gold);
 }
+
+/*
+  Closed for today (`data-state='closed'`): the mouth is barred with slats (the closed look the Fairground's shuttered stall has: leather planks in an
+  ink edge) over its opening, x 15 to 49 of the art, and the map under it recedes, with no start arrows: nothing here can be entered. The planks
+  are drawn at the art's scale (`--mouth-s`).
+*/
+.cave-mouth-closed .cave-bars {
+  position: absolute;
+  left: calc(15px * var(--mouth-s));
+  top: calc(12px * var(--mouth-s));
+  width: calc(34px * var(--mouth-s));
+  height: calc(26px * var(--mouth-s));
+  background: repeating-linear-gradient(
+    var(--leather) 0 calc(5px * var(--mouth-s)),
+    var(--ink) calc(5px * var(--mouth-s)) calc(7px * var(--mouth-s))
+  );
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset calc(6px * var(--mouth-s)) 0 0 -3px var(--leather-dark),
+    inset calc(-6px * var(--mouth-s)) 0 0 -3px var(--leather-dark);
+  pointer-events: none;
+}
+
+.cave-scene[data-state='closed'] .cave-fit {
+  opacity: var(--fx-recede-opacity);
+}
+
+.cave-scene[data-state='closed'] .dmap-start {
+  display: none;
+}

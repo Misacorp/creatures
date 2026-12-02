@@ -11,6 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { creatureName } from '../game';
+import { useServerNow } from '../hooks';
 import { placeTotal } from '../dungeon-playback';
 import { placedCount, type Slots } from '../dungeon-team';
 import { blockedText, isRetryOffer } from '../dungeon-text';
@@ -33,7 +34,7 @@ import { useDungeonSetup } from '../use-dungeon-setup';
 import { CavePlayback } from './CavePlayback';
 import { CaveScene, type CaveMouth, type SceneCreature } from './CaveScene';
 import { shownRun, type CaveView } from './hold';
-import { nowLine, playingRoom, type NowLine, type PlayingRoom } from './now-line';
+import { nowLine, opensIn, playingRoom, type NowLine, type PlayingRoom } from './now-line';
 import {
   LeftPanelBody,
   RightPanelBody,
@@ -113,6 +114,10 @@ export function CaveCanvas(props: CaveCanvasProps) {
     blockedText(today) ??
     (creatures.length < 3 ? blockedText({ blocked: 'need_creatures', canRun: false }) : null);
   const isSetup = view.kind === 'setup';
+  // The Cave is closed for today when the run is used (not when the team is too small: that is a different thing to fix).
+  const closed =
+    isSetup && blocked !== null && today.blocked !== 'need_creatures' && creatures.length >= 3;
+  const serverNow = useServerNow(props.offset, closed);
   const retry = isRetryOffer(today);
   const auto = { view, blocked: isSetup && blocked !== null, retry };
 
@@ -207,6 +212,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
     treatsOff: props.treatsOff,
     setup: isSetup ? setup : null,
     blocked,
+    closed,
     log,
     onAct: props.onAct,
     onWatch: props.onWatch,
@@ -226,8 +232,9 @@ export function CaveCanvas(props: CaveCanvasProps) {
     view.kind === 'setup'
       ? nowLine({
           screen: 'setup',
-          blocked: blocked !== null,
+          blocked: closed ? 'closed' : blocked !== null ? 'need_creatures' : null,
           placed: placedCount(setupState.slots),
+          ...(closed ? { opensIn: opensIn(today.resetsAt - serverNow) } : {}),
         })
       : view.kind === 'results'
         ? nowLine({ screen: 'results' })
@@ -307,8 +314,20 @@ export function CaveCanvas(props: CaveCanvasProps) {
     ...sceneCreatureOf(c),
     shiny: creatures.find((x) => x.id === c.id)?.shiny === true,
   });
-  const mouth: CaveMouth | null =
-    isSetup && blocked === null
+  const mouth: CaveMouth | null = closed
+    ? {
+        mode: 'closed',
+        slots: [],
+        dragging: false,
+        over: false,
+        overSlot: null,
+        drag: null,
+        disabled: true,
+        onCreature: () => undefined,
+        onEnter: null,
+        enterOpen: false,
+      }
+    : isSetup && blocked === null
       ? {
           mode: 'setup',
           slots: setupState.slots.map(sceneCreatureOfOwned),
@@ -438,7 +457,15 @@ export function CaveCanvas(props: CaveCanvasProps) {
         scene={
           <CaveScene
             state={
-              isSetup ? 'setup' : fighting ? 'playing' : view.kind === 'results' ? 'over' : 'run'
+              closed
+                ? 'closed'
+                : isSetup
+                  ? 'setup'
+                  : fighting
+                    ? 'playing'
+                    : view.kind === 'results'
+                      ? 'over'
+                      : 'run'
             }
             plates={plates}
             map={scene.map}

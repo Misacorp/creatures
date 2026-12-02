@@ -47,8 +47,8 @@ export interface SceneCreature {
 
 /** The cave mouth before the first room: setup (three places, draggable, with Enter) or a run that has not gone in yet. */
 export interface CaveMouth {
-  /** `setup`: the team is being picked. `entrance`: the run's team stands outside the first room. */
-  mode: 'setup' | 'entrance';
+  /** `setup`: the team is being picked. `entrance`: the run's team stands outside the first room. `closed`: no run today, the mouth is barred. */
+  mode: 'setup' | 'entrance' | 'closed';
   /** Setup: the three places left to right (null: empty). Entrance: the team. */
   slots: readonly (SceneCreature | null)[];
   /** A hand carries a creature: the mouth is a place to drop it. */
@@ -194,6 +194,33 @@ function Mouth({
 }) {
   const setup = mouth.mode === 'setup';
   const size = caveSize('cave-mouth');
+  if (mouth.mode === 'closed') {
+    // Closed for today: the same arch, barred with slats (the game's closed look, as the Fairground's shuttered stall), and "Closed" where
+    // Enter would be. Nothing to tap, nothing to drop.
+    return (
+      <div
+        class="cave-mouth cave-mouth-closed"
+        data-mode="closed"
+        role="img"
+        aria-label="The cave mouth, barred until the day resets"
+        ref={cssVars({
+          '--mouth-w': `${String(size.width * scale)}px`,
+          '--mouth-h': `${String(size.height * scale)}px`,
+          '--mouth-s': String(scale),
+        })}
+      >
+        <span class="cave-mouth-art" aria-hidden="true">
+          <Sprite sprite={caveSprite('cave-mouth')} scale={scale} />
+        </span>
+        <span class="cave-bars" aria-hidden="true" />
+        <span class="cave-enter cave-enter-still" aria-hidden="true">
+          <Nameplate size="md" tone="bone">
+            Closed
+          </Nameplate>
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       {...dropProps(mouth.over, 'cave-mouth', 'cave-mouth')}

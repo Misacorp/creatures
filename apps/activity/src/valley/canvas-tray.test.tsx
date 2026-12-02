@@ -1,10 +1,18 @@
 /** The hand of a canvas place (`useCanvasDrop`) and its tray (`CanvasTray`). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Creature } from '../api';
-import { byClass, byName, byRole, createPage, type Page } from '../test-dom';
+import {
+  byClass,
+  byName,
+  byRole,
+  createPage,
+  visibleText,
+  type FakeElement,
+  type Page,
+} from '../test-dom';
 import { dropOutcome } from '../slot-outcome';
 import { homeInput } from '../workbench/home-sample';
-import { CanvasTray, useCanvasDrop, type CanvasDrop } from './Tray';
+import { CanvasTray, Tray, useCanvasDrop, type CanvasDrop } from './Tray';
 
 let page: Page | null = null;
 beforeEach(() => {
@@ -107,5 +115,27 @@ describe('useCanvasDrop', () => {
     expect(hand().host.ref).toBe(hand().stripRef);
     const root = byClass(p.root, 'pc-host')[0];
     expect(root).toBeDefined();
+  });
+});
+
+describe('the count on a tray (`note`)', () => {
+  it('wears a polite "3 / 3" on its edge when given, and nothing when not', () => {
+    page = createPage();
+    page.draw(
+      <Tray
+        creatures={[free]}
+        input={input}
+        label="Creatures"
+        onPick={() => undefined}
+        note="3 / 3"
+      />,
+    );
+    const note = byClass(page.root, 'vy-tray-note')[0] as FakeElement;
+    expect(visibleText(note)).toBe('3 / 3');
+    expect(note.getAttribute('role')).toBe('status');
+    page.unmount();
+    page = createPage();
+    page.draw(<Tray creatures={[free]} input={input} label="Creatures" onPick={() => undefined} />);
+    expect(byClass(page.root, 'vy-tray-note')).toHaveLength(0);
   });
 });

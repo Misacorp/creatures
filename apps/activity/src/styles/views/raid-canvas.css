@@ -505,3 +505,15 @@
     padding-right: 0;
   }
 }
+
+/*
+  No raid this week (`data-state='resting'`): the boss alone, in the middle of the scene and receded, not at the top of an empty window. The
+  countdown to the next raid is the now line's. Its moves are not drawn: with nothing to place there is nothing for them to light.
+*/
+.rc-scene[data-state='resting'] .rc-boss {
+  margin-block: auto;
+}
+
+.rc-scene[data-state='resting'] .rc-boss > * {
+  opacity: var(--fx-recede-opacity);
+}
