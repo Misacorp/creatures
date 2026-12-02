@@ -7,6 +7,7 @@ import { MAP_MAX_FACES, mapReadingOrder, mapScale, nextMarker, type MapPlace } f
 import { scrollBehavior } from './scroll-to';
 import { drawSprites } from './room-canvas';
 import { Sprite } from './sprites/Sprite';
+import { Nameplate } from './ui/Nameplate';
 import { PanHint } from './ui/PanHint';
 import { useDragScroll } from './ui/use-drag-scroll';
 import {
@@ -287,7 +288,9 @@ function Marker({
       </span>
       {!withLogo && (
         <span class="wm-plate" aria-hidden="true">
-          {place.name}
+          <Nameplate size="sm" tone={selected ? 'gold' : 'bone'}>
+            {place.name}
+          </Nameplate>
         </span>
       )}
       {place.count > 0 && (

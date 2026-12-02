@@ -141,6 +141,36 @@ describe('WorldMap', () => {
     expect(place(p, 'tidepools').getAttribute('aria-label')).toMatch(/^Tidepools/);
   });
 
+  it('names a place without a logo with the shared Nameplate, gold when it is the chosen one', () => {
+    const p = createPage();
+    page = p;
+    const [first] = mapPlaces({
+      trips: sampleMapTrips('four-out', NOW),
+      creatures: SAMPLE_EXPLORERS,
+      now: NOW,
+      selected: null,
+      rules: {},
+    });
+    if (first === undefined) throw new Error('no place');
+    const unknown = { ...first, id: 'no-such-place', name: 'Nowhere' };
+    const draw = (selected: string | null) =>
+      p.draw(
+        <WorldMap
+          places={[unknown]}
+          selected={selected}
+          night={false}
+          onPick={() => undefined}
+          width={390}
+        />,
+      );
+    draw(null);
+    expect(byClass(p.root, 'wm-plate')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-bone')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-name')[0]?.textContent).toBe('Nowhere');
+    draw('no-such-place');
+    expect(byClass(p.root, 'nameplate-gold')).toHaveLength(1);
+  });
+
   it('tints the map at night', () => {
     expect(byClass(build(null, true).root, 'night')).toHaveLength(1);
     page?.unmount();
