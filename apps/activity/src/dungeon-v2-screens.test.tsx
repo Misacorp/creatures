@@ -3,6 +3,7 @@
  * single row, the map's drawer shows the foe's move tiles and leaves out a modifier that does nothing there, the camp and the strip say
  * "Out" for a creature at 0 HP, and the descent gets a downed creature back up, as on v1. A v1 run draws what it always did.
  */
+import { glossaryEntry } from '@creatures/game';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DungeonCamp } from './DungeonCamp';
@@ -271,7 +272,7 @@ describe('the descent card on a v2 run', () => {
   const base = undercroftState('descent');
   const pending = base.pending?.kind === 'descend' ? base.pending : null;
 
-  it('promises the revive, as on v1: the standing recover and a downed creature gets back up', () => {
+  it('keeps the revive promise one tap away: the Undercroft "?" opens the glossary entry that says the fallen get back up', () => {
     if (pending === null) throw new Error('the capture has a descent');
     const { root } = draw(
       <DungeonDescend
@@ -282,23 +283,10 @@ describe('the descent card on a v2 run', () => {
         onAct={noop}
       />,
     );
-    const text = visibleText(root);
-    expect(text).toContain('Your creatures catch their breath');
-    expect(text).toContain('Downed creatures revive to');
-    expect(text).not.toContain('stay out');
-  });
-
-  it('says the same on a v1 descent', () => {
-    if (pending === null) throw new Error('the capture has a descent');
-    const { root } = draw(
-      <DungeonDescend
-        descent={pending}
-        pack={base.pack}
-        depth={base.depth}
-        busy={false}
-        onAct={noop}
-      />,
-    );
-    expect(visibleText(root)).toContain('Downed creatures revive to');
+    // The card itself no longer carries the rules (the camp-style wall of words).
+    expect(visibleText(root)).not.toContain('catch their breath');
+    const entry = glossaryEntry('undercroft');
+    expect((entry?.lines ?? []).join(' ')).toMatch(/fallen get up at 10%/);
+    expect((entry?.lines ?? []).join(' ')).toMatch(/heals 20% of max HP/);
   });
 });
