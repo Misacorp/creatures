@@ -13,7 +13,7 @@
  *   --only <text>   run only the items whose name contains the text (for iterating on one); the Gazette is closed first, in setup
  *
  * It prints one line per checklist item and exits 1 on the first failure (with a screenshot of it in `--out`).
- * With `--out` it also writes a shot of the map at the end. About 30 s; not part of `check:changed`.
+ * With `--out` it also writes a shot of the map at the end (not with `--only`: that run may end inside a place). A passing run exits 0. About 30 s; not part of `check:changed`.
  */
 /* global console, document, getComputedStyle, requestAnimationFrame, setTimeout, URL, window */
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -5371,18 +5371,23 @@ try {
     },
   );
 
-  // The map as a player sees it (nothing focused), then the keyboard's own walk for the focus shot.
-  await page.screenshot({ path: join(out, `valley-${String(width)}.png`) });
-  await place('forge').focus();
-  await page.keyboard.press('ArrowLeft');
-  await page.screenshot({ path: join(out, `focus-map-${String(width)}.png`) });
+  // The map as a player sees it (nothing focused), then the keyboard's own walk for the focus shot. A run of some items (`--only`) may
+  // end inside a place, where there is no map to shoot: it skips these two shots instead of failing on them.
+  if (only === null) {
+    await page.screenshot({ path: join(out, `valley-${String(width)}.png`) });
+    await place('forge').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.screenshot({ path: join(out, `focus-map-${String(width)}.png`) });
+  }
   console.log(`\n${String(done)} items passed`);
   if (pageErrors.length > 0) console.log(`page errors: ${pageErrors.join(' | ')}`);
   if (unanswered.size > 0) {
     console.log(`API calls with no fixture: ${[...unanswered].join(', ')}`);
   }
-} catch {
+} catch (error) {
   process.exitCode = 1;
+  // Say what failed (an item also printed its own FAIL line; setup and the closing shots had no other word), never silently.
+  console.log(`error: ${error instanceof Error ? error.message : String(error)}`);
   if (unanswered.size > 0) console.log(`unanswered: ${[...unanswered].join(', ')}`);
 } finally {
   await browser.close();

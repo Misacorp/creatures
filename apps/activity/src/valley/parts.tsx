@@ -88,7 +88,7 @@ export function At({
 }
 
 /**
- * A creature's sprite at a scale, mirrored when it faces left, its shiny colours when shiny. `idle` (the creature's id) makes it idle as
+ * A creature's sprite at a scale, mirrored when it faces left, its shiny colours when shiny and the gear it wears (when the creature carries it). `idle` (the creature's id) makes it idle as
  * the living room's loungers do: the one-pixel bob and a blink now and then, each out of step with the others by the id. The bob is a
  * `translate`, so it keeps a mirrored sprite's `transform`; both stand still for reduced motion.
  */
@@ -99,7 +99,7 @@ export function CreatureSprite({
   idle,
   class: extra,
 }: {
-  creature: Pick<Creature, 'species' | 'shiny'>;
+  creature: Pick<Creature, 'species' | 'shiny'> & Partial<Pick<Creature, 'gear'>>;
   scale: number;
   flip?: boolean;
   idle?: string | undefined;
@@ -111,7 +111,7 @@ export function CreatureSprite({
   if (extra !== undefined) classes.push(extra);
   return (
     <CreatureFigure
-      creature={{ species: creature.species, shiny: creature.shiny }}
+      creature={{ species: creature.species, shiny: creature.shiny, gear: creature.gear }}
       scale={scale}
       class={classes.join(' ')}
       {...(idle === undefined ? {} : { life: idle })}

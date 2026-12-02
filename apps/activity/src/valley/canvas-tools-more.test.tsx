@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { byClass, createPage, type FakeElement, type Page } from '../test-dom';
-import { CanvasTools, type CanvasToolSpec } from './PlaceCanvas';
+import { CanvasTools, PanelOpenContext, type CanvasToolSpec, type Opener } from './PlaceCanvas';
 
 vi.mock('../ui/Popover', () => ({
   Popover: ({ children, label }: { children: preact.ComponentChildren; label: string }) => (
@@ -87,5 +87,45 @@ describe('the More tool', () => {
     p.draw(<CanvasTools tools={counted} layout="column" max={3} />);
     // a: 1 and b: 2 stay on their own hatches; c: 3 and d: 4 are behind More
     expect(byClass(p.root, 'vy-hatch-count').map((x) => x.textContent)).toEqual(['1', '2', '7']);
+  });
+
+  it('shuts when a drawer opens over it', () => {
+    const p = createPage();
+    page = p;
+    const draw = (open: boolean) =>
+      p.draw(
+        <PanelOpenContext.Provider value={open}>
+          <CanvasTools tools={four} layout="column" max={2} />
+        </PanelOpenContext.Provider>,
+      );
+    draw(false);
+    const more = byClass(p.root, 'pc-tool-more')[0];
+    if (more === undefined) throw new Error('no More tool');
+    p.click(more);
+    expect(byClass(p.root, 'pc-more-row')).toHaveLength(3);
+    draw(true);
+    expect(byClass(p.root, 'pc-more-row')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-tool-more')[0]?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('hands a keyboard pick’s opener (the More button, by keyboard) to the tool, so the focus has one owner', () => {
+    const openers: Opener[] = [];
+    const tools = four.map((t) => ({ ...t, onOpen: (o: Opener) => openers.push(o) }));
+    const p = createPage();
+    page = p;
+    p.draw(<CanvasTools tools={tools} layout="column" max={2} />);
+    const more = byClass(p.root, 'pc-tool-more')[0];
+    if (more === undefined) throw new Error('no More tool');
+    p.click(more);
+    const row = byClass(p.root, 'pc-more-row')[0];
+    if (row === undefined) throw new Error('no row');
+    row.focus();
+    // Enter on a focused button is a click in a browser; the fake DOM does not do that itself.
+    p.key(row, 'Enter');
+    p.click(row);
+    expect(byClass(p.root, 'pc-more-row')).toHaveLength(0);
+    expect(openers).toHaveLength(1);
+    expect(openers[0]?.byKeyboard).toBe(true);
+    expect(openers[0]?.el).toBe(byClass(p.root, 'pc-tool-more')[0]);
   });
 });

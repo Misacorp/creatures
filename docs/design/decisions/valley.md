@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: A place's drop rule is one pure table, and the project board has one host
+
+ID: `2026-12-02-a-place-s-drop-rule-is` · Status: current
+
+**Decision.** What a creature dropped from the tray means at the School, Forge and Signpost is decided by one pure function (`valley/place-drop.ts`, `placeDrop`), with the refusal's reason as data (cancelled, already the helper, no such seat, already there, seat closed, seat taken, already seated). The canvases only act on the answer; a refused drop still shows nothing. The `CommonsBoard` `sheet` host (the Bonfire's old drawer) is removed: every canvas place hosts the project board as a panel (`projectBoardPanel`). The `page` host stays only for the workbench's old Signpost page. A logo-less place on the expedition map is named with the shared `Nameplate`, not its own plate. Valley creatures (`StandingCreature`, `CreatureSprite`) draw their worn gear.
+
+**Reasoning.** One table can be proven once with a table test instead of four canvas harnesses; the sheet host had no caller left in the game; worn gear is already on the creature the valley loads, so it costs no read.
+
 ## 2026-12-02: Market dressing and the Forge under construction are drawn, each variant behind one constant
 
 ID: `2026-12-02-market-dressing-and-the-forge-under` · Status: current
