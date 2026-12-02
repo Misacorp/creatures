@@ -1,9 +1,12 @@
 import type { Creature } from '../api';
+import { creatureName } from '../game';
 import { TalentChip } from '../TalentChip';
 import { bookRows } from '../talent-view';
 import { resourceCount, resourceMark } from '../resource-count';
 import { CountBadge } from '../ui/CountBadge';
-import { Drawer } from '../ui/Drawer';
+import { CheckMark } from '../ui/CheckMark';
+import { StepBody } from '../valley/PanelStep';
+import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { resourceName } from '@creatures/game';
 
 export interface TalentBookDrawerProps {
@@ -39,8 +42,7 @@ function whereOf(inSlot: number | null, tapped: number): Where {
  * from here). When the Bait is short the free rows' buttons are off and one plain line says so. Every word
  * about a talent is the server's, drawn as text.
  */
-export function TalentBookDrawer({
-  open,
+export function TalentBookContent({
   onClose,
   creature,
   slot,
@@ -48,8 +50,8 @@ export function TalentBookDrawer({
   bait,
   busy,
   onSlot,
-  returnFocusTo,
-}: TalentBookDrawerProps) {
+  backHead = true,
+}: TalentBookContentProps) {
   const rows = bookRows(creature)
     .map((row) => ({
       row,
@@ -60,13 +62,12 @@ export function TalentBookDrawer({
   const afford = bait >= bookSlotBait;
   const anyFree = rows.some((r) => r.where === 'free');
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
+    <StepBody
       title="Talent Book"
-      meta={`Slot ${String(slot)}`}
-      class="book-drawer"
-      {...(returnFocusTo === undefined ? {} : { returnFocusTo })}
+      backLabel={`to ${creatureName(creature)}`}
+      onBack={onClose}
+      showHeader={backHead}
+      focusBack={backHead}
     >
       {rows.length === 0 ? (
         <p class="muted ip-none">The book is empty.</p>
@@ -87,7 +88,12 @@ export function TalentBookDrawer({
                     <span class="visually-hidden">
                       {where === 'here' ? 'In use, ' : 'Already in '}
                     </span>
-                    {where === 'here' && <span aria-hidden="true">{'✓'} </span>}Slot {row.slot}
+                    {where === 'here' && (
+                      <>
+                        <CheckMark />{' '}
+                      </>
+                    )}
+                    Slot {row.slot}
                   </span>
                 )}
                 {where === 'free' && (
@@ -114,6 +120,32 @@ export function TalentBookDrawer({
           Not enough <CountBadge {...resourceMark('bait')} size="inline" />.
         </p>
       )}
-    </Drawer>
+    </StepBody>
   );
+}
+
+/** What the content takes: the drawer's props less the sheet's own (`open`, the focus to give back), and whether it draws its Back head. */
+export type TalentBookContentProps = Omit<TalentBookDrawerProps, 'open' | 'returnFocusTo'> & {
+  backHead?: boolean;
+};
+
+/** The Talent Book as a `PickerSlot`, for a frame to place (a sheet over a page, or a step of a canvas drawer). */
+export function talentBookSlot({
+  returnFocusTo,
+  ...props
+}: Omit<TalentBookDrawerProps, 'open'>): PickerSlot {
+  return {
+    title: 'Talent Book',
+    meta: `Slot ${String(props.slot)}`,
+    sheetClass: 'book-drawer',
+    onClose: props.onClose,
+    returnFocusTo,
+    content: (backHead) => <TalentBookContent {...props} backHead={backHead} />,
+  };
+}
+
+/** The Talent Book as a bottom sheet (a page's frame, `SHEET_FRAME`). */
+export function TalentBookDrawer({ open, ...props }: TalentBookDrawerProps) {
+  if (!open) return null;
+  return SHEET_FRAME.place(null, talentBookSlot(props));
 }

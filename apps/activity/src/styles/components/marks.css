@@ -1,0 +1,40 @@
+/*
+  The shared marks (docs/design/ux-patterns.md, "One look each for picked, drop here and recommended"). The numbers are tokens in
+  base/tokens.css; a stylesheet never draws its own gold selected ring or its own drop outline (`marks-guard.test.ts`).
+
+  - `.is-picked`: the row or tile the player chose. A list whose markup already says `on`, `selected` or `active` uses
+    `box-shadow: var(--ring-picked)` in its own rule instead.
+  - `.drop-over` / `.drop-refused`: a place a carried creature is over (it would take it) or is refused by. `ui/drop-props.ts` sets them.
+    The raid board's outlines are the model: solid green is "drop here", dashed red and hatched is "not here". A place that is art, not
+    a box (the Cave's mouth), draws the same outline on an `::after` above the art (cave-canvas.css).
+  - `.suggest-mark`: "Good fit" / "Recommended" (ui/SuggestMark.tsx): a green tick (on no square of its own) and the words, a quiet pill.
+*/
+
+.is-picked {
+  box-shadow: var(--ring-picked);
+}
+
+.drop-over {
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
+}
+
+.drop-refused {
+  outline: var(--drop-refused);
+  outline-offset: var(--drop-inset);
+  background-image: var(--drop-hatch);
+}
+
+.suggest-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.25rem;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(var(--good-rgb) / 60%);
+  color: var(--good);
+  font-size: var(--fs-small);
+  line-height: 1;
+  white-space: nowrap;
+}

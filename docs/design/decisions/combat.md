@@ -4,6 +4,14 @@ The shared combat engine, abilities, statuses, elements, the balance simulator, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-01: One playback path for stages, rooms and replays; How to Play draws the real components
+
+ID: `2026-12-01-one-playback-path-for-stages-rooms` · Status: current
+
+**Decision.** (Overnight UX job, stream D.) The raid canvas's scene, the Cave's room, the replay page and the dungeon's room fold and play a stage through one hook, `stage/use-stage-playback.ts` (the setup, the fold into beats, `usePlaybackV2`, and the count of events shown); each caller still passes its own pace, and the held answer stays in each canvas's `hold.ts`. A tap on a creature in a fight opens the shared `openCreature` popover (a new optional `CreatureInfo.lines` carries the fight's HP, out and Knack; `level` became optional because a stored fight may not keep it). A knocked-out tile uses the shared `--fx-out-opacity` and `--fx-out-filter`. How to Play's combat pictures are the real `ui/MarkStrip`, `ui/RaidBoard` with `ui/MoveTile`, `ui/TrackStrip` and `ArmourChip`, fed by small sample models in `howto.ts`; the tick on a beaten boss is the `check` glyph used everywhere for done. Checked and found done already: crit and Surge text in the live view and replay (`luck.md`), the dungeon's foe sprites and How to Play's dungeon entries (the "Not done" line of the Dungeon tab entry is out of date).
+
+**Reasoning.** Three copies of the same fold and playback wiring would drift (a timing fix in one, not the others), and hand-drawn pictures in How to Play would disagree with the game the moment a component changed. One path and the real components keep them equal by construction; the guard test fails on a fourth hand-written copy.
+
 ## 2026-11-16: A playing stage's window is the boss's full length; the lock and the reveal follow it
 
 ID: `2026-11-16-a-playing-stage-s-window-is` · Status: current

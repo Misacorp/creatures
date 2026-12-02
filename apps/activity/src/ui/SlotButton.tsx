@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { elementClass } from '../art';
 import { combatGlyph, roleGlyphId } from '../combat-glyphs';
 import { elementName } from '../game';
@@ -137,7 +137,8 @@ export interface SlotStripProps {
   /** What an empty slot says. */
   emptyLabel: string;
   disabled: boolean;
-  drag: DragDrop;
+  /** The drag controller of a board things can be dragged on; absent: a board nobody drags on (the stage, How to play's picture). */
+  drag?: DragDrop | undefined;
   /** Drop status of each slot while a creature is dragged, else null. */
   statuses: ReadonlyMap<number, DropStatus> | null;
   /** What to draw on each slot: the reaction pair and the influence shade (`slot-cue.ts`). */
@@ -315,7 +316,14 @@ export function SlotButton(props: SlotButtonProps) {
                 class={(c.v2.fight?.silenced ?? 0) > 0 ? 'slot-knack silenced' : 'slot-knack'}
                 aria-hidden="true"
               >
-                <span class="slot-knack-name">{c.v2.knack ?? 'Silenced'}</span>
+                <span class="slot-knack-name">
+                  {(c.v2.knack ?? 'Silenced').split(' ').map((word, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' '}
+                      <span class="slot-knack-word">{word}</span>
+                    </Fragment>
+                  ))}
+                </span>
                 {(c.v2.fight?.silenced ?? 0) > 0 && (
                   <span class="slot-knack-turns">{c.v2.fight?.silenced}</span>
                 )}

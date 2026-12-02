@@ -23,7 +23,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { Alert } from '../ui/Alert';
-import { CloseGlyph } from '../ui/Drawer';
+import { CloseButton } from '../ui/CloseButton';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
@@ -182,9 +182,7 @@ function Page({
         // The drawer's head on a phone too: the title and the X (the first step's Back would only repeat the HUD's back arrow).
         <div class="side-panel-head pc-page-head">
           <h2 class="pc-page-title">{panel.title}</h2>
-          <button type="button" class="side-panel-close" aria-label="Close" onClick={panel.onClose}>
-            <CloseGlyph />
-          </button>
+          <CloseButton size="panel" class="side-panel-close" onClick={panel.onClose} />
         </div>
       ) : (
         <DrillHead
@@ -341,8 +339,14 @@ export function PlaceCanvas({
   error,
   notice,
   onDismissError,
+  caption,
   onDismissNotice,
 }: {
+  /**
+   * The caption: one Nameplate (or a button around one) at the top centre of the scene, in a polite live region, laid over the stage like
+   * `overlay` (a pan never moves it). The scene leaves its top row free for it. Absent: none.
+   */
+  caption?: ComponentChildren;
   /** The scene (a `SceneFrame` with its `CanvasTarget`s). Always mounted: a phone's page only hides it. */
   scene: ComponentChildren;
   /** What sits under the scene, in the view and never scrolled away (the shelf, the creature tray). */
@@ -436,6 +440,11 @@ export function PlaceCanvas({
             {scene}
           </div>
           {overlay !== undefined && overlay !== null && <div class="pc-overlay">{overlay}</div>}
+          {caption !== undefined && (
+            <div class="pc-caption" role="status" aria-live="polite">
+              {caption}
+            </div>
+          )}
           {wide && left !== null && <Drawer panel={left} side="left" />}
           {wide && right !== null && <Drawer panel={right} side="right" />}
         </div>

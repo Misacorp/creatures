@@ -26,6 +26,7 @@ import {
 } from '../../resource-count';
 import { OutcomeBadge } from '../../ui/RevealShell';
 import { KeywordText } from '../../ui/KeywordText';
+import { SuggestMark } from '../../ui/SuggestMark';
 import { LandmarkChip, Tag } from '../../ui/Tag';
 import { setCombatV2 } from '../../live-flags';
 import type { GearRarity } from '../../gear-types';
@@ -509,7 +510,32 @@ const keywordText: Entry = {
   ),
 };
 
+const suggestMark: Entry = {
+  name: 'SuggestMark',
+  file: 'apps/activity/src/ui/SuggestMark.tsx',
+  group: 'Tags & chips',
+  description:
+    'The one mark for "the game suggests this one": a green tick and the words, a quiet green pill. "Good fit" (the Fairground\'s entry list) and "Recommended" (the raid seat picker and the dungeon team, through CreatureList) are the two words; the look is shared. With a glossary entry it is a tap-for-help tag; inside a button or a list option it is plain.',
+  controls: {
+    label: { kind: 'select', options: ['Good fit', 'Recommended'] },
+    tag: { kind: 'toggle' },
+  },
+  defaults: { label: 'Good fit', tag: false },
+  presets: [
+    { name: 'Good fit', props: {} },
+    { name: 'Recommended', props: { label: 'Recommended' } },
+    { name: 'A glossary tag', props: { tag: true } },
+  ],
+  render: (p) => (
+    <SuggestMark
+      label={str(p, 'label') === 'Recommended' ? 'Recommended' : 'Good fit'}
+      entry={bool(p, 'tag') ? 'games-good-fit' : undefined}
+    />
+  ),
+};
+
 export const tagEntries: readonly Entry[] = [
+  suggestMark,
   tag,
   keywordText,
   landmarkChip,

@@ -6,6 +6,7 @@ import { getSpecies } from '../game';
 import { ItemThumb } from '../GearArt';
 import { FoldRow } from './FoldRow';
 import { useRovingList } from './use-roving-list';
+import { SuggestMark } from './SuggestMark';
 import { Tag } from './Tag';
 import { XpTrack } from './XpTrack';
 import { CreatureFigure } from './CreatureFigure';
@@ -142,7 +143,7 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
             <span class="ro-level">Lv {o.level}</span>
           )}
           {beside !== undefined && beside !== null && <span class="ro-beside">{beside}</span>}
-          {o.recommended && <span class="ro-recommended">{RECOMMENDED_TAG}</span>}
+          {o.recommended && <SuggestMark label={RECOMMENDED_TAG} />}
           {o.rested === true && <span class="badge rested ro-rested">Rested</span>}
         </span>
         {o.xpBar !== undefined && (

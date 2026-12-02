@@ -1,7 +1,7 @@
 /*
   A boss move as a tile (ui/MoveTile.tsx): a tiny arena (the boss's rows by the party's columns, one small square per slot) with
   the slots the move would hit lit in the boss-target red, "/3" for every third round, the hourglass for a Wind-up, and the move's
-  name over its plain label. A move aimed when it comes shows its picture over a dim arena. The tapped tile has a gold border (one, no ring).
+  name over its plain label. A move aimed when it comes shows its picture over a dim arena. The tapped tile has a gold border: the picked look (`--ring-picked`) drawn as its own border, one pixel unit wide.
 */
 .move-tile {
   display: flex;

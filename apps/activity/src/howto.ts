@@ -15,6 +15,7 @@ import {
 } from '@creatures/game';
 import { eventTitle } from './raid-time';
 import type { RaidEventId } from './raid-api';
+import type { BossMoveV2 } from './raid-v2-api';
 
 /** The species that shows a role: the first catchable stage-1 species of that role in the content. */
 export function exampleSpecies(
@@ -81,6 +82,40 @@ export function markExample(
     ],
   };
 }
+
+/**
+ * The board picture's sample, fed to the real board and move tile (`ui/RaidBoard`, `ui/MoveTile`): the arena, the example move as the
+ * boss card would list it (a column move, "Nemesis Lance") and the slots its shape lights. Plain data, so the picture is the game's own
+ * components with a small model.
+ */
+export function boardExample(): {
+  grid: { rows: number; cols: number };
+  move: BossMoveV2;
+  lit: number[];
+} {
+  const grid = { rows: 3, cols: 4 };
+  const litColumn = 2;
+  return {
+    grid,
+    move: {
+      id: 'example-lance',
+      name: BOARD_EXAMPLE_MOVE.shape,
+      label: `${BOARD_EXAMPLE_MOVE.target} ${BOARD_EXAMPLE_MOVE.shape}`,
+      shape: 'column',
+      silences: false,
+      oneShot: false,
+      fizzles: false,
+      every: 2,
+      turn: 0,
+      windUp: false,
+      later: false,
+    },
+    lit: Array.from({ length: grid.rows }, (_, row) => litColumn * grid.rows + row),
+  };
+}
+
+/** The armour the Armour picture shows on its chip. A sample number: the page's words say what armour does. */
+export const ARMOUR_EXAMPLE = 3;
 
 /**
  * The Boss Rank picture: the first two bosses of the track (the first beaten, the second this week's) and two still

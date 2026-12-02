@@ -46,10 +46,7 @@
 }
 
 .pc-root {
-  /*
-    The one width of a drawer. The combat session's `--pc-clear-left` and `--pc-clear-right` rules are keyed on the same width: once
-    merged they should read `var(--pc-side-w)`, not a number of their own.
-  */
+  /* The one width of a drawer. */
   --pc-side-w: min(22rem, 40%);
   position: relative;
   flex: 1;
@@ -92,6 +89,23 @@
 
 .pc-overlay > * {
   pointer-events: auto;
+}
+
+/* The caption (`caption`): one Nameplate at the top centre of the scene; only a button inside it takes touches. */
+.pc-caption {
+  position: absolute;
+  z-index: 1; /* above the scene, under what lies over it (a reveal card, a drawer) */
+  top: 0;
+  left: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pc-caption > * {
+  pointer-events: auto;
+  max-width: 100%;
 }
 
 /*

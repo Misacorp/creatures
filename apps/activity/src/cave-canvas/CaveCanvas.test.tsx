@@ -511,3 +511,47 @@ describe('the reaction partners in the Cave', () => {
     expect(byClass(p.root, 'partner-dim')).toHaveLength(0);
   });
 });
+
+describe('a team creature in the Cave drawer', () => {
+  it('opens its page as the next step of the same drawer, and Back returns to the creature', async () => {
+    await loadCombatPack();
+    const sample = caveSample('before a run', true);
+    const mine = sample.creatures[0] as Creature;
+    const p = createPage();
+    page = p;
+    Reflect.set(p.document, 'addEventListener', noop);
+    Reflect.set(p.document, 'removeEventListener', noop);
+    p.draw(
+      <CaveCanvas
+        today={sample.today}
+        offset={0}
+        view={sample.view}
+        creatures={sample.creatures}
+        busy={false}
+        error={null}
+        bait={100}
+        treatsOff={false}
+        draft={sample.draft}
+        onDraftChange={noop}
+        onEnter={noop}
+        onAct={noop}
+        onFightDone={noop}
+        onPlaybackDone={noop}
+        onWatch={noop}
+        onRetry={noop}
+        onSeeLast={noop}
+        configure={sample.configure}
+        trayInput={{ trips: [], jobs: null, now: 0 }}
+        start={{ right: { kind: 'mine', creatureId: mine.id } }}
+      />,
+    );
+    expect(byClass(p.root, 'creature-page')).toHaveLength(0);
+    p.click(button(p.root, /^Creature page/));
+    // The page is a step of the drawer; the canvas is still drawn, and no sheet is over it.
+    expect(byClass(p.root, 'cp-stepped')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-host')).toHaveLength(1);
+    p.click(byClass(p.root, 'cp-back')[0] as FakeElement);
+    expect(byClass(p.root, 'creature-page')).toHaveLength(0);
+    expect(visibleText(p.root)).toMatch(/Creature page/);
+  });
+});

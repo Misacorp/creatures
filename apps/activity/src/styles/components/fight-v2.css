@@ -4,8 +4,8 @@
   makes the tile flash and the numbers float from it. Colour is never the only cue: the strike-through, the turns and the pips say it too.
 */
 .party-slot.fight-out canvas.sprite {
-  opacity: 0.45;
-  filter: grayscale(1);
+  opacity: var(--fx-out-opacity);
+  filter: var(--fx-out-filter);
 }
 
 .party-slot.fight-out .slot-species {
@@ -65,11 +65,14 @@
   color: var(--haze);
 }
 
+/* Each word is its own inline-block (it wraps by word), and a text decoration does not reach inside one, so each word is struck. */
 .party-slot .slot-knack.silenced .slot-knack-name {
   min-width: 0;
   overflow: hidden;
+}
+
+.party-slot .slot-knack.silenced .slot-knack-word {
   text-decoration: line-through;
-  text-overflow: ellipsis;
 }
 
 .party-slot .slot-knack-turns {

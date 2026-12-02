@@ -336,7 +336,13 @@ export function Raid({
           return creature === undefined ? [] : [creature];
         });
   const paged = page === null ? undefined : boardTeam.find((c) => c.id === page);
-  if (configure !== undefined && paged !== undefined && !liveOpen && replay === null) {
+  if (
+    configure !== undefined &&
+    paged !== undefined &&
+    v2 === undefined &&
+    !liveOpen &&
+    replay === null
+  ) {
     return (
       <TeamCreaturePage
         creature={paged}
@@ -415,7 +421,6 @@ export function Raid({
           busy={busy}
           inParty={inParty}
           trayInput={{ trips: [], jobs: null, now: serverNow }}
-          onOpenPage={setPage}
           onBalanceChange={onBalanceChange}
           onFinaleDone={() => {
             fetchRaid().then(apply, () => undefined);

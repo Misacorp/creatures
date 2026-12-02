@@ -81,77 +81,15 @@ button.lounge-button {
 
 /* --- The item picker's grid (in the Drawer): one border per cell, in the rarity colour. --- */
 
-/* --- The detail panel: the item card (item-detail.css) in the drawer's footer, all in the pixel font. --- */
-
-.ip-detail {
-  font-size: var(--fs-row);
-  line-height: 1.15;
-}
-
 /*
-  The card scrolls inside its own box so a long Epic (many lines, and the lines it would lose) never pushes the
-  grid away: at most 40% of the screen height (338 px on a 390 x 844 phone), so with the action row below it
-  (about 3.5 rem) and the drawer's heading, the grid keeps well over its two rows (about 12.5 rem) in the
-  drawer's 88%. The actions are outside the scrolling box and always visible. A vertical drag scrolls it
-  (the flip area only takes a sideways swipe, `touch-action: pan-y`). The 100vh line is the fallback for
-  browsers without dynamic viewport units.
+  A picker's content is a step (`valley/PanelStep`): its own body scrolls and its footer stays pinned. In a sheet the drawer's body
+  hands it the whole height instead of scrolling itself.
 */
-.ip-detail {
-  --scroll-hint-bg: var(--dusk-2);
-}
-
-.ip-detail-scroll {
-  max-height: 40vh;
-  /*
-    The scroll box clips whatever sticks out of it, and an item frame's border and the outline of a lit
-    element sit at its very edge: a little padding gives them room, and the same negative margin keeps the
-    content where it was (like `.flip-area`).
-  */
-  padding: 0.375rem;
-  margin: -0.375rem;
-}
-
-@supports (height: 1dvh) {
-  .ip-detail-scroll {
-    max-height: 40dvh;
-  }
-}
-
-/* The footer of the picker's drawer holds the whole panel (no scroll of its own), so the actions never scroll away. */
-.picker-drawer .drawer-footer {
-  max-height: none;
-  overflow-y: visible;
-}
-
-.ip-detail-scroll:focus-visible {
-  outline: var(--px) solid var(--gold);
-  outline-offset: calc(var(--px) * -1);
-}
-
-/*
-  The close button of the detail panel, at the right end of the item name's row (not a drawer's X: no drawer
-  shows one). The glyph is the drawer's own pixel X; the button's box is a thumb's size.
-*/
-button.ip-close {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  min-height: 2.5rem;
-  margin: calc(var(--px) * -1) 0 0 0;
+.drawer-body:has(> .ps-list, > .pc-body) {
+  display: flex;
+  flex-direction: column;
   padding: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--haze);
-}
-
-button.ip-close:hover:not(:disabled) {
-  color: var(--bone);
-}
-
-button.ip-close:active:not(:disabled) {
-  box-shadow: none;
-  transform: none;
+  overflow: hidden;
 }
 
 button.ip-act {
@@ -280,4 +218,33 @@ button.ip-act {
 
 .button-creature {
   flex: none;
+}
+
+/* Another player's creature, read-only (`creature-page/ForeignCreature`): a head, then its Knack, talents and gear in a stack. */
+.fc-stack {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.fc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fc-head-text {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  justify-items: start;
+}
+
+.fc-talents {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

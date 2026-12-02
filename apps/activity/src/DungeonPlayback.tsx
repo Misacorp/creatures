@@ -4,10 +4,9 @@ import { bossArt, elementClass } from './art';
 import { combatGlyph } from './combat-glyphs';
 import { cssVars } from './css-vars';
 import { DUNGEON_OWNER, roomFightV2 } from './dungeon-room-v2';
-import { foldSetupOf, stageModelOf } from './fight-v2';
 import { INTRO_REPLAY_MS as INTRO_V2_MS } from './playback-v2';
 import { StageV2 } from './StageV2';
-import { usePlaybackV2 } from './use-playback-v2';
+import { useStagePlayback } from './stage/use-stage-playback';
 import { elementName } from './game';
 import { glyphOrUnknown } from './glyphs';
 import {
@@ -427,16 +426,10 @@ function RoomFightV2({
   onFinished: () => void;
 }) {
   const fight = useMemo(() => roomFightV2(room, row), [room, row]);
-  const model = useMemo(
-    () =>
-      stageModelOf(
-        foldSetupOf({ fighters: fight.fighters, card: fight.card, bossHpStart: fight.hpMax }),
-        room.events,
-      ),
-    [fight, room.events],
-  );
-  const playback = usePlaybackV2({
-    model,
+  const { model, playback } = useStagePlayback({
+    fighters: fight.fighters,
+    card: fight.card,
+    bossHpStart: fight.hpMax,
     events: room.events,
     rounds: fight.rounds,
     speed,
