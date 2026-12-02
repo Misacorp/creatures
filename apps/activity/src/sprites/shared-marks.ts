@@ -54,24 +54,33 @@ function entry(name: SharedMark) {
   return concept;
 }
 
-/** A mark by name, in its day look. */
-export function sharedMark(name: SharedMark): SpriteDef {
-  const hit = cache.get(name);
+/** Which light a mark is drawn in: `day` (the set's `alts.day`) or `night` (the set's own palette, for twilight and night). */
+export type MarkLook = 'day' | 'night';
+
+/** A mark by name, in its day look unless `night` is asked for. */
+export function sharedMark(name: SharedMark, look: MarkLook = 'day'): SpriteDef {
+  const key = look === 'day' ? name : `${name}#night`;
+  const hit = cache.get(key);
   if (hit !== undefined) return hit;
   const concept = entry(name);
   const day = concept.alts?.['day'];
-  const sprite = day === undefined ? concept.sprite : swapPalette(concept.sprite, day);
-  cache.set(name, sprite);
+  const sprite =
+    look === 'night' || day === undefined ? concept.sprite : swapPalette(concept.sprite, day);
+  cache.set(key, sprite);
   return sprite;
 }
 
-/** A spot mark's hover look (a brighter, gold-tinted ring), by day: the variant `hover-day`. */
-export function sharedMarkHover(name: HoverMark): SpriteDef {
-  const key = `${name}#hover`;
+/**
+ * A spot mark's hover look (a brighter, gold-tinted ring): the variant `hover-day` by day, `hover` at night (variants take no
+ * `alts`, so each light is its own variant).
+ */
+export function sharedMarkHover(name: HoverMark, look: MarkLook = 'day'): SpriteDef {
+  const variant = look === 'day' ? 'hover-day' : 'hover';
+  const key = `${name}#${variant}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
-  const sprite = entry(name).variants?.['hover-day'];
-  if (sprite === undefined) throw new Error(`valley-shared-marks ${name} has no hover-day`);
+  const sprite = entry(name).variants?.[variant];
+  if (sprite === undefined) throw new Error(`valley-shared-marks ${name} has no ${variant}`);
   cache.set(key, sprite);
   return sprite;
 }
