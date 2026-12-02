@@ -14,7 +14,7 @@ type Grid = string[][];
 type Built = { sprite: SpriteDef; day: Record<string, string> };
 
 /** Every colour a piece may use: night and day. A piece's palette is the keys it really draws. */
-const COLOURS: Record<string, readonly [string, string]> = {
+export const COLOURS: Record<string, readonly [string, string]> = {
   k: ['#0d0a1a', '#0d0a1a'],
   v: ['#8a5240', '#9c6a3c'],
   w: ['#3a2a48', '#6a4630'],

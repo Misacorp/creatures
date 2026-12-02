@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { COLOURS } from '../sprites/concepts/valley-market-dressing';
 import { CORNER } from './builders-corner';
 import { BROKER_AT, STALL_BOX, marketFit, marketSceneDraw } from './market-canvas';
 import {
   DRESSING,
   MARKET_CART,
+  VARIANT_DAY,
   dressingSprite,
   marketDressing,
   type MarketCart,
@@ -50,6 +52,20 @@ describe('the Market dressing', () => {
     }
     // by day: the drawn palette is the set's day recolour, not the night one
     expect(dressingSprite('crate-stack').palette['v']).toBe('#9c6a3c');
+  });
+
+  it('keeps the barrow’s and the little stall’s pink and rope in step with the set’s day colours', () => {
+    for (const key of ['p', 'R']) {
+      expect(VARIANT_DAY[key], key).toBe(COLOURS[key]?.[1]);
+    }
+    // and the variants draw them in exactly that colour by day
+    for (const cart of ['B', 'C'] as MarketCart[]) {
+      const palette = dressingSprite('handcart', cart).palette;
+      for (const key of ['p', 'R']) {
+        if (palette[key] !== undefined)
+          expect(palette[key], `${cart} ${key}`).toBe(VARIANT_DAY[key]);
+      }
+    }
   });
 
   it('stands every piece clear of the broker, its plate, the stall’s target and the builders’ corner, at every size', () => {

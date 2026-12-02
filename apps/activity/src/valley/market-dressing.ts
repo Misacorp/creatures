@@ -37,7 +37,7 @@ const SET = VALLEY_MARKET_DRESSING_CONCEPTS.sprites;
 const cache = new Map<string, SpriteDef>();
 
 /** The day colours of the keys only the cart's variants draw. */
-const VARIANT_DAY: Readonly<Record<string, string>> = { p: '#e0608c', R: '#d8bc80' };
+export const VARIANT_DAY: Readonly<Record<string, string>> = { p: '#e0608c', R: '#d8bc80' };
 
 /** A piece's sprite by day (the set's main palette is night; its `alts.day` recolours the same pixels). The handcart is the `cart` variant. */
 export function dressingSprite(piece: Piece, cart: MarketCart = MARKET_CART): SpriteDef {
@@ -86,7 +86,7 @@ export const DRESSING: readonly Spot[] = [
   { piece: 'bunting-posts', x: 52, y: 40 },
 ];
 
-/** The share of a piece's width that must show for it to be drawn. */
+/** The share of a piece's width that must show for it to be drawn: at least 70%. */
 const SHOWN = 0.7;
 
 export interface Box {
