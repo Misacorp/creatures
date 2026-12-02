@@ -1,5 +1,7 @@
 import { RaidSummaryCard } from '../../RaidSummaryCard';
-import { RESULT_LAYOUT } from '../../ui/ResultCard';
+import { CountBadge } from '../../ui/CountBadge';
+import { OutcomeBadge } from '../../ui/RevealShell';
+import { RESULT_LAYOUT, ResultCard } from '../../ui/ResultCard';
 import { SUMMARY_CASES, summaryCase } from '../raid-summary-data';
 import { bool, str } from '../props';
 import type { Entry } from '../types';
@@ -56,4 +58,38 @@ const raidSummaryCard: Entry = {
   ),
 };
 
-export const raidSummaryEntries: readonly Entry[] = [raidSummaryCard];
+const resultCard: Entry = {
+  name: 'ResultCard',
+  file: 'apps/activity/src/ui/ResultCard.tsx',
+  group: 'Loot & reveals',
+  description:
+    "One result, the same in every place (taste RC08, layout B, Misa's choice; the default A keeps today's three looks): the boss or the room's foe with the outcome said once, one line, the reward tiles (nothing at all when nothing was won) and one fold for the scoreboard or the route. The raid's stage and finale cards and the Cave's result use it.",
+  covers: [],
+  controls: { fell: { kind: 'toggle' }, rewards: { kind: 'toggle' }, fold: { kind: 'toggle' } },
+  defaults: { fell: true, rewards: true, fold: true },
+  presets: [
+    {
+      name: 'Boss held, nothing won, no fold',
+      props: { fell: false, rewards: false, fold: false },
+    },
+  ],
+  render: (p) => (
+    <ResultCard
+      hero={{ name: 'Tidal Colossus', fell: bool(p, 'fell') }}
+      outcome={<OutcomeBadge cleared={bool(p, 'fell')} />}
+      line={bool(p, 'fell') ? 'Tidal Colossus fell in round 6.' : '61% of its HP came off.'}
+      rewards={
+        bool(p, 'rewards') ? (
+          <CountBadge icon={{ kind: 'glyph', id: 'gem' }} amount="17" size="big" />
+        ) : null
+      }
+      fold={
+        bool(p, 'fold')
+          ? { title: 'Scoreboard', meta: '4', children: <p>Four players.</p> }
+          : undefined
+      }
+    />
+  ),
+};
+
+export const raidSummaryEntries: readonly Entry[] = [raidSummaryCard, resultCard];
