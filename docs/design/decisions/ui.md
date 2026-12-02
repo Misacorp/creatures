@@ -461,7 +461,7 @@ ID: `2026-10-31-creatures-blink-and-shiny-creatures-twinkle` · Status: current
 
 ## 2026-10-31: Creatures wear their gear on their sprite
 
-ID: `2026-10-31-creatures-wear-their-gear-on-their` · Status: current
+ID: `2026-10-31-creatures-wear-their-gear-on-their` · Status: current, amended by `2026-12-02-a-stored-fight-keeps-which-creatures`
 
 **Decision.** A creature's sprite shows the hat, scarf and charm it wears, on the creature page header, the creature list rows (pickers) and the living room. It is drawn on the client by a pure function, `wearing(sprite, looks)` (`src/sprites/wearing.ts`), which returns a new 16x16 sprite, so no layout changes. Each of the 60 item looks maps to one of ten worn shape classes in `src/sprites/data/worn-sprites.ts` (hats: cap, hood, crown, pointed, brimmed; scarves: scarf, mantle; charms: pendant, bell, token); the class is painted in the item's own tint, with gold trim for set pieces. Anchors come from the creature's own pixels: the hat sits on the first row where x 5 to 10 are all filled (so between ears, antlers and flames), centred on x 7.5 and moved down if it would pass row 0; the scarf covers rows 11 and 12 inside the body outline; the charm's bottom row sits on the body's bottom outline. Rows 8 to 10, x 3 to 12 (the face) are never painted. Worn colours live under their own palette keys (hat `1 2 3`, scarf `4 5 6`, charm `7 8 9`, shared `K G W C`), so a shiny body palette never touches them. Small icons (`CreatureIcon`), the dungeon and the raid stage stay bare.
 

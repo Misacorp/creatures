@@ -829,6 +829,7 @@ export interface ReplayViewV2 {
  * kept it): one query, none when every fighter is stored shiny. `fighterViews` joins them to the stored ones.
  */
 const shinyOf = (sql: SqlStorage, input: StageInputV2): Set<string> => {
+  if (input.shinyKept === true) return new Set<string>();
   const rest = input.fighters.filter((f) => f.shiny !== true).map((f) => f.key ?? f.uid);
   return rest.length === 0 ? new Set<string>() : shinyCreatureIds(sql, rest);
 };

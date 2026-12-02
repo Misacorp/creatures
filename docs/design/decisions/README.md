@@ -168,7 +168,7 @@ Superseded: 1 entry (see the topic file).
 
 [combat.md](combat.md): The shared combat engine, abilities, statuses, elements, the balance simulator, balance passes, and combat v2 in the lab.
 
-- 2026-12-03 A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
+- 2026-12-02 A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
 - 2026-12-01 One playback path for stages, rooms and replays; How to Play draws the real components
 - 2026-11-16 A playing stage's window is the boss's full length; the lock and the reveal follow it
 - 2026-11-16 Stages 1 and 2 play as they happen: the stored stage is revealed round by round, no new timer \[Misa\]
@@ -572,7 +572,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-11-02 Combat v2 client, first part: the Knack picker and the creature page follow the data
 - 2026-10-31 \[Misa\] The fight board shows worn gear, item detail does not
 - 2026-10-31 Creatures blink, and shiny creatures twinkle
-- 2026-10-31 Creatures wear their gear on their sprite
+- 2026-10-31 Creatures wear their gear on their sprite (amended)
 - 2026-10-29 The boss is the hero of the Raid screen on desktop
 - 2026-10-29 The room's place on desktop is a choice, and two columns are one component
 - 2026-10-29 Looks are staging-only until Misa picks one; dungeon map rooms are pixel discs
