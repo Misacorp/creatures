@@ -25,6 +25,7 @@ export function CreaturePageStep({
   loadGames,
   onBack,
   onAnswerCatch,
+  backLabel = "the creature's card",
   flip,
 }: {
   creature: Creature;
@@ -37,6 +38,8 @@ export function CreaturePageStep({
   /** "Answer a waiting catch" on the page: the gate. */
   onAnswerCatch: () => void;
   flip?: FlipProps | undefined;
+  /** Where Back goes, said to screen readers ("Back to the creature's card"): the drawer's own step before the page. */
+  backLabel?: string;
 }) {
   const [evolving, setEvolving] = useState(false);
   const close = (): void => {
@@ -82,7 +85,7 @@ export function CreaturePageStep({
             },
           }}
           focus={null}
-          backLabel={creatureName(creature)}
+          backLabel={backLabel}
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}
           loadGames={loadGames}

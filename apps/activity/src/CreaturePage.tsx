@@ -285,7 +285,7 @@ export function CreaturePage({
   // The page's one head: Back at the top left with the step's name, the flip arrows at the right of the same row. The creature's own
   // name is the page's heading below it, so the head says what the page is, not who.
   const topBar = (
-    <DrillHead title="Creature" backLabel={`to ${backLabel}`} onBack={onBack}>
+    <DrillHead title="Creature" backLabel={`to ${backLabel}`} onBack={onBack} step>
       {flip !== undefined && <FlipNav flip={flip} compact />}
     </DrillHead>
   );

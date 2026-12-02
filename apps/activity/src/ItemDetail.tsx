@@ -75,7 +75,7 @@ function EquipView({
       }}
     >
       {/* The view starts at its top, whatever the item view had been scrolled to. */}
-      <DrillHead title="Equip on" backLabel="to the item" scroll onBack={onBack} />
+      <DrillHead title="Equip on" backLabel="to the item" scroll onBack={onBack} step />
       <CreatureList
         options={equipOptions(item, creatures)}
         selection={{ mode: 'pick', onPick }}

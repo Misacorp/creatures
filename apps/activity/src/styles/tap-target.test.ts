@@ -46,10 +46,10 @@ describe('the 44 px tap target', () => {
     expect(css).toMatch(/\.line > \.gtag \{\s*position: static;/);
   });
 
-  it("gives the bag's select box a 44 px box, the tip's X and the flip arrows theirs, on a phone only", () => {
+  it("gives the bag's select box a 40 px box (never reaching the tile's middle), the tip's X and the flip arrows theirs, on a phone only", () => {
     const select = read('src/styles/components/select-grid.css');
     expect(select).toMatch(
-      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s,
+      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: 2\.5rem/s,
     );
     const close = read('src/styles/components/close-button.css');
     expect(close).toMatch(/button\.close-inline::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s);

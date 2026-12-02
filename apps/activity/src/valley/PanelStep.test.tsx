@@ -49,6 +49,8 @@ describe('ItemStep', () => {
     expect(heads).toHaveLength(1);
     const head = first(heads);
     expect(visibleText(first(byClass(head, 'drill-title')))).toBe('Item');
+    // Marked as a step's own head: only such a head takes the panel's title row's place (canvas.css).
+    expect(head.getAttribute('data-step-head')).toBe('yes');
     const end = first(byClass(head, 'drill-head-end'));
     expect(byClass(end, 'flip-nav-compact')).toHaveLength(1);
     expect(byName(end, 'button', 'Previous item: Ash')).toHaveLength(1);

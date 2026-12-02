@@ -127,6 +127,12 @@ describe('CreaturePageStep', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
+  it('names where Back really goes: the creature card of the drawer, never the creature itself', () => {
+    const { p } = draw();
+    const back = first(shown(p.root, 'drill-back'));
+    expect(nameOf(back)).toBe("‹ Back to the creature's card");
+  });
+
   it('is what the Paddock imports as CreatureStep', () => {
     expect(CreatureStep).toBe(CreaturePageStep);
   });

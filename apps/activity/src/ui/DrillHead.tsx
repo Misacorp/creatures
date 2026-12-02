@@ -23,6 +23,7 @@ export function DrillHead({
   disabled = false,
   word = 'Back',
   leaves = false,
+  step = false,
   children,
 }: {
   title: string;
@@ -38,6 +39,11 @@ export function DrillHead({
    * the Back out (`views/canvas.css`). A page keeps drawing it.
    */
   leaves?: boolean;
+  /**
+   * This head is a step's own (an item's card, "Equip on", a creature's page, a picker): inside a canvas panel it replaces the
+   * panel's title row and stays in view while the body scrolls (`canvas.css`). Leave off for a head nested for another reason.
+   */
+  step?: boolean;
   /** At the right end of the head row (the flip arrows). */
   children?: ComponentChildren;
 }) {
@@ -53,6 +59,7 @@ export function DrillHead({
       ref={head}
       class={title === '' ? 'drill-head drill-head-bare' : 'drill-head'}
       data-leaves={leaves ? 'yes' : undefined}
+      data-step-head={step ? 'yes' : undefined}
     >
       <button
         ref={back}

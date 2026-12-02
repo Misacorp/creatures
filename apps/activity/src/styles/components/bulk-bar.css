@@ -31,7 +31,7 @@ button.bulk-clear {
   padding: 0;
 }
 
-.bulk-clear .drawer-x {
+.bulk-clear .close-x {
   width: 0.875rem;
   height: 0.875rem;
   fill: currentcolor;

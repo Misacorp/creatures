@@ -230,7 +230,7 @@ export function useDismantleFlow(props: DismantleFlowProps): {
 
   const body = (
     <div ref={root} class="dismantle-wizard dr-stack pix-panel">
-      <WizardView wizard={wizard} class="job-wizard" focus>
+      <WizardView wizard={wizard} class="job-wizard" focus step>
         {wizard.step === 'worn' ? (
           <WornStep worn={worn} creatures={creatures} locks={locks} />
         ) : wizard.step === 'who' ? (

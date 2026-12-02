@@ -135,6 +135,7 @@ describe('the creature page: head and back', () => {
     const head = first(byClass(root, 'drill-head'));
     expect(root.childNodes[0]).toBe(head);
     expect(byClass(root, 'drill-head')).toHaveLength(1);
+    expect(head.getAttribute('data-step-head')).toBe('yes');
     const buttons = find(head, (e) => e.localName === 'button');
     expect(buttons).toHaveLength(1);
     expect(nameOf(first(buttons))).toBe('‹ Back to Creatures');

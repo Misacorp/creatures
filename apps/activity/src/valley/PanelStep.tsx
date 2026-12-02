@@ -92,7 +92,7 @@ export function StepBody({
         }}
       >
         {showHeader && (
-          <DrillHead title={title} backLabel={backLabel} onBack={onBack} focus={focusBack}>
+          <DrillHead title={title} backLabel={backLabel} onBack={onBack} focus={focusBack} step>
             {end}
           </DrillHead>
         )}
