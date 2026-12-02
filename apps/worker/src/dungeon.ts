@@ -700,7 +700,7 @@ export class Dungeon {
       treats: row.filter((s) => treated.has(s.id)).map((s) => s.id),
       gearWorn: worn,
       gear: standing.flatMap((c) => c.gearIds),
-      start: row.map(({ id, name, speciesId, element, role, level, worn }) => ({
+      start: row.map(({ id, name, speciesId, element, role, level, worn, shiny }) => ({
         id,
         name,
         speciesId,
@@ -708,6 +708,7 @@ export class Dungeon {
         role,
         level,
         ...(worn === undefined ? {} : { worn }),
+        ...(shiny === true ? { shiny: true } : {}),
       })),
       step: 0,
       at: null,

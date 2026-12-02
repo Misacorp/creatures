@@ -41,6 +41,8 @@ export interface TeamCreature {
    * shipped fights uses it yet (the raid on v2 is slice 3).
    */
   knack: string | null;
+  /** The creature is shiny (absent: not), read from its own row; a stored fight keeps it for drawing. */
+  shiny?: boolean;
   /** The stats a fight uses: level, fusion and gear. */
   stats: Stats;
   /** The crit bonus a fight uses (the species' plus gear's); absent when it has neither. */
@@ -69,6 +71,7 @@ type CreatureDbRow = {
   nickname: string | null;
   caught_at: number;
   knack: string | null;
+  shiny: number;
 };
 
 /**
@@ -77,7 +80,7 @@ type CreatureDbRow = {
  * rows then come with no Knack, as `booksByCreature` does for a missing table.
  */
 function creatureRows(sql: SqlStorage, tail: string, bindings: readonly string[]): CreatureDbRow[] {
-  const columns = 'id, user_id, species, level, fusion_count, nickname, caught_at';
+  const columns = 'id, user_id, species, level, fusion_count, nickname, caught_at, shiny';
   try {
     return sql
       .exec<CreatureDbRow>(`SELECT ${columns}, knack FROM creatures ${tail}`, ...bindings)
@@ -107,6 +110,7 @@ function toTeamCreature(
     nickname: row.nickname,
     caughtAt: row.caught_at,
     knack: row.knack,
+    ...(row.shiny === 1 ? { shiny: true } : {}),
     stats: folded.stats,
     ...(folded.crit === undefined ? {} : { crit: folded.crit }),
     ...(folded.mods === undefined ? {} : { mods: folded.mods }),

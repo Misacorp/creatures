@@ -83,6 +83,11 @@ export interface FightSlot {
    * worn, or a fight stored before it was kept.
    */
   worn?: string[];
+  /**
+   * The creature is shiny, for drawing it in its Shiny colours. Display only, like `worn`: the engine never reads it. Absent: not
+   * shiny, or a fight stored before it was kept.
+   */
+  shiny?: boolean;
 }
 
 /**

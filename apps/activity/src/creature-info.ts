@@ -44,6 +44,7 @@ export function creatureInfoOf(c: CreatureInfo): CreatureInfo {
     ...(c.level === undefined ? {} : { level: c.level }),
     element: c.element,
     role: c.role,
+    ...(c.shiny === true ? { shiny: true } : {}),
   };
 }
 

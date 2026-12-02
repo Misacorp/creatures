@@ -157,6 +157,7 @@ export interface RunState {
     role: Role;
     level: number;
     worn?: string[];
+    shiny?: boolean;
   }[];
   /**
    * The ids of the gear items frozen into the row (at the start and at each swap). A creature that joins
@@ -545,6 +546,7 @@ export function runView(meta: RunMeta, st: RunState): DungeonRunState {
       hp: hp[slot.id] ?? 0,
       hpMax: st.hpMax[slot.id] ?? 0,
       treat: treated.has(slot.id),
+      ...(slot.shiny === true ? { shiny: true } : {}),
       gear: runGearView(st.seats?.[slot.id]?.kit.items ?? []),
     })),
     keepsakes: heldViews(st),

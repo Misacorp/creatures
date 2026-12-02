@@ -226,6 +226,7 @@ export function slotFor(creature: TeamCreature, alias: string): FightSlot {
     ...(creature.crit === undefined ? {} : { crit: creature.crit }),
     ...(creature.mods === undefined ? {} : { mods: creature.mods }),
     ...(creature.kit.items.length === 0 ? {} : { worn: creature.kit.items.map((i) => i.baseId) }),
+    ...(creature.shiny === true ? { shiny: true } : {}),
   };
 }
 

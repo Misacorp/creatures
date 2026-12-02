@@ -4,6 +4,14 @@ The shared combat engine, abilities, statuses, elements, the balance simulator, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
+
+ID: `2026-12-03-a-stored-fight-keeps-which-creatures` · Status: current
+
+**Decision.** The per-creature data a fight stores gets an optional `shiny: true`, written beside `worn` when the fight is built and read from the server's own creature row (`creatures.shiny`), never from a request. It is on the v1 `FightSlot` (the raid's `slotFor`, the dungeon's `rowOf` and run `start`, the run view's team), on the v2 `FighterSpec` (`buildFighter`: the dungeon's `fighterV2` and the raid's `fighterOf`) and in the replay rows the client reads (`ReplayRowEntry`, `DungeonReplayRowEntry`, `DungeonRunCreature`, `FighterView`). A missing key means not shiny; every client parser accepts it absent or a boolean. No migration: the key lives in the stored JSON. The fight stage unit (`StageUnit`, and the Cave's `StageV2` row through `roomFightV2`) and the run tile pass it to `ui/CreatureFigure`, so the Shiny palette sits under the knocked-out grey and the hit flash; `creatureInfoOf` keeps it so the popover tags it. A stage stored before the key keeps the old live lookup (`shinyCreatureIds`, one query, skipped when every fighter is stored shiny).
+
+**Reasoning.** Fights and replays drew creatures without their Shiny colours although the creature page, tray and lists do. Storing the flag with the fight makes a replay exact even after the creature is dismantled, costs no extra read (`shiny` joins the columns of the existing creature queries in `raid-teams.ts` and `raid-v2-fighters.ts`), and another player's Shiny already shows on the board, so nothing private is shown. Amends the sprite-with-gear decision for fights (2026-10-31, creatures wear their gear on their sprite).
+
 ## 2026-12-01: One playback path for stages, rooms and replays; How to Play draws the real components
 
 ID: `2026-12-01-one-playback-path-for-stages-rooms` · Status: current

@@ -15,6 +15,22 @@ const TOUCHED_SPECIES: Record<string, string> = {
   'a creature that does both': 'cindle',
 };
 
+/** The first creature of a fight's row stored as shiny (what the server writes for a shiny creature), in the row and in each room's own row. */
+function withShinyFirst(view: CaveView): CaveView {
+  if (view.kind !== 'fight') return view;
+  const mark = <T extends { position: number }>(row: readonly T[]): T[] =>
+    row.map((r) => (r.position === 0 ? { ...r, shiny: true } : r));
+  const { input } = view;
+  return {
+    ...view,
+    input: {
+      ...input,
+      row: mark(input.row),
+      rooms: input.rooms.map((r) => (r.row === undefined ? r : { ...r, row: mark(r.row) })),
+    },
+  };
+}
+
 const stateOf = (p: Props): CaveState =>
   CAVE_STATES.find((s) => s === str(p, 'state')) ?? 'before a run';
 
@@ -36,16 +52,18 @@ function CaveDemo({ p }: { p: Props }) {
   const touchedSpecies = TOUCHED_SPECIES[touch];
   const sample = useMemo(() => caveSample(state, touchedSpecies !== undefined), [state, touch]);
   const touched = sample.creatures.find((c) => c.species === touchedSpecies)?.id;
-  const [view, setView] = useState<CaveView>(sample.view);
+  const shiny = p['shiny'] === true;
+  const shown = useMemo(() => (shiny ? withShinyFirst(sample.view) : sample.view), [sample, shiny]);
+  const [view, setView] = useState<CaveView>(shown);
   useEffect(() => {
-    setView(sample.view);
-  }, [sample]);
+    setView(shown);
+  }, [shown]);
   return (
     <div class="wb-cave-canvas">
       <div class="vy-page">
         <div>
           <CaveCanvas
-            key={`${state}-${String(p['drawers'])}-${touch}`}
+            key={`${state}-${String(p['drawers'])}-${touch}-${String(shiny)}`}
             today={sample.today}
             offset={0}
             view={view}
@@ -90,14 +108,17 @@ const caveCanvas: Entry = {
     state: { kind: 'select', options: [...CAVE_STATES, 'loading'] },
     drawers: { kind: 'select', options: ['as the state opens them', 'closed'] },
     touch: { kind: 'select', options: TOUCH },
+    shiny: { kind: 'toggle' },
   },
   defaults: {
     state: 'before a run',
     drawers: 'as the state opens them',
     touch: 'none',
+    shiny: false,
   },
   presets: [
     ...[...CAVE_STATES, 'loading' as const].map((s) => ({ name: s, props: { state: s } })),
+    { name: 'A fight with a shiny creature (the first)', props: { state: 'a fight', shiny: true } },
     ...TOUCH.slice(1).map((touch) => ({
       name: `Partners: ${touch} touched`,
       props: { state: 'before a run', drawers: 'closed', touch },

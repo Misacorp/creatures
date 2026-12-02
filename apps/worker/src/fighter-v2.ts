@@ -113,6 +113,7 @@ export function fighterV2(creature: TeamCreature, learned: readonly LearnedTalen
     gear: gearStatLines(creature.kit),
     row: 0,
     col: 0,
+    ...(creature.shiny === true ? { shiny: true } : {}),
   });
 }
 
@@ -137,6 +138,8 @@ export interface FighterBuild {
   gear: GearStats;
   row: number;
   col: number;
+  /** The creature is shiny (stored on the fighter for drawing; the fight never reads it). */
+  shiny?: boolean;
 }
 
 /**
@@ -168,6 +171,7 @@ export function buildFighter(b: FighterBuild): FighterSpec {
     spd: base.spd + b.gear.spd,
     critChanceBp: base.critChanceBp + b.gear.critChanceBp,
     critDamageBp: base.critDamageBp + b.gear.critDamageBp,
+    ...(b.shiny === true ? { shiny: true } : {}),
   };
 }
 

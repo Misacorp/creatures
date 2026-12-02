@@ -824,12 +824,14 @@ export interface ReplayViewV2 {
   carry: StageCarry;
 }
 
-/** The shiny creatures among a v2 input's fighters. */
-const shinyOf = (sql: SqlStorage, input: StageInputV2): Set<string> =>
-  shinyCreatureIds(
-    sql,
-    input.fighters.map((f) => f.key ?? f.uid),
-  );
+/**
+ * The creatures among a v2 input's fighters that are shiny now but were not stored as shiny (a stage stored before `FighterSpec.shiny`
+ * kept it): one query, none when every fighter is stored shiny. `fighterViews` joins them to the stored ones.
+ */
+const shinyOf = (sql: SqlStorage, input: StageInputV2): Set<string> => {
+  const rest = input.fighters.filter((f) => f.shiny !== true).map((f) => f.key ?? f.uid);
+  return rest.length === 0 ? new Set<string>() : shinyCreatureIds(sql, rest);
+};
 
 /** The fighters of a v2 input as a view. `before` is the carry the stage started from. */
 export function fighterViews(
@@ -855,7 +857,7 @@ export function fighterViews(
       talents: [...f.talents],
       maxHp: f.maxHp,
       startHp: before?.hp[key] ?? f.maxHp,
-      ...(shiny.has(key) ? { shiny: true } : {}),
+      ...(f.shiny === true || shiny.has(key) ? { shiny: true } : {}),
     };
   });
 }
