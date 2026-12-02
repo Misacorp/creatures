@@ -248,8 +248,11 @@ describe('the trimmed map: the plates of rooms beyond the next choice are droppe
 
 describe('the plan follows the run', () => {
   it('the run key changes when the team moves, so the trimmed plan is made again', () => {
-    const at = (id: string | null, reachable: string[]) =>
-      ({ ...(sampleState('midway') as DungeonRunState), at: id, reachable }) as DungeonRunState;
+    const at = (id: string | null, reachable: string[]) => ({
+      ...(sampleState('midway') as DungeonRunState),
+      at: id,
+      reachable,
+    });
     const a = at('f1l0', ['f2l0', 'f2l1']);
     const b = at('f2l0', ['f3l1']);
     expect(runKey(a)).not.toBe(runKey(b));
