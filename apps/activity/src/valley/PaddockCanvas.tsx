@@ -71,7 +71,13 @@ const TICK_MS = 125;
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
-  | { kind: 'creature'; id: string; focus: PageFocus; evolve?: boolean; from: Opener | null }
+  | {
+      kind: 'creature';
+      id: string;
+      focus: PageFocus;
+      evolve?: boolean | undefined;
+      from: Opener | null;
+    }
   | { kind: 'gate'; from: Opener | null }
   | { kind: 'helper'; from: Opener | null };
 
