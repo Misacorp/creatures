@@ -78,6 +78,7 @@ The lead agent owns art direction (`decisions/direction.md`, 2026-10-31). To pic
 - **The valley prototype** (another session, branch `ccr-93a1de17-yutb1a`) draws the `valley-glow` places; it asks for art by cross-session message. Next likely asks: skies per location (forest, coast, mountains: same bands, a new horizon).
 - **Not applied from the retro:** proposals 5 (no commit after a pipe; `git diff --check` before committing a merge) and 6 (publish an artifact only after its review).
 
+- **House name plates (2026-12-03):** a plate is never cut by a drawer or the scene's edge, and a room's plate that the mailbox's or workbench's lies on goes up clear of it (the Kitchen on a phone had none). `housing.md` 4.5.
 - **House beds (2026-12-03):** the House's beds are seats of the shared creature tray (drop, or pick then tap); the sleeper is a `figureLook` figure with shut eyes; the spot picker has one head per step; the catalogue's popover path is gone.
 
 ## Notes for future agents

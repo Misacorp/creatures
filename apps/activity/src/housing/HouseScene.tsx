@@ -197,9 +197,20 @@ export function HouseScene({
     };
     nudgePlates(view);
     view.addEventListener('scroll', again, { passive: true });
+    // A drawer that opens or closes, and the pan it brings (`PlaceCanvas`), change what the stage shows without moving the view's own
+    // box: watch the stage's children (the drawers) and the pan's style, not the scene (the plates' own style would loop).
+    const stage = view.closest('.pc-stage');
+    const main = view.closest('.pc-main');
+    let watch: MutationObserver | undefined;
+    if (typeof MutationObserver === 'function' && stage !== null) {
+      watch = new MutationObserver(again);
+      watch.observe(stage, { childList: true });
+      if (main !== null) watch.observe(main, { attributes: true, attributeFilter: ['style'] });
+    }
     return () => {
       cancelAnimationFrame(frame);
       view.removeEventListener('scroll', again);
+      watch?.disconnect();
     };
   }, [model, scale, boxWidth, boxHeight]);
   // The scene is composed a little wider than the box (the stepped width); the stage shows the box's width of it, centred, so a
