@@ -1,5 +1,5 @@
 /**
- * A creature standing in a canvas place's scene (the broker, a student): the shared creature figure (`ui/CreatureFigure`, U05) with its
+ * A creature standing in a canvas place's scene (the broker, a student): the shared creature figure (`ui/CreatureFigure`, U05), wearing its gear, with its
  * ground shadow, idling with the bob and blink `CreatureSprite` gives (out of step with the others by the id). The one place a scene's
  * standing creature turns on the shadow; a place puts it inside an `At` and says nothing of where it is.
  */
@@ -14,7 +14,7 @@ export function StandingCreature({
   idle = true,
   class: extra,
 }: {
-  creature: Pick<Creature, 'id' | 'species' | 'shiny'>;
+  creature: Pick<Creature, 'id' | 'species' | 'shiny'> & Partial<Pick<Creature, 'gear'>>;
   scale: number;
   /** Faces left. */
   flip?: boolean;
@@ -29,7 +29,12 @@ export function StandingCreature({
   if (extra !== undefined) classes.push(extra);
   return (
     <CreatureFigure
-      creature={{ id: creature.id, species: creature.species, shiny: creature.shiny }}
+      creature={{
+        id: creature.id,
+        species: creature.species,
+        shiny: creature.shiny,
+        gear: creature.gear,
+      }}
       scale={scale}
       shadow
       class={classes.join(' ')}

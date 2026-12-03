@@ -32,6 +32,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Cave as a place](#valley-cave-canvas) | draft | 9 | 2026-11-20 (combat session; Misa agreed to direction C on the Cave concepts page): the daily dungeon becomes a valley canvas place where today's map is the scene. The room icons and name plates are drawn on a cave backdrop, the team stands on its room, and tapping the cave mouth starts a run. Needs cave floor and wall tiles that fill every window edge, the same darker for the Undercroft, and a cave mouth. |
 | [Fairground: the grandstand and props](#valley-fairground-props) | draft | 9 | 2026-11-20: for the Fairground canvas (direction A, each game is a stall you tap): a grandstand strip of tiered benches with a small crowd that tiles sideways, the tent with its flaps closed for the locked state, a rules board, gold, silver and bronze rosettes that hang on the tent (light and airy), and optional loungers on the grass. Glow style of valley-glow-camp, day and night, no text on signs. |
 | [Fairground: the stalls](#valley-fairground-stalls) | draft | 6 | 2026-11-20 (valley session): Misa picked direction A for the Fairground canvas: each game is a stall you tap and your creature stands at its stall. Glow style of the camp fairground tent (striped red-and-cream canvas, pennants, lanterns), night and day, no text on signs. |
+| [The Forge, being built](#valley-forge-building) | draft | 1 | 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction. |
 | [The sealed gear crate](#valley-forge-crate) | draft | 9 | 2026-11-14 (via the valley session): collecting gear should be a "big moment": common pieces come home on their own; rare and epic pieces wait in a sealed crate inside the Forge until the player opens it; opening reveals them one by one, best last. |
 | [The Forge, inside](#valley-forge-interior) | draft | 27 | 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop." |
 | [The camp's other places, glow style](#valley-glow-camp) | draft | 6 | 2026-11-03: the valley prototype's remaining places (arena, fairground, road, chest, lectern, paddock) in the liked glow style, day and night. |
@@ -43,6 +44,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Paddock, level by level](#valley-levels-paddock) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." The Paddock gets a taller canvas (64x64) so its barn can grow. |
 | [The School, level by level](#valley-levels-school) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate. Think the school for example. Its bell could be just on the side of the building until a bell tower replaces it in later levels. If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." |
 | [The Signpost at the five valley levels, and the Market](#valley-levels-signpost) | draft | 6 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." Earlier (2026-11-05): the road is short and heads right from the post, and every sign has its full ink outline. |
+| [Market: dressing](#valley-market-dressing) | draft | 9 | 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene. |
 | [Valley places: night glow](#valley-night) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [Place props](#valley-place-props) | draft | 4 | 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign. |
 | [Valley places: posters](#valley-posters) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
@@ -848,6 +850,26 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `prize-stall` | free |  | draft | The Prize Stall: a gift stall with a pink bow, ribbons, wrapped prizes on two shelves and a brass bell. |
 | `prize-stall-shuttered` | free |  | draft | The Prize Stall shuttered: plank shutters and a hanging closed tag (a dark padlock, no text). |
 
+<a id="valley-forge-building"></a>
+
+## The Forge, being built
+
+![The Forge, being built](valley-forge-building.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction.
+- **Source:** `apps/activity/src/sprites/concepts/valley-forge-building.ts` (draw it with `pnpm art valley-forge-building`)
+- **Sheet of:** `9453e830cdff`
+- Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
+- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
+- The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
+- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).
+- Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `forge-building` | free |  | draft | The forge half built, 56x60, base row 51: a cold stone hearth with its mouth open and a little ash, a chimney stump rising ragged, a partial wall stepped up on the right, timber scaffolding with rope lashings round it, a stack of cut stones and a plank at its foot. Variations: B-new-wing is the finished level 1 forge with a scaffolded new wing on the right (an upgrade); C-wrapped is the frame wrapped in canvas sheets tied with rope, the chimney top peeking out. Each variant has a `-day` version. Pick: A, because it reads as a forge in the making at 1x without needing the old look to compare with; B suits an upgrade but is busier and its wing is only 10 px wide; C reads as a tent. |
+
 <a id="valley-forge-crate"></a>
 
 ## The sealed gear crate
@@ -1153,6 +1175,35 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `road-4` | free |  | draft | Signpost level 4, Valley: a painted cream post with teal bands on the stone plinth, teal arrows with cream trim, a teal-and-cream pennant, a brass finial and brass lantern, and a small roofed notice board beside the road. |
 | `road-5` | free |  | draft | Signpost level 5, Crystal: a waystone, a stone pillar on stepped stone with gold bands, a gold collar and a glowing valley crystal on top (it lights the crossroads in teal and glows by day too), gold-trimmed teal arrows and a paved spur. |
 | `market-1` | free |  | draft | Market level 1, not built yet: the spot staked out and begun. The post with the big shard sign (the landmark) already stands and keeps glowing by day; a bare counter frame with a few planks laid and a rolled-up awning on the beam, a crate, stacked planks, a sack and stakes with string. |
+
+<a id="valley-market-dressing"></a>
+
+## Market: dressing
+
+![Market: dressing](valley-market-dressing.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene.
+- **Source:** `apps/activity/src/sprites/concepts/valley-market-dressing.ts` (draw it with `pnpm art valley-market-dressing`)
+- **Sheet of:** `22aa52304c45`
+- Quiet, non-clickable decoration to fill the field round the Market stall (valley-glow/market, 60x48, its counter standing on row 41). Same glow look as the stall: ink outline, the stall's wood and teal, night is the main palette and alts.day recolours the same pixels. Drawn quieter than a clickable prop: duller fills, no glints, no bright edge on the lids. At most 16 colours each.
+- Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
+- Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
+- Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
+- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.
+- By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `crate-stack` | free |  | draft | Crate stack, 24x20, base row 18: two crates side by side, one on top, a loose plank leaning on the front. |
+| `barrel-pair` | free |  | draft | Barrel pair, 20x18, base row 16: a tall barrel and a shorter one with a rope coil on its lid. |
+| `sack-pile` | free |  | draft | Sack pile, 20x12, base row 10: three tied sacks, two below and one on top. |
+| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable. |
+| `bunting-posts` | free |  | draft | Bunting posts, 64x24, base row 22: two thin posts (x 0 and x 32, gold-capped) with a rope string sagging between them and pennants in the valley's teal, cream, pink and gold. Tiles sideways: the string leaves the right edge at the post height and joins the next strip's post. The `seam` row shows the join (halves swapped). |
+| `lamp-post` | free |  | draft | Lamp post, 24x32, base row 27: an iron post and a lantern with a warm stepped pool of light on the grass round its foot (rows 26 to 31). By day the lantern is unlit and the pool is slightly lighter grass. |
+| `flower-tub` | free |  | draft | Flower tub, 12x12, base row 10: a half barrel of pink, gold and cream flowers. |
+| `market-ground` | free |  | draft | Market ground, 96x28: a trodden market square with an organic dithered edge, two faint cart ruts, pebbles and straw wisps. Lies flat on the grass under the stall and its props. |
+| `layout-preview` | free |  | draft | Suggested layout, 128x64: the stall with the dressing round it (positions in the set notes). A preview only: its colours are reduced to 16 so some tones merge. |
 
 <a id="valley-night"></a>
 

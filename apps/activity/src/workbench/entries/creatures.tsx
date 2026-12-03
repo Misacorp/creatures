@@ -29,7 +29,7 @@ import type { RoomPhase, RoomScene } from '../../sprites/room-art';
 import type { Resident } from '../../room-data';
 import { creatureSpriteOrFallback } from '../../sprites/creature-sprites';
 import { TurnStrip } from '../../ui/TurnStrip';
-import { CreatureFigure } from '../../ui/CreatureFigure';
+import { CreatureFigure, type PaletteTint } from '../../ui/CreatureFigure';
 import { boardTurnSteps } from '../../BossCardV2';
 import { raidV2Sample } from '../raid-v2-sample';
 import {
@@ -857,6 +857,18 @@ const WORN_ELEMENT = {
   charm: 'mossy-charm',
 } as const;
 
+/** The workbench's stand-in for a room's tint: every colour pulled halfway to dusk blue (`CreatureFigure`'s `tint` hook). */
+const duskTint: PaletteTint = (colours) => {
+  const mix = (hex: string): string => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    const half = (v: number, to: number): number => Math.round((v + to) / 2);
+    const out =
+      (half((n >> 16) & 255, 0x3b) << 16) | (half((n >> 8) & 255, 0x2f) << 8) | half(n & 255, 0x6e);
+    return `#${out.toString(16).padStart(6, '0')}`;
+  };
+  return Object.fromEntries(Object.entries(colours).map(([key, hex]) => [key, mix(hex)]));
+};
+
 const creatureFigure: Entry = {
   name: 'CreatureFigure',
   file: 'apps/activity/src/ui/CreatureFigure.tsx',
@@ -867,6 +879,7 @@ const creatureFigure: Entry = {
     species: { kind: 'select', options: SPECIES_IDS },
     shiny: { kind: 'toggle' },
     hat: { kind: 'select', options: HAT_IDS },
+    tint: { kind: 'select', options: ['none', 'dusk'] },
     shadow: { kind: 'toggle' },
     bob: { kind: 'toggle' },
     life: { kind: 'toggle' },
@@ -877,6 +890,7 @@ const creatureFigure: Entry = {
     species: 'cindle',
     shiny: false,
     hat: NONE,
+    tint: 'none',
     shadow: true,
     bob: false,
     life: true,
@@ -889,9 +903,11 @@ const creatureFigure: Entry = {
     { name: 'Shiny', props: { species: 'splashet', shiny: true } },
     { name: 'Wearing a hat', props: { hat: 'wanderers-hat' } },
     { name: 'Silver honour', props: { honour: 2 } },
+    { name: 'Room tint (dusk)', props: { tint: 'dusk' } },
   ],
   render: (p) => (
     <CreatureFigure
+      {...(str(p, 'tint') === 'dusk' ? { tint: duskTint } : {})}
       creature={{
         id: 'wb-figure',
         species: str(p, 'species'),

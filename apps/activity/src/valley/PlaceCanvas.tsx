@@ -19,24 +19,32 @@
  * wizard); the left drawer holds the place's collections and overviews that belong to no one spot (the bag, the floor, the plans, the
  * project board). When both are open on a phone the right one is shown.
  */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { Alert } from '../ui/Alert';
 import { CloseButton } from '../ui/CloseButton';
 import { DrillHead } from '../ui/DrillHead';
 import { keyboardHasFocus } from '../ui/focus-return';
 import { Nameplate } from '../ui/Nameplate';
+import { Popover, popupProps } from '../ui/Popover';
 import { clampPlate, plateExtentOf, type ClampBox } from './plate-clamp';
 import { SidePanel } from '../ui/SidePanel';
 import { useWide } from '../ui/wide-layout';
 import { PLATES_Z } from './PlaceScene';
 import type { SceneGeometry } from './SceneFrame';
-import { At } from './parts';
+import { At, Glyph } from './parts';
+import { slotsIn, splitTools, tighter } from './canvas-tools-fit';
 import { SpotMarkerArt, type SpotMarker } from './place-markers';
 import { depthOf } from './valley-logic';
 
 export type CanvasSide = 'left' | 'right';
+
+/**
+ * True while the canvas has a panel open (a drawer, or a page on a phone). The tools' More menu lies in the overlay, under a drawer, so it
+ * shuts when one opens (`CanvasTools` reads this).
+ */
+export const PanelOpenContext = createContext(false);
 
 /** The button a panel was opened from, and whether the keyboard had the focus on it (only then does the focus go back there). */
 export interface Opener {
@@ -440,7 +448,13 @@ export function PlaceCanvas({
           >
             {scene}
           </div>
-          {overlay !== undefined && overlay !== null && <div class="pc-overlay">{overlay}</div>}
+          {overlay !== undefined && overlay !== null && (
+            <div class="pc-overlay">
+              <PanelOpenContext.Provider value={left !== null || right !== null}>
+                {overlay}
+              </PanelOpenContext.Provider>
+            </div>
+          )}
           {caption !== undefined && (
             <div class="pc-caption" role="status" aria-live="polite">
               {caption}
@@ -677,6 +691,9 @@ export function SeatTarget({
   );
 }
 
+/** The clear margin (px) between the corner's tools and the stage's edge: the tools' own `top` and `left`. */
+const TOOLS_EDGE_PX = 6;
+
 /** One of a canvas's own tool buttons: a hatch in a corner with its plate. */
 export interface CanvasToolSpec {
   id: string;
@@ -690,6 +707,8 @@ export interface CanvasToolSpec {
   expanded: boolean;
   /** A small count on the hatch (full packs); zero or absent: none. */
   count?: number;
+  /** Something new waits behind it: the nav's attention pip (`nav-pip`) on the hatch, and ", new" in its spoken name. */
+  isNew?: boolean;
   onOpen: (opener: Opener) => void;
 }
 
@@ -704,6 +723,9 @@ export function CanvasTools({
   columns,
   at = 'start',
   label = 'Tools',
+  overflow,
+  max,
+  moreName = 'More tools',
 }: {
   tools: readonly CanvasToolSpec[];
   /** `grid`: `columns` buttons per row (default 3), for many tools in one corner (a house's six: 3 by 2). */
@@ -716,36 +738,171 @@ export function CanvasTools({
   at?: 'start' | 'end';
   /** The group's spoken name. */
   label?: string;
+  /**
+   * `more`: when the tools do not fit the edge they stand on (measured: the stage's height for a column or a grid, its width for a row),
+   * the last ones go behind a "More" tool that opens them in the game's popover. Absent (default): every tool is drawn, as before.
+   */
+  overflow?: 'more';
+  /**
+   * At most this many buttons in the corner, "More" counting as one: with more tools than `max`, the first `max - 1` stay and the rest
+   * go behind "More" (whatever `overflow` measures: the tighter of the two wins). For a place that knows its room.
+   */
+  max?: number;
+  /** The spoken name of the More tool (its plate says "More"). */
+  moreName?: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const [measured, setMeasured] = useState<number | null>(null);
+  const [menu, setMenu] = useState(false);
+  const panelOpen = useContext(PanelOpenContext);
+  // A drawer lies over the overlay (and its popover): it opens, the menu goes. A row's own pick shuts the menu first, so this only
+  // acts for a panel opened some other way (the focus is the panel's by then, so the popover leaves it there).
+  useEffect(() => {
+    if (panelOpen) setMenu(false);
+  }, [panelOpen]);
+
+  // Measure how many buttons the edge holds, on mount and whenever the stage changes size.
+  useLayoutEffect(() => {
+    const el = box.current;
+    const parent = el?.offsetParent;
+    if (
+      overflow !== 'more' ||
+      el == null ||
+      parent == null ||
+      typeof getComputedStyle !== 'function'
+    )
+      return undefined;
+    const measure = (): void => {
+      const one = el.querySelector<HTMLElement>('.pc-tool');
+      if (one === null) return;
+      const look = getComputedStyle(el);
+      const rowGap = Number.parseFloat(look.rowGap) || 0;
+      const colGap = Number.parseFloat(look.columnGap) || 0;
+      const downRoom = parent.clientHeight - el.offsetTop - TOOLS_EDGE_PX;
+      const downSlots = slotsIn(downRoom, one.offsetHeight + rowGap);
+      const acrossSlots = slotsIn(parent.clientWidth - 2 * TOOLS_EDGE_PX, one.offsetWidth + colGap);
+      const cols = Math.max(1, columns ?? 3);
+      setMeasured(
+        layout === 'row'
+          ? acrossSlots
+          : layout === 'grid'
+            ? downSlots === null
+              ? null
+              : downSlots * cols
+            : downSlots,
+      );
+    };
+    measure();
+    const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    watcher?.observe(parent);
+    window.addEventListener('resize', measure);
+    return () => {
+      watcher?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [overflow, layout, columns, at, tools.length]);
+
+  const { shown, hidden } = splitTools(tools, tighter(max, overflow === 'more' ? measured : null));
+  const anyNew = hidden.some((tool) => tool.isNew === true);
+  const hiddenCount = hidden.reduce((sum, tool) => sum + Math.max(0, tool.count ?? 0), 0);
+  // A menu with nothing behind it is shut (the stage grew, or the tools changed).
+  const menuOpen = menu && hidden.length > 0;
+  const button = (tool: CanvasToolSpec) => (
+    <button
+      key={tool.id}
+      type="button"
+      class="vy-hatch pc-tool"
+      aria-label={tool.isNew === true ? `${tool.name}, new` : tool.name}
+      aria-expanded={tool.expanded}
+      onClick={(event) => {
+        tool.onOpen(openerOf(event.currentTarget));
+      }}
+    >
+      {tool.picture}
+      <ToolCue name={tool.label} />
+      {tool.count !== undefined && tool.count > 0 && (
+        <span class="vy-hatch-count pix" aria-hidden="true">
+          {tool.count}
+        </span>
+      )}
+      {tool.isNew === true && <span class="nav-pip" aria-hidden="true" />}
+    </button>
+  );
   return (
     <div
       class={`pc-tools${layout === 'row' ? ' pc-tools-row' : ''}${layout === 'grid' ? ' pc-tools-grid' : ''}`}
-      ref={cssVars(layout === 'grid' ? { '--tool-cols': String(Math.max(1, columns ?? 3)) } : {})}
+      ref={(el) => {
+        box.current = el;
+        cssVars(layout === 'grid' ? { '--tool-cols': String(Math.max(1, columns ?? 3)) } : {})(el);
+      }}
       role="group"
       aria-label={label}
       data-no-pan="yes"
       data-at={at === 'end' ? 'end' : undefined}
     >
-      {tools.map((tool) => (
+      {shown.map(button)}
+      {hidden.length > 0 && (
         <button
-          key={tool.id}
           type="button"
-          class="vy-hatch pc-tool"
-          aria-label={tool.name}
-          aria-expanded={tool.expanded}
-          onClick={(event) => {
-            tool.onOpen(openerOf(event.currentTarget));
+          class="vy-hatch pc-tool pc-tool-more"
+          ref={moreButton}
+          aria-label={anyNew ? `${moreName}, new` : moreName}
+          {...popupProps(menuOpen)}
+          onClick={() => {
+            setMenu((open) => !open);
           }}
         >
-          {tool.picture}
-          <ToolCue name={tool.label} />
-          {tool.count !== undefined && tool.count > 0 && (
+          <Glyph id="more" scale={2} />
+          <ToolCue name="More" />
+          {hiddenCount > 0 && (
             <span class="vy-hatch-count pix" aria-hidden="true">
-              {tool.count}
+              {hiddenCount}
             </span>
           )}
+          {anyNew && <span class="nav-pip" aria-hidden="true" />}
         </button>
-      ))}
+      )}
+      {menuOpen && (
+        <Popover
+          anchor={() => moreButton.current}
+          label={moreName}
+          layer="page"
+          size="compact"
+          class="pc-more"
+          onClose={() => {
+            setMenu(false);
+          }}
+        >
+          <div class="pop-stack pc-more-list">
+            {hidden.map((tool) => (
+              <button
+                key={tool.id}
+                type="button"
+                class="pop-action pc-more-row"
+                aria-label={tool.isNew === true ? `${tool.name}, new` : tool.name}
+                aria-expanded={tool.expanded}
+                onClick={() => {
+                  setMenu(false);
+                  // What it opens returns focus to the More button: the row is gone by then.
+                  tool.onOpen(openerOf(moreButton.current ?? document.body));
+                }}
+              >
+                <span class="pc-more-pic" aria-hidden="true">
+                  {tool.picture}
+                </span>
+                <span class="pc-more-name">{tool.label}</span>
+                {tool.count !== undefined && tool.count > 0 && (
+                  <span class="pc-more-count pix" aria-hidden="true">
+                    {tool.count}
+                  </span>
+                )}
+                {tool.isNew === true && <span class="nav-pip inline" aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </Popover>
+      )}
     </div>
   );
 }

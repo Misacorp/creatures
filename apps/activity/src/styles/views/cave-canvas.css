@@ -415,6 +415,7 @@
   inset: 0;
   outline: var(--drop-over);
   outline-offset: var(--drop-inset);
+  box-shadow: var(--drop-under);
   pointer-events: none;
   z-index: 3;
 }
@@ -455,6 +456,7 @@
   inset: 0;
   outline: var(--drop-over);
   outline-offset: var(--drop-inset);
+  box-shadow: var(--drop-under);
   pointer-events: none;
   z-index: 3;
 }

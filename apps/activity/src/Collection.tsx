@@ -48,6 +48,11 @@ interface Props extends CardActions {
    * "Answer a waiting catch" calls this instead of scrolling to them.
    */
   catchesElsewhere?: () => void;
+  /**
+   * A creature's page opens somewhere else (the Paddock's right drawer, the list staying in the left): a tap on a card calls this, no
+   * page is drawn here, and the cards' one action is quiet (the page holds the gold Evolve).
+   */
+  openElsewhere?: (creatureId: string, focus: PageFocus, evolve?: boolean) => void;
 }
 
 /** How long a card the finder chose stays marked. */
@@ -84,6 +89,7 @@ export function Collection({
   openRequest = null,
   onOpenHandled,
   catchesElsewhere,
+  openElsewhere,
   ...actions
 }: Props) {
   const [filters, setFilters] = useState<Filters>(() => {
@@ -178,6 +184,10 @@ export function Collection({
   if (state.creatures.length === 0) return <p class="muted">No creatures yet.</p>;
 
   function open(creature: Creature, focus: PageFocus): void {
+    if (openElsewhere !== undefined) {
+      openElsewhere(creature.id, focus);
+      return;
+    }
     listScroll.current = pageScrollY();
     returnTo.current = creature.id;
     flipped.current = false;
@@ -192,7 +202,9 @@ export function Collection({
   const cardActions: CardActions = {
     ...actions,
     onEvolve: (creature) => {
-      setEvolvingId(creature.id);
+      // Elsewhere the page is the way to Evolve (its gold button), so the card's quiet one opens the page on its evolve step.
+      if (openElsewhere !== undefined) openElsewhere(creature.id, null, true);
+      else setEvolvingId(creature.id);
     },
   };
 
@@ -312,6 +324,7 @@ export function Collection({
               found={found?.id === creature.id}
               current={lastViewed === creature.id}
               actions={cardActions}
+              quiet={openElsewhere !== undefined}
               onAnswerCatch={() => {
                 if (catchesElsewhere !== undefined) catchesElsewhere();
                 else scrollAndFocus(document.getElementById(PENDING_CATCHES_ID));

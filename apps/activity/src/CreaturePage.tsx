@@ -222,6 +222,7 @@ export function CreaturePage({
   onAnswerCatch,
   flip,
   backLabel = 'Creatures',
+  hideBack = false,
   teamAction,
   loadGames,
   frame = SHEET_FRAME,
@@ -251,6 +252,8 @@ export function CreaturePage({
   flip?: FlipProps | undefined;
   /** Where Back returns to ("Creatures"): said to screen readers ("Back to Creatures"); the head shows only "Back". */
   backLabel?: string;
+  /** The page is a drawer's first step, whose X closes it: no Back button (Escape still calls `onBack`). */
+  hideBack?: boolean;
   /** A button for the team the page was opened from ("Remove from team"), last on the page. */
   teamAction?: { label: string; onAct: () => void } | undefined;
   /** Loads the creature's Valley Games medals and records (a block after its talents); absent: no block. */
@@ -308,7 +311,13 @@ export function CreaturePage({
   // The page's one head: Back at the top left with the step's name, the flip arrows at the right of the same row. The creature's own
   // name is the page's heading below it, so the head says what the page is, not who.
   const topBar = (
-    <DrillHead title="Creature" backLabel={`to ${backLabel}`} onBack={onBack} step>
+    <DrillHead
+      title="Creature"
+      backLabel={`to ${backLabel}`}
+      onBack={onBack}
+      step
+      leaves={hideBack}
+    >
       {flip !== undefined && <FlipNav flip={flip} compact />}
     </DrillHead>
   );

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Creature, GameState } from '../api';
 import { CreaturePage, type CardActions } from '../CreaturePage';
 import { EvolveContent } from '../EvolveDrawer';
+import type { PageFocus } from '../creature-card-view';
 import { creatureName } from '../game';
 import type { GearState } from '../gear-types';
 import type { CreatureGames } from '../games-types';
@@ -30,6 +31,9 @@ export function CreaturePageStep({
   backLabel = "the creature's card",
   flip,
   taste,
+  focus = null,
+  startEvolving = false,
+  hideBack = false,
 }: {
   creature: Creature;
   state: GameState;
@@ -45,8 +49,14 @@ export function CreaturePageStep({
   backLabel?: string;
   /** The taste variations to show (the workbench's); absent: the game's own (`creature-page/taste`). */
   taste?: Pick<CreaturePageProps, 'layout' | 'slotShape' | 'equipBeat'> | undefined;
+  /** A part of the page to open on (a gear slot or the talents), when the page was opened from a card's icon. */
+  focus?: PageFocus;
+  /** Open on the evolve step (a card's Evolve took the player here). */
+  startEvolving?: boolean;
+  /** The page is the drawer's first step: the X closes it, so no Back button is drawn (a deeper step keeps its own). */
+  hideBack?: boolean;
 }) {
-  const [evolving, setEvolving] = useState(false);
+  const [evolving, setEvolving] = useState(startEvolving);
   const close = (): void => {
     setEvolving(false);
   };
@@ -89,8 +99,9 @@ export function CreaturePageStep({
               setEvolving(true);
             },
           }}
-          focus={null}
+          focus={focus}
           backLabel={backLabel}
+          hideBack={hideBack}
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}
           loadGames={loadGames}

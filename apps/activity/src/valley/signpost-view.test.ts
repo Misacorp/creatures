@@ -10,7 +10,6 @@ import {
   perDayText,
   perTripRows,
   perTripText,
-  SCOUT_FLOW,
   SCOUT_ICON_NAMES,
   signpostSystemsLine,
 } from './signpost-view';
@@ -44,8 +43,7 @@ describe('the Signpost words', () => {
     expect(perDayText(50.6)).toBe('51');
   });
 
-  it('what a full pack brings reads in whole numbers or "1 in N packs", never a decimal (A and B)', () => {
-    expect(SCOUT_FLOW).toBe('A');
+  it('what a full pack brings reads in whole numbers or "1 in N packs", never a decimal', () => {
     expect(SCOUT_ICON_NAMES).toBe(false);
     expect(perTripText(0)).toBe('none');
     expect(perTripText(125)).toBe('125');
