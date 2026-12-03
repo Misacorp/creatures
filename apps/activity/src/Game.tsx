@@ -734,8 +734,9 @@ export function Game({
     now: Date.now() + offset,
     ...(valleySystems && systems !== null ? trayStates(systems) : {}),
   });
-  // What the House place is given besides the game's data: the books of its left drawer and the shelf of keepsakes.
-  const houseBooks = {
+  // What the House place is given besides the game's data: the books of its left drawer, the shelf of keepsakes and what a creature's tags
+  // read. Built only where the House is drawn (the `housing` flag).
+  const houseBooks = () => ({
     book: (page: 'journal' | 'stats') => (
       <HomeBook
         page={page}
@@ -744,8 +745,13 @@ export function Game({
         bare
       />
     ),
+    creatureState: {
+      loungerId: game.loungerId,
+      loungeXp: game.loungeXp,
+      serverFirsts: game.serverFirsts,
+    },
     ...(keepsakesOf(systems).length === 0 ? {} : { keepsakes: <Keepsakes visit={systems} /> }),
-  };
+  });
   // "View" in a creature's popover (the valley's scenes): the creature's page, on the Creatures page of the paddock.
   useCreatureViewer(
     valleyOn
@@ -986,7 +992,7 @@ export function Game({
             onSpent={() => {
               refreshState();
             }}
-            {...houseBooks}
+            {...houseBooks()}
           />
         )}
       {tab === 'house' && housing && (
@@ -998,7 +1004,7 @@ export function Game({
           onSpent={() => {
             refreshState();
           }}
-          {...houseBooks}
+          {...houseBooks()}
         />
       )}
       {tab === 'collection' &&

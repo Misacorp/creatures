@@ -21,6 +21,14 @@ vi.mock('./housing-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./housing-api')>()),
   fetchOwnHouse: () => {
     const house = sampleHouse();
+    // The sleeper is one of the player's own creatures (the drawer sums it up from the roster).
+    const own0 = SAMPLE_STATE.creatures[1];
+    if (own0 !== undefined) {
+      house.housemates = house.housemates.map((h) => ({
+        ...h,
+        creature: { ...h.creature, id: own0.id },
+      }));
+    }
     const own = sampleOwn('rich');
     return Promise.resolve({
       house: net.sleeper ? house : { ...house, housemates: [] },
@@ -159,8 +167,10 @@ describe('the beds of a room', () => {
     expect(net.setHousemate).not.toHaveBeenCalled();
     const drawer = first(byClass(p.root, 'pc-page'));
     expect(drawer.getAttribute('data-side')).toBe('right');
-    expect(visibleText(drawer)).toContain('Asleep here');
-    expect(visibleText(drawer)).toContain('To swap, pick another creature');
+    expect(visibleText(drawer)).toContain('Asleep in the Loft');
+    // The drawer is the valley's creature drawer: the name once (the title), and no prose about swapping.
+    expect(visibleText(drawer)).not.toContain('To swap');
+    expect(byClass(drawer, 'cs-doing')).toHaveLength(1);
   });
 
   it('sends the sleeper home from its drawer with the same request, a null creature', async () => {

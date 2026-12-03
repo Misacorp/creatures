@@ -13,7 +13,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type HousePay, type HouseView } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
-import type { Creature } from '../api';
+import type { Creature, GameState } from '../api';
 import { creatureName } from '../game';
 import { dropOutcome, type DropOutcome } from '../slot-outcome';
 import { Sprite } from '../sprites/Sprite';
@@ -67,7 +67,8 @@ import {
   type SkinKind,
 } from './spot-view';
 import { parseBedSeat } from './bed-seats';
-import { SleeperPanel } from './SleeperPanel';
+import { CreatureDrawer } from '../valley/place-panels';
+import { ActionButton } from '../ui/ActionButton';
 import { freshFinds, hasFresh, useHouse, type OwnHouse } from './use-house';
 import { VisitHouse } from './VisitHouse';
 
@@ -145,11 +146,19 @@ export interface HousePlaceProps {
   book: (page: 'journal' | 'stats') => ComponentChildren;
   /** What the creature tray (the beds of a room) reads: trips, jobs and the valley's states. Absent: nobody is away or at work. */
   trayInput?: TrayInput;
+  /** What a creature's tags read in its drawer (lounging, first on server): the game's state. Absent: no tags. */
+  creatureState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   /** The shelf of the valley's keepsakes (null or absent when the player holds none). */
   keepsakes?: ComponentChildren;
   /** Dev only (the workbench): the cutaway is drawn at scale 1 whatever the size (the `overview` pick). */
   overview?: boolean;
 }
+
+const NO_TAGS: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> = {
+  loungerId: null,
+  loungeXp: {},
+  serverFirsts: [],
+};
 
 /** The left drawer: the house's collections and overviews, which belong to no one spot. */
 type Left = {
@@ -189,6 +198,7 @@ export function HousePlace({
   book: drawBook,
   keepsakes,
   trayInput,
+  creatureState = NO_TAGS,
   overview = false,
 }: HousePlaceProps) {
   const house = useHouse(true, onSpent);
@@ -815,28 +825,39 @@ export function HousePlace({
       };
     }
   } else if (sleeperOpen !== null) {
-    // The sleeper as the house says it (a creature the player no longer lists would still be shown by its name and level).
-    const sleeper = sleeperAt(view_.housemates, sleeperOpen.roomId, sleeperOpen.spotId)?.creature;
+    // The sleeper as the player's own creature (the valley's creature drawer: its summary, with its one action pinned under it).
+    const sleeper = creatures.find(
+      (c) =>
+        c.id === sleeperAt(view_.housemates, sleeperOpen.roomId, sleeperOpen.spotId)?.creature.id,
+    );
     if (sleeper !== undefined) {
       rightPanel = {
         title: creatureName(sleeper),
-        wizard: true,
         returnFocusTo: sleeperOpen.from,
         backLabel: 'to the room',
         onClose: drawers.closeRight,
         children: (
-          <SleeperPanel
+          <CreatureDrawer
             key={sleeper.id}
             creature={sleeper}
-            busy={house.busy}
-            onSendHome={() => {
-              void house.actions
-                .housemate(sleeperOpen.roomId, sleeperOpen.spotId, null)
-                .then((ok) => {
-                  if (ok) drawers.closeRight();
-                });
-            }}
-            onClose={drawers.closeRight}
+            state={creatureState}
+            doing={`Asleep in the ${roomName(sleeperOpen.roomId)}`}
+            // Not gold: sending someone out of bed is not the step's positive action (one gold action per step).
+            footer={
+              <ActionButton
+                label="Send home"
+                quiet
+                wide
+                disabled={house.busy}
+                onClick={() => {
+                  void house.actions
+                    .housemate(sleeperOpen.roomId, sleeperOpen.spotId, null)
+                    .then((ok) => {
+                      if (ok) drawers.closeRight();
+                    });
+                }}
+              />
+            }
           />
         ),
       };
