@@ -134,9 +134,22 @@ const roamer = ({ page }, name) =>
 /** The Paddock, a tap on the creature: it opens in the right drawer (a page on a phone). */
 async function paddockCreature(tools, name) {
   await tools.open('paddock', 'Paddock');
-  await tools.waitFor(roamer(tools, name));
-  await roamer(tools, name).evaluate((el) => el.click());
-  await tools.waitFor(tools.rightPanel.locator('.creature-page'));
+  await tools.waitFor(tools.page.locator('button.cv-target').locator('visible=true'));
+  await tools.pause(400);
+  if ((await roamer(tools, name).count()) > 0) {
+    await roamer(tools, name).evaluate((el) => el.click());
+  } else {
+    // A small window draws only some of the creatures: the rest are behind "+N more", in the Creatures list.
+    await tools.page
+      .locator('button.cv-target[aria-label*="your creatures"]')
+      .locator('visible=true')
+      .first()
+      .click();
+    await tools.waitFor(listCard(tools, name));
+    await listCard(tools, name).scrollIntoViewIfNeeded();
+    await listCard(tools, name).click();
+  }
+  await tools.waitFor(tools.page.locator('.pc-side .creature-page, .pc-page .creature-page'));
   await tools.pause(300);
 }
 

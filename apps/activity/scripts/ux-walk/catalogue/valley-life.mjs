@@ -1318,9 +1318,15 @@ export const VALLEY_LIFE = [
     ['build', 'Build', 'House: the Build drawer, the parts to add and their prices'],
     ['catalogue', 'Catalogue', 'House: the Catalogue drawer, what is known and owned'],
     ['visit', 'Visit', "House: the Visit drawer, the other players' houses"],
-    ['journal', 'Journal', 'House: the Journal drawer, finds and firsts'],
-    ['stats', 'Stats', 'House: the Stats drawer, the numbers'],
-  ].map(([id, tool, title]) => ({
+    ['books', 'Books', 'House: the Books drawer (Journal, Stats, Guestbook, Keepsakes)'],
+    [
+      'journal',
+      'Books',
+      'House: the Journal, a book of the Books drawer (finds and firsts)',
+      /^Journal/,
+    ],
+    ['stats', 'Books', 'House: the Stats, a book of the Books drawer (the numbers)', /^Stats/],
+  ].map(([id, tool, title, book]) => ({
     screen: 'house',
     state: id,
     title,
@@ -1331,6 +1337,10 @@ export const VALLEY_LIFE = [
       await openHouse(tools);
       await houseTool(tools.page, tool).click();
       await tools.waitFor(tools.leftPanel);
+      if (book !== undefined) {
+        await tools.leftPanel.getByRole('button', { name: book }).first().click();
+        await tools.waitFor(tools.leftPanel.getByRole('button', { name: /to the books/ }));
+      }
       await tools.pause(500);
     },
   })),
