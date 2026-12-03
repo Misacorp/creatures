@@ -520,6 +520,9 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
+- 2026-12-03 CG03 slot shape is a taste switch: SLOT_SHAPE, default A
+- 2026-12-03 CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
 - 2026-12-02 Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
 - 2026-12-02 Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
 - 2026-12-02 One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones

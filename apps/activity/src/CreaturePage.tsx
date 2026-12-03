@@ -13,6 +13,14 @@ import type { KnackWhere } from './combat-v2-api';
 import { creatureNeeds, evolveShortfall } from './creature-needs';
 import type { KnackSaved } from './creature-page/KnackPicker';
 import { SHEET_FRAME, type PickerFrame } from './creature-page/picker-frame';
+import {
+  EQUIP_BEAT,
+  PAGE_LAYOUT,
+  SLOT_SHAPE,
+  type EquipBeatLook,
+  type PageLayout,
+  type SlotShape,
+} from './creature-page/taste';
 import { expeditionRow } from './creature-page/stats-rows';
 import {
   CreatureConfigurator,
@@ -25,7 +33,13 @@ import type { CreatureGames } from './games-types';
 import type { GearSlot, GearState } from './gear-types';
 import { RibbonLine } from './CreatureProgress';
 import { scrollAndFocus, scrollToTop } from './scroll-to';
-import { fusionProgressText, fusionStars, personalityLine, speciesAbout } from './game';
+import {
+  fusionProgressText,
+  fusionStars,
+  personalityLine,
+  speciesAbout,
+  speciesName,
+} from './game';
 import { GlossaryTag } from './Glossary';
 import { Accordion } from './ui/Accordion';
 import { ActionButton } from './ui/ActionButton';
@@ -211,6 +225,9 @@ export function CreaturePage({
   teamAction,
   loadGames,
   frame = SHEET_FRAME,
+  layout = PAGE_LAYOUT,
+  slotShape = SLOT_SHAPE,
+  equipBeat = EQUIP_BEAT,
 }: {
   creature: Creature;
   state: GameState;
@@ -244,6 +261,12 @@ export function CreaturePage({
    * page's list, so an open picker replaces it and only the picker's Back shows.
    */
   frame?: PickerFrame;
+  /** Taste CG02 (`PAGE_LAYOUT`): `B` leads with a big picture and one loadout strip, has no frame of its own and folds Stats, Valley Games and About. */
+  layout?: PageLayout;
+  /** Taste CG03 (`SLOT_SHAPE`): `B` draws the Knack, gear and talents as one tile with an icon. */
+  slotShape?: SlotShape;
+  /** Taste CG08 (`EQUIP_BEAT`): `B` ends putting a piece on with a short beat. */
+  equipBeat?: EquipBeatLook;
 }) {
   const id = `${cardDomId(creature.id)}-page`;
   const rootRef = useRef<HTMLElement>(null);
@@ -294,9 +317,11 @@ export function CreaturePage({
   // open picker replaces them with the card.
   const rest = (
     <>
-      {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
+      {loadGames !== undefined && (
+        <CreatureGamesRow creatureId={creature.id} load={loadGames} fold={layout === 'B'} />
+      )}
 
-      <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
+      <Accordion title="About" headingLevel={3} defaultOpen={layout !== 'B'} class="cp-block">
         {about !== null && (
           <>
             <p class="prose">{about.description}</p>
@@ -313,6 +338,8 @@ export function CreaturePage({
         <DataTable
           class="sheet-facts"
           rows={[
+            // Layout B's head says the name once; the species is here.
+            ...(layout === 'B' ? [{ label: 'Species', value: speciesName(creature.species) }] : []),
             {
               label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
               value: (
@@ -363,7 +390,7 @@ export function CreaturePage({
     <section
       id={id}
       ref={rootRef}
-      class={inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}
+      class={`${inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}${layout === 'B' ? ' cp-b' : ''}`}
       tabIndex={-1}
       aria-labelledby={`${id}-name`}
       onKeyDown={(event) => {
@@ -393,6 +420,9 @@ export function CreaturePage({
           initialOpen={start}
           focusFallback={rootRef.current}
           statsExtra={[expeditionRow(creature)]}
+          layout={layout}
+          slotShape={slotShape}
+          equipBeat={equipBeat}
           headExtra={
             (hasActions || lounges) && (
               <div class="cp-actions">

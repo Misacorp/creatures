@@ -4,6 +4,30 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
+
+ID: `2026-12-03-cg08-equip-beat-and-new-mark` · Status: current
+
+**Decision.** `EQUIP_BEAT` in `creature-page/taste.ts` is `A` (today) or `B`. B ends putting a piece on with a short beat (the tile drops into a well, the changed stats tick up, end state at once with reduced motion, a tap skips it, it is a line in the page and never blocks a tap) and marks a found piece "New" in the bag until it is opened once. The default is A and the choice is Misa's.
+
+**Reasoning.** The "new" state is client-only (localStorage `creatures:gear-seen`: the first look and the opened ids), so it never reaches the server or affects anything authoritative; the bag had no seen state before. The beat shows on the creature page (the bag's "Equip on" list has no creature view to show it in).
+
+## 2026-12-03: CG03 slot shape is a taste switch: SLOT_SHAPE, default A
+
+ID: `2026-12-03-cg03-slot-shape-is-a-taste` · Status: current
+
+**Decision.** `SLOT_SHAPE` in `creature-page/taste.ts` is `A` (today) or `B`. B draws the Knack, gear and talents as one tile with an icon (`ui/SlotTile`): dashed plus when empty, padlock and level when locked, the description in the shared popover on a tap with a Change button. The default is A and the choice is Misa's.
+
+**Reasoning.** The audit found three looks for one idea. The popover is the existing `openCustom` pattern, so no new overlay was built; an empty tile goes straight to its picker.
+
+## 2026-12-03: CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
+
+ID: `2026-12-03-cg02-creature-page-layout-is-a` · Status: current
+
+**Decision.** `PAGE_LAYOUT` in `creature-page/taste.ts` is `A` (today) or `B`. B leads with a large `CreatureFigure` in whole-pixel scale, the name once, the Creatures card's loadout part (`CreatureLoadout`, now shared, plus a Knack tile) as one strip, no outer frame, and Stats, Valley Games and About behind `ui/Accordion`. It applies to the page and the drawer step. The default is A and the choice is Misa's.
+
+**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once.
+
 ## 2026-12-02: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
 
 ID: `2026-12-02-taste-rc08-one-shared-result-layout` · Status: current
