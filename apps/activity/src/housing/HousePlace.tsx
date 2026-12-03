@@ -16,8 +16,6 @@ import { housing } from '@creatures/game/housing-content';
 import type { Creature, GameState } from '../api';
 import { creatureName } from '../game';
 import { dropOutcome, type DropOutcome } from '../slot-outcome';
-import { Sprite } from '../sprites/Sprite';
-import { glyphOrUnknown } from '../glyphs';
 import { useLoaded } from '../use-loaded';
 import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
@@ -33,7 +31,8 @@ import {
 } from '../valley/PlaceCanvas';
 import { StepBody, StepHold } from '../valley/PanelStep';
 import { CanvasTray, useCanvasDrop } from '../valley/Tray';
-import { trayBadge, type TrayInput } from '../valley/tray-state';
+import type { TrayInput } from '../valley/tray-state';
+import { houseTrayMark } from './tray-marks';
 import { usePlaceDrawers } from '../valley/use-place-drawers';
 import { PlaceRow } from '../valley/PlacesList';
 import type { CatalogueTile } from './catalogue-view';
@@ -501,36 +500,15 @@ export function HousePlace({
   const roomName = (roomId: string): string =>
     housing.rooms.find((k) => k.id === view_.rooms.find((r) => r.id === roomId)?.kind)?.name ??
     'a room';
-  // The tray's own marks on the creatures that matter here: the one in hand, and the ones asleep (with where).
-  const trayMarks = (c: Creature) => {
-    const badge = trayBadge(c, inputOf).label;
-    if (c.id === picked) {
-      return {
-        state: 'picked',
-        label: `${badge} In hand. Tap a bed to put it to bed, or tap it again to put it down.`,
-        mark: (
-          <span class="vy-mark vy-mark-say">
-            <Sprite sprite={glyphOrUnknown('hand')} scale={2} />
-          </span>
-        ),
-      };
-    }
-    const mate = view_.housemates.find((h) => h.creature.id === c.id);
-    if (mate !== undefined) {
-      return {
-        state: 'resting',
-        label: `${badge} Asleep in the ${roomName(mate.roomId)}. Tap to pick it.`,
-        mark: (
-          <span class="vy-mark">
-            <span class="vy-zz pix" aria-hidden="true">
-              z
-            </span>
-          </span>
-        ),
-      };
-    }
-    return { state: 'free', label: `${badge} Tap to pick it.` };
-  };
+  // The tray's own marks on the creatures that matter here: the one in hand, and the ones asleep (with where); the rest keep the valley's.
+  const trayMarks = (c: Creature) =>
+    houseTrayMark(c, inputOf, {
+      picked,
+      asleepIn: (id) => {
+        const mate = view_.housemates.find((h) => h.creature.id === id);
+        return mate === undefined ? null : roomName(mate.roomId);
+      },
+    });
   const pickedCreature = picked === null ? undefined : creatures.find((c) => c.id === picked);
 
   if (view.kind === 'visit') {
