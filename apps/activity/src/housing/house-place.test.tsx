@@ -186,4 +186,21 @@ describe('the House place on sample data', () => {
     expect(placeCalls).toHaveLength(1);
     expect(placeCalls[0]?.[2]).toBeNull();
   });
+
+  it('marks the Catalogue tool new while finds wait, with their count, and not when none grew', async () => {
+    const p = await open();
+    await new Promise((r) => setTimeout(r, 30));
+    await settle(p);
+    await settle(p);
+    expect(byName(p.root, 'button', /^Catalogue, .*, new$/)).toHaveLength(1);
+    p.unmount();
+    page = null;
+    own = sampleOwn('poor');
+    const q = await open();
+    await new Promise((r) => setTimeout(r, 30));
+    await settle(q);
+    await settle(q);
+    expect(byName(q.root, 'button', /^Catalogue, /)).toHaveLength(1);
+    expect(byName(q.root, 'button', /^Catalogue, .*, new$/)).toHaveLength(0);
+  });
 });

@@ -20,7 +20,6 @@ import { useLoaded } from '../use-loaded';
 import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
 import { onDrillKey } from '../ui/drill-keys';
-import { useMediaQuery } from '../hooks';
 import { useWide } from '../ui/wide-layout';
 import { Glyph } from '../valley/parts';
 import {
@@ -154,8 +153,6 @@ export interface HousePlaceProps {
   overview?: boolean;
 }
 
-/** Below this height a wide window cannot hold every tool in one column (`house-canvas.css`: the box is `100dvh - 15.5rem`). */
-const SHORT_QUERY = '(max-height: 49rem)';
 
 const NO_TAGS: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> = {
   loungerId: null,
@@ -206,8 +203,6 @@ export function HousePlace({
 }: HousePlaceProps) {
   const house = useHouse(true, onSpent);
   const wide = useWide();
-  // A wide window too short for the tools in one column (the tab's box is the window less about 15.5 rem: seven tools need about 31 rem).
-  const short = useMediaQuery(SHORT_QUERY);
   const [view, setView] = useState<View>({ kind: 'home' });
   const drawers = usePlaceDrawers<Right, Left>();
   const { left, right } = drawers;
@@ -882,6 +877,7 @@ export function HousePlace({
     open: (opener: Opener) => void;
     expanded: boolean;
     count?: number;
+    isNew?: boolean;
   }[] = [
     {
       id: 'build',
@@ -923,7 +919,7 @@ export function HousePlace({
         openLeft('catalogue', o);
       },
       expanded: left?.kind === 'catalogue',
-      ...(finds !== null ? { count: finds.reduce((n, f) => n + f.n, 0) } : {}),
+      ...(finds !== null ? { count: finds.reduce((n, f) => n + f.n, 0), isNew: true } : {}),
     },
     {
       id: 'visits',
@@ -972,14 +968,15 @@ export function HousePlace({
   const noticeText = showMoment
     ? `The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`
     : hint;
-  // The tools are the shared `CanvasTools`: a column on a wide window, a grid of three on a phone (two on a wide window too short for the column); a room has its Looks alone.
+  // The tools are the shared `CanvasTools`: a column on a wide window, a grid of three on a phone; what does not fit the stage goes behind More (`overflow`); a room has its Looks alone.
   const shown = inRoom ? tools.filter((t) => t.id === 'looks') : tools;
   const toolsOverlay = (
     <CanvasTools
       label="The house"
       at={inRoom ? 'end' : 'start'}
-      layout={wide && !short ? 'column' : 'grid'}
-      columns={wide ? 2 : 3}
+      layout={wide ? 'column' : 'grid'}
+      overflow="more"
+      columns={3}
       tools={shown.map((t) => ({
         id: t.id,
         name: `${t.name}, ${t.line}`,
@@ -987,6 +984,7 @@ export function HousePlace({
         label: t.name,
         expanded: t.expanded,
         ...(t.count === undefined ? {} : { count: t.count }),
+        ...(t.isNew === true ? { isNew: true } : {}),
         onOpen: t.open,
       }))}
     />
