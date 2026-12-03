@@ -255,6 +255,16 @@ const caveCanvas = (id, state, title, props = {}, more = {}) => ({
   ...extras(more),
 });
 
+/** From a creature's drawer in the raid or the Cave: its page, a step of the same drawer. */
+async function openCreaturePage(tools) {
+  await tools.rightPanel
+    .getByRole('button', { name: /Creature page/ })
+    .first()
+    .click();
+  await tools.waitFor(tools.rightPanel.locator('.creature-page'));
+  await tools.pause(300);
+}
+
 export const RAID_CAVE = [
   // --- Arena, the real game ---
   arena('placing', 'Arena: placing, three of yours on the board and the tray under it', placing),
@@ -272,6 +282,18 @@ export const RAID_CAVE = [
       await tapOpen(tools, seat(tools, 0));
     },
   }),
+  arena(
+    'creature-page',
+    "Arena: your creature's page, the next step of the same drawer (Back returns to the creature)",
+    placing,
+    {
+      base: 'placing',
+      reach: async (tools) => {
+        await tapOpen(tools, seat(tools, 0));
+        await openCreaturePage(tools);
+      },
+    },
+  ),
   arena(
     'their-creature',
     "Arena: another player's creature open (read only, Ask to swap)",
@@ -398,6 +420,18 @@ export const RAID_CAVE = [
       base: 'before-run',
       reach: async (tools) => {
         await tapOpen(tools, tools.page.locator('.cave-place button.cave-creature').first());
+      },
+    },
+  ),
+  cave(
+    'creature-page',
+    "Cave: a team creature's page, the next step of the same drawer (Back returns to the creature)",
+    (game) => caveWorld(game, { edit: beforeRun }),
+    {
+      base: 'before-run',
+      reach: async (tools) => {
+        await tapOpen(tools, tools.page.locator('.cave-place button.cave-creature').first());
+        await openCreaturePage(tools);
       },
     },
   ),

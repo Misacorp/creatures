@@ -136,14 +136,14 @@ async function paddockCreature(tools, name) {
   await tools.open('paddock', 'Paddock');
   await tools.waitFor(roamer(tools, name));
   await roamer(tools, name).evaluate((el) => el.click());
-  await tools.waitFor(tools.rightPanel.getByRole('button', { name: /^Open its page/ }));
+  await tools.waitFor(tools.rightPanel.locator('.creature-page'));
   await tools.pause(300);
 }
 
 /** The creature's page, a step of the same drawer. */
 async function paddockPage(tools, name) {
   await paddockCreature(tools, name);
-  await tools.rightPanel.getByRole('button', { name: /^Open its page/ }).click();
+  await tools.waitFor(tools.rightPanel.locator('.creature-page'));
   await tools.waitFor(tools.rightPanel.locator('.creature-page'));
   await tools.pause(300);
 }
@@ -452,7 +452,7 @@ const creatureStates = [
     reach: async (t) => {
       await trayTap(t);
       await roamer(t, 'Voltaro').evaluate((el) => el.click());
-      await t.waitFor(t.rightPanel.getByRole('button', { name: /^Open its page/ }));
+      await t.waitFor(t.rightPanel.locator('.creature-page'));
       await t.pause(300);
     },
   },

@@ -1036,14 +1036,14 @@ const paddockStates = [
       await roamers(t)
         .first()
         .evaluate((el) => el.click());
-      await t.waitFor(t.rightPanel.getByRole('button', { name: /^Open its page/ }));
+      await t.waitFor(t.rightPanel.locator('.creature-page'));
     },
     { base: 'rest' },
   ),
   state(
     'paddock',
     'creature-page',
-    "Paddock: a creature's own page one step on (right drawer)",
+    "Paddock: a creature's page, the first step of the right drawer",
     PADDOCK.rest,
     async (t) => {
       await inPaddock(t);
@@ -1051,8 +1051,7 @@ const paddockStates = [
       await roamers(t)
         .first()
         .evaluate((el) => el.click());
-      await t.rightPanel.getByRole('button', { name: /^Open its page/ }).click();
-      await t.waitFor(t.rightPanel.getByRole('button', { name: /Back/ }));
+      await t.waitFor(t.rightPanel.locator('.creature-page'));
       await t.pause(300);
     },
     { base: 'rest' },
@@ -1068,7 +1067,7 @@ const paddockStates = [
       await roamers(t)
         .first()
         .evaluate((el) => el.click());
-      await t.rightPanel.getByRole('button', { name: /^Open its page/ }).click();
+      await t.waitFor(t.rightPanel.locator('.creature-page'));
       await t.rightPanel
         .getByRole('button', { name: /^Evolve/ })
         .first()
@@ -1128,7 +1127,7 @@ const paddockStates = [
         await roamers(t)
           .first()
           .evaluate((el) => el.click());
-        await t.waitFor(t.rightPanel.getByRole('button', { name: /^Open its page/ }));
+        await t.waitFor(t.rightPanel.locator('.creature-page'));
       }
       await t.pause(300);
     },
