@@ -21,7 +21,7 @@ import { HOUSE_ERRORS } from './housing-api';
 import { useHouseApi } from './house-api-context';
 import { HouseActionIds } from './use-house';
 import { PinnedAct } from '../valley/PinnedAct';
-import { PanelBody, PlaceCanvas, ToolCue, openerOf, type Opener } from '../valley/PlaceCanvas';
+import { CanvasTools, PanelBody, PlaceCanvas, type Opener } from '../valley/PlaceCanvas';
 import { Glyph } from '../valley/parts';
 import { giftReason, GiftButton, Guestbook, ownedStamps, StampPicker } from './house-panels';
 import { HouseScene, type ScrollMemory } from './HouseScene';
@@ -230,7 +230,7 @@ export function VisitHouse({
   const main = stageScene;
   if (canvas) {
     return (
-      <section class="house-visit hc-root hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
+      <section class="house-visit pc-host hc-visit" aria-label={title} onKeyDown={onDrillKey(back)}>
         <DrillHead
           title={roomName === null ? title : `${title}: ${roomName}`}
           backLabel={room === null ? 'to the houses' : 'to the house'}
@@ -238,25 +238,31 @@ export function VisitHouse({
           scroll
           focus
         />
-        {alerts}
         <PlaceCanvas
           label={title}
+          error={error}
+          onDismissError={() => {
+            setError(null);
+          }}
           scene={<div class="hc-stage">{stageScene}</div>}
           overlay={
             house !== null && (
-              <button
-                type="button"
-                class="vy-hatch pc-tool"
-                data-no-pan="yes"
-                aria-label="The guestbook. Open"
-                aria-expanded={bookFrom !== null}
-                onClick={(event) => {
-                  setBookFrom({ from: openerOf(event.currentTarget) });
-                }}
-              >
-                <Glyph id="paw" scale={2} />
-                <ToolCue name="Guestbook" />
-              </button>
+              <CanvasTools
+                label="The guestbook"
+                layout="column"
+                tools={[
+                  {
+                    id: 'guestbook',
+                    name: 'The guestbook. Open',
+                    picture: <Glyph id="paw" scale={2} />,
+                    label: 'Guestbook',
+                    expanded: bookFrom !== null,
+                    onOpen: (opener) => {
+                      setBookFrom({ from: opener });
+                    },
+                  },
+                ]}
+              />
             )
           }
           below={house === null ? null : actions}

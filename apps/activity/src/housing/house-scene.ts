@@ -159,6 +159,8 @@ export interface ComposeOptions {
   minWidth?: number;
   /** The scene is at least this high (scene pixels): the sky goes on above the roofs, so a canvas taller than the house is filled. */
   minHeight?: number;
+  /** The earth goes on this many scene pixels further under the lawn (a focused room high in the house stands in the stage's middle). */
+  extraBelow?: number;
   /** `draw`: housemates are painted into `back` (the overview); `skip`: only listed in `creatures` (the focus view draws buttons). */
   creatures?: 'draw' | 'skip';
   /** Parts built on top of the house's own (the build panel's preview); their rooms are empty. */
@@ -1210,7 +1212,8 @@ export function composeHouse(
   }
   const topExtent = Math.max(aboveGround, chimneyAbove);
   const hasCellar = grid.some((r) => r.floor < 0);
-  const belowGround = FLOOR_H + 16 + (hasCellar ? CELL_H : 0);
+  const belowGround =
+    FLOOR_H + 16 + (hasCellar ? CELL_H : 0) + Math.max(0, Math.floor(options.extraBelow ?? 0));
   const groundY = Math.max(SKY_ABOVE + topExtent, Math.floor(options.minHeight ?? 0) - belowGround);
   const height = groundY + belowGround;
 

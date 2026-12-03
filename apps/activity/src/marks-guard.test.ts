@@ -19,7 +19,6 @@ const sheets = import.meta.glob<string>('./styles/**/*.css', {
 
 /** Stylesheets another session owns; each names the selector that should move to the token. */
 const OWNED_ELSEWHERE: Readonly<Record<string, string>> = {
-  './styles/views/housing.css': '.house-spot[data-selected] (housing session)',
   './styles/views/canvas.css': 'button.cv-target.cv-over (valley session)',
   './styles/views/signpost.css': '.sp-seat.over (valley session)',
 };

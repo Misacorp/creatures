@@ -25,7 +25,13 @@ export function PickCard({
   iconId?: string | undefined;
   /** Something about the chosen thing that sits above the button (a bed's sleeper). */
   between?: ComponentChildren;
-  action: { label: string; detail?: string | undefined; disabled: boolean; onClick: () => void };
+  /** The one main button; null when there is nothing to press (the thing is already there): never a greyed gold button. */
+  action: {
+    label: string;
+    detail?: string | undefined;
+    disabled: boolean;
+    onClick: () => void;
+  } | null;
 }) {
   return (
     <div class="hp-pick-card" aria-live="polite">
@@ -47,13 +53,15 @@ export function PickCard({
         </span>
       </div>
       {between}
-      <ActionButton
-        wide
-        label={action.label}
-        detail={action.detail}
-        disabled={action.disabled}
-        onClick={action.onClick}
-      />
+      {action !== null && (
+        <ActionButton
+          wide
+          label={action.label}
+          detail={action.detail}
+          disabled={action.disabled}
+          onClick={action.onClick}
+        />
+      )}
     </div>
   );
 }

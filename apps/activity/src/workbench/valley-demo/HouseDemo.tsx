@@ -93,6 +93,8 @@ export function HouseDemo({ house }: { house: string }) {
                   canvas={{
                     book: (page) => <p class="muted">The {page} opens from the game.</p>,
                     keepsakes: <Keepsakes visit={null} />,
+                    // A dev-only switch for the phone's cutaway scale (the taste choice in the House round): the scale-1 overview.
+                    overview: house.includes('overview'),
                   }}
                 />
               )}
