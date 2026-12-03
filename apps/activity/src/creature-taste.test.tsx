@@ -343,10 +343,11 @@ describe('CG08 B: the beat when a piece goes on', () => {
   });
 
   /** The page with a bag: putting the Charm on changes the creature the way the server would (it wears it, its HP goes up). */
-  function Wardrobe({ look }: { look: 'A' | 'B' }) {
+  function Wardrobe({ look, fail = false }: { look: 'A' | 'B'; fail?: boolean }) {
     const scene = useMemo(() => pageScene('level 15'), []);
     const [now, setNow] = useState(scene);
     const onEquip: CardActions['onEquip'] = (gearId, creatureId) => {
+      if (fail) return Promise.resolve(false);
       const items = now.gear.items.map((i) =>
         i.id === gearId ? { ...i, equippedOn: creatureId } : i,
       );
@@ -374,12 +375,12 @@ describe('CG08 B: the beat when a piece goes on', () => {
     );
   }
 
-  async function putCharmOn(look: 'A' | 'B'): Promise<FakeElement> {
+  async function putCharmOn(look: 'A' | 'B', fail = false): Promise<FakeElement> {
     reduce(true);
     page = createPage();
     page.draw(
       <PopoverHost onOpenHowTo={() => undefined}>
-        <Wardrobe look={look} />
+        <Wardrobe look={look} fail={fail} />
       </PopoverHost>,
     );
     const root = page.root;
@@ -388,9 +389,13 @@ describe('CG08 B: the beat when a piece goes on', () => {
     const dialog = first(byRole(root, 'dialog'));
     page.click(first(byName(dialog, 'button', /^Cinder Charm, item level 14/)));
     page.click(first(byName(dialog, 'button', 'Equip')));
-    await vi.waitFor(() => {
-      expect(byRole(root, 'dialog')).toHaveLength(0);
-    });
+    if (!fail) {
+      await vi.waitFor(() => {
+        expect(byRole(root, 'dialog')).toHaveLength(0);
+      });
+    } else {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
     return root;
   }
 
@@ -403,6 +408,12 @@ describe('CG08 B: the beat when a piece goes on', () => {
     expect(find(root, (e) => (e.getAttribute('class') ?? '').includes('equip-beat'))).toHaveLength(
       1,
     );
+  });
+
+  it('does not beat when the equip fails, and the picker stays', async () => {
+    const root = await putCharmOn('B', true);
+    expect(byClass(root, 'equip-beat')).toHaveLength(0);
+    expect(byRole(root, 'dialog').length).toBeGreaterThan(0);
   });
 
   it('does not beat in A', async () => {
@@ -496,6 +507,23 @@ describe('CG08 B: the "New" mark in the bag', () => {
     page.click(tile);
     expect(byClass(page.root, 'item-tile-new')).toHaveLength(2);
     expect((JSON.parse(kept.get(GEAR_SEEN_KEY) ?? '{}') as GearSeen).opened).toHaveLength(1);
+  });
+
+  it('keeps both of two opens in one render', () => {
+    const kept = store();
+    kept.set(GEAR_SEEN_KEY, JSON.stringify({ since: 0, opened: [] }));
+    let api: ReturnType<typeof useGearSeen> | undefined;
+    function Probe() {
+      api = useGearSeen(true);
+      return null;
+    }
+    page = createPage();
+    page.draw(<Probe />);
+    page.update(() => {
+      api?.open('a');
+      api?.open('b');
+    });
+    expect((JSON.parse(kept.get(GEAR_SEEN_KEY) ?? '{}') as GearSeen).opened).toEqual(['a', 'b']);
   });
 
   it('reads and writes nothing in A', () => {

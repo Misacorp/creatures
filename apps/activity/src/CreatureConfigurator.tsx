@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Creature, GameState } from './api';
 import { creatureV2, savedKnack } from './combat-v2-view';
 import type { KnackWhere } from './combat-v2-api';
@@ -178,11 +178,23 @@ export function CreatureConfigurator({
 
   async function equip(gearId: string, creatureId: string | null): Promise<void> {
     const before = beatStats(creature);
+    setBeat(null);
     if (await actions.onEquip(gearId, creatureId)) {
       setOpen(null);
       if (equipBeat === 'B' && creatureId !== null) setBeat({ gearId, before });
     }
   }
+
+  // A beat whose piece never reaches the creature (the view did not change) is dropped, so its "before" never goes stale.
+  useEffect(() => {
+    if (beat === null || creature.gear.some((worn) => worn.id === beat.gearId)) return undefined;
+    const timer = setTimeout(() => {
+      setBeat(null);
+    }, 5000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [beat, creature]);
 
   const picker: PickerSlot | null =
     open?.kind === 'gear'

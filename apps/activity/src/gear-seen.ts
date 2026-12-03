@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { GearItem } from './gear-types';
 
 /**
@@ -9,7 +9,7 @@ import type { GearItem } from './gear-types';
  */
 
 /** Where it is kept. */
-export const GEAR_SEEN_KEY = 'creatures:gear-seen';
+export const GEAR_SEEN_KEY = 'lc.gear-seen.v1';
 /** The most opened ids kept; the oldest go first. */
 export const SEEN_MAX = 300;
 
@@ -84,12 +84,17 @@ export function useGearSeen(enabled: boolean): {
   open: (id: string) => void;
 } {
   const [seen, setSeen] = useState<GearSeen | null>(() => (enabled ? loadSeen(Date.now()) : null));
+  // The latest state, so two opens in one render both count.
+  const latest = useRef(seen);
+  latest.current = seen;
   return {
     isNew: (item) => seen !== null && isFresh(item, seen),
     open: (id) => {
-      if (seen === null) return;
-      const next = withOpened(seen, id);
-      if (next === seen) return;
+      const current = latest.current;
+      if (current === null) return;
+      const next = withOpened(current, id);
+      if (next === current) return;
+      latest.current = next;
       save(next);
       setSeen(next);
     },

@@ -33,179 +33,179 @@ Per spendable resource, in the mixed server of 8 (a daily and a weekly player sh
 
 ### Daily (one evening visit)
 
-| Resource | In /wk (wk 4 / 12 / 24) | Out /wk | Stock (wk 1 / 2 / 4 / 8 / 12 / 24) | Waste | Days to next | Choices /visit | Flag |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| acorns | 364 / 364 / 364 | 177 / 311 / 281 | 180 / 201 / 529 / 420 / 236 / 237 | 0 | 8.5 | 1 | ok |
-| scrap | 1271 / 2074 / 2739 | 1285 / 2403 / 3134 | 416 / 500 / 819 / 1355 / 2628 / 4858 | 0 | - | 0 | ok |
-| shards | 95 / 151 / 178 | 91 / 147 / 171 | 23 / 29 / 30 / 43 / 50 / 88 | 0 | - | 0 | ok |
-| essence | 37 / 52 / 68 | 60 / 60 / 60 | 44 / 90 / 44 / 47 / 63 / 64 | 0 | 2 | 1.2 | ok |
+| Resource | In /wk (wk 4 / 12 / 24) | Out /wk            | Stock (wk 1 / 2 / 4 / 8 / 12 / 24)   | Waste | Days to next | Choices /visit | Flag |
+| -------- | ----------------------- | ------------------ | ------------------------------------ | ----- | ------------ | -------------- | ---- |
+| acorns   | 364 / 364 / 364         | 177 / 311 / 281    | 180 / 201 / 529 / 420 / 236 / 237    | 0     | 8.5          | 1              | ok   |
+| scrap    | 1271 / 2074 / 2739      | 1285 / 2403 / 3134 | 416 / 500 / 819 / 1355 / 2628 / 4858 | 0     | -            | 0              | ok   |
+| shards   | 95 / 151 / 178          | 91 / 147 / 171     | 23 / 29 / 30 / 43 / 50 / 88          | 0     | -            | 0              | ok   |
+| essence  | 37 / 52 / 68            | 60 / 60 / 60       | 44 / 90 / 44 / 47 / 63 / 64          | 0     | 2            | 1.2            | ok   |
 
 ### Weekly (Sundays)
 
-| Resource | In /wk (wk 4 / 12 / 24) | Out /wk | Stock (wk 1 / 2 / 4 / 8 / 12 / 24) | Waste | Days to next | Choices /visit | Flag |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| acorns | 132 / 132 / 132 | 84 / 92 / 122 | 119 / 22 / 176 / 140 / 86 / 161 | 1797 | 10.5 | 1.2 | ok |
-| scrap | 467 / 841 / 853 | 325 / 594 / 1368 | 209 / 308 / 722 / 1183 / 1657 / 3132 | 12661 | - | 0.1 | DEAD from week 10 (pile = 2.3 weeks of spending) |
-| shards | 35 / 54 / 59 | 64 / 40 / 50 | 11 / 25 / 23 / 37 / 42 / 39 | 859 | - | 0 | ok |
-| essence | 26 / 29 / 55 | 90 / 30 / 45 | 38 / 81 / 74 / 66 / 72 / 98 | 0 | 0 | 3 | ok |
+| Resource | In /wk (wk 4 / 12 / 24) | Out /wk          | Stock (wk 1 / 2 / 4 / 8 / 12 / 24)   | Waste | Days to next | Choices /visit | Flag                                             |
+| -------- | ----------------------- | ---------------- | ------------------------------------ | ----- | ------------ | -------------- | ------------------------------------------------ |
+| acorns   | 132 / 132 / 132         | 84 / 92 / 122    | 119 / 22 / 176 / 140 / 86 / 161      | 1797  | 10.5         | 1.2            | ok                                               |
+| scrap    | 467 / 841 / 853         | 325 / 594 / 1368 | 209 / 308 / 722 / 1183 / 1657 / 3132 | 12661 | -            | 0.1            | DEAD from week 10 (pile = 2.3 weeks of spending) |
+| shards   | 35 / 54 / 59            | 64 / 40 / 50     | 11 / 25 / 23 / 37 / 42 / 39          | 859   | -            | 0              | ok                                               |
+| essence  | 26 / 29 / 55            | 90 / 30 / 45     | 38 / 81 / 74 / 66 / 72 / 98          | 0     | 0            | 3              | ok                                               |
 
 ### Where a daily player's scrap comes from and goes
 
 A week, median over seeds, averaged over the run. The shipped game's payouts that are not scaled with a piece's price (the dungeon's 10 scrap a run, 8 for a duplicate creature, the welcome scrap) were left at their sizes while the piece's price went up to 36; what a dismantled piece gives back was scaled with it. These are the shares they end up with:
 
-| Where | Scrap a week |
-| --- | --- |
-| in: scouts | 1831.6 |
-| out: pieces | 1015.9 |
-| out: gifts | 619.9 |
-| out: visitor | 511.7 |
-| in: dismantling | 347.4 |
-| in: dungeon | 70.4 |
-| in: duplicates | 55.7 |
-| in: tinkering | 13.4 |
-| in: raid | 7 |
-| out: anvil seats | 4.7 |
-| in: welcome | 0.4 |
-| out: idol | 0 |
+| Where            | Scrap a week |
+| ---------------- | ------------ |
+| in: scouts       | 1831.6       |
+| out: pieces      | 1015.9       |
+| out: gifts       | 619.9        |
+| out: visitor     | 511.7        |
+| in: dismantling  | 347.4        |
+| in: dungeon      | 70.4         |
+| in: duplicates   | 55.7         |
+| in: tinkering    | 13.4         |
+| in: raid         | 7            |
+| out: anvil seats | 4.7          |
+| in: welcome      | 0.4          |
+| out: idol        | 0            |
 
 ### Flags for every profile
 
-| Profile | Resource | Dead | Starved |
-| --- | --- | --- | --- |
-| Active (3 visits a day) | scrap | dead from week 14, pile = 1.8 weeks of spending |  |
-| Every other day | scrap | dead from week 14, pile = 4.2 weeks of spending |  |
-| Weekly (Sundays) | scrap | dead from week 10, pile = 2.3 weeks of spending |  |
-| New (joins in week 6) | scrap | dead from week 4, pile = 2.2 weeks of spending |  |
+| Profile                 | Resource | Dead                                            | Starved |
+| ----------------------- | -------- | ----------------------------------------------- | ------- |
+| Active (3 visits a day) | scrap    | dead from week 14, pile = 1.8 weeks of spending |         |
+| Every other day         | scrap    | dead from week 14, pile = 4.2 weeks of spending |         |
+| Weekly (Sundays)        | scrap    | dead from week 10, pile = 2.3 weeks of spending |         |
+| New (joins in week 6)   | scrap    | dead from week 4, pile = 2.2 weeks of spending  |         |
 
 ### What things cost, in hours of a daily player's idle income
 
 Each price is divided by what a daily player earns of that resource an hour (weeks 4 to 12). Players never see this number; it keeps prices consistent with each other.
 
-| Resource | Thing | Price | Hours of idle income |
-| --- | --- | --- | --- |
-| acorns | scout seat 2 (place level 1) | 113 | 52.2 |
-| acorns | scout seat 3 (place level 1) | 188 | 86.8 |
-| acorns | scout seat 4 (place level 1) | 281 | 129.7 |
-| acorns | scout seat 5 (place level 1) | 394 | 181.8 |
-| acorns | scout seat 6 (place level 1) | 525 | 242.3 |
-| acorns | anvil 2 (place level 1) | 123 | 56.8 |
-| acorns | anvil 3 (place level 1) | 244 | 112.6 |
-| acorns | anvil 4 (place level 1) | 394 | 181.8 |
-| acorns | one kit item | 875 | 403.8 |
-| acorns | a level 2 project at 8 players (first level) | 788 | 363.5 |
-| scrap | anvil 2's scrap | 38 | 3 |
-| scrap | anvil 3's scrap | 75 | 5.9 |
-| scrap | anvil 4's scrap | 113 | 8.9 |
-| scrap | one Forge piece | 36 | 2.8 |
-| shards | one Forge piece | 1 | 1.4 |
-| essence | one evolution | 30 | 83.1 |
-| essence | Reach for Rare | 25 | 69.3 |
-| essence | Reach for Epic | 70 | 194 |
+| Resource | Thing                                        | Price | Hours of idle income |
+| -------- | -------------------------------------------- | ----- | -------------------- |
+| acorns   | scout seat 2 (place level 1)                 | 113   | 52.2                 |
+| acorns   | scout seat 3 (place level 1)                 | 188   | 86.8                 |
+| acorns   | scout seat 4 (place level 1)                 | 281   | 129.7                |
+| acorns   | scout seat 5 (place level 1)                 | 394   | 181.8                |
+| acorns   | scout seat 6 (place level 1)                 | 525   | 242.3                |
+| acorns   | anvil 2 (place level 1)                      | 123   | 56.8                 |
+| acorns   | anvil 3 (place level 1)                      | 244   | 112.6                |
+| acorns   | anvil 4 (place level 1)                      | 394   | 181.8                |
+| acorns   | one kit item                                 | 875   | 403.8                |
+| acorns   | a level 2 project at 8 players (first level) | 788   | 363.5                |
+| scrap    | anvil 2's scrap                              | 38    | 3                    |
+| scrap    | anvil 3's scrap                              | 75    | 5.9                  |
+| scrap    | anvil 4's scrap                              | 113   | 8.9                  |
+| scrap    | one Forge piece                              | 36    | 2.8                  |
+| shards   | one Forge piece                              | 1     | 1.4                  |
+| essence  | one evolution                                | 30    | 83.1                 |
+| essence  | Reach for Rare                               | 25    | 69.3                 |
+| essence  | Reach for Epic                               | 70    | 194                  |
 
 ## 3. Growth
 
 Levels of the 1st / 3rd / 10th / 20th creature (medians) at the end of the week; a creature that is not owned yet shows the lowest owned level. New players are counted in weeks since joining. The full week-by-week table is in `report-data.json`.
 
-| Profile | Week 1 | Week 2 | Week 4 | Week 8 | Week 12 | Week 16 | Week 24 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 11/11/6/6 | 14/14/8/8 | 19/19/9/5 | 25/25/18/7 | 29/29/25/15 | 30/30/28/24 | 30/30/30/30 |
-| Active (3 visits a day) | 11/11/7/7 | 14/14/7/7 | 19/18/11/7 | 25/23/20/8 | 29/26/25/16 | 30/29/28/25 | 30/30/30/30 |
-| Every other day | 11/11/7/7 | 14/14/2/2 | 19/19/8/7 | 25/25/18/5 | 29/29/25/16 | 30/30/28/24 | 30/30/30/30 |
-| Weekend off | 10/10/7/7 | 14/14/9/9 | 19/19/11/9 | 25/25/18/10 | 29/29/24/15 | 30/30/28/23 | 30/30/30/30 |
-| Weekly (Sundays) | 9/9/9/9 | 12/12/2/2 | 16/16/2/2 | 22/22/14/2 | 26/26/21/2 | 30/30/26/15 | 30/30/30/26 |
-| New (joins in week 6) | 13/13/4/4 | 18/15/7/5 | 23/21/15/7 | 28/26/22/15 | 30/29/27/19 | 30/30/30/26 | - |
-| Returner (away weeks 5 to 8) | 11/11/7/7 | 14/14/7/7 | 19/19/8/5 | 20/20/14/13 | 27/27/20/12 | 30/30/26/18 | 30/30/30/29 |
-| Hoarder (saves 4 weeks, then gives all) | 11/11/6/6 | 14/14/8/7 | 19/19/10/5 | 25/25/18/7 | 29/29/25/15 | 30/30/28/24 | 30/30/30/30 |
+| Profile                                 | Week 1    | Week 2    | Week 4     | Week 8      | Week 12     | Week 16     | Week 24     |
+| --------------------------------------- | --------- | --------- | ---------- | ----------- | ----------- | ----------- | ----------- |
+| Daily (one evening visit)               | 11/11/6/6 | 14/14/8/8 | 19/19/9/5  | 25/25/18/7  | 29/29/25/15 | 30/30/28/24 | 30/30/30/30 |
+| Active (3 visits a day)                 | 11/11/7/7 | 14/14/7/7 | 19/18/11/7 | 25/23/20/8  | 29/26/25/16 | 30/29/28/25 | 30/30/30/30 |
+| Every other day                         | 11/11/7/7 | 14/14/2/2 | 19/19/8/7  | 25/25/18/5  | 29/29/25/16 | 30/30/28/24 | 30/30/30/30 |
+| Weekend off                             | 10/10/7/7 | 14/14/9/9 | 19/19/11/9 | 25/25/18/10 | 29/29/24/15 | 30/30/28/23 | 30/30/30/30 |
+| Weekly (Sundays)                        | 9/9/9/9   | 12/12/2/2 | 16/16/2/2  | 22/22/14/2  | 26/26/21/2  | 30/30/26/15 | 30/30/30/26 |
+| New (joins in week 6)                   | 13/13/4/4 | 18/15/7/5 | 23/21/15/7 | 28/26/22/15 | 30/29/27/19 | 30/30/30/26 | -           |
+| Returner (away weeks 5 to 8)            | 11/11/7/7 | 14/14/7/7 | 19/19/8/5  | 20/20/14/13 | 27/27/20/12 | 30/30/26/18 | 30/30/30/29 |
+| Hoarder (saves 4 weeks, then gives all) | 11/11/6/6 | 14/14/8/7 | 19/19/10/5 | 25/25/18/7  | 29/29/25/15 | 30/30/28/24 | 30/30/30/30 |
 
 Roster size (creatures owned; in brackets the kinds owned and their share of the species available that week, as new content drops lift the pool: 34 at the start, +12 every 4 weeks from week 4):
 
-| Profile | Week 1 | Week 2 | Week 4 | Week 8 | Week 12 | Week 16 | Week 24 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 6 (6 lines, 6 forms; 39% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines) | 11 (11 lines, 15 forms; 42% of 26 lines) | 18 (18 lines, 28 forms; 47% of 38 lines) | 25 (25 lines, 44 forms; 50% of 50 lines) | 34 (34 lines, 58 forms; 55% of 62 lines) | 48 (48 lines, 89 forms; 56% of 86 lines) |
-| Active (3 visits a day) | 6 (6 lines, 6 forms; 43% of 14 lines) | 8 (8 lines, 8 forms; 57% of 14 lines) | 13 (13 lines, 17 forms; 50% of 26 lines) | 21 (21 lines, 32 forms; 54% of 38 lines) | 28 (28 lines, 46 forms; 56% of 50 lines) | 36 (36 lines, 61 forms; 58% of 62 lines) | 52 (52 lines, 90 forms; 60% of 86 lines) |
-| Every other day | 5 (5 lines, 5 forms; 36% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines) | 10 (10 lines, 15 forms; 38% of 26 lines) | 18 (18 lines, 28 forms; 47% of 38 lines) | 26 (26 lines, 44 forms; 51% of 50 lines) | 33 (33 lines, 57 forms; 53% of 62 lines) | 49 (49 lines, 88 forms; 57% of 86 lines) |
-| Weekend off | 4 (4 lines, 4 forms; 29% of 14 lines) | 6 (6 lines, 6 forms; 43% of 14 lines) | 11 (11 lines, 15 forms; 42% of 26 lines) | 18 (18 lines, 29 forms; 47% of 38 lines) | 24 (24 lines, 42 forms; 48% of 50 lines) | 33 (33 lines, 56 forms; 53% of 62 lines) | 49 (49 lines, 88 forms; 56% of 86 lines) |
-| Weekly (Sundays) | 3 (3 lines, 3 forms; 21% of 14 lines) | 5 (5 lines, 5 forms; 32% of 14 lines) | 8 (8 lines, 11 forms; 29% of 26 lines) | 13 (13 lines, 21 forms; 34% of 38 lines) | 19 (19 lines, 31 forms; 38% of 50 lines) | 24 (24 lines, 42 forms; 39% of 62 lines) | 35 (35 lines, 63 forms; 41% of 86 lines) |
-| New (joins in week 6) | 7 (7 lines, 7 forms; 25% of 26 lines) | 11 (11 lines, 13 forms; 42% of 26 lines) | 19 (19 lines, 24 forms; 50% of 38 lines) | 28 (28 lines, 41 forms; 55% of 50 lines) | 37 (37 lines, 57 forms; 59% of 62 lines) | 44 (44 lines, 71 forms; 59% of 74 lines) | - |
-| Returner (away weeks 5 to 8) | 5 (5 lines, 5 forms; 36% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines) | 11 (11 lines, 15 forms; 42% of 26 lines) | 11 (11 lines, 15 forms; 29% of 38 lines) | 22 (22 lines, 33 forms; 44% of 50 lines) | 30 (30 lines, 50 forms; 48% of 62 lines) | 47 (47 lines, 81 forms; 54% of 86 lines) |
-| Hoarder (saves 4 weeks, then gives all) | 6 (6 lines, 6 forms; 43% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines) | 10 (10 lines, 15 forms; 38% of 26 lines) | 17 (17 lines, 28 forms; 45% of 38 lines) | 26 (26 lines, 43 forms; 52% of 50 lines) | 34 (34 lines, 59 forms; 54% of 62 lines) | 49 (49 lines, 88 forms; 57% of 86 lines) |
+| Profile                                 | Week 1                                | Week 2                                   | Week 4                                   | Week 8                                   | Week 12                                  | Week 16                                  | Week 24                                  |
+| --------------------------------------- | ------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- | ---------------------------------------- |
+| Daily (one evening visit)               | 6 (6 lines, 6 forms; 39% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines)    | 11 (11 lines, 15 forms; 42% of 26 lines) | 18 (18 lines, 28 forms; 47% of 38 lines) | 25 (25 lines, 44 forms; 50% of 50 lines) | 34 (34 lines, 58 forms; 55% of 62 lines) | 48 (48 lines, 89 forms; 56% of 86 lines) |
+| Active (3 visits a day)                 | 6 (6 lines, 6 forms; 43% of 14 lines) | 8 (8 lines, 8 forms; 57% of 14 lines)    | 13 (13 lines, 17 forms; 50% of 26 lines) | 21 (21 lines, 32 forms; 54% of 38 lines) | 28 (28 lines, 46 forms; 56% of 50 lines) | 36 (36 lines, 61 forms; 58% of 62 lines) | 52 (52 lines, 90 forms; 60% of 86 lines) |
+| Every other day                         | 5 (5 lines, 5 forms; 36% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines)    | 10 (10 lines, 15 forms; 38% of 26 lines) | 18 (18 lines, 28 forms; 47% of 38 lines) | 26 (26 lines, 44 forms; 51% of 50 lines) | 33 (33 lines, 57 forms; 53% of 62 lines) | 49 (49 lines, 88 forms; 57% of 86 lines) |
+| Weekend off                             | 4 (4 lines, 4 forms; 29% of 14 lines) | 6 (6 lines, 6 forms; 43% of 14 lines)    | 11 (11 lines, 15 forms; 42% of 26 lines) | 18 (18 lines, 29 forms; 47% of 38 lines) | 24 (24 lines, 42 forms; 48% of 50 lines) | 33 (33 lines, 56 forms; 53% of 62 lines) | 49 (49 lines, 88 forms; 56% of 86 lines) |
+| Weekly (Sundays)                        | 3 (3 lines, 3 forms; 21% of 14 lines) | 5 (5 lines, 5 forms; 32% of 14 lines)    | 8 (8 lines, 11 forms; 29% of 26 lines)   | 13 (13 lines, 21 forms; 34% of 38 lines) | 19 (19 lines, 31 forms; 38% of 50 lines) | 24 (24 lines, 42 forms; 39% of 62 lines) | 35 (35 lines, 63 forms; 41% of 86 lines) |
+| New (joins in week 6)                   | 7 (7 lines, 7 forms; 25% of 26 lines) | 11 (11 lines, 13 forms; 42% of 26 lines) | 19 (19 lines, 24 forms; 50% of 38 lines) | 28 (28 lines, 41 forms; 55% of 50 lines) | 37 (37 lines, 57 forms; 59% of 62 lines) | 44 (44 lines, 71 forms; 59% of 74 lines) | -                                        |
+| Returner (away weeks 5 to 8)            | 5 (5 lines, 5 forms; 36% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines)    | 11 (11 lines, 15 forms; 42% of 26 lines) | 11 (11 lines, 15 forms; 29% of 38 lines) | 22 (22 lines, 33 forms; 44% of 50 lines) | 30 (30 lines, 50 forms; 48% of 62 lines) | 47 (47 lines, 81 forms; 54% of 86 lines) |
+| Hoarder (saves 4 weeks, then gives all) | 6 (6 lines, 6 forms; 43% of 14 lines) | 7 (7 lines, 7 forms; 50% of 14 lines)    | 10 (10 lines, 15 forms; 38% of 26 lines) | 17 (17 lines, 28 forms; 45% of 38 lines) | 26 (26 lines, 43 forms; 52% of 50 lines) | 34 (34 lines, 59 forms; 54% of 62 lines) | 49 (49 lines, 88 forms; 57% of 86 lines) |
 
 A daily player's roster at the default arrival rate (1.3% an hour per scout, tuned from the 0.75% the first draft used) and at the docs' table (2% an hour): creatures owned, and the share of the lines available that week:
 
 | Week | Species available | Default: creatures | Default: share of species | 2% an hour: creatures | 2% an hour: share of species |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 14 | 6 | 39% | 6 | 43% |
-| 2 | 14 | 7 | 50% | 8 | 57% |
-| 4 | 26 | 11 | 42% | 13 | 50% |
-| 8 | 38 | 18 | 47% | 22 | 57% |
-| 12 | 50 | 25 | 50% | 29 | 58% |
-| 16 | 62 | 34 | 55% | 39 | 63% |
-| 24 | 86 | 48 | 56% | 56 | 65% |
+| ---- | ----------------- | ------------------ | ------------------------- | --------------------- | ---------------------------- |
+| 1    | 14                | 6                  | 39%                       | 6                     | 43%                          |
+| 2    | 14                | 7                  | 50%                       | 8                     | 57%                          |
+| 4    | 26                | 11                 | 42%                       | 13                    | 50%                          |
+| 8    | 38                | 18                 | 47%                       | 22                    | 57%                          |
+| 12   | 50                | 25                 | 50%                       | 29                    | 58%                          |
+| 16   | 62                | 34                 | 55%                       | 39                    | 63%                          |
+| 24   | 86                | 48                 | 56%                       | 56                    | 65%                          |
 
 The week a player owns 10 lines, all 14 of today's lines and 30 lines, and duplicates arriving per visit (a duplicate takes the Recommended answer and pays a little scrap):
 
-| Profile | 10 lines | 14 lines (all of today's) | 30 lines | Duplicates /visit |
-| --- | --- | --- | --- | --- |
-| Daily (one evening visit) | week 4 | week 6 | week 15 | 0.93 |
-| Active (3 visits a day) | week 4 | week 5 | week 13 | 0.4 |
-| Every other day | week 4 | week 7 | week 14 | 1.79 |
-| Weekend off | week 4 | week 6 | week 15 | 1.24 |
-| Weekly (Sundays) | week 6 | week 9 | week 20 | 2.17 |
-| New (joins in week 6) | week 2 | week 3 | week 9 | 1.18 |
-| Returner (away weeks 5 to 8) | week 4 | week 9 | week 16 | 0.93 |
-| Hoarder (saves 4 weeks, then gives all) | week 4 | week 6 | week 14 | 0.9 |
+| Profile                                 | 10 lines | 14 lines (all of today's) | 30 lines | Duplicates /visit |
+| --------------------------------------- | -------- | ------------------------- | -------- | ----------------- |
+| Daily (one evening visit)               | week 4   | week 6                    | week 15  | 0.93              |
+| Active (3 visits a day)                 | week 4   | week 5                    | week 13  | 0.4               |
+| Every other day                         | week 4   | week 7                    | week 14  | 1.79              |
+| Weekend off                             | week 4   | week 6                    | week 15  | 1.24              |
+| Weekly (Sundays)                        | week 6   | week 9                    | week 20  | 2.17              |
+| New (joins in week 6)                   | week 2   | week 3                    | week 9   | 1.18              |
+| Returner (away weeks 5 to 8)            | week 4   | week 9                    | week 16  | 0.93              |
+| Hoarder (saves 4 weeks, then gives all) | week 4   | week 6                    | week 14  | 0.9               |
 
 XP by source over weeks 1 to 12 (median per player; "lost" is XP above an evolution wait that a creature could not bank):
 
-| Profile | Idle | Catch-up bonus | Dungeon | Raid | Lost |
-| --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 150617 | 186611 | 30600 | 17640 | 37603 |
-| Active (3 visits a day) | 165456 | 211579 | 30600 | 17640 | 51986 |
-| Every other day | 146415 | 186277 | 30600 | 17640 | 49506 |
-| Weekend off | 145354 | 182523 | 29880 | 17640 | 45062 |
-| Weekly (Sundays) | 78891 | 106352 | 12960 | 17640 | 11427 |
-| New (joins in week 6) | 237467 | 412668 | 30600 | 17640 | 199984 |
-| Returner (away weeks 5 to 8) | 93970 | 127041 | 21240 | 11760 | 39698 |
-| Hoarder (saves 4 weeks, then gives all) | 150391 | 191861 | 30600 | 17640 | 42671 |
+| Profile                                 | Idle   | Catch-up bonus | Dungeon | Raid  | Lost   |
+| --------------------------------------- | ------ | -------------- | ------- | ----- | ------ |
+| Daily (one evening visit)               | 150617 | 186611         | 30600   | 17640 | 37603  |
+| Active (3 visits a day)                 | 165456 | 211579         | 30600   | 17640 | 51986  |
+| Every other day                         | 146415 | 186277         | 30600   | 17640 | 49506  |
+| Weekend off                             | 145354 | 182523         | 29880   | 17640 | 45062  |
+| Weekly (Sundays)                        | 78891  | 106352         | 12960   | 17640 | 11427  |
+| New (joins in week 6)                   | 237467 | 412668         | 30600   | 17640 | 199984 |
+| Returner (away weeks 5 to 8)            | 93970  | 127041         | 21240   | 11760 | 39698  |
+| Hoarder (saves 4 weeks, then gives all) | 150391 | 191861         | 30600   | 17640 | 42671  |
 
 The day (counted from joining) the 1st, 3rd and 10th creature reach level 30 (median of the players that did; how many did):
 
-| Profile | 1st | 3rd | 10th |
-| --- | --- | --- | --- |
-| Daily (one evening visit) | day 89 (40/40) | day 89 (40/40) | day 129 (40/40) |
-| Active (3 visits a day) | day 89 (20/20) | day 121 (20/20) | day 128 (20/20) |
-| Every other day | day 89 (20/20) | day 89 (20/20) | day 129 (20/20) |
-| Weekend off | day 91 (20/20) | day 91 (20/20) | day 132 (20/20) |
-| Weekly (Sundays) | day 112 (20/20) | day 112 (20/20) | day 159 (13/20) |
-| New (joins in week 6) | day 65 (20/20) | day 92 (20/20) | day 111 (20/20) |
-| Returner (away weeks 5 to 8) | day 101 (20/20) | day 102 (20/20) | day 148 (20/20) |
-| Hoarder (saves 4 weeks, then gives all) | day 89 (80/80) | day 89 (80/80) | day 128 (80/80) |
+| Profile                                 | 1st             | 3rd             | 10th            |
+| --------------------------------------- | --------------- | --------------- | --------------- |
+| Daily (one evening visit)               | day 89 (40/40)  | day 89 (40/40)  | day 129 (40/40) |
+| Active (3 visits a day)                 | day 89 (20/20)  | day 121 (20/20) | day 128 (20/20) |
+| Every other day                         | day 89 (20/20)  | day 89 (20/20)  | day 129 (20/20) |
+| Weekend off                             | day 91 (20/20)  | day 91 (20/20)  | day 132 (20/20) |
+| Weekly (Sundays)                        | day 112 (20/20) | day 112 (20/20) | day 159 (13/20) |
+| New (joins in week 6)                   | day 65 (20/20)  | day 92 (20/20)  | day 111 (20/20) |
+| Returner (away weeks 5 to 8)            | day 101 (20/20) | day 102 (20/20) | day 148 (20/20) |
+| Hoarder (saves 4 weeks, then gives all) | day 89 (80/80)  | day 89 (80/80)  | day 128 (80/80) |
 
 Honours (trials.md; they gate nothing). The share of the roster holding Bronze / Silver / Gold at the end of the week (median):
 
-| Profile | Week 4 | Week 8 | Week 12 | Week 24 |
-| --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 27% / 0% / 0% | 17% / 17% / 0% | 12% / 12% / 0% | 6% / 6% / 6% |
-| Active (3 visits a day) | 65% / 0% / 0% | 71% / 40% / 0% | 73% / 55% / 0% | 65% / 55% / 20% |
-| Every other day | 30% / 0% / 0% | 17% / 17% / 0% | 12% / 12% / 0% | 6% / 6% / 6% |
-| Weekend off | 27% / 0% / 0% | 17% / 17% / 0% | 13% / 13% / 0% | 6% / 6% / 6% |
-| Weekly (Sundays) | 40% / 0% / 0% | 23% / 23% / 0% | 16% / 16% / 0% | 9% / 9% / 9% |
-| New (joins in week 6) | 49% / 16% / 0% | 60% / 38% / 0% | 62% / 50% / 5% | - |
-| Returner (away weeks 5 to 8) | 27% / 0% / 0% | 27% / 27% / 0% | 14% / 14% / 0% | 7% / 7% / 7% |
-| Hoarder (saves 4 weeks, then gives all) | 30% / 0% / 0% | 18% / 18% / 0% | 12% / 12% / 0% | 6% / 6% / 6% |
+| Profile                                 | Week 4         | Week 8         | Week 12        | Week 24         |
+| --------------------------------------- | -------------- | -------------- | -------------- | --------------- |
+| Daily (one evening visit)               | 27% / 0% / 0%  | 17% / 17% / 0% | 12% / 12% / 0% | 6% / 6% / 6%    |
+| Active (3 visits a day)                 | 65% / 0% / 0%  | 71% / 40% / 0% | 73% / 55% / 0% | 65% / 55% / 20% |
+| Every other day                         | 30% / 0% / 0%  | 17% / 17% / 0% | 12% / 12% / 0% | 6% / 6% / 6%    |
+| Weekend off                             | 27% / 0% / 0%  | 17% / 17% / 0% | 13% / 13% / 0% | 6% / 6% / 6%    |
+| Weekly (Sundays)                        | 40% / 0% / 0%  | 23% / 23% / 0% | 16% / 16% / 0% | 9% / 9% / 9%    |
+| New (joins in week 6)                   | 49% / 16% / 0% | 60% / 38% / 0% | 62% / 50% / 5% | -               |
+| Returner (away weeks 5 to 8)            | 27% / 0% / 0%  | 27% / 27% / 0% | 14% / 14% / 0% | 7% / 7% / 7%    |
+| Hoarder (saves 4 weeks, then gives all) | 30% / 0% / 0%  | 18% / 18% / 0% | 12% / 12% / 0% | 6% / 6% / 6%    |
 
 Lines owned by rarity (Q38): common / rare / epic, in brackets the lines available of each rarity that week, then the forms owned out of the forms available (a line plus the form it evolved into; median):
 
-| Profile | Week 4 | Week 12 | Week 24 |
-| --- | --- | --- | --- |
-| Daily (one evening visit) | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms | 20 / 4 / 1 (of 26 / 15 / 9); 44 of 116 forms | 36 / 11 / 2 (of 44 / 27 / 15); 89 of 200 forms |
-| Active (3 visits a day) | 10 / 1 / 0 (of 14 / 7 / 5); 17 of 60 forms | 21 / 6 / 2 (of 26 / 15 / 9); 46 of 116 forms | 37 / 12 / 3 (of 44 / 27 / 15); 90 of 200 forms |
-| Every other day | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms | 20 / 5 / 1 (of 26 / 15 / 9); 44 of 116 forms | 37 / 10 / 2 (of 44 / 27 / 15); 88 of 200 forms |
-| Weekend off | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms | 20 / 3 / 1 (of 26 / 15 / 9); 42 of 116 forms | 37 / 10 / 2 (of 44 / 27 / 15); 88 of 200 forms |
-| Weekly (Sundays) | 7 / 0 / 0 (of 14 / 7 / 5); 11 of 60 forms | 16 / 2 / 0 (of 26 / 15 / 9); 31 of 116 forms | 29 / 6 / 1 (of 44 / 27 / 15); 63 of 200 forms |
-| New (joins in week 6) | 15 / 2 / 0 (of 20 / 11 / 7); 24 of 88 forms | 28 / 8 / 1 (of 32 / 19 / 11); 57 of 144 forms | - |
-| Returner (away weeks 5 to 8) | 10 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms | 19 / 3 / 0 (of 26 / 15 / 9); 33 of 116 forms | 37 / 8 / 2 (of 44 / 27 / 15); 81 of 200 forms |
-| Hoarder (saves 4 weeks, then gives all) | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms | 21 / 5 / 1 (of 26 / 15 / 9); 43 of 116 forms | 37 / 11 / 2 (of 44 / 27 / 15); 88 of 200 forms |
+| Profile                                 | Week 4                                      | Week 12                                       | Week 24                                        |
+| --------------------------------------- | ------------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| Daily (one evening visit)               | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms   | 20 / 4 / 1 (of 26 / 15 / 9); 44 of 116 forms  | 36 / 11 / 2 (of 44 / 27 / 15); 89 of 200 forms |
+| Active (3 visits a day)                 | 10 / 1 / 0 (of 14 / 7 / 5); 17 of 60 forms  | 21 / 6 / 2 (of 26 / 15 / 9); 46 of 116 forms  | 37 / 12 / 3 (of 44 / 27 / 15); 90 of 200 forms |
+| Every other day                         | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms   | 20 / 5 / 1 (of 26 / 15 / 9); 44 of 116 forms  | 37 / 10 / 2 (of 44 / 27 / 15); 88 of 200 forms |
+| Weekend off                             | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms   | 20 / 3 / 1 (of 26 / 15 / 9); 42 of 116 forms  | 37 / 10 / 2 (of 44 / 27 / 15); 88 of 200 forms |
+| Weekly (Sundays)                        | 7 / 0 / 0 (of 14 / 7 / 5); 11 of 60 forms   | 16 / 2 / 0 (of 26 / 15 / 9); 31 of 116 forms  | 29 / 6 / 1 (of 44 / 27 / 15); 63 of 200 forms  |
+| New (joins in week 6)                   | 15 / 2 / 0 (of 20 / 11 / 7); 24 of 88 forms | 28 / 8 / 1 (of 32 / 19 / 11); 57 of 144 forms | -                                              |
+| Returner (away weeks 5 to 8)            | 10 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms  | 19 / 3 / 0 (of 26 / 15 / 9); 33 of 116 forms  | 37 / 8 / 2 (of 44 / 27 / 15); 81 of 200 forms  |
+| Hoarder (saves 4 weeks, then gives all) | 9 / 1 / 0 (of 14 / 7 / 5); 15 of 60 forms   | 21 / 5 / 1 (of 26 / 15 / 9); 43 of 116 forms  | 37 / 11 / 2 (of 44 / 27 / 15); 88 of 200 forms |
 
 A returner (away weeks 5 to 8) is within 2 levels of the server's middle after 13 days of visits.
 
@@ -213,27 +213,27 @@ A returner (away weeks 5 to 8) is within 2 levels of the server's middle after 1
 
 The share of anvil-hours (weeks 2 to 12, effective hours) by what the anvil did: making a piece, or tinkering for want of scrap, for want of a shard of the element the team needs, because the Forge floor was full, or with nothing to make (no slot weaker than the fire allows). "Worst week" is the highest median share in any week (T-4).
 
-| Profile | Making | No scrap | No shard | Floor full | Nothing to make | Worst week: scrap / shard / floor | Pieces /wk | Worn (24 wk) | Dismantled | Bag at wk 12 / 24 | Bag would fill (never dismantling) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 67% | 0% | 0% | 0% | 29% | 0% / 0% / 0% | 19.3 | 458 | 546 | 72 / 88 | week 11 |
-| Active (3 visits a day) | 68% | 0% | 0% | 0% | 31% | 0% / 0% / 0% | 17.7 | 489 | 571 | 2 / 5 | week 11 |
-| Every other day | 53% | 0% | 0% | 0% | 35% | 0% / 5% / 0% | 18 | 455 | 552 | 52 / 80 | week 11 |
-| Weekend off | 63% | 0% | 0% | 0% | 34% | 0% / 10% / 0% | 17.7 | 468 | 548 | 53 / 80 | week 11 |
-| Weekly (Sundays) | 45% | 0% | 0% | 0% | 0% | 0% / 62% / 24% | 8 | 266 | 186 | 85 / 41 | week 23 |
-| New (joins in week 6) | 64% | 0% | 0% | 0% | 32% | 0% / 3% / 0% | 19.9 | 408 | 443 | 3 / 0 | week 10 |
-| Returner (away weeks 5 to 8) | 38% | 0% | 0% | 0% | 59% | 0% / 0% / 0% | 11.6 | 392 | 365 | 139 / 123 | week 14 |
-| Hoarder (saves 4 weeks, then gives all) | 74% | 0% | 0% | 0% | 19% | 0% / 6% / 0% | 19.4 | 454 | 546 | 77 / 110 | week 11 |
+| Profile                                 | Making | No scrap | No shard | Floor full | Nothing to make | Worst week: scrap / shard / floor | Pieces /wk | Worn (24 wk) | Dismantled | Bag at wk 12 / 24 | Bag would fill (never dismantling) |
+| --------------------------------------- | ------ | -------- | -------- | ---------- | --------------- | --------------------------------- | ---------- | ------------ | ---------- | ----------------- | ---------------------------------- |
+| Daily (one evening visit)               | 67%    | 0%       | 0%       | 0%         | 29%             | 0% / 0% / 0%                      | 19.3       | 458          | 546        | 72 / 88           | week 11                            |
+| Active (3 visits a day)                 | 68%    | 0%       | 0%       | 0%         | 31%             | 0% / 0% / 0%                      | 17.7       | 489          | 571        | 2 / 5             | week 11                            |
+| Every other day                         | 53%    | 0%       | 0%       | 0%         | 35%             | 0% / 5% / 0%                      | 18         | 455          | 552        | 52 / 80           | week 11                            |
+| Weekend off                             | 63%    | 0%       | 0%       | 0%         | 34%             | 0% / 10% / 0%                     | 17.7       | 468          | 548        | 53 / 80           | week 11                            |
+| Weekly (Sundays)                        | 45%    | 0%       | 0%       | 0%         | 0%              | 0% / 62% / 24%                    | 8          | 266          | 186        | 85 / 41           | week 23                            |
+| New (joins in week 6)                   | 64%    | 0%       | 0%       | 0%         | 32%             | 0% / 3% / 0%                      | 19.9       | 408          | 443        | 3 / 0             | week 10                            |
+| Returner (away weeks 5 to 8)            | 38%    | 0%       | 0%       | 0%         | 59%             | 0% / 0% / 0%                      | 11.6       | 392          | 365        | 139 / 123         | week 14                            |
+| Hoarder (saves 4 weeks, then gives all) | 74%    | 0%       | 0%       | 0%         | 19%             | 0% / 6% / 0%                      | 19.4       | 454          | 546        | 77 / 110          | week 11                            |
 
 ### Shard stalls by policy, with and without the exchange (a daily player, weeks 2 to 12)
 
 The shard exchange (Q34 B) trades 3 shards of any other element for 1 of the one needed. "Waiting for a shard" is the share of anvil-hours the anvils tinkered for want of a shard of the element the team needs; "waiting to evolve" counts creatures held at level 15 at week 12 for want of Essence.
 
-| Policy | Exchange | Making pieces | Waiting for a shard (mean) | ... worst week | Creatures waiting to evolve, week 12 | XP lost, weeks 1 to 12 | Exchanges a week |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| set-and-forget | no | 58% | 0% | 0% | 3 | 38531 | 6.5 |
-| set-and-forget | yes | 60% | 0% | 5% | 2 | 39742 | 6.6 |
-| optimiser | no | 55% | 1% | 6% | 3.5 | 62983 | 0.8 |
-| optimiser | yes | 53% | 0% | 0% | 4.5 | 67343 | 1.5 |
+| Policy         | Exchange | Making pieces | Waiting for a shard (mean) | ... worst week | Creatures waiting to evolve, week 12 | XP lost, weeks 1 to 12 | Exchanges a week |
+| -------------- | -------- | ------------- | -------------------------- | -------------- | ------------------------------------ | ---------------------- | ---------------- |
+| set-and-forget | no       | 58%           | 0%                         | 0%             | 3                                    | 38531                  | 6.5              |
+| set-and-forget | yes      | 60%           | 0%                         | 5%             | 2                                    | 39742                  | 6.6              |
+| optimiser      | no       | 55%           | 1%                         | 6%             | 3.5                                  | 62983                  | 0.8              |
+| optimiser      | yes      | 53%           | 0%                         | 0%             | 4.5                                  | 67343                  | 1.5              |
 
 ## 5. The server
 
@@ -242,16 +242,16 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 ### Mixed server of 5
 
 | Week | Place levels | Fire | Keystones | Collections done |
-| --- | --- | --- | --- | --- |
-| 1 | 1/1/1/1/1 | 11 | 2 | 0 |
-| 2 | 2/1/1/1/1 | 13 | 3 | 0 |
-| 3 | 2/1/1/1/1 | 14 | 4 | 0 |
-| 4 | 2/1/1/1/1 | 19 | 6 | 1 |
-| 6 | 2/1/1/1/1 | 23 | 10 | 2 |
-| 8 | 2/2/1/1/1 | 28 | 13 | 3 |
-| 12 | 3/2/2/2/1 | 36 | 22 | 4 |
-| 16 | 3/2/2/2/1 | 40 | 30 | 4 |
-| 24 | 4/3/2/2/1 | 48 | 42 | 4 |
+| ---- | ------------ | ---- | --------- | ---------------- |
+| 1    | 1/1/1/1/1    | 11   | 2         | 0                |
+| 2    | 2/1/1/1/1    | 13   | 3         | 0                |
+| 3    | 2/1/1/1/1    | 14   | 4         | 0                |
+| 4    | 2/1/1/1/1    | 19   | 6         | 1                |
+| 6    | 2/1/1/1/1    | 23   | 10        | 2                |
+| 8    | 2/2/1/1/1    | 28   | 13        | 3                |
+| 12   | 3/2/2/2/1    | 36   | 22        | 4                |
+| 16   | 3/2/2/2/1    | 40   | 30        | 4                |
+| 24   | 4/3/2/2/1    | 48   | 42        | 4                |
 
 - First place level-up on day 7.8; 5 level-ups by week 12. First collection in week 4; 4 done by week 12.
 - The first three projects took 7.8 days, 47.8 days, 51.1 days from opening to done.
@@ -260,16 +260,16 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 ### Mixed server of 8
 
 | Week | Place levels | Fire | Keystones | Collections done |
-| --- | --- | --- | --- | --- |
-| 1 | 2/1/1/1/1 | 11 | 2 | 0 |
-| 2 | 2/2/1/1/1 | 14 | 3 | 0 |
-| 3 | 2/2/1/1/1 | 16 | 4 | 1 |
-| 4 | 2/2/1/1/1 | 22 | 6 | 1 |
-| 6 | 2/2/1/1/1 | 26 | 9 | 2 |
-| 8 | 2/2/2/2/1 | 33 | 12 | 3 |
-| 12 | 3/3/2/2/1 | 41 | 18 | 4 |
-| 16 | 3/3/2/2/1 | 45 | 26 | 4 |
-| 24 | 3/3/3/2/2 | 55 | 38 | 4 |
+| ---- | ------------ | ---- | --------- | ---------------- |
+| 1    | 2/1/1/1/1    | 11   | 2         | 0                |
+| 2    | 2/2/1/1/1    | 14   | 3         | 0                |
+| 3    | 2/2/1/1/1    | 16   | 4         | 1                |
+| 4    | 2/2/1/1/1    | 22   | 6         | 1                |
+| 6    | 2/2/1/1/1    | 26   | 9         | 2                |
+| 8    | 2/2/2/2/1    | 33   | 12        | 3                |
+| 12   | 3/3/2/2/1    | 41   | 18        | 4                |
+| 16   | 3/3/2/2/1    | 45   | 26        | 4                |
+| 24   | 3/3/3/2/2    | 55   | 38        | 4                |
 
 - First place level-up on day 7.3; 5 level-ups by week 12. First collection in week 3; 4 done by week 12.
 - The first three projects took 7.3 days, 11.3 days, 27.6 days from opening to done.
@@ -278,16 +278,16 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 ### Mixed server of 15
 
 | Week | Place levels | Fire | Keystones | Collections done |
-| --- | --- | --- | --- | --- |
-| 1 | 2/1/1/1/1 | 13 | 1 | 0 |
-| 2 | 2/2/1/1/1 | 15 | 3 | 0 |
-| 3 | 2/2/1/1/1 | 17 | 5 | 1 |
-| 4 | 2/2/1/1/1 | 30 | 6 | 2 |
-| 6 | 2/2/2/2/1 | 39 | 10 | 3 |
-| 8 | 2/2/2/2/1 | 42 | 13 | 4 |
-| 12 | 3/3/2/2/1 | 51 | 20 | 4 |
-| 16 | 3/3/2/2/2 | 56 | 28 | 4 |
-| 24 | 3/4/3/2/2 | 65 | 40 | 4 |
+| ---- | ------------ | ---- | --------- | ---------------- |
+| 1    | 2/1/1/1/1    | 13   | 1         | 0                |
+| 2    | 2/2/1/1/1    | 15   | 3         | 0                |
+| 3    | 2/2/1/1/1    | 17   | 5         | 1                |
+| 4    | 2/2/1/1/1    | 30   | 6         | 2                |
+| 6    | 2/2/2/2/1    | 39   | 10        | 3                |
+| 8    | 2/2/2/2/1    | 42   | 13        | 4                |
+| 12   | 3/3/2/2/1    | 51   | 20        | 4                |
+| 16   | 3/3/2/2/2    | 56   | 28        | 4                |
+| 24   | 3/4/3/2/2    | 65   | 40        | 4                |
 
 - First place level-up on day 6.8; 6 level-ups by week 12. First collection in week 3; 4 done by week 12.
 - The first three projects took 6.8 days, 2.8 days, 18.3 days from opening to done.
@@ -296,16 +296,16 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 ### A lone keen player
 
 | Week | Place levels | Fire | Keystones | Collections done |
-| --- | --- | --- | --- | --- |
-| 1 | 1/1/1/1/1 | 10 | 1 | 0 |
-| 2 | 1/1/1/1/1 | 11 | 3 | 0 |
-| 3 | 2/1/1/1/1 | 13 | 5 | 0 |
-| 4 | 2/1/1/1/1 | 14 | 6 | 0 |
-| 6 | 2/1/1/1/1 | 16 | 10 | 1 |
-| 8 | 2/1/1/1/1 | 17 | 12 | 1 |
-| 12 | 2/1/1/1/1 | 20 | 18 | 1 |
-| 16 | 2/1/1/1/1 | 22 | 25 | 1 |
-| 24 | 2/1/1/1/1 | 27 | 34 | 2 |
+| ---- | ------------ | ---- | --------- | ---------------- |
+| 1    | 1/1/1/1/1    | 10   | 1         | 0                |
+| 2    | 1/1/1/1/1    | 11   | 3         | 0                |
+| 3    | 2/1/1/1/1    | 13   | 5         | 0                |
+| 4    | 2/1/1/1/1    | 14   | 6         | 0                |
+| 6    | 2/1/1/1/1    | 16   | 10        | 1                |
+| 8    | 2/1/1/1/1    | 17   | 12        | 1                |
+| 12   | 2/1/1/1/1    | 20   | 18        | 1                |
+| 16   | 2/1/1/1/1    | 22   | 25        | 1                |
+| 24   | 2/1/1/1/1    | 27   | 34        | 2                |
 
 - First place level-up on day 17.3; 1 level-ups by week 12. First collection in week 5; 1 done by week 12.
 - The first three projects took 17.3 days, 139.3 days, 144.3 days from opening to done.
@@ -314,16 +314,16 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 ### A hoarder server (4 hoarders, 4 daily)
 
 | Week | Place levels | Fire | Keystones | Collections done |
-| --- | --- | --- | --- | --- |
-| 1 | 1/1/1/1/1 | 11 | 2 | 0 |
-| 2 | 2/1/1/1/1 | 13 | 3 | 0 |
-| 3 | 2/1/1/1/1 | 15 | 5 | 1 |
-| 4 | 2/1/1/1/1 | 23 | 7 | 1 |
-| 6 | 3/2/1/1/1 | 28 | 10 | 2 |
-| 8 | 3/2/2/1/1 | 32 | 13 | 3 |
-| 12 | 3/2/2/2/1 | 39 | 21 | 4 |
-| 16 | 3/3/2/2/2 | 46 | 26 | 4 |
-| 24 | 4/3/3/2/2 | 54 | 39 | 4 |
+| ---- | ------------ | ---- | --------- | ---------------- |
+| 1    | 1/1/1/1/1    | 11   | 2         | 0                |
+| 2    | 2/1/1/1/1    | 13   | 3         | 0                |
+| 3    | 2/1/1/1/1    | 15   | 5         | 1                |
+| 4    | 2/1/1/1/1    | 23   | 7         | 1                |
+| 6    | 3/2/1/1/1    | 28   | 10        | 2                |
+| 8    | 3/2/2/1/1    | 32   | 13        | 3                |
+| 12   | 3/2/2/2/1    | 39   | 21        | 4                |
+| 16   | 3/3/2/2/2    | 46   | 26        | 4                |
+| 24   | 4/3/3/2/2    | 54   | 39        | 4                |
 
 - First place level-up on day 7.8; 5 level-ups by week 12. First collection in week 3; 4 done by week 12.
 - The first three projects took 7.8 days, 30.3 days, 33.8 days from opening to done.
@@ -331,133 +331,133 @@ Place levels (hearth / forge / signpost / paddock / school; median over seeds) a
 
 ### What warmed the fire by week 24 (median)
 
-| Server | Place levels | Forge levels | Collections | Boss kills | Master titles | Cosmetic |
-| --- | --- | --- | --- | --- | --- | --- |
-| Mixed server of 5 | 8 | 5 | 8 | 12 | 6 | 0 |
-| Mixed server of 8 | 9 | 5 | 8 | 13 | 9 | 0 |
-| Mixed server of 15 | 9 | 8 | 8 | 12 | 20 | 0 |
-| A lone keen player | 2 | 0 | 4 | 12 | 0 | 0 |
-| A hoarder server (4 hoarders, 4 daily) | 11 | 5 | 8 | 12 | 9 | 0 |
+| Server                                 | Place levels | Forge levels | Collections | Boss kills | Master titles | Cosmetic |
+| -------------------------------------- | ------------ | ------------ | ----------- | ---------- | ------------- | -------- |
+| Mixed server of 5                      | 8            | 5            | 8           | 12         | 6             | 0        |
+| Mixed server of 8                      | 9            | 5            | 8           | 13         | 9             | 0        |
+| Mixed server of 15                     | 9            | 8            | 8           | 12         | 20            | 0        |
+| A lone keen player                     | 2            | 0            | 4           | 12         | 0             | 0        |
+| A hoarder server (4 hoarders, 4 daily) | 11           | 5            | 8           | 12         | 9             | 0        |
 
 ### The Forge's fire by boss kills, with no time floor and with a slow one (mixed server of 8)
 
 Kill chance a week: all 1, half 0.5, none 0. There is no time floor (Q40 B: only building, collections and boss kills drive the fire; the fire floor is 0 levels a week); "slow floor" is the same server with the old Q37 B floor of 1.875 levels a week, kept for comparison. Thresholds 10, 25, 50, 80 are where lines of 2, 3, 4 and 5 pips unlock (gear.md).
 
 | Week | No floor, bosses all | No floor, bosses half | No floor, bosses none | Slow floor, bosses all | Slow floor, bosses half | Slow floor, bosses none |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 12 | 11 | 11 | 12 | 11 | 11 |
-| 2 | 15 | 14 | 13 | 15 | 14 | 14 |
-| 4 | 23 | 22 | 19 | 23 | 21 | 21 |
-| 8 | 36 | 33 | 28 | 36 | 32 | 27 |
-| 12 | 47 | 41 | 35 | 47 | 40 | 36 |
-| 16 | 54 | 45 | 38 | 54 | 46 | 38 |
-| 20 | 59 | 49 | 39 | 59 | 49 | 46 |
-| 24 | 67 | 55 | 43 | 67 | 55 | 53 |
+| ---- | -------------------- | --------------------- | --------------------- | ---------------------- | ----------------------- | ----------------------- |
+| 1    | 12                   | 11                    | 11                    | 12                     | 11                      | 11                      |
+| 2    | 15                   | 14                    | 13                    | 15                     | 14                      | 14                      |
+| 4    | 23                   | 22                    | 19                    | 23                     | 21                      | 21                      |
+| 8    | 36                   | 33                    | 28                    | 36                     | 32                      | 27                      |
+| 12   | 47                   | 41                    | 35                    | 47                     | 40                      | 36                      |
+| 16   | 54                   | 45                    | 38                    | 54                     | 46                      | 38                      |
+| 20   | 59                   | 49                    | 39                    | 59                     | 49                      | 46                      |
+| 24   | 67                   | 55                    | 43                    | 67                     | 55                      | 53                      |
 
 | Threshold | Opens in week: no floor, all | Opens in week: no floor, half | Opens in week: no floor, none | Slow floor, all | Slow floor, half | Slow floor, none |
-| --- | --- | --- | --- | --- | --- | --- |
-| 10 | 1 | 1 | 1 | 1 | 1 | 1 |
-| 25 | 5 | 6 | 8 | 5 | 7 | 8 |
-| 50 | 15 | 21 | not by week 24 | 15 | 22 | 23 |
-| 80 | not by week 24 | not by week 24 | not by week 24 | not by week 24 | not by week 24 | not by week 24 |
+| --------- | ---------------------------- | ----------------------------- | ----------------------------- | --------------- | ---------------- | ---------------- |
+| 10        | 1                            | 1                             | 1                             | 1               | 1                | 1                |
+| 25        | 5                            | 6                             | 8                             | 5               | 7                | 8                |
+| 50        | 15                           | 21                            | not by week 24                | 15              | 22               | 23               |
+| 80        | not by week 24               | not by week 24                | not by week 24                | not by week 24  | not by week 24   | not by week 24   |
 
 ### Variants of the mixed server of 8
 
 Projects are built from Acorns, scrap and shards (Q33), and players give their share of each by the generosity dial (a third by default). The rows change one thing at a time: the away curve (A instead of B), no communal seats, every player a set-and-forget player or an optimiser, no shard exchange, the scouts' creature chance at the docs' 2% an hour, catch-up also on fight XP, and everyone giving 10% or 60% of income.
 
-| Variant | First level-up (day) | Level-ups by week 12 | Place levels, week 12 (hearth/forge/signpost/paddock/school) | Fire, week 12 | Collections, week 12 | T-1 spread at week 4 | Daily player's best, week 12 | Weekend-off share of idle growth | Weekly share |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mixed server of 8 | 7.3 | 5 | 3/3/2/2/1 | 41 | 4 | 10 | 29 | 98% | 79% |
-| Mixed 8, creatures at 2% an hour (the docs' table) | 7.1 | 5 | 3/3/2/2/1 | 41 | 4 | 8 | 29 | 98% | 79% |
-| Mixed 8, catch-up also on fight XP | 7.3 | 5 | 3/2/2/2/1 | 40 | 4 | 10 | 29 | 98% | 79% |
-| Mixed 8, away curve A | 7.3 | 5 | 3/2/2/2/1 | 40 | 3 | 9 | 29 | 96% | 73% |
-| Mixed 8, no communal seats | 7.3 | 5 | 3/2/2/2/1 | 40 | 4 | 10 | 29 | 98% | 79% |
-| Mixed 8, everyone set-and-forget | 5.8 | 5 | 3/2/2/2/1 | 41 | 4 | 9.5 | 29 | 98% | 79% |
-| Mixed 8, everyone an optimiser | 8.6 | 3 | 3/2/1/1/1 | 34 | 4 | 7 | 29 | 98% | 79% |
-| Mixed 8, everyone gives 10% | 15.3 | 1 | 2/1/1/1/1 | 31 | 4 | 8 | 29 | 98% | 79% |
-| Mixed 8, everyone gives 60% | 5.8 | 7 | 3/3/2/2/2 | 42 | 4 | 11 | 29 | 98% | 79% |
+| Variant                                            | First level-up (day) | Level-ups by week 12 | Place levels, week 12 (hearth/forge/signpost/paddock/school) | Fire, week 12 | Collections, week 12 | T-1 spread at week 4 | Daily player's best, week 12 | Weekend-off share of idle growth | Weekly share |
+| -------------------------------------------------- | -------------------- | -------------------- | ------------------------------------------------------------ | ------------- | -------------------- | -------------------- | ---------------------------- | -------------------------------- | ------------ |
+| Mixed server of 8                                  | 7.3                  | 5                    | 3/3/2/2/1                                                    | 41            | 4                    | 10                   | 29                           | 98%                              | 79%          |
+| Mixed 8, creatures at 2% an hour (the docs' table) | 7.1                  | 5                    | 3/3/2/2/1                                                    | 41            | 4                    | 8                    | 29                           | 98%                              | 79%          |
+| Mixed 8, catch-up also on fight XP                 | 7.3                  | 5                    | 3/2/2/2/1                                                    | 40            | 4                    | 10                   | 29                           | 98%                              | 79%          |
+| Mixed 8, away curve A                              | 7.3                  | 5                    | 3/2/2/2/1                                                    | 40            | 3                    | 9                    | 29                           | 96%                              | 73%          |
+| Mixed 8, no communal seats                         | 7.3                  | 5                    | 3/2/2/2/1                                                    | 40            | 4                    | 10                   | 29                           | 98%                              | 79%          |
+| Mixed 8, everyone set-and-forget                   | 5.8                  | 5                    | 3/2/2/2/1                                                    | 41            | 4                    | 9.5                  | 29                           | 98%                              | 79%          |
+| Mixed 8, everyone an optimiser                     | 8.6                  | 3                    | 3/2/1/1/1                                                    | 34            | 4                    | 7                    | 29                           | 98%                              | 79%          |
+| Mixed 8, everyone gives 10%                        | 15.3                 | 1                    | 2/1/1/1/1                                                    | 31            | 4                    | 8                    | 29                           | 98%                              | 79%          |
+| Mixed 8, everyone gives 60%                        | 5.8                  | 7                    | 3/3/2/2/2                                                    | 42            | 4                    | 11                   | 29                           | 98%                              | 79%          |
 
 ### Server coverage of the creatures (Q38)
 
 Players pool their creatures in the raid, so a boss card may sometimes want a rare one. The share of each rarity's available LINES (a line's stage 1: scouts never find evolved forms) that at least one player on the server owns (median over seeds). In brackets the same share of the launch lines only (the lines the scouts find from the start), which does not dip when content drops. The same counted in forms, and the launch share, are in `server-coverage.json`.
 
-| Server | Rarity | Week 4 | Week 8 | Week 12 | Week 24 |
-| --- | --- | --- | --- | --- | --- |
-| Mixed server of 5 | common | 93% (launch lines 100%) | 95% (launch lines 100%) | 92% (launch lines 100%) | 95% (launch lines 100%) |
-| Mixed server of 5 | rare | 43% (launch lines 67%) | 55% (launch lines 100%) | 63% (launch lines 100%) | 76% (launch lines 100%) |
-| Mixed server of 5 | epic | 20% (launch lines 33%) | 29% (launch lines 33%) | 33% (launch lines 67%) | 47% (launch lines 83%) |
-| Mixed server of 8 | common | 100% (launch lines 100%) | 100% (launch lines 100%) | 100% (launch lines 100%) | 98% (launch lines 100%) |
-| Mixed server of 8 | rare | 57% (launch lines 100%) | 73% (launch lines 100%) | 73% (launch lines 100%) | 89% (launch lines 100%) |
-| Mixed server of 8 | epic | 40% (launch lines 33%) | 43% (launch lines 67%) | 56% (launch lines 67%) | 53% (launch lines 100%) |
+| Server             | Rarity | Week 4                   | Week 8                   | Week 12                  | Week 24                  |
+| ------------------ | ------ | ------------------------ | ------------------------ | ------------------------ | ------------------------ |
+| Mixed server of 5  | common | 93% (launch lines 100%)  | 95% (launch lines 100%)  | 92% (launch lines 100%)  | 95% (launch lines 100%)  |
+| Mixed server of 5  | rare   | 43% (launch lines 67%)   | 55% (launch lines 100%)  | 63% (launch lines 100%)  | 76% (launch lines 100%)  |
+| Mixed server of 5  | epic   | 20% (launch lines 33%)   | 29% (launch lines 33%)   | 33% (launch lines 67%)   | 47% (launch lines 83%)   |
+| Mixed server of 8  | common | 100% (launch lines 100%) | 100% (launch lines 100%) | 100% (launch lines 100%) | 98% (launch lines 100%)  |
+| Mixed server of 8  | rare   | 57% (launch lines 100%)  | 73% (launch lines 100%)  | 73% (launch lines 100%)  | 89% (launch lines 100%)  |
+| Mixed server of 8  | epic   | 40% (launch lines 33%)   | 43% (launch lines 67%)   | 56% (launch lines 67%)   | 53% (launch lines 100%)  |
 | Mixed server of 15 | common | 100% (launch lines 100%) | 100% (launch lines 100%) | 100% (launch lines 100%) | 100% (launch lines 100%) |
-| Mixed server of 15 | rare | 71% (launch lines 100%) | 86% (launch lines 100%) | 80% (launch lines 100%) | 89% (launch lines 100%) |
-| Mixed server of 15 | epic | 60% (launch lines 67%) | 57% (launch lines 100%) | 67% (launch lines 100%) | 80% (launch lines 100%) |
+| Mixed server of 15 | rare   | 71% (launch lines 100%)  | 86% (launch lines 100%)  | 80% (launch lines 100%)  | 89% (launch lines 100%)  |
+| Mixed server of 15 | epic   | 60% (launch lines 67%)   | 57% (launch lines 100%)  | 67% (launch lines 100%)  | 80% (launch lines 100%)  |
 
 ### Is the Forge short of a shard, and since when? (V-FORGE-11)
 
 The share of anvil time a player spends waiting for a shard of the element the orders need, by week (median over players of a kind; mixed server of 8). "Tap" is the exchange with no broker (a player trades only at a visit); "broker" is the broker from day one. The last two columns count how many elements the player's orders need at the end of the week against how many different ones their scouts bring (with no broker).
 
 | Week | Daily (one evening visit): tap | broker | Every other day: tap | broker | Weekend off: tap | broker | Weekly (Sundays): tap | broker | Daily: orders need / scouts bring (elements) | Weekly: orders need / scouts bring (elements) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 10% | 10% | 26% | 16% | 39% | 29% | 1% | 0% | 1 / 2 | 2 / 2 |
-| 2 | 21% | 0% | 42% | 5% | 44% | 10% | 84% | 62% | 0.5 / 2 | 2 / 2 |
-| 3 | 9% | 0% | 18% | 0% | 20% | 0% | 74% | 56% | 0 / 2 | 2 / 2 |
-| 4 | 13% | 0% | 30% | 0% | 26% | 0% | 85% | 0% | 2 / 2 | 3.5 / 2 |
-| 6 | 9% | 0% | 27% | 0% | 33% | 0% | 78% | 0% | 1 / 2 | 4 / 2.5 |
-| 8 | 17% | 0% | 27% | 0% | 15% | 0% | 63% | 0% | 2 / 2.5 | 4.5 / 2.5 |
-| 10 | 6% | 0% | 45% | 0% | 40% | 0% | 14% | 0% | 2.5 / 3 | 5 / 3 |
-| 12 | 0% | 0% | 23% | 0% | 11% | 0% | 59% | 0% | 2 / 3 | 5 / 3 |
-| 16 | 5% | 0% | 8% | 0% | 11% | 0% | 52% | 0% | 1 / 3 | 3.5 / 3 |
-| 20 | 6% | 0% | 22% | 0% | 11% | 0% | 71% | 0% | 4 / 3 | 5 / 3 |
-| 24 | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 1.5 / 4 | 4.5 / 3 |
+| ---- | ------------------------------ | ------ | -------------------- | ------ | ---------------- | ------ | --------------------- | ------ | -------------------------------------------- | --------------------------------------------- |
+| 1    | 10%                            | 10%    | 26%                  | 16%    | 39%              | 29%    | 1%                    | 0%     | 1 / 2                                        | 2 / 2                                         |
+| 2    | 21%                            | 0%     | 42%                  | 5%     | 44%              | 10%    | 84%                   | 62%    | 0.5 / 2                                      | 2 / 2                                         |
+| 3    | 9%                             | 0%     | 18%                  | 0%     | 20%              | 0%     | 74%                   | 56%    | 0 / 2                                        | 2 / 2                                         |
+| 4    | 13%                            | 0%     | 30%                  | 0%     | 26%              | 0%     | 85%                   | 0%     | 2 / 2                                        | 3.5 / 2                                       |
+| 6    | 9%                             | 0%     | 27%                  | 0%     | 33%              | 0%     | 78%                   | 0%     | 1 / 2                                        | 4 / 2.5                                       |
+| 8    | 17%                            | 0%     | 27%                  | 0%     | 15%              | 0%     | 63%                   | 0%     | 2 / 2.5                                      | 4.5 / 2.5                                     |
+| 10   | 6%                             | 0%     | 45%                  | 0%     | 40%              | 0%     | 14%                   | 0%     | 2.5 / 3                                      | 5 / 3                                         |
+| 12   | 0%                             | 0%     | 23%                  | 0%     | 11%              | 0%     | 59%                   | 0%     | 2 / 3                                        | 5 / 3                                         |
+| 16   | 5%                             | 0%     | 8%                   | 0%     | 11%              | 0%     | 52%                   | 0%     | 1 / 3                                        | 3.5 / 3                                       |
+| 20   | 6%                             | 0%     | 22%                  | 0%     | 11%              | 0%     | 71%                   | 0%     | 4 / 3                                        | 5 / 3                                         |
+| 24   | 0%                             | 0%     | 0%                   | 0%     | 0%               | 0%     | 0%                    | 0%     | 1.5 / 4                                      | 4.5 / 3                                       |
 
 The Market as a project: the broker's seat does not exist until the server builds the Market, a communal project (the server's second guided project, Q48: it opens when the hearth has levelled, before the Forge's, and is small, 25% of the base size against the hearth's 9%; every player has the broker's seat once it is built, and the exchange tap opens with it, Q64: before it nobody trades, so an anvil waiting for a shard tinkers). The Market of the first three rows takes Acorns, scrap and shards of any element, no cap, each shard worth 0.25 of an Acorn (V-COM-15, Misa 2026-11-06: the shards piling up at the Forge while it waits build the Market; a player gives the shards above what the next orders need and the exchange's reserve); the last row pays it like the other projects (Acorns, scrap and an own-element shard part), for comparison. Each row is a server run 6 times:
 
-| Server | Opened (share of runs, week) | Built (share of runs, week) | Stall before it opened | Stall after it was built | Week 4: Market / broker from day one | Week 8: Market / broker from day one | Week 12: Market / broker from day one | Week 16: Market / broker from day one | Week 24: Market / broker from day one |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mixed 5, the Market as a project | 100%, 2 | 100%, 2 | 39% | 5% | 5% / 4% | 1% / 3% | 2% / 6% | 1% / 3% | 3% / 3% |
-| Mixed 8, the Market as a project | 100%, 1.5 | 100%, 2 | 33% | 5% | 4% / 5% | 2% / 4% | 3% / 3% | 4% / 2% | 6% / 1% |
-| Mixed 15, the Market as a project | 100%, 2 | 100%, 2 | 33% | 6% | 7% / 6% | 4% / 6% | 5% / 5% | 3% / 4% | 8% / 3% |
-| Mixed 8, the Market paid like the other projects (with shards) | 100%, 1.5 | 100%, 10 | 34% | 3% | 39% / 5% | 32% / 4% | 5% / 3% | 4% / 2% | 1% / 1% |
+| Server                                                         | Opened (share of runs, week) | Built (share of runs, week) | Stall before it opened | Stall after it was built | Week 4: Market / broker from day one | Week 8: Market / broker from day one | Week 12: Market / broker from day one | Week 16: Market / broker from day one | Week 24: Market / broker from day one |
+| -------------------------------------------------------------- | ---------------------------- | --------------------------- | ---------------------- | ------------------------ | ------------------------------------ | ------------------------------------ | ------------------------------------- | ------------------------------------- | ------------------------------------- |
+| Mixed 5, the Market as a project                               | 100%, 2                      | 100%, 2                     | 39%                    | 5%                       | 5% / 4%                              | 1% / 3%                              | 2% / 6%                               | 1% / 3%                               | 3% / 3%                               |
+| Mixed 8, the Market as a project                               | 100%, 1.5                    | 100%, 2                     | 33%                    | 5%                       | 4% / 5%                              | 2% / 4%                              | 3% / 3%                               | 4% / 2%                               | 6% / 1%                               |
+| Mixed 15, the Market as a project                              | 100%, 2                      | 100%, 2                     | 33%                    | 6%                       | 7% / 6%                              | 4% / 6%                              | 5% / 5%                               | 3% / 4%                               | 8% / 3%                               |
+| Mixed 8, the Market paid like the other projects (with shards) | 100%, 1.5                    | 100%, 10                    | 34%                    | 3%                       | 39% / 5%                             | 32% / 4%                             | 5% / 3%                               | 4% / 2%                               | 1% / 1%                               |
 
 ### The School and the broker (V-SCH-7, V-FORGE-11)
 
 A creature learns a talent the first time a slot opens (slot 1 when caught, slot 2 at level 20, slot 3 at 25 on rare and epic lines) on its card, at the player's visit, and pays slot-number times 12 Acorns once (V-SCH-10; before round 22 the lab seated the creature at the School for a day for the same price). The visiting teacher (V-SCH-11 to V-SCH-13, next table) puts a talent in the book for free; learning it on a card costs the price of a first learning (the lab's old lesson price), paid at the next visit. The broker is a post at the exchange (1 seat): a spare creature trades surplus shards for the elements the orders wait on all the time, at 2.4:1 with 10% crits, then 2.4:1 with 15% crits, then 2:1 with 15% crits, then 1.6:1 with 20% crits as its mastery grows. Median over seeds and players of a kind (mixed server of 8):
 
-| Player | Acorns a week on learning, weeks 1 to 4 | Acorns a week on learning, weeks 5 to 12 | Acorns a week on learning, weeks 13 to 24 | Share of Acorn income, 24 weeks | Learnings on the card by week 12 | Teacher lessons learned by week 24 | Broker hours a week, weeks 9 to 24 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 6 | 68 | 79 | 17% | 17 | 5 | 168 |
-| Active (3 visits a day) | 12 | 65 | 74 | 18% | 20 | 6 | 168 |
-| Every other day | 9 | 59 | 71 | 19% | 16 | 5 | 168 |
-| Weekend off | 12 | 56 | 76 | 18% | 15 | 5 | 164 |
-| Weekly (Sundays) | 0 | 32 | 52 | 29% | 9 | 1 | 132 |
+| Player                    | Acorns a week on learning, weeks 1 to 4 | Acorns a week on learning, weeks 5 to 12 | Acorns a week on learning, weeks 13 to 24 | Share of Acorn income, 24 weeks | Learnings on the card by week 12 | Teacher lessons learned by week 24 | Broker hours a week, weeks 9 to 24 |
+| ------------------------- | --------------------------------------- | ---------------------------------------- | ----------------------------------------- | ------------------------------- | -------------------------------- | ---------------------------------- | ---------------------------------- |
+| Daily (one evening visit) | 6                                       | 68                                       | 79                                        | 17%                             | 17                               | 5                                  | 168                                |
+| Active (3 visits a day)   | 12                                      | 65                                       | 74                                        | 18%                             | 20                               | 6                                  | 168                                |
+| Every other day           | 9                                       | 59                                       | 71                                        | 19%                             | 16                               | 5                                  | 168                                |
+| Weekend off               | 12                                      | 56                                       | 76                                        | 18%                             | 15                               | 5                                  | 164                                |
+| Weekly (Sundays)          | 0                                       | 32                                       | 52                                        | 29%                             | 9                                | 1                                  | 132                                |
 
 #### The visiting teacher (V-SCH-11 to V-SCH-13)
 
 The teacher comes every week and stays Monday to Wednesday (3 days), announced 3 days ahead (Friday). One talent for the server, drawn among the talents that would benefit at least one player (a line they own has it in its pool and their book for that line lacks it), preferring ones that benefit more than one player and never all; never golden; `cull` is in five of the pools and is taught like any other. A player seats up to 2 students (one per line) at a visit once the announcement shows a line of theirs benefits; a student seated before the arrival or on a day of the stay learns by the next morning and the talent enters the book for the line. The first Monday has no teacher (nobody has joined), so the 24 weeks hold 23 visits. **A simplified talent model:** the real pools of combat v2 (34 talents, 7 a line, 16 lines; lines of later content drops take those pools in turn); every find (a new creature or a duplicate) enters one talent drawn uniformly from its line's pool into the book (the real game rolls by role); slots, roles and golden talents are not modelled, so a lesson changes nothing but the book. Median over seeds and players of a kind (mixed server of 8). The target (review 2026-11-03): the teacher is secondary, about 10 to 15% of book entries.
 
-| Player | Lessons learned, week 12 | Lines owned, week 12 | Book entries, week 12 | Share from the teacher, week 12 | Lessons learned, week 24 | Lines owned, week 24 | Book entries, week 24 | Share from the teacher, week 24 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 5 | 25 | 71 | 7% | 12 | 48 | 148 | 8% |
-| Weekly (Sundays) | 2 | 19 | 39 | 5% | 8 | 35 | 78 | 10% |
-| New (joins in week 6) | 7 | 37 | 103 | 7% | 11 | 52 | 156 | 7% |
+| Player                    | Lessons learned, week 12 | Lines owned, week 12 | Book entries, week 12 | Share from the teacher, week 12 | Lessons learned, week 24 | Lines owned, week 24 | Book entries, week 24 | Share from the teacher, week 24 |
+| ------------------------- | ------------------------ | -------------------- | --------------------- | ------------------------------- | ------------------------ | -------------------- | --------------------- | ------------------------------- |
+| Daily (one evening visit) | 5                        | 25                   | 71                    | 7%                              | 12                       | 48                   | 148                   | 8%                              |
+| Weekly (Sundays)          | 2                        | 19                   | 39                    | 5%                              | 8                        | 35                   | 78                    | 10%                             |
+| New (joins in week 6)     | 7                        | 37                   | 103                   | 7%                              | 11                       | 52                   | 156                   | 7%                              |
 
 The pick rule against the first draft (the same 10 seeds of the mixed server of 8). The rule: among talents that benefit at least one player, a few (2 up to a quarter of the server's players, at least 2, never all), else exactly one, else the fewest. The first draft: any number from 2 to all but one. For each kind of player: the share of book entries from the teacher, and the share of visits at which a player of that kind would benefit (week 12 / week 24). Median visit, share of the server's players who benefit: 29% with the rule, 75% with the first draft.
 
-| Player | Teacher share of entries, rule, week 12 / 24 | Teacher share of entries, first draft, week 12 / 24 | Visits that benefit this kind, rule, week 12 / 24 | Visits that benefit this kind, first draft, week 12 / 24 |
-| --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 7% / 9% | 22% / 21% | 34% / 37% | 80% / 74% |
-| Weekly (Sundays) | 3% / 9% | 24% / 23% | 13% / 27% | 64% / 64% |
-| New (joins in week 6) | 7% / 7% | 18% / 19% | 40% / 41% | 80% / 78% |
+| Player                    | Teacher share of entries, rule, week 12 / 24 | Teacher share of entries, first draft, week 12 / 24 | Visits that benefit this kind, rule, week 12 / 24 | Visits that benefit this kind, first draft, week 12 / 24 |
+| ------------------------- | -------------------------------------------- | --------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| Daily (one evening visit) | 7% / 9%                                      | 22% / 21%                                           | 34% / 37%                                         | 80% / 74%                                                |
+| Weekly (Sundays)          | 3% / 9%                                      | 24% / 23%                                           | 13% / 27%                                         | 64% / 64%                                                |
+| New (joins in week 6)     | 7% / 7%                                      | 18% / 19%                                           | 40% / 41%                                         | 80% / 78%                                                |
 
 Visits by how many players would benefit at the arrival (all seeds), and the median share of a server's players who would benefit, and who learn it:
 
-| Server | Up to week | Visits | Benefit nobody | Benefit one | Benefit several | Players who benefit (median visit) | Players who learn (median visit) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Mixed server of 8 | 12 | 220 | 0 | 39 | 181 | 29% | 38% |
-| Mixed server of 8 | 24 | 460 | 0 | 89 | 371 | 29% | 38% |
-| Mixed server of 15 | 12 | 220 | 0 | 20 | 200 | 21% | 29% |
-| Mixed server of 15 | 24 | 460 | 0 | 47 | 413 | 21% | 29% |
+| Server             | Up to week | Visits | Benefit nobody | Benefit one | Benefit several | Players who benefit (median visit) | Players who learn (median visit) |
+| ------------------ | ---------- | ------ | -------------- | ----------- | --------------- | ---------------------------------- | -------------------------------- |
+| Mixed server of 8  | 12         | 220    | 0              | 39          | 181             | 29%                                | 38%                              |
+| Mixed server of 8  | 24         | 460    | 0              | 89          | 371             | 29%                                | 38%                              |
+| Mixed server of 15 | 12         | 220    | 0              | 20          | 200             | 21%                                | 29%                              |
+| Mixed server of 15 | 24         | 460    | 0              | 47          | 413             | 21%                                | 29%                              |
 
 ### The weekly visitor (V-VIS)
 
@@ -465,44 +465,44 @@ He is in the valley from Thursday 00:00 to the raid's finale on Sunday evening; 
 
 Rerolls a week and what they drain, median over seeds and players of a kind (mixed server of 8), averaged over the weeks shown:
 
-| Player | Met him (weeks of 24) | Rerolls a week, weeks 1 to 8 | Rerolls a week, weeks 9 to 16 | Rerolls a week, weeks 17 to 24 | Acorns a week, weeks 9 to 24 | Scrap a week, weeks 9 to 24 |
-| --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 24 | 0 | 0.3 | 0 | 64 | 172 |
-| Active (3 visits a day) | 24 | 0.9 | 0.5 | 0.1 | 93 | 378 |
-| Every other day | 24 | 0 | 0.1 | 0 | 51 | 76 |
-| Weekend off | 24 | 0.1 | 0 | 0 | 40 | 0 |
-| Weekly (Sundays) | 24 | 0 | 0 | 0 | 6 | 0 |
+| Player                    | Met him (weeks of 24) | Rerolls a week, weeks 1 to 8 | Rerolls a week, weeks 9 to 16 | Rerolls a week, weeks 17 to 24 | Acorns a week, weeks 9 to 24 | Scrap a week, weeks 9 to 24 |
+| ------------------------- | --------------------- | ---------------------------- | ----------------------------- | ------------------------------ | ---------------------------- | --------------------------- |
+| Daily (one evening visit) | 24                    | 0                            | 0.3                           | 0                              | 64                           | 172                         |
+| Active (3 visits a day)   | 24                    | 0.9                          | 0.5                           | 0.1                            | 93                           | 378                         |
+| Every other day           | 24                    | 0                            | 0.1                           | 0                              | 51                           | 76                          |
+| Weekend off               | 24                    | 0.1                          | 0                             | 0                              | 40                           | 0                           |
+| Weekly (Sundays)          | 24                    | 0                            | 0                             | 0                              | 6                            | 0                           |
 
 Piles in weeks of spending (never counting spending below a quarter of income), with and without him (the same servers run again with no visitor):
 
-| Player | Resource | Week 4, with / without | Week 12, with / without | Week 24, with / without | Dead from week, with / without |
-| --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | acorns | 2.3 / 3.1 | 0.6 / 0.5 | 0.8 / 5.1 | - / 14 |
-| Daily (one evening visit) | scrap | 0.9 / 1.2 | 1.1 / 2.1 | 1.8 / 3.7 | - / - |
-| Daily (one evening visit) | shards | 0.4 / 1.3 | 0.4 / 1.8 | 0.5 / 2.1 | - / - |
-| Daily (one evening visit) | essence | 1.2 / 1.1 | 0.9 / 0.9 | 1.1 / 1.6 | - / - |
-| Weekly (Sundays) | acorns | 1.6 / 1.9 | 0.7 / 1 | 1.3 / 3.3 | - / - |
-| Weekly (Sundays) | scrap | 2.8 / 3.2 | 3.5 / 3.7 | 2.3 / 3.2 | 10 / 9 |
-| Weekly (Sundays) | shards | 0.8 / 2.6 | 1.1 / 4 | 0.7 / 6.2 | - / 8 |
-| Weekly (Sundays) | essence | 3.3 / 3.1 | 1.9 / 2 | 2 / 1.4 | - / 17 |
+| Player                    | Resource | Week 4, with / without | Week 12, with / without | Week 24, with / without | Dead from week, with / without |
+| ------------------------- | -------- | ---------------------- | ----------------------- | ----------------------- | ------------------------------ |
+| Daily (one evening visit) | acorns   | 2.3 / 3.1              | 0.6 / 0.5               | 0.8 / 5.1               | - / 14                         |
+| Daily (one evening visit) | scrap    | 0.9 / 1.2              | 1.1 / 2.1               | 1.8 / 3.7               | - / -                          |
+| Daily (one evening visit) | shards   | 0.4 / 1.3              | 0.4 / 1.8               | 0.5 / 2.1               | - / -                          |
+| Daily (one evening visit) | essence  | 1.2 / 1.1              | 0.9 / 0.9               | 1.1 / 1.6               | - / -                          |
+| Weekly (Sundays)          | acorns   | 1.6 / 1.9              | 0.7 / 1                 | 1.3 / 3.3               | - / -                          |
+| Weekly (Sundays)          | scrap    | 2.8 / 3.2              | 3.5 / 3.7               | 2.3 / 3.2               | 10 / 9                         |
+| Weekly (Sundays)          | shards   | 0.8 / 2.6              | 1.1 / 4                 | 0.7 / 6.2               | - / 8                          |
+| Weekly (Sundays)          | essence  | 3.3 / 3.1              | 1.9 / 2                 | 2 / 1.4                 | - / 17                         |
 
 The best worn piece's lines (the piece with the most pips in all): pips and their share of what its level allows, with and without him, and epics worn:
 
-| Player | Week 4: best pips (share), without | Week 8: best pips (share), without | Week 12: best pips (share), without | Week 24: best pips (share), without | Epics worn, week 12 / 24 |
-| --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 5.5 (70%), 5 (82%) | 8 (78%), 9 (88%) | 10 (80%), 9 (76%) | 13 (73%), 14 (83%) | 2 / 2.5 |
-| Active (3 visits a day) | 5 (67%), 5.5 (82%) | 8.5 (78%), 10 (68%) | 10 (73%), 8.5 (78%) | 12 (85%), 14.5 (83%) | 1 / 3.5 |
-| Every other day | 5.5 (68%), 5 (83%) | 8 (78%), 9 (82%) | 9.5 (73%), 9 (76%) | 12.5 (80%), 13 (68%) | 2 / 3 |
-| Weekend off | 5 (75%), 5 (70%) | 9 (72%), 8.5 (89%) | 9 (88%), 9 (89%) | 12.5 (75%), 15 (85%) | 1 / 3 |
-| Weekly (Sundays) | 5 (67%), 4 (67%) | 7 (78%), 7 (81%) | 8 (78%), 8 (76%) | 12 (80%), 15 (87%) | 0.5 / 2 |
+| Player                    | Week 4: best pips (share), without | Week 8: best pips (share), without | Week 12: best pips (share), without | Week 24: best pips (share), without | Epics worn, week 12 / 24 |
+| ------------------------- | ---------------------------------- | ---------------------------------- | ----------------------------------- | ----------------------------------- | ------------------------ |
+| Daily (one evening visit) | 5.5 (70%), 5 (82%)                 | 8 (78%), 9 (88%)                   | 10 (80%), 9 (76%)                   | 13 (73%), 14 (83%)                  | 2 / 2.5                  |
+| Active (3 visits a day)   | 5 (67%), 5.5 (82%)                 | 8.5 (78%), 10 (68%)                | 10 (73%), 8.5 (78%)                 | 12 (85%), 14.5 (83%)                | 1 / 3.5                  |
+| Every other day           | 5.5 (68%), 5 (83%)                 | 8 (78%), 9 (82%)                   | 9.5 (73%), 9 (76%)                  | 12.5 (80%), 13 (68%)                | 2 / 3                    |
+| Weekend off               | 5 (75%), 5 (70%)                   | 9 (72%), 8.5 (89%)                 | 9 (88%), 9 (89%)                    | 12.5 (75%), 15 (85%)                | 1 / 3                    |
+| Weekly (Sundays)          | 5 (67%), 4 (67%)                   | 7 (78%), 7 (81%)                   | 8 (78%), 8 (76%)                    | 12 (80%), 15 (87%)                  | 0.5 / 2                  |
 
 The share of servers (runs) where some player wears an epic with 4 or more top-pip lines (the panel guessed about 55% of ten-player servers by week 10, with about 30 rerolls over 10 weeks; here the servers of 5, 8 and 15 make 23 (5 players), 23 (8 players), 29 (15 players) in weeks 1 to 10):
 
-| Server | Week 8, with / without | Week 10 | Week 12 | Week 24 |
-| --- | --- | --- | --- | --- |
-| Mixed server of 5 | 15% | 15% | 25% | 50% |
-| Mixed server of 8 | 30% / 50% | 45% / 20% | 45% / 20% | 65% / 50% |
-| Mixed server of 15 | 50% / 50% | 50% / 40% | 55% / 50% | 85% / 90% |
+| Server             | Week 8, with / without | Week 10   | Week 12   | Week 24   |
+| ------------------ | ---------------------- | --------- | --------- | --------- |
+| Mixed server of 5  | 15%                    | 15%       | 25%       | 50%       |
+| Mixed server of 8  | 30% / 50%              | 45% / 20% | 45% / 20% | 65% / 50% |
+| Mixed server of 15 | 50% / 50%              | 50% / 40% | 55% / 50% | 85% / 90% |
 
 ### Tempering at the Forge (a scrap sink studied for T-7b, not taken: Q49)
 
@@ -510,55 +510,55 @@ The problem: from about week 13 a daily player's scouts bring more scrap than pi
 
 The switch (`rules.tempering.on`) is **off** by default. This section runs the mixed server of 8 both ways (10 seeds each, the same random draws, so a difference is tempering and not luck). The original targets are `targets.ts`, unchanged. How far to trust it: the pass is narrow. The price was raised by hand until T-7b passed (a scrap price per level of 6 or 8 failed at some seed counts), because the fire rises in steps and scrap piles up in the flat weeks between; tempering also takes about a quarter of the visitor's scrap (his rerolls drop), and a hoarder's shards are flagged dead from week 17 with it on. A sturdier fix pairs it with scouts bringing less scrap late in the season.
 
-|  | With tempering | Without |
-| --- | --- | --- |
-| T-7b: resources of a daily player dead at some point of the 24 weeks | 0 | 0 |
-| Scrap stock of a daily player, end of week 12 (median) | 1813 | 2920 |
-| Scrap stock of a daily player, end of week 24 (median) | 3400 | 4640 |
+|                                                                      | With tempering | Without |
+| -------------------------------------------------------------------- | -------------- | ------- |
+| T-7b: resources of a daily player dead at some point of the 24 weeks | 0              | 0       |
+| Scrap stock of a daily player, end of week 12 (median)               | 1813           | 2920    |
+| Scrap stock of a daily player, end of week 24 (median)               | 3400           | 4640    |
 
 A daily player's scrap in weeks 13 to 24, a week (median over seeds and players of each source and sink, so the net is not exactly the stock's change):
 
-| Scrap | With tempering | Without |
-| --- | --- | --- |
-| in: scouts | 2499 | 2267 |
-| in: dismantling | 460 | 465 |
-| in: dungeon | 70 | 70 |
-| in: duplicates | 64 | 62 |
-| in: tinkering | 18 | 14 |
-| in: raid | 7 | 7 |
-| out: pieces | 956 | 1207 |
-| out: gifts | 693 | 721 |
-| out: visitor | 533 | 665 |
-| out: tempering | 416 | 0 |
-| **net (in minus out)** | 520 | 292 |
+| Scrap                  | With tempering | Without |
+| ---------------------- | -------------- | ------- |
+| in: scouts             | 2499           | 2267    |
+| in: dismantling        | 460            | 465     |
+| in: dungeon            | 70             | 70      |
+| in: duplicates         | 64             | 62      |
+| in: tinkering          | 18             | 14      |
+| in: raid               | 7              | 7       |
+| out: pieces            | 956            | 1207    |
+| out: gifts             | 693            | 721     |
+| out: visitor           | 533            | 665     |
+| out: tempering         | 416            | 0       |
+| **net (in minus out)** | 520            | 292     |
 
 Pieces tempered by server week 12 and 24, and what it does to the Forge (with / without; a piece made, worn or dismantled counts to week 24; "weak slots" are the slots more than 6 levels below the fire, which the Forge makes pieces for). A newcomer joins in week 6:
 
-| Player | Tempered by week 12 | by week 24 | Of them rerolled at the visitor | Scrap spent (24 wk) | Pieces made | Pieces worn | Dismantled | Weak slots, week 12 | Weak slots, week 24 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 8 | 30 | 6% | 7154 | 458 / 507 | 426 / 454 | 543 / 547 | 1 / 9 | 20 / 29 |
-| Active (3 visits a day) | 14 | 59 | 9% | 10895 | 448 / 478 | 468 / 492 | 535 / 592 | 4 / 11 | 18 / 36 |
-| Weekly (Sundays) | 1.5 | 11.5 | 0% | 4418 | 222 / 222 | 262 / 259 | 187 / 185 | 20 / 18 | 46 / 43 |
-| New (joins in week 6) | 12 | 88 | 5% | 18653 | 348 / 383 | 365 / 394 | 417 / 444 | 5 / 10 | 9 / 41 |
+| Player                    | Tempered by week 12 | by week 24 | Of them rerolled at the visitor | Scrap spent (24 wk) | Pieces made | Pieces worn | Dismantled | Weak slots, week 12 | Weak slots, week 24 |
+| ------------------------- | ------------------- | ---------- | ------------------------------- | ------------------- | ----------- | ----------- | ---------- | ------------------- | ------------------- |
+| Daily (one evening visit) | 8                   | 30         | 6%                              | 7154                | 458 / 507   | 426 / 454   | 543 / 547  | 1 / 9               | 20 / 29             |
+| Active (3 visits a day)   | 14                  | 59         | 9%                              | 10895               | 448 / 478   | 468 / 492   | 535 / 592  | 4 / 11              | 18 / 36             |
+| Weekly (Sundays)          | 1.5                 | 11.5       | 0%                              | 4418                | 222 / 222   | 262 / 259   | 187 / 185  | 20 / 18             | 46 / 43             |
+| New (joins in week 6)     | 12                  | 88         | 5%                              | 18653               | 348 / 383   | 365 / 394   | 417 / 444  | 5 / 10              | 9 / 41              |
 
 Prices (a piece of this rarity raised by `gap` levels to item level `to`):
 
 | Piece | Gap | Raised to | Scrap | Acorns |
-| --- | --- | --- | --- | --- |
-| rare | 5 | 30 | 150 | 8 |
-| rare | 10 | 40 | 400 | 20 |
-| rare | 10 | 50 | 500 | 25 |
-| rare | 15 | 60 | 900 | 45 |
-| epic | 5 | 30 | 300 | 15 |
-| epic | 10 | 40 | 800 | 40 |
-| epic | 10 | 50 | 1000 | 50 |
-| epic | 15 | 60 | 1800 | 90 |
+| ----- | --- | --------- | ----- | ------ |
+| rare  | 5   | 30        | 150   | 8      |
+| rare  | 10  | 40        | 400   | 20     |
+| rare  | 10  | 50        | 500   | 25     |
+| rare  | 15  | 60        | 900   | 45     |
+| epic  | 5   | 30        | 300   | 15     |
+| epic  | 10  | 40        | 800   | 40     |
+| epic  | 10  | 50        | 1000  | 50     |
+| epic  | 15  | 60        | 1800  | 90     |
 
 Targets whose status changes with tempering (the mixed server of 8, and the one that kills every boss for T-3d and T-3e; the targets that need the optimiser server are not rerun here):
 
-| Target | Original wording | Bound | With | Without |
-| --- | --- | --- | --- | --- |
-| T-4 | a typical player's anvils tinker for want of scrap at most 10% of the time, in any week | at most 0.1 | 0.27 FAIL | 0 PASS |
+| Target | Original wording                                                                        | Bound       | With      | Without |
+| ------ | --------------------------------------------------------------------------------------- | ----------- | --------- | ------- |
+| T-4    | a typical player's anvils tinker for want of scrap at most 10% of the time, in any week | at most 0.1 | 0.27 FAIL | 0 PASS  |
 
 ### The idol (a placeholder scrap sink, Misa 2026-11-01)
 
@@ -566,42 +566,42 @@ The late-season scrap problem (T-7b) is **deferred**, not solved. Misa's answer:
 
 The switch (`rules.idol.on`) is **on** by default. This section runs the mixed server of 8 both ways (10 seeds each, the same random draws, so a difference is the idol and not luck). The original targets are `targets.ts`, unchanged. The tempering section above is run without the idol, as it was studied before it existed.
 
-|  | With the idol | Without |
-| --- | --- | --- |
-| T-7b: resources of a daily player dead at some point of the 24 weeks | 0 | 0 |
-| Daily players whose own scrap is dead at some point (the per-player view; T-7b judges the median daily player, so a few piling players do not fail it) | 3 of 20 | 4 of 20 |
-| A daily player's scrap pile at week 24, in weeks of its spending (the measure's own basis, the idol's offers counted as spending) | 1.6 | 1.7 |
-| Scrap stock of a daily player, end of week 12 (median) | 2920 | 2920 |
-| Scrap stock of a daily player, end of week 24 (median) | 4322 | 4640 |
+|                                                                                                                                                        | With the idol | Without |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------- |
+| T-7b: resources of a daily player dead at some point of the 24 weeks                                                                                   | 0             | 0       |
+| Daily players whose own scrap is dead at some point (the per-player view; T-7b judges the median daily player, so a few piling players do not fail it) | 3 of 20       | 4 of 20 |
+| A daily player's scrap pile at week 24, in weeks of its spending (the measure's own basis, the idol's offers counted as spending)                      | 1.6           | 1.7     |
+| Scrap stock of a daily player, end of week 12 (median)                                                                                                 | 2920          | 2920    |
+| Scrap stock of a daily player, end of week 24 (median)                                                                                                 | 4322          | 4640    |
 
 How T-7b reads it: the measure flags a resource whose stock rises for 4 weeks running to a pile of 4 weeks of its spending (spending counted as at least 25% of income). It looks at the stock against what goes out, and what players offer the idol counts as going out, so a pile that would be dead without the idol is not flagged with it. It does not ask whether scrap is spent on something that gives anything back, so with the idol T-7b passes because players choose to send scrap away, not because scrap has found a use. A player who never offers keeps a growing pile (the weekly player's cap of batches a visit leaves a pile too: see the stock columns below).
 
 A daily player's scrap in weeks 13 to 24, a week (median over seeds and players of each source and sink; the sinks that were there before should hardly move):
 
-| Scrap | With the idol | Without |
-| --- | --- | --- |
-| in: scouts | 2267 | 2267 |
-| in: dismantling | 465 | 465 |
-| in: dungeon | 70 | 70 |
-| in: duplicates | 62 | 62 |
-| in: tinkering | 14 | 14 |
-| in: raid | 7 | 7 |
-| out: pieces | 1211 | 1207 |
-| out: gifts | 710 | 721 |
-| out: visitor | 665 | 665 |
-| **net (in minus out)** | 299 | 292 |
+| Scrap                  | With the idol | Without |
+| ---------------------- | ------------- | ------- |
+| in: scouts             | 2267          | 2267    |
+| in: dismantling        | 465           | 465     |
+| in: dungeon            | 70            | 70      |
+| in: duplicates         | 62            | 62      |
+| in: tinkering          | 14            | 14      |
+| in: raid               | 7             | 7       |
+| out: pieces            | 1211          | 1207    |
+| out: gifts             | 710           | 721     |
+| out: visitor           | 665           | 665     |
+| **net (in minus out)** | 299           | 292     |
 
 Scrap players offer the idol a week, by profile (median over players of the mean over the weeks they played; a newcomer joins in week 6), and the scrap stock at the end of weeks 12 and 24 with / without:
 
-| Player | Offered a week, weeks 1 to 12 | weeks 13 to 24 | Stock, week 12 | Stock, week 24 |
-| --- | --- | --- | --- | --- |
-| Daily (one evening visit) | 0 | 0 | 2920 / 2920 | 4322 / 4640 |
-| Active (3 visits a day) | 0 | 188 | 3053 / 3053 | 6164 / 8592 |
-| Every other day | 0 | 138 | 3774 / 3774 | 9544 / 12961 |
-| Weekend off | 0 | 313 | 2945 / 2945 | 7544 / 12308 |
-| Weekly (Sundays) | 0 | 521 | 1657 / 1657 | 2928 / 10012 |
-| New (joins in week 6) | 0 | 1279 | 5714 / 5714 | 7898 / 22876 |
-| Returner (away weeks 5 to 8) | 0 | 0 | 1657 / 1657 | 8022 / 7729 |
+| Player                       | Offered a week, weeks 1 to 12 | weeks 13 to 24 | Stock, week 12 | Stock, week 24 |
+| ---------------------------- | ----------------------------- | -------------- | -------------- | -------------- |
+| Daily (one evening visit)    | 0                             | 0              | 2920 / 2920    | 4322 / 4640    |
+| Active (3 visits a day)      | 0                             | 188            | 3053 / 3053    | 6164 / 8592    |
+| Every other day              | 0                             | 138            | 3774 / 3774    | 9544 / 12961   |
+| Weekend off                  | 0                             | 313            | 2945 / 2945    | 7544 / 12308   |
+| Weekly (Sundays)             | 0                             | 521            | 1657 / 1657    | 2928 / 10012   |
+| New (joins in week 6)        | 0                             | 1279           | 5714 / 5714    | 7898 / 22876   |
+| Returner (away weeks 5 to 8) | 0                             | 0              | 1657 / 1657    | 8022 / 7729    |
 
 No target changes status with the idol (23 targets judged on both sides: the mixed server of 8, and the one that kills every boss for T-3d and T-3e; the targets that need the optimiser server are not rerun here).
 
@@ -609,10 +609,10 @@ No target changes status with the idol (23 targets judged on both sides: the mix
 
 The full table is `roster-profile.json` (the shape of `RosterProfile` in `packages/lab/src/roster.ts` on branch `combat-v2-track`). Levels of the 1st / 3rd / 10th / 20th creature, and creatures owned:
 
-| Kind | Week 1 | Week 4 | Week 8 | Week 12 | Week 24 |
-| --- | --- | --- | --- | --- | --- |
-| daily | 11/11/0/0, 5 | 19/19/9/0, 11 | 25/25/19/0, 18 | 29/29/25/15, 26 | 30/30/30/30, 49 |
-| weekly | 9/9/0/0, 3 | 16/16/0/0, 7 | 22/22/14/0, 13 | 26/26/20/0, 19 | 30/30/30/26, 36 |
+| Kind                      | Week 1       | Week 4         | Week 8          | Week 12           | Week 24         |
+| ------------------------- | ------------ | -------------- | --------------- | ----------------- | --------------- |
+| daily                     | 11/11/0/0, 5 | 19/19/9/0, 11  | 25/25/19/0, 18  | 29/29/25/15, 26   | 30/30/30/30, 49 |
+| weekly                    | 9/9/0/0, 3   | 16/16/0/0, 7   | 22/22/14/0, 13  | 26/26/20/0, 19    | 30/30/30/26, 36 |
 | new (weeks since joining) | 13/13/0/0, 6 | 23/21/15/0, 17 | 28/26/22/15, 28 | 30/29/27/18.5, 36 | 30/30/30/30, 63 |
 
 ## 7. Journeys
@@ -641,22 +641,22 @@ Medians by week for a daily and a weekly player in the mixed server of 8, to che
 
 Rows touched, from the shape of a visit (the player row, one row per creature, seat and anvil, the valley's place and project rows, and the server-middle and fire rows), weeks 8 to 12. The free tier allows 5,000,000 rows read a day (`docs/design/database-reads.md`); a server also pays a daily job (one read per player, a few valley rows).
 
-| Profile | Creatures | Rows read /visit | Rows written /visit |
-| --- | --- | --- | --- |
-| Daily (one evening visit) | 25 | 39 | 31 |
-| Active (3 visits a day) | 28 | 42 | 33 |
-| Every other day | 26 | 40 | 32 |
-| Weekend off | 24 | 39 | 31 |
-| Weekly (Sundays) | 19 | 34 | 26 |
-| Hoarder (saves 4 weeks, then gives all) | 26 | 39 | 31 |
+| Profile                                 | Creatures | Rows read /visit | Rows written /visit |
+| --------------------------------------- | --------- | ---------------- | ------------------- |
+| Daily (one evening visit)               | 25        | 39               | 31                  |
+| Active (3 visits a day)                 | 28        | 42               | 33                  |
+| Every other day                         | 26        | 40               | 32                  |
+| Weekend off                             | 24        | 39               | 31                  |
+| Weekly (Sundays)                        | 19        | 34               | 26                  |
+| Hoarder (saves 4 weeks, then gives all) | 26        | 39               | 31                  |
 
-| Server | Players | Visits /day | Rows read /day | Rows written /day | Share of the daily read budget |
-| --- | --- | --- | --- | --- | --- |
-| mixed5 | 5 | 5.7 | 230 | 176 | 0% |
-| mixed8 | 8 | 8.2 | 351 | 279 | 0.01% |
-| mixed15 | 15 | 14.7 | 631 | 508 | 0.01% |
-| lone | 1 | 3 | 122 | 86 | 0% |
-| hoarder | 8 | 8 | 329 | 259 | 0.01% |
+| Server  | Players | Visits /day | Rows read /day | Rows written /day | Share of the daily read budget |
+| ------- | ------- | ----------- | -------------- | ----------------- | ------------------------------ |
+| mixed5  | 5       | 5.7         | 230            | 176               | 0%                             |
+| mixed8  | 8       | 8.2         | 351            | 279               | 0.01%                          |
+| mixed15 | 15      | 14.7        | 631            | 508               | 0.01%                          |
+| lone    | 1       | 3           | 122            | 86                | 0%                             |
+| hoarder | 8       | 8           | 329            | 259               | 0.01%                          |
 
 ## Appendix: assumptions and simplifications
 
@@ -789,4 +789,3 @@ The tuner (`pnpm --filter @creatures/econ tune`) moved these from the docs' exam
 - **Set-and-forget** places a catch once, keeps its first kit, rotates "for my team" orders through the elements the shelf can supply, tidies the bag only when it nears full, and never reaches. **Optimiser** re-tilts every seat each visit to what it needs (scrap, a missing shard, a new species), keeps the kit that suits, reaches for rarity with spare Essence and bulk-dismantles every visit.
 - **The shard exchange (Q34 B)** trades 3 shards of any other element for 1 of the one needed (a 10% chance of 2). An optimiser exchanges at every visit for what its orders need; a set-and-forget player only when an anvil is waiting on a shard at that visit (the one-tap fix).
 - Both buy seats and anvils as soon as the place's level and the Acorns allow, then kit with Acorns to spare (a set-and-forget player buys two items, an optimiser all five), give their share of income and spend Essence on evolutions first.
-

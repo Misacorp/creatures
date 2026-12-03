@@ -26,7 +26,7 @@ ID: `2026-12-03-cg02-creature-page-layout-is-a` · Status: current
 
 **Decision.** `PAGE_LAYOUT` in `creature-page/taste.ts` is `A` (today) or `B`. B leads with a large `CreatureFigure` in whole-pixel scale, the name once, the Creatures card's loadout part (`CreatureLoadout`, now shared, plus a Knack tile) as one strip, no outer frame, and Stats, Valley Games and About behind `ui/Accordion`. It applies to the page and the drawer step. The default is A and the choice is Misa's.
 
-**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once.
+**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once. With CG02 B and CG03 B together the loadout strip repeats the Knack, Gear and Talents tiles right under it; Misa can pick one or both.
 
 ## 2026-12-02: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
 
