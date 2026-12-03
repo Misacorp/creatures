@@ -213,7 +213,7 @@ export function setRoom(input: SetRoomInput): SetRoom {
   return { width, height, placements: [...back, ...mid, ...front, ...walls], pieces };
 }
 
-/** The integer scale a phone draws a focused one-cell room at (`focusScale` in `RoomFocus.tsx`, for a 390 px screen). */
+/** The integer scale a phone draws a focused one-cell room at (a 390 px screen with the page's padding; the canvas now sizes a room by `canvasFocusScale` in `RoomFocus.tsx`). */
 export function phoneRoomScale(roomWidth: number, screen = 390): number {
   return Math.min(4, Math.max(2, Math.floor((screen + 12 - 24) / Math.max(1, roomWidth))));
 }

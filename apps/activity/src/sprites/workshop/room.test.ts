@@ -13,7 +13,6 @@ import {
   WALL_T,
   spotBox,
 } from '../../housing/house-scene';
-import { FOCUS_BLEED, focusScale } from '../../housing/RoomFocus';
 import type { SpriteDef } from '../sprite-data';
 import { generatePiece } from './pack';
 import {
@@ -102,7 +101,6 @@ describe('the room sheet', () => {
   it('draws the room at the scale a 390 px phone focuses it, and the tiles as the catalogue does', () => {
     const roomW = CELL_W + WALL_T;
     expect(phoneRoomScale(roomW)).toBe(3);
-    expect(phoneRoomScale(roomW)).toBe(focusScale(390 - 24 + FOCUS_BLEED, roomW));
     for (const form of SET_FORMS) {
       const sprite = generatePiece(form, PLAIN_PINE).sprite;
       expect(catalogueScale(sprite), form).toBe(fitScale(sprite, 40, 3));

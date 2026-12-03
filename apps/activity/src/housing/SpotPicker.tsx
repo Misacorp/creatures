@@ -1,34 +1,21 @@
-import type { HousemateView, OwnHouseView, RoomView } from '@creatures/game';
+import type { OwnHouseView, RoomView } from '@creatures/game';
 import { useState } from 'preact/hooks';
-import type { Creature } from '../api';
-import { creatureName } from '../game';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
-import { CreatureList } from '../ui/CreatureList';
 import { DrillHead } from '../ui/DrillHead';
-import { Slot } from '../ui/Slot';
 import { onDrillKey } from '../ui/drill-keys';
 import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
-import { MakeCard } from './MakeCard';
+import { ActionButton } from '../ui/ActionButton';
+import { WizardFooter } from '../ui/Wizard';
+import { MakeCard, makeFooter } from './MakeCard';
+import { panelFrame, type Frame } from './PanelFrame';
 import { PickCard } from './PickCard';
-import {
-  EMPTY_CHOICE,
-  NOBODY,
-  sleeperAt,
-  sleeperOptions,
-  spotDef,
-  spotView,
-  type SpotChoice,
-} from './spot-view';
+import { EMPTY_CHOICE, spotDef, spotView, type SpotChoice } from './spot-view';
 import { recipeFor } from './workbench-view';
 
 export interface SpotPickerProps {
   room: RoomView;
   spotId: string;
   own: OwnHouseView;
-  housemates: HousemateView[];
-  creatures: readonly Creature[];
   /**
    * Where each piece whose every copy is placed stands now, by piece id (the room's name): choosing one moves it here, and the
    * button says from where. A piece missing from it just says "Moves here".
@@ -38,10 +25,10 @@ export interface SpotPickerProps {
   busy: boolean;
   /** A piece (or null: empty the spot) was chosen for the spot. */
   onPlace: (pieceId: string | null) => void;
-  /** A creature (or null: nobody) was chosen to sleep in the spot's bed. */
-  onHousemate: (creatureId: string | null) => void;
   /** "Make" was pressed on a blueprint's recipe. */
   onMake: (itemId: string) => void;
+  /** How the panel is framed in its drawer (its footer holds the step's one main action); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 function Picture({ choice }: { choice: SpotChoice }) {
@@ -64,25 +51,23 @@ function cellOf(choice: SpotChoice): SupplyCell {
   };
 }
 
-type Drill = 'sleeper' | 'make' | null;
+type Drill = 'make' | null;
 
 /**
  * What goes in one spot of a room, as the body of a drawer: "Empty" first, then the pieces that fit (the pieces with
  * free copies first, then those with every copy placed, then the blueprints not made yet), as pictures; the chosen one
- * as a card with "Place here" (or "Make", which opens its recipe in the same drawer). A bed also shows "Who sleeps
- * here", which opens the list of creatures. Data in, callbacks out: it fetches nothing.
+ * as a card with "Place here" (or "Make", which opens its recipe in the same drawer). Who sleeps in a bed is not chosen here: the bed
+ * is a seat of the room (`RoomFocus`, the creature tray). Data in, callbacks out: it fetches nothing.
  */
 export function SpotPicker({
   room,
   spotId,
   own,
-  housemates,
-  creatures,
   placedIn,
   busy,
   onPlace,
-  onHousemate,
   onMake,
+  frame = panelFrame,
 }: SpotPickerProps) {
   const view = spotView(room, spotId, own);
   const key = `${room.id}/${spotId}`;
@@ -92,39 +77,14 @@ export function SpotPicker({
   const firstFree = view.choices.find((c) => c.kind === 'free')?.id;
   const selectedId = picked?.key === key ? picked.id : (view.current ?? firstFree ?? EMPTY_CHOICE);
   const choice = view.choices.find((c) => c.id === selectedId) ?? view.choices[0];
-  const sleeper = sleeperAt(housemates, room.id, spotId);
   const def = spotDef(room, spotId);
 
   if (def === undefined || def.type === 'display' || choice === undefined) {
-    return (
+    return frame(
       <p class="hp-empty" role="status">
         Nothing to place here. This one fills itself.
-      </p>
-    );
-  }
-
-  if (drill === 'sleeper') {
-    const back = () => {
-      setDrill(null);
-    };
-    return (
-      <div class="hp-spot" onKeyDown={onDrillKey(back)}>
-        <DrillHead title="Who sleeps here" onBack={back} backLabel="to the spot" focus />
-        <CreatureList
-          options={sleeperOptions(creatures, housemates, room.id, spotId)}
-          selection={{
-            mode: 'pick',
-            label: 'Creatures that can sleep here',
-            onPick: (id) => {
-              setDrill(null);
-              onHousemate(id === NOBODY ? null : id);
-            },
-          }}
-          placedNote="In another bed · moves here"
-          reasonSide
-          class="flat"
-        />
-      </div>
+      </p>,
+      null,
     );
   }
 
@@ -133,82 +93,73 @@ export function SpotPicker({
     const back = () => {
       setDrill(null);
     };
-    return (
+    return frame(
       <div class="hp-spot" onKeyDown={onDrillKey(back)}>
         <DrillHead title={recipe.name} onBack={back} backLabel="to the spot" focus />
-        <MakeCard recipe={recipe} busy={busy} onMake={onMake} />
-      </div>
+        <MakeCard recipe={recipe} />
+      </div>,
+      makeFooter(recipe, busy, onMake),
     );
   }
 
-  const action = (() => {
+  // The step's one main action, pinned under it (`WizardFooter`): gold for placing, moving or making; the quiet "Empty the spot" is never
+  // gold, so it stays a quiet `ActionButton`.
+  const footer = (() => {
     switch (choice.kind) {
       case 'empty':
-        // Already empty: there is nothing to press, so no (greyed) button.
+        // Already empty: there is nothing to press, so no button.
         if (choice.here) return null;
-        return {
-          label: 'Empty the spot',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            onPlace(null);
-          },
-        };
+        return (
+          <ActionButton
+            quiet
+            wide
+            label="Empty the spot"
+            disabled={busy}
+            onClick={() => {
+              onPlace(null);
+            }}
+          />
+        );
       case 'free':
         if (choice.here) return null;
-        return {
-          label: 'Place here',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            onPlace(choice.id);
-          },
-        };
+        return (
+          <WizardFooter
+            label="Place here"
+            busy={busy}
+            onFinish={() => {
+              onPlace(choice.id);
+            }}
+          />
+        );
       case 'placed':
         // Every copy stands in a spot already: choosing it takes it from there (the host empties that spot, then places it here).
-        return {
-          label: 'Move here',
-          detail:
-            placedIn?.[choice.id] === undefined
-              ? undefined
-              : `From the ${placedIn[choice.id] ?? ''}`,
-          disabled: busy,
-          onClick: () => {
-            onPlace(choice.id);
-          },
-        };
+        return (
+          <WizardFooter
+            label={
+              placedIn?.[choice.id] === undefined
+                ? 'Move here'
+                : `Move here from the ${placedIn[choice.id] ?? ''}`
+            }
+            busy={busy}
+            onFinish={() => {
+              onPlace(choice.id);
+            }}
+          />
+        );
       case 'blueprint':
-        return {
-          label: 'Make',
-          detail: undefined,
-          disabled: busy,
-          onClick: () => {
-            setDrill('make');
-          },
-        };
+        return (
+          <WizardFooter
+            label="Make"
+            busy={busy}
+            onFinish={() => {
+              setDrill('make');
+            }}
+          />
+        );
     }
   })();
 
-  const sleeperSlot = view.bed && (
-    <Slot
-      kind="talent"
-      state={sleeper === undefined ? 'empty' : 'filled'}
-      label={`Who sleeps here: ${sleeper === undefined ? 'nobody' : creatureName(sleeper.creature)}. Change`}
-      name="Who sleeps here"
-      onClick={() => {
-        setDrill('sleeper');
-      }}
-    >
-      {sleeper !== undefined && (
-        <>
-          <Sprite sprite={creatureSpriteOrFallback(sleeper.creature.species)} scale={2} />
-          <span class="pix">{creatureName(sleeper.creature)}</span>
-        </>
-      )}
-    </Slot>
-  );
-
-  return (
+  return frame(
     <div class="hp-spot">
       {view.groups.map((group, i) => (
         <div key={group.choices[0]?.id ?? i} class="hp-set-group">
@@ -230,9 +181,8 @@ export function SpotPicker({
         set={choice.set}
         free={choice.kind === 'free' || choice.kind === 'placed' ? choice.free : undefined}
         iconId={choice.id}
-        between={sleeperSlot === false ? undefined : sleeperSlot}
-        action={action}
       />
-    </div>
+    </div>,
+    footer,
   );
 }

@@ -12,18 +12,16 @@ import { type HousemateView, type HouseView, type RoomPhase } from '@creatures/g
 import { housing } from '@creatures/game/housing-content';
 import { cssVars } from '../css-vars';
 import { creatureName, getSpecies } from '../game';
-import { useElementWidth } from '../hooks';
 import { useSize } from '../valley/parts';
-import { shinyPalette } from '../art';
 import { SmallCreature } from '../SmallCreature';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Sprite } from '../sprites/Sprite';
 import { usePopoverTrigger } from '../PopoverHost';
 import type { CreatureInfo } from '../creature-info';
 import { PopoverCard, popupProps } from '../ui/Popover';
 import { PanHint } from '../ui/PanHint';
 import { Nameplate } from '../ui/Nameplate';
-import { openerOf, ToolCue, type Opener } from '../valley/PlaceCanvas';
+import { openerOf, SeatTarget, ToolCue, type Opener } from '../valley/PlaceCanvas';
+import type { SceneGeometry } from '../valley/SceneFrame';
 import { Tag } from '../ui/Tag';
 import { useDragScroll } from '../ui/use-drag-scroll';
 import { pieceArt, shellArt } from './house-art';
@@ -35,10 +33,12 @@ import {
   type SceneModel,
   type SceneSpot,
 } from './house-scene';
-import { levelMap, tintSprite } from './house-light';
+import { levelMap } from './house-light';
+import { sleeperTint } from './sleeper-light';
+import { CreatureFigure } from '../ui/CreatureFigure';
 import { useHousePhase } from './house-phase';
-import { swapPalette } from '../sprites/sprite-data';
 import { displayText, itemName, SPOT_NAMES, spotLabel } from './house-text';
+import { bedSeat } from './bed-seats';
 import { boxVars, HOUSE_DRAWING, SceneLayer } from './HouseScene';
 import {
   floorMark,
@@ -48,28 +48,14 @@ import {
   wallMark,
   type MarkLook,
 } from './house-marks';
-import { SkinTrigger } from './SkinTrigger';
-import { hasGroundChoice } from './spot-view';
 
-const FALLBACK_WIDTH = 390;
-/** The focus view's biggest scale; a room is drawn at the largest integer up to it that fits (never less than 2). */
-export const FOCUS_MAX_SCALE = 4;
-export const FOCUS_MIN_SCALE = 2;
-/** The focused room's picture may reach this far past the page's padding on both sides together (CSS px): a one-cell room is scale 3 on a 390 px phone. */
+/** The width a room's picture may reach past the stage on both sides together (CSS px): a one-cell room is scale 3 on a 390 px phone. */
 export const FOCUS_BLEED = 12;
-
-/** The integer scale of a focused room `roomWidth` scene px wide in a box `boxWidth` CSS px wide. */
-export function focusScale(boxWidth: number, roomWidth: number): number {
-  return Math.min(
-    FOCUS_MAX_SCALE,
-    Math.max(FOCUS_MIN_SCALE, Math.floor(boxWidth / Math.max(1, roomWidth))),
-  );
-}
 
 /** How much of its width a room may overflow the stage on each side when no drawer can cover it (a phone). */
 export const ROOM_BLEED = 0.08;
 
-/** A room in a canvas fills at most this many times its size. */
+/** A room fills at most this many times its size. */
 export const CANVAS_FOCUS_MAX_SCALE = 10;
 
 /**
@@ -227,13 +213,19 @@ function setNameOf(pieceId: string): string | null {
   return set?.name ?? null;
 }
 
+/** Where a bed's plate sits, scene pixels down from the top of its box: clear of the bed's frame under the sleeper. */
+const BED_PLATE_AT = 22;
+
 /** The light level (0 to 3) under a scene pixel. */
 function levelAt(levels: Uint8Array | null, width: number, x: number, y: number): 0 | 1 | 2 | 3 {
   const v = levels?.[Math.floor(y) * width + Math.floor(x)] ?? 0;
   return v >= 3 ? 3 : v === 2 ? 2 : v === 1 ? 1 : 0;
 }
 
-/** A housemate asleep in its bed: the creature as a button, breathing. */
+/**
+ * A housemate asleep in its bed (`CreatureFigure` held shut-eyed, breathing, in the room's light). In a visit it is a creature button that
+ * opens the creature popover; in your own house it is only the picture, and the bed's seat (`SeatTarget`) over it is what is tapped.
+ */
 function Sleeper({
   mate,
   at,
@@ -241,7 +233,7 @@ function Sleeper({
   owner,
   phase,
   level,
-  plate = false,
+  asButton,
 }: {
   mate: SceneCreature;
   at: { x: number; y: number };
@@ -249,49 +241,46 @@ function Sleeper({
   owner: string | null;
   phase: RoomPhase;
   level: 0 | 1 | 2 | 3;
-  /** The housemate wears a name plate under its bed (a canvas place). */
-  plate?: boolean;
+  /** A visit: the sleeper is a button with a name plate (your own house has the bed's seat instead). */
+  asButton: boolean;
 }) {
   const info = housemateInfo(mate.housemate, owner);
-  const species = mate.housemate.creature.species;
-  const shiny = mate.housemate.creature.shiny;
-  const palette = shiny ? shinyPalette(species) : undefined;
-  // The sleeper in the light of the room, made once per creature, phase and light level (not on every render).
-  const night = useMemo(() => {
-    if (phase === 'day') return null;
-    const base = creatureSpriteOrFallback(species);
-    const pal = shiny ? shinyPalette(species) : undefined;
-    return tintSprite(pal === undefined ? base : swapPalette(base, pal), 'creature', phase, level);
-  }, [species, shiny, phase, level]);
+  const sleeper = mate.housemate.creature;
+  // The creature as everywhere (`CreatureFigure`), eyes held shut, breathing, in the light of the room.
+  const picture = (
+    <span class="house-lies">
+      <CreatureFigure
+        creature={sleeper}
+        scale={scale}
+        bob
+        life
+        hold={{ blink: true }}
+        tint={sleeperTint(phase, level)}
+      />
+    </span>
+  );
   return (
     <div
       class="house-sleeper"
       ref={cssVars({ '--x': `${String(at.x * scale)}px`, '--y': `${String(at.y * scale)}px` })}
     >
-      <SmallCreature
-        id={mate.housemate.creature.id}
-        info={info}
-        label={`${info.name}, level ${String(info.level)}, asleep`}
-        class="house-creature"
-      >
-        {night === null ? (
-          <Sprite
-            sprite={creatureSpriteOrFallback(species)}
-            scale={scale}
-            bob
-            {...(palette === undefined ? {} : { palette })}
-          />
-        ) : (
-          <Sprite sprite={night} scale={scale} bob />
-        )}
-        {plate && (
+      {asButton ? (
+        <SmallCreature
+          id={mate.housemate.creature.id}
+          info={info}
+          label={`${info.name}, level ${String(info.level)}, asleep`}
+          class="house-creature"
+        >
+          {picture}
           <span class="cv-plate cv-plate-in" aria-hidden="true">
             <Nameplate size="sm" level={info.level}>
               {info.name}
             </Nameplate>
           </span>
-        )}
-      </SmallCreature>
+        </SmallCreature>
+      ) : (
+        picture
+      )}
       {/* The "z" over the sleeper, as the house view draws it. */}
       <span
         class="house-z"
@@ -310,18 +299,26 @@ export interface RoomFocusProps {
   mode: 'own' | 'visit';
   /** Own house: a spot was tapped (its picker opens); `opener` is the spot's button. */
   onSpot?: (spotId: string, opener: Opener) => void;
-  /** Own house: the wallpaper, floor, trim or ceiling chip (or an outdoor room's ground) was tapped. */
-  onSkin?: (kind: 'wall' | 'floor' | 'trim' | 'ceiling' | 'ground', opener: Opener) => void;
   /** The spot whose picker is open (it keeps a ring). */
   selectedSpot?: string | null;
-  /** The room is in a place's canvas (`valley/PlaceCanvas`): each spot and the housemate wear a name plate, and none shows a ring. */
-  canvas?: boolean;
-  /** In a canvas: the width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
+  /** The width (CSS px) a drawer covers on a wide window; the room is sized to fit beside it (`canvasFocusScale`). */
   reserve?: number;
   /** The width a left drawer covers while it is open: the room is centred in what both drawers leave clear. */
   reserveLeft?: number;
   /** The width the room must leave for drawers when it is sized (both sides): so opening a drawer never changes its scale. */
   fitReserve?: number;
+  /**
+   * Own house: the room's beds are seats a creature is put to bed in (a hand from the tray drops on `bedSeat(roomId, spotId)`, a tap
+   * asks `onSeat`). Absent (a visit): a sleeper is a creature button.
+   */
+  seats?: {
+    /** The id of the seat a hand carrying a creature is over, if any. */
+    over: string | null;
+    busy: boolean;
+    /** The spot whose sleeper's drawer is open (its seat is `expanded`). */
+    open: string | null;
+    onSeat: (spotId: string, opener: Opener) => void;
+  };
 }
 
 /**
@@ -435,19 +432,16 @@ export function RoomFocus({
   roomId,
   mode,
   onSpot,
-  onSkin,
   selectedSpot = null,
-  canvas = false,
   reserve = 0,
   reserveLeft = 0,
   fitReserve,
+  seats,
 }: RoomFocusProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   useDragScroll(viewRef);
-  const boxWidth = useElementWidth(rootRef, FALLBACK_WIDTH);
-  const unmeasured = useRef<HTMLDivElement>(null);
-  const stage = useSize(canvas ? rootRef : unmeasured);
+  const stage = useSize(rootRef);
   const phase = useHousePhase();
   const natural = useMemo(
     () =>
@@ -462,7 +456,7 @@ export function RoomFocus({
   // A canvas: the room is as big as fits beside a drawer, and the rest of the house goes on around it (dimmed, the real rooms next to
   // it, the sky above and the lawn under), so the stage is full. `composeHouse` is drawn a little bigger than the stage (stepped).
   const canvasScale =
-    canvas && natural !== null
+    natural !== null
       ? canvasFocusScale(
           stage.width,
           stage.height,
@@ -475,7 +469,6 @@ export function RoomFocus({
         )
       : 1;
   const scrolls =
-    canvas &&
     natural !== null &&
     (fitReserve ?? reserve + reserveLeft) === 0 &&
     stage.width > 0 &&
@@ -485,25 +478,23 @@ export function RoomFocus({
   // the middle of what a drawer leaves clear without the picture's own edge showing.
   const houseSize = useMemo(
     () =>
-      canvas
-        ? composeHouse(house, {
-            content: housing,
-            creatures: 'skip',
-            drawing: HOUSE_DRAWING,
-            phase,
-          })
-        : null,
-    [house, phase, canvas],
+      composeHouse(house, {
+        content: housing,
+        creatures: 'skip',
+        drawing: HOUSE_DRAWING,
+        phase,
+      }),
+    [house, phase],
   );
-  const houseWidth = houseSize?.width ?? 0;
-  const houseHeight = houseSize?.height ?? 0;
+  const houseWidth = houseSize.width;
+  const houseHeight = houseSize.height;
   const aroundWidth = houseWidth + 2 * sceneMinWidth(stage.width, canvasScale);
   // Sky a stage's height above the house and earth a stage's height under it: a room on any floor can stand in the stage's middle.
   const stageSteps = sceneMinWidth(stage.height, canvasScale);
   const aroundHeight = houseHeight + 2 * stageSteps;
   const around = useMemo(
     () =>
-      canvas && stage.width > 0 && stage.height > 0
+      stage.width > 0 && stage.height > 0
         ? composeHouse(house, {
             content: housing,
             creatures: 'skip',
@@ -514,15 +505,7 @@ export function RoomFocus({
             extraBelow: stageSteps,
           })
         : null,
-    [
-      house,
-      phase,
-      canvas,
-      canvasScale,
-      stage.width > 0 && stage.height > 0,
-      aroundWidth,
-      aroundHeight,
-    ],
+    [house, phase, canvasScale, stage.width > 0 && stage.height > 0, aroundWidth, aroundHeight],
   );
   // How lit each sleeper's bed is, so the creature is tinted like the room around it.
   const levels = useMemo(
@@ -542,7 +525,7 @@ export function RoomFocus({
     view.scrollLeft = Math.max(0, Math.round((at.x + at.w / 2) * canvasScale - stage.width / 2));
   }, [scrolls, roomId, canvasScale, around === null, stage.width]);
   if (model === null) return <p class="muted">That room is gone.</p>;
-  const scale = canvas ? canvasScale : focusScale(boxWidth + FOCUS_BLEED, model.width);
+  const scale = canvasScale;
   const layers = spotLayers(model.spots);
   // The empty spots of your own room that wear a mark: none meets another (a lamp's slot on a big floor spot hides the big one's).
   const marked = visibleMarks(
@@ -557,15 +540,24 @@ export function RoomFocus({
         h: spot.h,
       })),
   );
-  const view = house.rooms.find((r) => r.id === roomId);
   const own = mode === 'own';
   const owner = own ? null : house.owner.name;
+  // The scene's own coordinates, for the bed seats (`SeatTarget` takes a place's geometry).
+  const geometry: SceneGeometry = {
+    s: scale,
+    W: model.width,
+    H: model.height,
+    cx: Math.floor(model.width / 2),
+    top: 0,
+    X: (x) => x * scale,
+    Y: (y) => y * scale,
+  };
   return (
     <div
       class="house-focus"
       data-mode={mode}
       data-scale={scale}
-      data-canvas={canvas ? 'yes' : undefined}
+      data-canvas="yes"
       data-around={around === null ? undefined : 'yes'}
       data-scroll={scrolls ? 'yes' : undefined}
       ref={rootRef}
@@ -618,7 +610,7 @@ export function RoomFocus({
                 owner={owner}
                 phase={phase}
                 level={levelAt(levels, model.width, c.x + 8, c.y + 8)}
-                plate={canvas}
+                asButton={seats === undefined}
               />
             ))}
             <SceneLayer
@@ -641,7 +633,7 @@ export function RoomFocus({
                     selected={false}
                     onPick={undefined}
                     peek={{ title: text.title, short: undefined, lines: text.lines, piece: null }}
-                    {...(canvas ? { plate: text.title } : {})}
+                    plate={text.title}
                   />
                 );
               }
@@ -663,7 +655,7 @@ export function RoomFocus({
                         }
                       : undefined
                   }
-                  {...(canvas ? { plate: SPOT_NAMES[spot.type] } : {})}
+                  plate={SPOT_NAMES[spot.type]}
                   {...(own && marked.has(spot.spotId)
                     ? { mark: phase === 'day' ? ('day' as const) : ('night' as const) }
                     : {})}
@@ -680,60 +672,44 @@ export function RoomFocus({
                 />
               );
             })}
+            {seats !== undefined &&
+              model.beds.map((bed) => {
+                const mate = model.creatures.find((c) => c.spotId === bed.spotId)?.housemate;
+                const info = mate === undefined ? null : housemateInfo(mate, null);
+                return (
+                  <SeatTarget
+                    key={bed.spotId}
+                    g={geometry}
+                    box={{ x: bed.x, y: bed.y, w: 16, h: 16 }}
+                    occupant={
+                      mate === undefined
+                        ? undefined
+                        : { name: info?.name ?? '', level: mate.creature.level }
+                    }
+                    emptyPlate="Sleeper"
+                    // Under the bed, not over the sleeper lying on it (the seat's default plate sits just under the 16 px box).
+                    plateAt={BED_PLATE_AT}
+                    seat={bedSeat(roomId, bed.spotId)}
+                    over={seats.over}
+                    labels={{
+                      free: 'A bed: nobody sleeps here. Choose a creature to put to bed',
+                      taken:
+                        info === null
+                          ? ''
+                          : `${info.name}, level ${String(mate?.creature.level ?? 1)}, asleep. Show this sleeper`,
+                    }}
+                    busy={seats.busy}
+                    expanded={seats.open === bed.spotId}
+                    onClick={(opener) => {
+                      seats.onSeat(bed.spotId, opener);
+                    }}
+                  />
+                );
+              })}
           </div>
         </div>
       </div>
       <PanHint target={viewRef} id="house-room" />
-      {own && !canvas && view !== undefined && onSkin !== undefined && (
-        <RoomChips house={house} roomId={roomId} onSkin={onSkin} />
-      )}
-    </div>
-  );
-}
-
-/**
- * A room's look chips: wallpaper, floor, trim and ceiling (an outdoor room's ground). In the page they sit under the room; in a
- * canvas place they are the strip under the scene (`PlaceCanvas` `below`).
- */
-export function RoomChips({
-  house,
-  roomId,
-  onSkin,
-}: {
-  house: HouseView;
-  roomId: string;
-  onSkin: NonNullable<RoomFocusProps['onSkin']>;
-}) {
-  const view = house.rooms.find((r) => r.id === roomId);
-  if (view === undefined) return null;
-  const outdoor = housing.rooms.find((k) => k.id === view.kind)?.outdoor ?? false;
-  if (outdoor) {
-    return hasGroundChoice(view.kind) ? (
-      <div class="house-chips" data-chips="1">
-        <SkinTrigger
-          kind="ground"
-          id={view.floor}
-          onOpen={(opener) => {
-            onSkin('ground', opener);
-          }}
-        />
-      </div>
-    ) : null;
-  }
-  return (
-    <div class="house-chips-box">
-      <div class="house-chips" data-chips="4">
-        {(['wall', 'floor', 'trim', 'ceiling'] as const).map((layer) => (
-          <SkinTrigger
-            key={layer}
-            kind={layer}
-            id={view[layer]}
-            onOpen={(opener) => {
-              onSkin(layer, opener);
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 }

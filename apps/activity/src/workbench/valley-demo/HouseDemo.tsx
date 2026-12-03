@@ -1,6 +1,6 @@
 /**
  * The valley's House with housing on, for the workbench: the real HUD and valley frame with the House place drawn as the game draws it
- * (the player's house is the canvas, `housing/HousePlace` with `canvas`), its reads answered from samples (`house-demo.ts`). Housing
+ * (the player's house is the canvas, `housing/HousePlace`), its reads answered from samples (`house-demo.ts`). Housing
  * off shows the House as it is in production (a scene with Journal and Stats under it).
  */
 import { useMemo, useState } from 'preact/hooks';
@@ -22,6 +22,11 @@ import { SAMPLE_STATE } from '../../creature-card-sample';
 const PURSE: Balances = { bait: 1240, essence: 36 };
 const NOTHING = (): void => undefined;
 const NO_REF = { current: null };
+/** What the game gives the place besides its data: the books of the left drawer and the keepsakes. */
+const BOOKS = {
+  book: (page: 'journal' | 'stats') => <p class="muted">The {page} opens from the game.</p>,
+  keepsakes: <Keepsakes visit={null} />,
+};
 
 export function HouseDemo({ house }: { house: string }) {
   const on = house !== 'off';
@@ -48,7 +53,12 @@ export function HouseDemo({ house }: { house: string }) {
                 onHelp={NOTHING}
                 onSettings={NOTHING}
               />
-              <HouseHost creatures={SAMPLE_STATE.creatures} now={HOME_NOW} />
+              {/* The game's screen of a tab (`AppFrame`), without the dock or the rail, which the demo does not draw. */}
+              <div class="nav-screen">
+                <div>
+                  <HouseHost creatures={SAMPLE_STATE.creatures} now={HOME_NOW} {...BOOKS} />
+                </div>
+              </div>
             </main>
           </div>
         </PopoverHost>
@@ -90,12 +100,9 @@ export function HouseDemo({ house }: { house: string }) {
                   phase={housePhaseOf(house)}
                   creatures={SAMPLE_STATE.creatures}
                   now={HOME_NOW}
-                  canvas={{
-                    book: (page) => <p class="muted">The {page} opens from the game.</p>,
-                    keepsakes: <Keepsakes visit={null} />,
-                    // A dev-only switch for the phone's cutaway scale (the taste choice in the House round): the scale-1 overview.
-                    overview: house.includes('overview'),
-                  }}
+                  {...BOOKS}
+                  // A dev-only switch for the phone's cutaway scale (the taste choice in the House round): the scale-1 overview.
+                  overview={house.includes('overview')}
                 />
               )}
             </ValleyFrame>

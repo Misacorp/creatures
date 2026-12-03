@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { SAMPLE_STATE } from '../../creature-card-sample';
 import { BuildPanel } from '../../housing/BuildPanel';
 import { CataloguePanel } from '../../housing/CataloguePanel';
 import { GiftButton } from '../../housing/GiftButton';
@@ -83,6 +82,22 @@ const workbenchPanel: Entry = {
   render: (p) => <WorkbenchPanel own={holds(p)} busy={false} error={null} onCraft={none} />,
 };
 
+/** The host's half of the catalogue: it holds the tile asked for (the House draws its card as a step; here the ring shows it). */
+function CatalogueDemo({ state }: { state: string }) {
+  const [tile, setTile] = useState<string | null>(null);
+  return (
+    <CataloguePanel
+      catalogue={state === 'loaded' ? sampleCatalogue() : null}
+      failed={state === 'failed'}
+      onRetry={none}
+      onTile={(next) => {
+        setTile(next === null ? null : next.id);
+      }}
+      selectedTile={tile}
+    />
+  );
+}
+
 const cataloguePanel: Entry = {
   name: 'CataloguePanel',
   file: `${FILE}CataloguePanel.tsx`,
@@ -96,13 +111,7 @@ const cataloguePanel: Entry = {
     { name: 'Loading', props: { state: 'loading' } },
     { name: 'Could not load', props: { state: 'failed' } },
   ],
-  render: (p) => (
-    <CataloguePanel
-      catalogue={str(p, 'state') === 'loaded' ? sampleCatalogue() : null}
-      failed={str(p, 'state') === 'failed'}
-      onRetry={none}
-    />
-  ),
+  render: (p) => <CatalogueDemo state={str(p, 'state')} />,
 };
 
 const spotPicker: Entry = {
@@ -110,7 +119,7 @@ const spotPicker: Entry = {
   file: `${FILE}SpotPicker.tsx`,
   group: GROUP,
   description:
-    'What goes in one spot of a room: Empty, the pieces that fit (free copies first, then the ones that move here from another room), the blueprints not made yet; a bed also asks who sleeps there.',
+    'What goes in one spot of a room: Empty, the pieces that fit (free copies first, then the ones that move here from another room), the blueprints not made yet; a bed is the same (who sleeps there is put to bed from the creature tray in the room).',
   controls: {
     spot: { kind: 'select', options: ['floor-small-a', 'floor-large-a', 'window-a'] },
   },
@@ -129,12 +138,9 @@ const spotPicker: Entry = {
         room={room}
         spotId={str(p, 'spot')}
         own={sampleOwn('rich')}
-        housemates={house.housemates}
-        creatures={SAMPLE_STATE.creatures}
         placedIn={{ 'cosy-cupboard': 'Kitchen' }}
         busy={false}
         onPlace={none}
-        onHousemate={none}
         onMake={none}
       />
     );

@@ -1,7 +1,7 @@
 /**
  * What the spot picker and the skin picker list, as plain data: "Empty" first, then the pieces that fit the spot (free
- * copies first, then the ones every copy of which is placed), then the blueprints known but not made yet; for a bed, the
- * creatures that can sleep in it with their reasons. Pure.
+ * copies first, then the ones every copy of which is placed), then the blueprints known but not made yet; for a bed, who can be
+ * put to bed in it (`sleepReason`, for the creature tray). Pure.
  */
 import {
   BARE_LAYERS,
@@ -18,8 +18,6 @@ import {
 import { housing } from '@creatures/game/housing-content';
 import type { Creature } from '../api';
 import type { SkinBody } from './housing-api';
-import { creatureName } from '../game';
-import { baseOption, type PickerOption } from '../roster-picker';
 import { pieceOf, setName, SPOT_NAMES } from './house-names';
 import { drawnLook } from './interior-art';
 import { knownIds } from './workbench-view';
@@ -173,48 +171,25 @@ export function sleeperAt(
   return housemates.find((h) => h.roomId === roomId && h.spotId === spotId);
 }
 
-/** The id of the "nobody" action of the creature list. */
-export const NOBODY = '__nobody';
-
 /**
- * The rows of "Who sleeps here": every creature, the ones that can take the bed first. A creature away on a trip or
- * on a job shows that as its reason; one already in another bed moves here; with every bed taken only the sleepers
- * can be swapped. "Nobody" (an action row) first when someone sleeps here now.
+ * Why a creature cannot be put to bed in this spot, or null when it can: away on a trip or on a job, or every bed taken already while it
+ * sleeps in none (one asleep elsewhere moves here). The server refuses the same cases; this only keeps the hand from offering them.
  */
-export function sleeperOptions(
-  creatures: readonly Creature[],
+export function sleepReason(
+  creature: Pick<Creature, 'id' | 'away' | 'busy'>,
   housemates: readonly HousemateView[],
   roomId: string,
   spotId: string,
-): PickerOption[] {
+): string | null {
   const here = sleeperAt(housemates, roomId, spotId);
-  const full = housemates.length >= HOUSING_RULES.housemates.max && here === undefined;
-  const sleeping = new Map(housemates.map((h) => [h.creature.id, h]));
-  const rows = creatures.map((c): PickerOption => {
-    const base = { ...baseOption(c), name: creatureName(c) };
-    const elsewhere = sleeping.get(c.id);
-    if (here?.creature.id === c.id) return { ...base, disabled: 'Sleeping here' };
-    if (c.away) return { ...base, disabled: 'Away', busy: 'away' };
-    if (c.busy?.kind === 'job') return { ...base, disabled: 'On a job', busy: 'job' };
-    if (full && elsewhere === undefined) return { ...base, disabled: 'All beds taken' };
-    return elsewhere === undefined ? base : { ...base, onBoard: true };
-  });
-  rows.sort((a, b) => Number(a.disabled !== null) - Number(b.disabled !== null));
-  if (here === undefined) return rows;
-  const nobody: PickerOption = {
-    id: NOBODY,
-    name: 'Nobody sleeps here',
-    species: '',
-    level: 0,
-    element: '',
-    role: '',
-    onBoard: false,
-    disabled: null,
-    effect: null,
-    recommended: false,
-    action: true,
-  };
-  return [nobody, ...rows];
+  if (here?.creature.id === creature.id) return 'Sleeping here';
+  if (creature.away) return 'Away';
+  if (creature.busy?.kind === 'job') return 'On a job';
+  const sleepsElsewhere = housemates.some((h) => h.creature.id === creature.id);
+  if (!sleepsElsewhere && here === undefined && housemates.length >= HOUSING_RULES.housemates.max) {
+    return 'All beds taken';
+  }
+  return null;
 }
 
 export type SkinKind =

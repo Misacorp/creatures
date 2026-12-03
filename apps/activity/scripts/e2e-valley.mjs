@@ -5345,6 +5345,268 @@ try {
         await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
         await page.waitForTimeout(150);
       }
+      // One gold action per step (audit VL10): in every drawer, on every step, there is at most one gold button and it is pinned in the
+      // footer (`.pc-foot`), never in the scrolling body.
+      {
+        const closeDrawers = async () => {
+          while ((await drawer.count()) > 0) {
+            await drawer
+              .first()
+              .locator('button.side-panel-close, button.drill-back')
+              .first()
+              .click();
+            await page.waitForTimeout(150);
+          }
+        };
+        const expectPinned = async (what, wanted) => {
+          await page.waitForTimeout(250);
+          const found = await page.evaluate(() =>
+            [...document.querySelectorAll('.pc-side, .pc-page')]
+              .filter((d) => d.getClientRects().length > 0)
+              .map((d) => ({
+                gold: [...d.querySelectorAll('button.primary')]
+                  .filter((b) => b.getClientRects().length > 0)
+                  .map((b) => ({ name: b.textContent, pinned: b.closest('.pc-foot') !== null })),
+              })),
+          );
+          const gold = found.flatMap((d) => d.gold);
+          if (found.some((d) => d.gold.length > 1))
+            throw new Error(
+              `${what}: more than one gold button in a step: ${JSON.stringify(gold)}`,
+            );
+          if (gold.some((b) => !b.pinned))
+            throw new Error(`${what}: a gold button is not in the footer: ${JSON.stringify(gold)}`);
+          if (wanted !== null && !gold.some((b) => wanted.test(b.name ?? '')))
+            throw new Error(`${what}: no pinned ${String(wanted)}: ${JSON.stringify(gold)}`);
+          await shot(`house-pinned-${what.toLowerCase().replace(/[^a-z]+/g, '-')}`);
+        };
+        // Build: the list has none, a part has "Pay in".
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+        await waitFor(leftPanel);
+        await expectPinned('Build list', null);
+        await leftPanel.locator('.vy-row').first().click();
+        await expectPinned('Build part', /Pay in/);
+        await closeDrawers();
+        // The workbench and the mailbox.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Bench"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Bench', /Make/);
+        await closeDrawers();
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Mailbox"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Mailbox', /Collect all/);
+        await closeDrawers();
+        // A look: the picker of the roof, with "Use it" once another look is chosen.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await expectPinned('Look', null);
+        const another = rightPanel.locator('button.supply-cell[aria-pressed="false"]').first();
+        if ((await another.count()) > 0) {
+          await another.click();
+          await expectPinned('Look chosen', null);
+        }
+        await closeDrawers();
+        // A room's spot: a free piece is "Place here", a blueprint is "Make" and its recipe step has "Make" too.
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        await page.locator('.house-focus button.house-spot').nth(Math.max(0, index)).click();
+        await waitFor(rightPanel);
+        await expectPinned('Spot', null);
+        const piece = rightPanel.locator('button.supply-cell').nth(1);
+        if ((await piece.count()) > 0) {
+          await piece.click();
+          await expectPinned('Spot piece', null);
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+      }
+    },
+  );
+
+  // The beds of a room are seats: the creature tray under the room, a tap picks a creature, a tap on a bed puts it to bed, a tap on a
+  // sleeper opens its drawer (the valley's seat card), and a hand drops a creature on a bed. The requests are the old housemate ones.
+  const bedCalls = [];
+  await scenario(
+    'a bed of the House is a seat: the tray picks a creature, a tap puts it to bed, a sleeper opens its drawer, a hand drops on it',
+    () => {
+      // The sleeper is one of the player's own creatures (its drawer is summed up from the roster): the last of the roster.
+      const sleeper = baseState.creatures[baseState.creatures.length - 1];
+      const samples = {
+        ...houseSamples,
+        house: {
+          ...houseSamples.house,
+          housemates: houseSamples.house.housemates.map((h) => ({
+            ...h,
+            creature: { ...h.creature, id: sleeper.id },
+          })),
+        },
+      };
+      bedCalls.length = 0;
+      answerOverride.set('/api/config', () => ({ ...ROUTES.get('/api/config')(), housing: true }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+      answerOverride.set('/api/house/housemate', (request) => {
+        bedCalls.push(bodyOf(request));
+        return { housemates: samples.house.housemates };
+      });
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('house').evaluate((el) => el.click());
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(400);
+      // The cutaway has no beds to put anyone in: no tray.
+      if ((await page.locator('.pc-below .vy-tray').count()) > 0)
+        throw new Error('the cutaway shows the creature tray');
+      await page
+        .locator('.house-scene button.house-room[aria-label^="Loft"]')
+        .first()
+        .click({ force: true });
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-below .vy-tray .vy-mon'));
+      await page.waitForTimeout(400);
+      await expectNoScroll();
+      await shot('house-bed-tray');
+      const seat = page.locator('.house-focus [data-seat^="bed:"]').first();
+      await waitFor(seat);
+      const label = (await seat.getAttribute('aria-label')) ?? '';
+      if (!/asleep/.test(label))
+        throw new Error(`the bed's seat does not name its sleeper: ${label}`);
+      // A tap on a creature of the tray picks it (a gold ring and a hand), a tap on the bed puts it to bed there.
+      const mon = page.locator('.pc-below .vy-tray .vy-mon').first();
+      const id = await mon.getAttribute('data-creature');
+      await mon.click();
+      await waitFor(page.locator('.pc-below .vy-mon-picked'));
+      await shot('house-bed-picked');
+      await seat.click({ force: true });
+      await page.waitForFunction(() => document.querySelectorAll('.vy-mon-picked').length === 0);
+      if (
+        bedCalls.length !== 1 ||
+        bedCalls[0].roomId !== 'cottage:loft' ||
+        bedCalls[0].spotId !== 'floor-large-a' ||
+        bedCalls[0].creatureId !== id
+      )
+        throw new Error(`the tap on the bed asked ${JSON.stringify(bedCalls)}`);
+      // A tap on the sleeper alone opens its drawer, with the one quiet action to send it home.
+      await seat.click({ force: true });
+      await waitFor(rightPanel);
+      await page.waitForTimeout(300);
+      await shot('house-bed-sleeper');
+      if ((await rightPanel.locator('button.primary').count()) > 0)
+        throw new Error('the sleeper drawer has a gold button');
+      await rightPanel.getByRole('button', { name: 'Send home' }).click();
+      await page.waitForFunction(
+        () => document.querySelectorAll('.pc-page, .pc-side').length === 0,
+      );
+      if (bedCalls.length !== 2 || bedCalls[1].creatureId !== null)
+        throw new Error(`Send home asked ${JSON.stringify(bedCalls)}`);
+      // A hand carrying a creature from the tray drops on the bed (a mouse needs no hold).
+      const from = await mon.boundingBox();
+      const to = await seat.boundingBox();
+      if (from === null || to === null) throw new Error('nothing to drag');
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (bedCalls.length !== 3 || bedCalls[2].creatureId !== id)
+        throw new Error(`the drop on the bed asked ${JSON.stringify(bedCalls)}`);
+      await expectNoScroll();
+    },
+  );
+
+  // The House's tab of the Collection group (the valley off): the same canvas, in a box as high as the window leaves, no page scroll.
+  await scenario(
+    'the House tab with the valley off is the same canvas in a bounded box',
+    () => {
+      const samples = houseSamples;
+      answerOverride.set('/api/config', () => ({
+        ...ROUTES.get('/api/config')(),
+        valley: false,
+        housing: true,
+      }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+    },
+    async () => {
+      await waitFor(page.locator('.main-nav'));
+      // Wide: the rail has the House; a phone: the Collection's group opens a tray with it.
+      const direct = page.locator('.main-nav button.nav-btn', { hasText: /^House$/ });
+      if ((await direct.count()) === 0) {
+        await page
+          .locator('.main-nav button.nav-btn', { hasText: /Collection|Creatures/ })
+          .first()
+          .click();
+      }
+      await page
+        .locator('button.nav-btn, .nav-tray button', { hasText: /^House$/ })
+        .first()
+        .click();
+      await waitFor(page.locator('.nav-screen .house-place.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(500);
+      const box = await page.evaluate(() => {
+        const el = document.querySelector('.nav-screen .house-place.pc-host');
+        const r = el.getBoundingClientRect();
+        const dock = document.querySelector('.main-nav.dock');
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+          dockTop: dock === null ? window.innerHeight : dock.getBoundingClientRect().top,
+          inner: window.innerHeight,
+        };
+      });
+      if (box.height < 300)
+        throw new Error(`the House's box is only ${String(box.height)} px high`);
+      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+        throw new Error(
+          `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
+        );
+      await shot('house-tab-shell');
+      // Every tool stands inside the box, whatever its height (a short desktop window must not clip "Books" or push the first tool
+      // against the top edge): each button and its plate lie within the host.
+      const clipped = await page.evaluate(() => {
+        const host = document
+          .querySelector('.nav-screen .house-place.pc-host')
+          .getBoundingClientRect();
+        return [...document.querySelectorAll('.pc-tools .pc-tool')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            const plate = el.querySelector('.cv-plate')?.getBoundingClientRect() ?? r;
+            return (
+              r.top < host.top + 2 ||
+              Math.max(r.bottom, plate.bottom) > host.bottom - 2 ||
+              r.left < host.left ||
+              r.right > host.right
+            );
+          })
+          .map((el) => el.getAttribute('aria-label'));
+      });
+      if (clipped.length > 0)
+        throw new Error(
+          `at ${String(width)}x${String(height)} the House's tools leave its box: ${clipped.join(' | ')}`,
+        );
+      // A drawer opens from the same tools and never leaves the box.
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+      await waitFor(leftPanel);
+      await shot('house-tab-shell-build');
     },
   );
 

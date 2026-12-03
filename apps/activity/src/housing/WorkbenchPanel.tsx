@@ -5,7 +5,8 @@ import { Alert } from '../ui/Alert';
 import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
 import { gridLook } from './interior-art';
-import { MakeCard } from './MakeCard';
+import { MakeCard, makeFooter } from './MakeCard';
+import { panelFrame, type Frame } from './PanelFrame';
 import { groupOf, workbenchGroups, type RecipeGroup, type RecipeView } from './workbench-view';
 
 export interface WorkbenchPanelProps {
@@ -18,6 +19,8 @@ export interface WorkbenchPanelProps {
   focus?: string | undefined;
   /** "Make" was pressed for this piece or skin. */
   onCraft: (itemId: string) => void;
+  /** How the panel is framed in its drawer (its footer holds "Make"); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 /**
@@ -57,19 +60,13 @@ export function startingRecipe(
 /** One set: its pieces as pictures, and the card of the chosen one under them. */
 function GroupBody({
   group,
-  focus,
-  busy,
-  onCraft,
+  chosen,
+  onPick,
 }: {
   group: RecipeGroup;
-  focus: string | undefined;
-  busy: boolean;
-  onCraft: (itemId: string) => void;
+  chosen: RecipeView;
+  onPick: (id: string) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const chosen =
-    group.recipes.find((r) => r.id === picked) ?? startingRecipe(group, focus) ?? group.recipes[0];
-  if (chosen === undefined) return null;
   return (
     <div class="hp-recipes">
       {group.rows === undefined ? (
@@ -78,7 +75,7 @@ function GroupBody({
           label={`${group.title}: pieces to make`}
           cells={group.recipes.map((r, i) => recipeCell(r, i))}
           selected={chosen.id}
-          onSelect={setPicked}
+          onSelect={onPick}
         />
       ) : (
         // Outside and Rooms: a labelled row per layer, as the spot picker labels its sets
@@ -90,12 +87,12 @@ function GroupBody({
               label={`${row.title}: to make`}
               cells={row.recipes.map((r, i) => recipeCell(r, i))}
               selected={chosen.id}
-              onSelect={setPicked}
+              onSelect={onPick}
             />
           </div>
         ))
       )}
-      <MakeCard recipe={chosen} busy={busy} onMake={onCraft} />
+      <MakeCard recipe={chosen} />
     </div>
   );
 }
@@ -103,12 +100,31 @@ function GroupBody({
 /**
  * The workbench: the blueprints the player knows by set in accordions (the first one open, or the one that holds `focus`);
  * inside one, its pieces as pictures (dimmed when short, the owned count in the corner) over the card of the chosen one.
- * Make crafts at once. Data in, callbacks out: it fetches nothing.
+ * "Make" crafts at once and is the drawer's pinned action, for the piece chosen in the set last touched. Data in, callbacks out:
+ * it fetches nothing.
  */
-export function WorkbenchPanel({ own, busy, error, focus, onCraft }: WorkbenchPanelProps) {
+export function WorkbenchPanel({
+  own,
+  busy,
+  error,
+  focus,
+  onCraft,
+  frame = panelFrame,
+}: WorkbenchPanelProps) {
   const groups = workbenchGroups(own);
   const target = focus === undefined ? null : groupOf(groups, focus);
-  return (
+  // Which sets are open, the one the player touched last (the pinned "Make" is for its chosen piece), and the piece picked in each.
+  const [openIds, setOpenIds] = useState<readonly string[]>(() => {
+    const first = target ?? groups[0]?.id;
+    return first === undefined ? [] : [first];
+  });
+  const [active, setActive] = useState<string | null>(target ?? groups[0]?.id ?? null);
+  const [picked, setPicked] = useState<Readonly<Record<string, string>>>({});
+  const chosenOf = (group: RecipeGroup): RecipeView | undefined =>
+    group.recipes.find((r) => r.id === picked[group.id]) ?? startingRecipe(group, focus);
+  const activeGroup = groups.find((g) => g.id === active && openIds.includes(g.id));
+  const activeRecipe = activeGroup === undefined ? undefined : chosenOf(activeGroup);
+  return frame(
     <div class="hp-panel hp-workbench">
       {error !== null && <Alert level="alert">{error}</Alert>}
       {groups.length === 0 && (
@@ -116,27 +132,48 @@ export function WorkbenchPanel({ own, busy, error, focus, onCraft }: WorkbenchPa
           No blueprints yet. Trips, scouts and fights turn some up.
         </p>
       )}
-      {groups.map((group, index) => (
-        <Accordion
-          key={group.id}
-          title={group.title}
-          meta={
-            group.held === null
-              ? undefined
-              : `${String(group.held.owned)} / ${String(group.held.total)}`
-          }
-          metaTone={group.ready > 0 ? 'gold' : 'quiet'}
-          label={`${group.title}${
-            group.held === null
-              ? ''
-              : `, ${String(group.held.owned)} / ${String(group.held.total)} made`
-          }${group.ready > 0 ? `, ${String(group.ready)} ready to make` : ''}`}
-          headingLevel={3}
-          defaultOpen={target === null ? index === 0 : target === group.id}
-        >
-          <GroupBody group={group} focus={focus} busy={busy} onCraft={onCraft} />
-        </Accordion>
-      ))}
-    </div>
+      {groups.map((group) => {
+        const chosen = chosenOf(group);
+        return (
+          <Accordion
+            key={group.id}
+            title={group.title}
+            meta={
+              group.held === null
+                ? undefined
+                : `${String(group.held.owned)} / ${String(group.held.total)}`
+            }
+            metaTone={group.ready > 0 ? 'gold' : 'quiet'}
+            label={`${group.title}${
+              group.held === null
+                ? ''
+                : `, ${String(group.held.owned)} / ${String(group.held.total)} made`
+            }${group.ready > 0 ? `, ${String(group.ready)} ready to make` : ''}`}
+            headingLevel={3}
+            open={openIds.includes(group.id)}
+            onToggle={(open) => {
+              setOpenIds((now) =>
+                open
+                  ? [...now.filter((id) => id !== group.id), group.id]
+                  : now.filter((id) => id !== group.id),
+              );
+              if (open) setActive(group.id);
+            }}
+          >
+            {chosen !== undefined && (
+              <GroupBody
+                group={group}
+                chosen={chosen}
+                onPick={(id) => {
+                  setPicked((now) => ({ ...now, [group.id]: id }));
+                  setActive(group.id);
+                }}
+              />
+            )}
+          </Accordion>
+        );
+      })}
+    </div>,
+    makeFooter(activeRecipe, busy, onCraft),
   );
 }
