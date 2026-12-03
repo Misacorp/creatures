@@ -61,7 +61,7 @@ async function openArena({ page, open, waitFor }) {
 }
 
 /** The boss and its board are one cluster (side by side on a wide window): centred as one box. */
-const BOARD = [['.rc-board', '.rc-boss-art']];
+const BOARD = [['.rc-board', '.rc-boss']];
 
 /** A state of the Arena in the real game. */
 const arena = (state, title, world, more = {}) => ({
