@@ -152,8 +152,8 @@ describe('BuildPanel', () => {
         open="cottage"
       />,
     );
-    // Nothing to pay in: no disabled button, the line says what the player has against what the first line costs.
-    expect(byName(none.root, 'button', 'Pay in')).toHaveLength(0);
+    // Nothing to pay in: the pinned button is disabled and the line above it says what the player has against what the first line costs.
+    expect(first(byName(none.root, 'button', 'Pay in')).hasAttribute('disabled')).toBe(true);
     expect(visibleText(none.root)).toContain('You have 0; this costs 75.');
     expect(byRole(none.root, 'alert')).toHaveLength(1);
   });
@@ -198,7 +198,7 @@ describe('BuildPanel', () => {
       />,
     );
     expect(visibleText(page.root)).toContain('Needs the Garden first');
-    expect(byName(page.root, 'button', 'Pay in')).toHaveLength(0);
+    expect(first(byName(page.root, 'button', 'Pay in')).hasAttribute('disabled')).toBe(true);
     expect(byClass(page.root, 'preview-stub')).toHaveLength(1);
     expect(byClass(page.root, 'recipe-card')).toHaveLength(1);
   });
@@ -307,7 +307,7 @@ describe('WorkbenchPanel', () => {
     );
     expect(byClass(p.root, 'short').length).toBeGreaterThan(0);
     expect(visibleText(p.root)).toContain('Not enough yet.');
-    expect(byName(p.root, 'button', 'Make')).toHaveLength(0);
+    expect(first(byName(p.root, 'button', 'Make')).hasAttribute('disabled')).toBe(true);
   });
 
   it('says so with nothing known beyond the starters, and shows a refusal', () => {
@@ -499,7 +499,7 @@ describe('SkinPicker', () => {
         onMake={noop}
       />,
     );
-    expect(byName(p.root, 'button', /^Use it/)).toHaveLength(0);
+    expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(true);
     expect(visibleText(p.root)).toContain('In use');
   });
 
@@ -542,7 +542,7 @@ describe('SkinPicker', () => {
     expect(first(byName(p.root, 'button', /^Walnut, in use/)).getAttribute('aria-pressed')).toBe(
       'true',
     );
-    expect(byName(p.root, 'button', /^Use it/)).toHaveLength(0);
+    expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(true);
     p.click(first(byName(p.root, 'button', /^Oak$/)));
     expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(false);
   });
@@ -839,8 +839,10 @@ describe('one pinned gold action per step', () => {
         open="cottage"
       />,
     );
-    expect(golds(short.root)).toHaveLength(0);
-    expect(pinned(short.root)).toHaveLength(0);
+    // Nothing can be paid in: the one pinned button is disabled, with its reason above it.
+    expect(pinned(short.root)).toHaveLength(1);
+    expect(pinned(short.root)[0]?.hasAttribute('disabled')).toBe(true);
+    expect(visibleText(short.root)).toContain('You have 0');
   });
 
   it('Workbench: "Make" is the footer, for the piece picked in the set touched last', () => {
@@ -882,7 +884,7 @@ describe('one pinned gold action per step', () => {
     expectOnePinned(make.root, /^Make/);
   });
 
-  it('Skin picker: "Use it" is the footer, none for the look in use', () => {
+  it('Skin picker: "Use it" is the footer, disabled with "In use" for the look in use', () => {
     const p = draw(
       <SkinPicker
         kind="wall"
@@ -893,7 +895,8 @@ describe('one pinned gold action per step', () => {
         onMake={noop}
       />,
     );
-    expect(golds(p.root)).toHaveLength(0);
+    expect(pinned(p.root)[0]?.hasAttribute('disabled')).toBe(true);
+    expect(visibleText(p.root)).toContain('In use');
     const other = first(byName(p.root, 'button', /^Tidepool|^Damask|^Seaglass/));
     p.click(other);
     expectOnePinned(p.root, /^Use it/);

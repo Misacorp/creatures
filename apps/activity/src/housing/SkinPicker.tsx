@@ -7,7 +7,7 @@ import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
 import { itemName } from './house-names';
 import { colourName, colourSwatch, drawnLook, gridLook } from './interior-art';
-import { ActionButton } from '../ui/ActionButton';
+import { WizardFooter } from '../ui/Wizard';
 import { MakeCard, makeFooter } from './MakeCard';
 import { panelFrame, type Frame } from './PanelFrame';
 import { PickCard } from './PickCard';
@@ -171,32 +171,23 @@ export function SkinPicker({
         name={value === null ? choice.name : itemName(value)}
         set={choice.set}
       />
-      {choice.kind !== 'blueprint' && inUse && (
-        <p class="reason" role="status">
-          In use
-        </p>
-      )}
     </div>,
-    // The one main action, pinned under the step: "Use it" for a look the player has (none when it is the one in use), "Make" for one
-    // still to make.
+    // The one main action, pinned under the step with its reason above it: "Use it" for a look the player has (disabled, "In use", when it
+    // is the one in use), "Make" for one still to make.
     choice.kind === 'blueprint' ? (
-      <ActionButton
-        wide
-        large
-        label="Make"
-        detail={choice.colours.length > 0 ? 'Every colour' : undefined}
-        disabled={busy}
-        onClick={() => {
+      <WizardFooter
+        label={choice.colours.length > 0 ? 'Make, every colour' : 'Make'}
+        busy={busy}
+        onFinish={() => {
           setMaking(true);
         }}
       />
-    ) : inUse ? null : (
-      <ActionButton
-        wide
-        large
+    ) : (
+      <WizardFooter
         label="Use it"
-        disabled={busy}
-        onClick={() => {
+        blocked={inUse ? 'In use' : null}
+        busy={busy}
+        onFinish={() => {
           onPick(value);
         }}
       />

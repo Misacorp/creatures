@@ -5,6 +5,7 @@ import { onDrillKey } from '../ui/drill-keys';
 import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
 import { ActionButton } from '../ui/ActionButton';
+import { WizardFooter } from '../ui/Wizard';
 import { MakeCard, makeFooter } from './MakeCard';
 import { panelFrame, type Frame } from './PanelFrame';
 import { PickCard } from './PickCard';
@@ -101,7 +102,8 @@ export function SpotPicker({
     );
   }
 
-  // The step's one main action, pinned under it: gold for placing, moving or making; the quiet "Empty the spot" is never gold.
+  // The step's one main action, pinned under it (`WizardFooter`): gold for placing, moving or making; the quiet "Empty the spot" is never
+  // gold, so it stays a quiet `ActionButton`.
   const footer = (() => {
     switch (choice.kind) {
       case 'empty':
@@ -121,12 +123,10 @@ export function SpotPicker({
       case 'free':
         if (choice.here) return null;
         return (
-          <ActionButton
-            wide
-            large
+          <WizardFooter
             label="Place here"
-            disabled={busy}
-            onClick={() => {
+            busy={busy}
+            onFinish={() => {
               onPlace(choice.id);
             }}
           />
@@ -134,29 +134,24 @@ export function SpotPicker({
       case 'placed':
         // Every copy stands in a spot already: choosing it takes it from there (the host empties that spot, then places it here).
         return (
-          <ActionButton
-            wide
-            large
-            label="Move here"
-            detail={
+          <WizardFooter
+            label={
               placedIn?.[choice.id] === undefined
-                ? undefined
-                : `From the ${placedIn[choice.id] ?? ''}`
+                ? 'Move here'
+                : `Move here from the ${placedIn[choice.id] ?? ''}`
             }
-            disabled={busy}
-            onClick={() => {
+            busy={busy}
+            onFinish={() => {
               onPlace(choice.id);
             }}
           />
         );
       case 'blueprint':
         return (
-          <ActionButton
-            wide
-            large
+          <WizardFooter
             label="Make"
-            disabled={busy}
-            onClick={() => {
+            busy={busy}
+            onFinish={() => {
               setDrill('make');
             }}
           />

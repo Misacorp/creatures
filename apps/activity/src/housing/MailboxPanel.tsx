@@ -2,7 +2,7 @@ import { type OwnHouseView } from '@creatures/game';
 import { useState } from 'preact/hooks';
 import { Alert } from '../ui/Alert';
 import { acornCount } from '../resource-count';
-import { ActionButton } from '../ui/ActionButton';
+import { WizardFooter } from '../ui/Wizard';
 import { CountBadge } from '../ui/CountBadge';
 import { GameIcon } from '../ui/GameIcon';
 import { panelFrame, type Frame } from './PanelFrame';
@@ -100,13 +100,12 @@ export function MailboxPanel({ mailbox, busy, onCollect, frame = panelFrame }: M
       )}
     </div>,
     rows.length > 0 ? (
-      <ActionButton
-        wide
-        large
+      <WizardFooter
         label="Collect all"
-        cost={[acornCount(mailbox.acorns)]}
-        disabled={busy || mailbox.acorns === 0}
-        onClick={collect}
+        badge={<CountBadge {...acornCount(mailbox.acorns)} size="inline" />}
+        blocked={mailbox.acorns === 0 ? 'No Acorns to collect.' : null}
+        busy={busy}
+        onFinish={collect}
       />
     ) : null,
   );

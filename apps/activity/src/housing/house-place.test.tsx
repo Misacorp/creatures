@@ -127,8 +127,7 @@ describe('the House place on sample data', () => {
     const plant = first(byName(p.root, 'button', /^Cosy Plant, placed elsewhere/));
     p.click(plant);
     await settle(p);
-    expect(visibleText(p.root)).toContain('From the Hearth');
-    p.click(first(byName(p.root, 'button', /^Move here/)));
+    p.click(first(byName(p.root, 'button', /^Move here from the Hearth/)));
     await settle(p);
     // One request (a bed would take its sleeper along): the piece, where it goes and where it stood.
     expect(placeCalls).toHaveLength(1);

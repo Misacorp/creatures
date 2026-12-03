@@ -2,10 +2,10 @@ import type { HousePay, HouseView, OwnHouseView } from '@creatures/game';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { PlaceRow } from '../valley/PlacesList';
-import { ActionButton } from '../ui/ActionButton';
+import { WizardFooter } from '../ui/Wizard';
+import { joinSay, type Say, type ShortOf } from '../resource-count';
 import { panelFrame, type Frame } from './PanelFrame';
 import { Alert } from '../ui/Alert';
-import { ShortOfLine } from '../ui/CountBadge';
 import { GameIcon } from '../ui/GameIcon';
 import { PipRow } from '../ui/PipRow';
 import { RecipeCard } from '../ui/RecipeCard';
@@ -43,8 +43,8 @@ function PartPips({ total, paid, name }: { total: number; paid: number; name: st
 
 /**
  * One part's page: its picture, its pips (a first payment lights one) and what is still owed (have / need). "Pay in", which takes
- * what the player holds up to the price, is the drawer's pinned action (the panel's footer); with nothing to pay in there is no
- * button, and what the player has against what the first line costs is said instead.
+ * what the player holds up to the price, is the drawer's pinned action (the panel's footer); with nothing to pay in the button is
+ * disabled and what the player has against what the first line costs is said above it.
  */
 function PartPage({ card, preview }: { card: PartCard; preview: ComponentChildren }) {
   return (
@@ -52,17 +52,21 @@ function PartPage({ card, preview }: { card: PartCard; preview: ComponentChildre
       <p class="hp-part-line">{card.line}</p>
       {preview}
       <PartPips total={card.lines.total} paid={card.lines.paid} name={card.name} />
-      <RecipeCard inputs={card.inputs} outputs={[]} actionLabel="Pay in" compact onStart={noop} />
-      {card.short !== null && (
-        <p class="reason" role="status">
-          <ShortOfLine short={card.short} />
-        </p>
-      )}
+      <RecipeCard inputs={card.inputs} outputs={[]} compact />
     </section>
   );
 }
 
-function noop(): void {}
+/** "You have [3]; this costs [10]." as the footer's reason. */
+function shortSay(short: ShortOf): Say {
+  return [
+    'You have ',
+    ...joinSay(short.have, ' and '),
+    '; this costs ',
+    ...joinSay(short.cost, ' and '),
+    '.',
+  ];
+}
 
 /** A part that cannot be built yet, as a goal: its picture, what it needs first (in place of "Pay in"), and its price. */
 function LockedPage({ part, preview }: { part: LockedPart; preview: ComponentChildren }) {
@@ -71,16 +75,7 @@ function LockedPage({ part, preview }: { part: LockedPart; preview: ComponentChi
       <p class="hp-part-line">{part.line}</p>
       {preview}
       <PartPips total={part.lines} paid={0} name={part.name} />
-      <RecipeCard
-        inputs={part.inputs}
-        outputs={[]}
-        actionLabel="Pay in"
-        compact
-        onStart={() => undefined}
-      />
-      <p class="reason" role="status">
-        {part.reason}
-      </p>
+      <RecipeCard inputs={part.inputs} outputs={[]} compact />
     </section>
   );
 }
@@ -111,18 +106,20 @@ export function BuildPanel({
   const lockedCard = shown === null ? undefined : locked.find((c) => c.id === shown);
   const picture = (id: string, size: 'row' | 'page'): ComponentChildren =>
     renderPreview?.(id, size) ?? <GameIcon icon={{ kind: 'glyph', id: 'house-nav' }} scale={3} />;
-  // The one gold action of the step: "Pay in", when something can be paid.
+  // The one gold action of the step, "Pay in", pinned: disabled with its reason above it when nothing can be paid (or the part waits
+  // on another).
   const footer =
-    card !== undefined && card.short === null ? (
-      <ActionButton
-        wide
-        large
+    card !== undefined ? (
+      <WizardFooter
         label="Pay in"
-        disabled={busy}
-        onClick={() => {
+        blocked={card.short === null ? null : shortSay(card.short)}
+        busy={busy}
+        onFinish={() => {
           onPay(card.id, card.pay);
         }}
       />
+    ) : lockedCard !== undefined ? (
+      <WizardFooter label="Pay in" blocked={lockedCard.reason} />
     ) : null;
   return frame(
     <div class="hp-panel hp-build">

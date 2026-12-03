@@ -3,7 +3,7 @@ import { CountBadge, type CountItem } from './CountBadge';
 /** One thing a recipe takes: its badge (the amount is the number needed) and how many the player has. */
 export type RecipeInput = CountItem & { amount: number; have: number };
 
-export interface RecipeCardProps {
+interface RecipeCardBase {
   /** What goes in, each with the amount needed and the amount held ("2 / 3"; short ones are marked). */
   inputs: readonly RecipeInput[];
   /** What comes out, as plain count badges. None: a payment into something (no arrow, no output). */
@@ -12,15 +12,26 @@ export interface RecipeCardProps {
   duration?: CountItem | undefined;
   /** Why it cannot start (missing inputs, level too low); null or absent when it can. Shown as text. */
   disabledReason?: string | null | undefined;
-  /** The words on the button ("Refine", "Recycle"). */
-  actionLabel: string;
-  /** Only the inputs, the arrow, the outputs and the time: no reason and no button (a preview above another picker). */
-  compact?: boolean;
   /** True while any action runs. */
   busy?: boolean | undefined;
-  /** The button was pressed (it is not called while disabled). */
-  onStart: () => void;
 }
+
+/**
+ * The card draws its own button ("Refine", "Recycle") unless it is `compact`: only the inputs, the arrow, the outputs and the time,
+ * no reason and no button (a preview above another picker, whose own footer holds the action), so a compact card needs neither
+ * `actionLabel` nor `onStart`.
+ */
+export type RecipeCardProps = RecipeCardBase &
+  (
+    | {
+        compact?: false;
+        /** The words on the button. */
+        actionLabel: string;
+        /** The button was pressed (it is not called while disabled). */
+        onStart: () => void;
+      }
+    | { compact: true; actionLabel?: string | undefined; onStart?: (() => void) | undefined }
+  );
 
 /**
  * "Combine one or more things into one or more other things": the inputs with have / need, an arrow, the
@@ -90,7 +101,7 @@ export function RecipeCard({
             class="primary"
             disabled={busy || reason !== null}
             onClick={() => {
-              if (!busy && reason === null) onStart();
+              if (!busy && reason === null) onStart?.();
             }}
           >
             {actionLabel}
