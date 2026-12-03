@@ -5677,6 +5677,30 @@ try {
       run,
     );
   const fairStall = (name) => sceneTarget(name);
+  /** No two chips' boxes intersect: each box is the chip's own, widened to its 44 px tap box (the `::before`) where it has one. */
+  const expectNoChipOverlap = async (chips, what) => {
+    const boxes = await chips.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const b = getComputedStyle(el, '::before');
+        const w = Math.max(r.width, b.content === 'none' ? 0 : Number.parseFloat(b.width) || 0);
+        const h = Math.max(r.height, b.content === 'none' ? 0 : Number.parseFloat(b.height) || 0);
+        const cx = r.x + r.width / 2;
+        const cy = r.y + r.height / 2;
+        return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+      }),
+    );
+    if (boxes.length < 2) throw new Error(`${what}: only ${String(boxes.length)} chips`);
+    for (let i = 0; i < boxes.length; i += 1)
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const [a, b] = [boxes[i], boxes[j]];
+        // Half a pixel of rounding is no overlap.
+        if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5)
+          throw new Error(
+            `${what}: chips ${String(i)} and ${String(j)} overlap ${JSON.stringify(boxes)}`,
+          );
+      }
+  };
   const fairIn = (eventId) => page.locator(`.fg-stall[data-event="${eventId}"] .vy-creature`);
   const fairCount = (eventId, n) =>
     page.waitForFunction(
@@ -5759,10 +5783,13 @@ try {
       await waitFor(rightPanel.getByText('A giant watermelon is rolling down the hill'));
       await page.waitForTimeout(300);
       await shot('fair-stall-drawer');
+      // The favour chips keep their own hit boxes (the drawn chip, or its 44 px tap box on a phone): no two intersect.
+      await expectNoChipOverlap(rightPanel.locator('.ge-favour'), 'the favours of Melon Run');
       await rightPanel.locator('button.ge-slot').first().click();
       await waitFor(rightPanel.locator('[role="option"]'));
       await waitFor(rightPanel.locator('.ps-step .drill-back'));
       await shot('fair-stall-picker');
+      await expectNoChipOverlap(rightPanel.locator('.ge-favour'), 'the favours in the picker');
       // Back returns to the event; the slot again, then a creature enters.
       await rightPanel.locator('.ps-step .drill-back').first().click();
       await waitFor(rightPanel.locator('button.ge-slot'));
