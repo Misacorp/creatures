@@ -31,7 +31,7 @@ export function houseTrayMark(
   const badge = trayBadge(c, input);
   if (c.id === hand.picked) {
     return {
-      state: 'picked',
+      state: 'hand',
       label: `${badge.label} In hand. Tap a bed to put it to bed, or tap it again to put it down.`,
       mark: (
         <span class="vy-mark vy-mark-say">

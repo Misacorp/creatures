@@ -1058,6 +1058,7 @@ export function HousePlace({
               filterBusy
               drag={drop.drag}
               marks={trayMarks}
+              picked={picked}
               live={
                 pickedCreature === undefined
                   ? undefined

@@ -22,7 +22,7 @@ afterEach(() => {
 
 const base = homeInput('busy', true).creatures[0];
 
-function drawWith(mark: TrayMark | undefined): Page {
+function drawWith(mark: TrayMark | undefined, picked?: boolean): Page {
   if (base === undefined) throw new Error('no creature');
   const p = createPage();
   page = p;
@@ -33,6 +33,7 @@ function drawWith(mark: TrayMark | undefined): Page {
       index={0}
       onPick={() => undefined}
       mark={mark}
+      {...(picked === undefined ? {} : { picked })}
     />,
   );
   return p;
@@ -67,5 +68,20 @@ describe('the tray marks of a screen', () => {
     const p = drawWith(undefined);
     expect(byClass(p.root, 'vy-mon-board')).toHaveLength(0);
     expect(byClass(p.root, 'vy-mon-out')).toHaveLength(0);
+  });
+
+  it('picked is the ring class and aria-pressed, only when it is given', () => {
+    const on = drawWith(undefined, true);
+    const [btn] = byClass(on.root, 'vy-mon');
+    expect(btn?.getAttribute('class')).toContain('vy-mon-picked');
+    expect(btn?.getAttribute('aria-pressed')).toBe('true');
+    on.unmount();
+    const off = drawWith(undefined, false);
+    const [other] = byClass(off.root, 'vy-mon');
+    expect(other?.getAttribute('class')).not.toContain('vy-mon-picked');
+    expect(other?.getAttribute('aria-pressed')).toBe('false');
+    off.unmount();
+    const none = drawWith(undefined);
+    expect(byClass(none.root, 'vy-mon')[0]?.hasAttribute('aria-pressed')).toBe(false);
   });
 });

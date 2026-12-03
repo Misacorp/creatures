@@ -10,7 +10,7 @@ const nobody = { picked: null, asleepIn: () => null };
 
 describe('the House tray marks', () => {
   it('marks the creature in hand and the one asleep, with where', () => {
-    expect(houseTrayMark(base, input, { ...nobody, picked: base.id }).state).toBe('picked');
+    expect(houseTrayMark(base, input, { ...nobody, picked: base.id }).state).toBe('hand');
     const asleep = houseTrayMark(base, input, { picked: null, asleepIn: () => 'Loft' });
     expect(asleep.state).toBe('resting');
     expect(asleep.label).toContain('Asleep in the Loft');
