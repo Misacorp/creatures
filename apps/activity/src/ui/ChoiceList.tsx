@@ -1,5 +1,4 @@
 import type { ComponentChildren, Ref } from 'preact';
-import { CheckMark } from './CheckMark';
 import { InUseMark } from './InUseMark';
 import { LockIcon } from './Slot';
 
@@ -39,8 +38,8 @@ export function ChoiceButton({
   onClick: () => void;
   class?: string;
   /**
-   * The choice that is picked now (a picker that shows what is saved): a gold ring and a check after the name,
-   * and `aria-pressed` for assistive technology. Leave it out where the choices are actions, not a pick.
+   * The choice that is picked now (a draft not yet sent, or the page being viewed): the gold ring only (`--ring-picked`), and
+   * `aria-pressed`. What is saved or in use is `inUse`, not this. Leave it out where the choices are actions, not a pick.
    */
   selected?: boolean;
   /**
@@ -64,12 +63,6 @@ export function ChoiceButton({
       <strong>
         {label}
         {locked && <LockIcon class="choice-lock" />}
-        {selected === true && (
-          <span class="choice-check">
-            {' '}
-            <CheckMark />
-          </span>
-        )}
       </strong>
       {line !== undefined && (
         <>

@@ -431,7 +431,7 @@ export function DestinationPanel({
                 )
               }
               line={KIT_INFO[kind].line}
-              selected={current}
+              inUse={current}
               disabled={busy}
               onClick={() => {
                 if (!owned) {
@@ -449,7 +449,7 @@ export function DestinationPanel({
         <ChoiceButton
           label="No kit"
           line="Nothing packed. Switching kit costs nothing."
-          selected={editing?.kit === null}
+          inUse={editing?.kit === null}
           disabled={busy}
           onClick={() => {
             if (editSeat === null) return;
@@ -623,7 +623,7 @@ export function DestinationPanel({
                   key={row.id}
                   label={row.name}
                   line={row.closed ?? row.line}
-                  selected={destinationId === row.id}
+                  inUse={destinationId === row.id}
                   disabled={busy || row.closed !== null}
                   onClick={() => {
                     if (editSeat === null || row.id === destinationId) return;
