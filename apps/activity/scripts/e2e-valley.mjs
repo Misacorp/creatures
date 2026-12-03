@@ -4835,6 +4835,7 @@ try {
         if ((await lecternAway.count()) !== 1)
           throw new Error('the lectern does not say there is no teacher');
         if ((await schoolSeats().count()) > 0) throw new Error('a seat to use with no teacher');
+        await expectCentred('school', 'the School with no teacher');
         await shot('school-away');
         await sceneTarget('The graduation stage').click();
         await waitFor(rightPanel.getByText('No teacher at the School right now.'));
