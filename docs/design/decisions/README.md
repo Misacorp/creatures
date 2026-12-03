@@ -516,8 +516,9 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 House drawers: WizardFooter footers, the valley's creature drawer and sleeper
 - 2026-12-03 House beds are seats of the creature tray
-- 2026-12-03 One House: the canvas everywhere, one pinned action per step
+- 2026-12-03 One House: the canvas everywhere, one pinned action per step (amended)
 - 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row

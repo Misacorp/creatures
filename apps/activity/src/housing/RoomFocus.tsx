@@ -213,6 +213,9 @@ function setNameOf(pieceId: string): string | null {
   return set?.name ?? null;
 }
 
+/** Where a bed's plate sits, scene pixels down from the top of its box: clear of the bed's frame under the sleeper. */
+const BED_PLATE_AT = 22;
+
 /** The light level (0 to 3) under a scene pixel. */
 function levelAt(levels: Uint8Array | null, width: number, x: number, y: number): 0 | 1 | 2 | 3 {
   const v = levels?.[Math.floor(y) * width + Math.floor(x)] ?? 0;
@@ -684,6 +687,8 @@ export function RoomFocus({
                         : { name: info?.name ?? '', level: mate.creature.level }
                     }
                     emptyPlate="Sleeper"
+                    // Under the bed, not over the sleeper lying on it (the seat's default plate sits just under the 16 px box).
+                    plateAt={BED_PLATE_AT}
                     seat={bedSeat(roomId, bed.spotId)}
                     over={seats.over}
                     labels={{
