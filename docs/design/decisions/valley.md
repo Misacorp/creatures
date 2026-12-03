@@ -4,6 +4,22 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: Valley clusters centre on what is drawn; a small tile's select square scales with it
+
+ID: `2026-12-03-valley-clusters-centre-on-what-is` · Status: current
+
+**Decision.** A place centres the things that are drawn, not the room it reserves for things that may come:
+
+- The Forge's short room (the Discord pop-out) centres on its floor up to the finished crate, and widens to the sealed crate only while that crate is drawn (`interiorLayout(…, sealed)`). The room slides a few pixels when the first sealed piece arrives or the crate is emptied.
+- The School's "No teacher" cue stands at the yard's middle while no lectern is drawn.
+- A plate the pan hid at the stage edge is drawn again once the last drawer closes.
+- On phones the Fairground's favour chips sit one tap box apart.
+- A bag tile's select box is at most 40% of the tile. Its phone tap square is the box plus 8 px, capped at 40 px, so it always ends before the tile's middle; a tap there opens the item.
+
+The valley e2e guards each of these: clusters centred, no chip tap boxes overlapping, plates kept, and a tile tap opens the item.
+
+**Reasoning.** The audit found the Forge 62 px left of centre at the pop-out (the span always kept room for a crate that is usually not there) and the empty School 24 px right (an invisible cue at a lectern that is not drawn). A rare small slide is better than an off-centre room every visit. The bag's 40 px square reached the middle of a 72 px tile on a 412 px phone, against Misa's 2026-10-28 rule that a tap in the middle opens the tile.
+
 ## 2026-12-02: A place's drop rule is one pure table, and the project board has one host
 
 ID: `2026-12-02-a-place-s-drop-rule-is` · Status: current

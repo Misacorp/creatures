@@ -23,7 +23,7 @@
 /*
   The checkbox (ui/SelectCheck.tsx) in the tile's top left corner: on hover or focus for a mouse, on every tile while
   selecting (empty, or with the pixel check and a gold edge on a chosen tile). It is a plain square (hard pixel edges)
-  drawn at 24 px in a button only a little larger, 32 px (Misa, 2026-10-28: 44 px took too much of the tile on a phone).
+  drawn at 24 px in a button only a little larger, up to 32 px (Misa, 2026-10-28: 44 px took too much of the tile on a phone).
 */
 .select-check {
   position: absolute;
