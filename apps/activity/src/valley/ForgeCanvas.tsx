@@ -232,7 +232,7 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       const anvil = visit.anvils.find((a) => a.id === right.anvilId);
       rightPanel = {
         title: anvil === undefined ? 'Anvil' : anvilName(visit, anvil),
-        wizard: true,
+        closeOnly: true,
         returnFocusTo: from,
         backLabel: 'to the forge',
         onClose: () => {
@@ -262,7 +262,7 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
     } else if (right.kind === 'buy') {
       rightPanel = {
         title: 'The forge',
-        wizard: true,
+        closeOnly: true,
         returnFocusTo: from,
         onClose: () => {
           closeRight();
@@ -290,7 +290,7 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       };
       rightPanel = {
         title: anvil === undefined ? 'Order' : anvilName(visit, anvil),
-        wizard: true,
+        closeOnly: true,
         // Back from the order's first step goes to the anvil it was opened from: that Back stays.
         keepBack: back !== null,
         returnFocusTo: from,
@@ -408,7 +408,7 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
           />,
         ),
         // The board's head is the title and the X whether it shows the list or a step (the step has its own Back).
-        wizard: true,
+        closeOnly: true,
       };
     }
   }

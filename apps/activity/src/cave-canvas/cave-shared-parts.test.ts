@@ -60,7 +60,7 @@ describe('the creature drawers use the shared panels', () => {
   it("shows a drawer's head (title and X) on a phone's first step, in both canvases", () => {
     for (const file of ['raid-canvas/RaidCanvas.tsx', 'cave-canvas/CaveCanvas.tsx']) {
       const src = read(file);
-      expect(src, file).toContain('wizard: true');
+      expect(src, file).toContain('closeOnly: true');
       expect(src, file).not.toContain('pickerOpen');
     }
   });

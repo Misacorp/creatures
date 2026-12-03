@@ -224,7 +224,7 @@ export function SchoolCanvas({
   let rightPanel: CanvasPanel | null = null;
   if (right !== null) {
     const base = {
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: words.back,
       onClose: drawers.closeRight,

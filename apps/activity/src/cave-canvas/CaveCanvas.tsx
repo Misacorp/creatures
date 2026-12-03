@@ -387,7 +387,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: true,
+          closeOnly: true,
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };
@@ -398,7 +398,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: leftTitle(left.panel),
           children: <LeftPanelBody ctx={ctx} panel={left.panel} />,
           onClose: drawers.closeLeft,
-          wizard: true,
+          closeOnly: true,
           returnFocusTo: left.from,
           backLabel: 'to the cave',
         };

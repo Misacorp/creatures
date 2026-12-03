@@ -89,7 +89,7 @@ export interface CanvasPanel {
    * go back to): a phone's page then draws the drawer's head, the title and the X, as a drawer does, not a Back that would only repeat
    * the X (Misa, 2026-11-15). Leave it off for a body that is a drill-in with a Back to somewhere.
    */
-  wizard?: boolean;
+  closeOnly?: boolean;
   /** The scene's button that opened it: a keyboard user gets the focus back there when the panel goes. */
   returnFocusTo?: Opener | null;
   /** What a phone's Back says it goes back to, said only to screen readers ("to the Forge"). */
@@ -187,7 +187,7 @@ function Page({
       tabIndex={-1}
       onKeyDown={closeOnEscape(panel)}
     >
-      {panel.wizard === true ? (
+      {panel.closeOnly === true ? (
         // The drawer's head on a phone too: the title and the X (the first step's Back would only repeat the HUD's back arrow).
         <div class="side-panel-head pc-page-head">
           <h2 class="pc-page-title">{panel.title}</h2>

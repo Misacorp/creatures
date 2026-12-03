@@ -67,7 +67,7 @@ describe('PlaceCanvas', () => {
   });
 
   it('a phone: a wizard panel’s page has the drawer’s head, the title and an X (a Back goes only where keepBack says)', () => {
-    const wizard: CanvasPanel = { ...panel('Anvil 1'), wizard: true };
+    const closeOnly: CanvasPanel = { ...panel('Anvil 1'), closeOnly: true };
     const p = draw(false, null, wizard);
     const head = byClass(p.root, 'pc-page-head')[0];
     expect(head).toBeDefined();

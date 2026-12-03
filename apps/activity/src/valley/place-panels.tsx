@@ -151,7 +151,7 @@ export function projectBoardPanel(
   return {
     title: 'Project board',
     // The board's own steps (give, the plaque, the collection) have their Back: the panel's head is the title and the X, as every wizard's.
-    wizard: true,
+    closeOnly: true,
     returnFocusTo: from,
     onClose,
     children: <ProjectBoardBody place={place} {...board} />,

@@ -223,7 +223,7 @@ export function PaddockCanvas({
         title: creatureName(one),
         // The page is the drawer's first step: only the X closes it (a phone's page draws the X head, `wizard`) and the page draws no Back;
         // a deeper step (gear, evolve) keeps its own Back to the page.
-        wizard: true,
+        closeOnly: true,
         returnFocusTo: right.from,
         backLabel: words.back,
         onClose: drawers.closeRight,
@@ -256,7 +256,7 @@ export function PaddockCanvas({
   } else if (right?.kind === 'helper' && post !== undefined) {
     rightPanel = {
       title: words.drawer,
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       onClose: drawers.closeRight,
       children: (
