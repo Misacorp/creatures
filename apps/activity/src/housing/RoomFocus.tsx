@@ -34,11 +34,12 @@ import {
   type SceneSpot,
 } from './house-scene';
 import { levelMap } from './house-light';
+import { sleeperPalette } from './sleeper-light';
+import { CreatureFigure } from '../ui/CreatureFigure';
 import { useHousePhase } from './house-phase';
 import { displayText, itemName, SPOT_NAMES, spotLabel } from './house-text';
 import { bedSeat } from './bed-seats';
 import { boxVars, HOUSE_DRAWING, SceneLayer } from './HouseScene';
-import { SleeperFigure } from './SleeperFigure';
 import {
   floorMark,
   markBox,
@@ -219,7 +220,7 @@ function levelAt(levels: Uint8Array | null, width: number, x: number, y: number)
 }
 
 /**
- * A housemate asleep in its bed (`SleeperFigure`: eyes shut, breathing, in the room's light). In a visit it is a creature button that
+ * A housemate asleep in its bed (`CreatureFigure` held shut-eyed, breathing, in the room's light). In a visit it is a creature button that
  * opens the creature popover; in your own house it is only the picture, and the bed's seat (`SeatTarget`) over it is what is tapped.
  */
 function Sleeper({
@@ -241,8 +242,19 @@ function Sleeper({
   asButton: boolean;
 }) {
   const info = housemateInfo(mate.housemate, owner);
+  const sleeper = mate.housemate.creature;
+  // The creature as everywhere (`CreatureFigure`), eyes held shut, breathing, in the light of the room.
   const picture = (
-    <SleeperFigure creature={mate.housemate.creature} scale={scale} phase={phase} level={level} />
+    <span class="house-lies">
+      <CreatureFigure
+        creature={sleeper}
+        scale={scale}
+        bob
+        life
+        hold={{ blink: true }}
+        palette={sleeperPalette(sleeper, phase, level)}
+      />
+    </span>
   );
   return (
     <div

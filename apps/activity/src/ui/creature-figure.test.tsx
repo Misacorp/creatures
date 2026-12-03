@@ -41,6 +41,17 @@ describe('the creature figure', () => {
     expect(figureLook({ species: 'splashet' }, undefined).palette).toBeUndefined();
   });
 
+  it('hands a held frame of the life straight to the sprite (a sleeper’s shut eyes), and nothing otherwise', () => {
+    const held = CreatureFigure({
+      creature: { species: 'splashet' },
+      life: true,
+      hold: { blink: true },
+    });
+    expect(held?.props.hold).toEqual({ blink: true });
+    const free = CreatureFigure({ creature: { species: 'splashet' }, life: true });
+    expect(free?.props.hold).toBeUndefined();
+  });
+
   it('draws the sprite with the worn gear, and the bare one with none', () => {
     const base = gearContent.bases[0];
     if (base === undefined) throw new Error('no gear');
