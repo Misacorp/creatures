@@ -818,10 +818,10 @@ function setPieces(gear, creatures) {
 
 /** What opens beside the list on a wide window shows no Back head and no Prev / Next row; on a phone the card has both. */
 const CARD_BESIDE = {
-  absent: ['.pc-side .ps-step .drill-head', '.pc-side .ps-step .ps-flip'],
+  absent: ['.pc-side .ps-step .drill-head', '.pc-side .ps-step .drill-head .flip-nav-compact'],
 };
 const CARD_IN_PLACE = {
-  present: ['.pc-page .ps-step .drill-head', '.pc-page .ps-step .ps-flip'],
+  present: ['.pc-page .ps-step .drill-head', '.pc-page .ps-step .drill-head .flip-nav-compact'],
 };
 const WIDE = ['desktop', 'hd'];
 const NARROW = ['phone-360', 'phone-412', 'popout'];

@@ -496,24 +496,28 @@ export function measure(opts) {
           rect: round(cluster),
         });
     }
-    for (const sel of opts.centred ?? []) {
-      const el = document.querySelector(sel);
-      if (el === null || !visible(el)) {
+    for (const entry of opts.centred ?? []) {
+      // One selector, or several whose parts make one cluster (a boss beside its board): the cluster is centred as one box.
+      const sels = Array.isArray(entry) ? entry : [entry];
+      const sel = sels.join(' + ');
+      const parts = sels
+        .map((one) => document.querySelector(one))
+        .filter((el) => el !== null && visible(el));
+      const el = parts[0] ?? null;
+      if (el === null) {
         // Hidden under a phone's page or a layer: nothing to centre.
         if (pages.length === 0 && layer === null)
           bad.push({ what: sel, detail: 'not on the screen', rect: null });
         continue;
       }
-      const r = rectOf(el);
-      // Centred in what the open drawers leave clear.
-      const left = Math.max(
-        0,
-        ...sides.filter((s) => s.matches('.pc-left')).map((s) => rectOf(s).r),
-      );
-      const right = Math.min(
-        vw,
-        ...sides.filter((s) => s.matches('.pc-right')).map((s) => rectOf(s).x),
-      );
+      const boxes = parts.map(rectOf);
+      const left0 = Math.min(...boxes.map((b) => b.x));
+      const right0 = Math.max(...boxes.map((b) => b.r));
+      const r = { x: left0, w: right0 - left0 };
+      // In the middle of the scene's own room: a drawer lies over the scene, which holds still (it is not re-centred in
+      // what the drawer leaves clear).
+      const left = stage === null ? 0 : stage.x;
+      const right = stage === null ? vw : stage.r;
       const off = r.x + r.w / 2 - (left + right) / 2;
       if (Math.abs(off) > Math.max(8, (right - left) * 0.02))
         bad.push(

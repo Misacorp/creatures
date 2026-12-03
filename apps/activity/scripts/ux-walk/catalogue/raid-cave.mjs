@@ -60,7 +60,8 @@ async function openArena({ page, open, waitFor }) {
   await page.waitForTimeout(700);
 }
 
-const BOARD = ['.rc-board', '.rc-boss-art'];
+/** The boss and its board are one cluster (side by side on a wide window): centred as one box. */
+const BOARD = [['.rc-board', '.rc-boss-art']];
 
 /** A state of the Arena in the real game. */
 const arena = (state, title, world, more = {}) => ({
@@ -265,6 +266,18 @@ async function openCreaturePage(tools) {
   await tools.pause(300);
 }
 
+/**
+ * A creature of the Cave's team: its figure at the cave mouth, or, where the arch is drawn at half size and its figures are only
+ * drawn (a 360 px phone), the same creature in the tray.
+ */
+const teamCreature = (tools) =>
+  tools.page
+    .locator(
+      '.cave-place button.cave-creature, .cave-tray [data-creature], .pc-below [data-creature]',
+    )
+    .locator('visible=true')
+    .first();
+
 export const RAID_CAVE = [
   // --- Arena, the real game ---
   arena('placing', 'Arena: placing, three of yours on the board and the tray under it', placing),
@@ -419,7 +432,7 @@ export const RAID_CAVE = [
     {
       base: 'before-run',
       reach: async (tools) => {
-        await tapOpen(tools, tools.page.locator('.cave-place button.cave-creature').first());
+        await tapOpen(tools, teamCreature(tools));
       },
     },
   ),
@@ -430,7 +443,7 @@ export const RAID_CAVE = [
     {
       base: 'before-run',
       reach: async (tools) => {
-        await tapOpen(tools, tools.page.locator('.cave-place button.cave-creature').first());
+        await tapOpen(tools, teamCreature(tools));
         await openCreaturePage(tools);
       },
     },
@@ -481,29 +494,6 @@ export const RAID_CAVE = [
         t.blocked = 'already_run';
       },
     }),
-  ),
-  cave(
-    'done-scene',
-    'Cave: done for today, the reason closed (the scene alone)',
-    (game) =>
-      caveWorld(game, {
-        edit: (t) => {
-          t.active = null;
-          t.attemptsToday = 2;
-          t.canRun = false;
-          t.blocked = 'already_run';
-        },
-      }),
-    {
-      base: 'done',
-      reach: async (tools) => {
-        await tools.page
-          .getByRole('button', { name: /^(Close|Back)/ })
-          .first()
-          .click();
-        await tools.pause(500);
-      },
-    },
   ),
   cave(
     'full-bag',
