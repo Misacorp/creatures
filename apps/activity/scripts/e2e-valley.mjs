@@ -5532,7 +5532,7 @@ try {
   );
 
   // The House's tab of the Collection group (the valley off): the same canvas, in a box as high as the window leaves, no page scroll.
-  scenario(
+  await scenario(
     'the House tab with the valley off is the same canvas in a bounded box',
     () => {
       const samples = houseSamples;
