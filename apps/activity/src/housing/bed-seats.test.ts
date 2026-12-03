@@ -65,7 +65,14 @@ describe('a sleeper’s colours', () => {
       (id) => shinyPalette(id) !== undefined,
     );
     expect(shinyOne).toBeDefined();
-    const plain = figureLook({ species: shinyOne ?? '', shiny: false }, undefined, sleeperTint('night', 3)).palette;
-    expect(figureLook({ species: shinyOne ?? '', shiny: true }, undefined, sleeperTint('night', 3)).palette).not.toEqual(plain);
+    const plain = figureLook(
+      { species: shinyOne ?? '', shiny: false },
+      undefined,
+      sleeperTint('night', 3),
+    ).palette;
+    expect(
+      figureLook({ species: shinyOne ?? '', shiny: true }, undefined, sleeperTint('night', 3))
+        .palette,
+    ).not.toEqual(plain);
   });
 });

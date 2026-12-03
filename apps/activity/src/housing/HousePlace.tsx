@@ -153,7 +153,6 @@ export interface HousePlaceProps {
   overview?: boolean;
 }
 
-
 const NO_TAGS: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> = {
   loungerId: null,
   loungeXp: {},
