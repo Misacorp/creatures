@@ -401,6 +401,8 @@
   width: var(--mouth-w);
   height: calc(var(--mouth-h) + 1.75rem);
   margin-top: 0.25rem;
+  /* Over the map's box, which starts under it: the Enter plate's 44 px tap (`tap-44`) reaches past the plate into that box. */
+  z-index: 2;
 }
 
 .cave-mouth.drop-over,
