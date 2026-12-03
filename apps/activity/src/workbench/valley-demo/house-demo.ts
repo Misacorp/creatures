@@ -6,7 +6,13 @@
  */
 import type { RoomPhase } from '@creatures/game';
 import type { HouseApi } from '../../housing/house-api-context';
-import { sampleCatalogue, sampleHouse, sampleList, sampleOwn } from '../../housing/house-sample';
+import {
+  sampleCatalogue,
+  sampleGuestbook,
+  sampleHouse,
+  sampleList,
+  sampleOwn,
+} from '../../housing/house-sample';
 import { ESTATE, HUT, sceneHouse, sceneOwn } from '../../housing/house-scene-sample';
 
 /** How the demo's house stands: not at all, a hut, a house a few weeks in, the whole estate, the estate in the evening or at night, and the page. */
@@ -17,6 +23,8 @@ export const DEMO_HOUSES = [
   'estate',
   'estate at twilight',
   'estate at night',
+  'a few weeks in, overview',
+  'estate, overview',
   'page: a few weeks in',
   'page: estate',
 ] as const;
@@ -50,7 +58,10 @@ export function sampleHouseApi(setting: string): HouseApi {
   const answer = own(setting);
   return {
     fetchOwnHouse: () => Promise.resolve(answer),
-    fetchHouse: () => Promise.resolve({ house: sceneHouse({ parts: ESTATE, housemates: 2 }) }),
+    fetchHouse: () =>
+      Promise.resolve({
+        house: { ...sceneHouse({ parts: ESTATE, housemates: 2 }), guestbook: sampleGuestbook() },
+      }),
     fetchHouses: () => Promise.resolve(sampleList()),
     fetchCatalogue: () => Promise.resolve(sampleCatalogue()),
     buildPart: NOT_HERE,

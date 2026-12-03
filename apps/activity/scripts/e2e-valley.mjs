@@ -5015,16 +5015,48 @@ try {
     async () => {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
-      await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
       await page.waitForTimeout(400);
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
-      if ((await page.locator('.hc-root .vy-row, .vy-house').count()) > 0)
+      if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
         throw new Error('the House still has its rows');
       // No focus ring: the keyboard sees the gold arrow on a room, a mouse click leaves nothing.
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
+      {
+        const overlaps = await page.evaluate(() => {
+          const plates = [...document.querySelectorAll('.house-scene .cv-plate')]
+            .filter((p) => p.getAttribute('data-clipped') === null)
+            .map((p) => [p.textContent, p.getBoundingClientRect()]);
+          const found = [];
+          for (let i = 0; i < plates.length; i += 1)
+            for (let j = i + 1; j < plates.length; j += 1) {
+              const [a, b] = [plates[i][1], plates[j][1]];
+              if (
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+              )
+                found.push(`${plates[i][0]} / ${plates[j][0]}`);
+            }
+          return found;
+        });
+        if (overlaps.length > 0) throw new Error(`plates overlap: ${overlaps.join(', ')}`);
+        // Every fixture's plate is whole inside the scene (the mailbox's once sat under the strip below it).
+        const cut = await page.evaluate(() => {
+          const view = document.querySelector('.house-scene .house-view')?.getBoundingClientRect();
+          if (view === undefined) return ['no view'];
+          return [...document.querySelectorAll('.house-scene .house-fixture .cv-plate')]
+            .filter((p) => {
+              const r = p.getBoundingClientRect();
+              return r.bottom > view.bottom + 1 || r.top < view.top - 1;
+            })
+            .map((p) => p.textContent);
+        });
+        if (cut.length > 0) throw new Error(`a fixture's plate is cut off: ${cut.join(', ')}`);
+      }
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -5039,20 +5071,280 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A room fills the stage at a whole scale; its looks are the strip under it.
       await room.first().click();
-      await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
       await page.waitForTimeout(300);
-      const box = await page.locator('.house-focus').first().boundingBox();
-      const stage = await page.locator('.house-focus .house-stage').first().boundingBox();
-      if (box === null || stage === null) throw new Error('no room on screen');
-      if (stage.width < box.width * 0.6 && stage.height < box.height * 0.6)
-        throw new Error(
-          `the room does not fill the stage: ${String(stage.width)}x${String(stage.height)} in ${String(box.width)}x${String(box.height)}`,
-        );
       if ((await page.locator('.hc-stage .house-chips').count()) > 0)
         throw new Error('the look chips are inside the stage');
-      await waitFor(page.locator('.pc-below .house-chips'));
+      // The looks are behind one tool, not a bar under the scene.
+      if ((await page.locator('.pc-below .house-chips').count()) > 0)
+        throw new Error('the looks are a bar under the scene');
+      await waitFor(page.locator('.pc-tools button[aria-label^="Looks"]'));
       await expectNoScroll();
       await shot('house-room');
+      // Every room, not only the first, is on the stage when opened (a room on the ground floor and one high up).
+      {
+        await page.locator('.hc-stage .drill-back').first().click();
+        await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        const rooms = page.locator('.house-scene button.house-room').locator('visible=true');
+        const count = Math.min(await rooms.count(), 5);
+        for (let i = 0; i < count; i += 1) {
+          await page
+            .locator('.house-scene button.house-room')
+            .locator('visible=true')
+            .nth(i)
+            .click({ force: true });
+          await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+          await page.waitForTimeout(300);
+          const seen = await page.evaluate(() => {
+            const v = document.querySelector('.house-focus-view')?.getBoundingClientRect();
+            const r = document.querySelector('.house-stage')?.getBoundingClientRect();
+            if (v === undefined || r === undefined) return 0;
+            const w = Math.min(v.right, r.right) - Math.max(v.left, r.left);
+            const h = Math.min(v.bottom, r.bottom) - Math.max(v.top, r.top);
+            return (Math.max(0, w) * Math.max(0, h)) / (r.width * r.height);
+          });
+          if (seen < 0.5)
+            throw new Error(`room ${String(i)} is mostly off the stage (${String(seen)} seen)`);
+          await page.locator('.hc-stage .drill-back').first().click();
+          await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        }
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+      }
+      // The room fills the stage literally: the house goes on around it, so the picture reaches every edge of the stage, and the
+      // room never pans sideways.
+      {
+        const view = await page.locator('.house-focus .house-focus-view').first().boundingBox();
+        const around = await page.locator('.house-focus .house-around').first().boundingBox();
+        if (view === null || around === null) throw new Error('the room has no house around it');
+        if (
+          around.x > view.x + 1 ||
+          around.y > view.y + 1 ||
+          around.x + around.width < view.x + view.width - 1 ||
+          around.y + around.height < view.y + view.height - 1
+        )
+          throw new Error(
+            `the house around the room leaves a band: ${JSON.stringify(around)} in ${JSON.stringify(view)}`,
+          );
+        // The room is whole inside the stage: it never pans sideways.
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        // (A phone's room may overflow its stage by 8% of its width on each side: the house around it hides the bleed.)
+        // A phone draws a room at scale 2 or more; one too wide for the stage then pans sideways inside its view (`data-scroll`), never up
+        // or down.
+        const roomInfo = await page.evaluate(() => {
+          const f = document.querySelector('.house-focus');
+          const v = document.querySelector('.house-focus-view');
+          return {
+            scale: Number(f?.getAttribute('data-scale') ?? 0),
+            scrolls: f?.getAttribute('data-scroll') === 'yes',
+            scrollW: v?.scrollWidth ?? 0,
+            clientW: v?.clientWidth ?? 0,
+            scrollH: (v?.scrollHeight ?? 0) - (v?.clientHeight ?? 0),
+          };
+        });
+        if (width < 960 && roomInfo.scale < 2)
+          throw new Error(`a phone's room is drawn at scale ${String(roomInfo.scale)}`);
+        if (roomInfo.scrollH > 1)
+          throw new Error(`the room pans up and down by ${String(roomInfo.scrollH)} px`);
+        if (roomInfo.scrolls && roomInfo.scrollW <= roomInfo.clientW)
+          throw new Error('a room that should pan sideways cannot');
+        const bleed = room === null || roomInfo.scrolls ? 1e6 : room.width * 0.08 + 1;
+        if (
+          room === null ||
+          room.x < view.x - bleed ||
+          room.x + room.width > view.x + view.width + bleed
+        )
+          throw new Error(`the room does not fit the stage sideways: ${JSON.stringify(room)}`);
+        // Every spot is a target of at least 32 px each way, with exactly one plate.
+        for (const spot of await page.locator('.house-focus button.house-spot').all()) {
+          const box = await spot.boundingBox();
+          if (box === null) continue;
+          if (box.width < 31.5 || box.height < 31.5)
+            throw new Error(`a spot is only ${String(box.width)}x${String(box.height)} px`);
+          // On a phone no spot is cut by the stage (the room may overflow it a little at its edges, where only the house shows).
+          if (
+            width < 960 &&
+            !(await page.locator('.house-focus[data-scroll]').count()) &&
+            (box.x < view.x - 1 ||
+              box.x + box.width > view.x + view.width + 1 ||
+              box.y < view.y - 1 ||
+              box.y + box.height > view.y + view.height + 1)
+          )
+            throw new Error(`a spot is cut by the stage: ${JSON.stringify([box, view])}`);
+          if ((await spot.locator('.cv-plate').count()) !== 1)
+            throw new Error('a spot has not exactly one plate');
+        }
+      }
+      // A spot tapped with a mouse keeps its focus in the stage: Escape closes the drawer first, the room only on the next press.
+      {
+        // Spots overlap by design (the biggest lies lowest, a rug under a chair): tap one whose centre is its own.
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
+        await page.locator('.house-focus button.house-spot').nth(index).click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        if (width >= 960) {
+          // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
+          const pan = await page.evaluate(
+            () => document.querySelector('.pc-main')?.style.getPropertyValue('--pan') ?? '',
+          );
+          if (pan !== '0px' && pan !== '')
+            throw new Error(`the scene panned by ${pan} for a spot that was clear`);
+          // The room sits beside the drawer: the selected spot's box is whole and clear of it.
+          const drawerBox = await rightPanel.first().boundingBox();
+          const spotBox = await page
+            .locator('.house-focus button.house-spot')
+            .nth(index)
+            .boundingBox();
+          const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+          if (drawerBox === null || spotBox === null || room === null)
+            throw new Error('no drawer or spot to measure');
+          if (spotBox.x + spotBox.width > drawerBox.x + 1)
+            throw new Error('the open drawer covers the selected spot');
+          if (room.x + room.width > drawerBox.x + 12)
+            throw new Error(
+              `the open drawer covers the room: ${JSON.stringify([room, drawerBox])}`,
+            );
+        }
+        await page.keyboard.press('Escape');
+        await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
+        if ((await page.locator('.house-focus').count()) !== 1)
+          throw new Error('Escape closed the room with its drawer');
+      }
+      if (width >= 960) {
+        // Both drawers open (the Looks list on the left, a layer's choices on the right): the room stands in what they leave clear.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        if (l === null || r === null || room === null)
+          throw new Error('no drawers or room to measure');
+        if (room.x < l.x + l.width - 2 || room.x + room.width > r.x + 2)
+          throw new Error(`a drawer covers the room: ${JSON.stringify([l, room, r])}`);
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
+        }
+      }
+      // No two marks of empty spots meet (the smaller spot's mark is drawn, the bigger one's left out).
+      {
+        const meeting = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.house-focus .slot-mark')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left, r.top, r.right, r.bottom];
+          });
+          let n = 0;
+          for (let i = 0; i < boxes.length; i += 1)
+            for (let j = i + 1; j < boxes.length; j += 1) {
+              const [a, b] = [boxes[i], boxes[j]];
+              if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5)
+                n += 1;
+            }
+          return { marks: boxes.length, meeting: n };
+        });
+        if (meeting.marks === 0) throw new Error('the empty spots show no mark');
+        if (meeting.meeting > 0)
+          throw new Error(`${String(meeting.meeting)} marks of empty spots meet`);
+      }
+      // The keyboard sees the gold arrow on every spot, whether or not its plate is shown (empty ones included): the arrow is the
+      // spot's `::after`, so it must be drawn (a clip-path) and the cross of an empty spot must not use it.
+      {
+        await page.keyboard.press('Shift');
+        const count = await page.locator('.house-focus button.house-spot').count();
+        for (let i = 0; i < Math.min(count, 14); i += 1) {
+          const spot = page.locator('.house-focus button.house-spot').nth(i);
+          await spot.focus();
+          const cue = await spot.evaluate((el) => {
+            const after = getComputedStyle(el, '::after');
+            return { content: after.content, clip: after.clipPath, width: after.width };
+          });
+          if (cue.content === 'none' || cue.clip === 'none')
+            throw new Error(`spot ${String(i)} shows no keyboard cue: ${JSON.stringify(cue)}`);
+        }
+        await page.mouse.click(2, 2);
+      }
+      // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
+      await page.locator('.hc-stage .drill-back').first().click();
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+      {
+        // The cutaway fills the stage's height: it never pans up and down. (This assumes the fixture house fits the stage by height at
+        // scale 2; the estate, taller than a stage at 2, pans up and down by design.)
+        const tall = await page.evaluate(() => {
+          const el = document.querySelector('.house-view');
+          // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
+          if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          return el.scrollHeight - el.clientHeight;
+        });
+        if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);
+        for (const tool of await page.locator('.pc-tools button.pc-tool').all()) {
+          const box = await tool.boundingBox();
+          if (box === null || box.width < 31.5 || box.height < 31.5)
+            throw new Error('a collection button is under 32 px');
+          if ((await tool.locator('.cv-plate').count()) !== 1)
+            throw new Error('a collection button has not exactly one plate');
+        }
+      }
+      if (width >= 960) {
+        // The thing being edited stays clear: with Looks open and the roof picked, the house's Hearth is not under a drawer.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(500);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const core = await page
+          .locator('.house-scene button.house-room[data-room]')
+          .first()
+          .boundingBox();
+        if (l === null || r === null || core === null)
+          throw new Error('no drawers or house to measure');
+        const mid = core.x + core.width / 2;
+        if (mid < l.x + l.width || mid > r.x)
+          throw new Error(
+            `the roof being edited is under a drawer: ${JSON.stringify([l, core, r])}`,
+          );
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
+        }
+      }
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Catalogue"]').click();
+      await waitFor(leftPanel);
+      await waitFor(leftPanel.locator('button.supply-cell'));
+      await leftPanel.locator('button.supply-cell').first().click();
+      await waitFor(page.locator('.ps-step, .pc-right .pc-panel'));
+      if ((await page.locator('.popover, .sheet, [data-sheet]').count()) > 0)
+        throw new Error('the catalogue opened a popover or a sheet over its drawer');
+      await shot('house-catalogue-card');
+      while ((await drawer.count()) > 0) {
+        await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
+        await page.waitForTimeout(150);
+      }
     },
   );
 

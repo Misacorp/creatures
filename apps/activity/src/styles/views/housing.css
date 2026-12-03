@@ -174,40 +174,13 @@
   An empty spot of your own room: one small pixel "+" at its base (bone with an ink edge). The dashed outline shows only on
   the spot that is hovered or focused; the spot whose picker is open has the gold one below. A filled spot shows its piece only.
 */
-.house-focus .house-spot[data-empty='true']::before,
-.house-focus .house-spot[data-empty='true']::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--px) * 2);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.house-focus .house-spot[data-empty='true']::before {
-  width: calc(var(--px) * 7);
-  height: calc(var(--px) * 7);
-  background:
-    linear-gradient(#0d0a1a, #0d0a1a) center / 100% calc(var(--px) * 3) no-repeat,
-    linear-gradient(#0d0a1a, #0d0a1a) center / calc(var(--px) * 3) 100% no-repeat;
-}
-
-.house-focus .house-spot[data-empty='true']::after {
-  bottom: calc(var(--px) * 3);
-  width: calc(var(--px) * 5);
-  height: calc(var(--px) * 5);
-  background:
-    linear-gradient(var(--bone), var(--bone)) center / 100% var(--px) no-repeat,
-    linear-gradient(var(--bone), var(--bone)) center / var(--px) 100% no-repeat;
-}
-
 .house-focus .house-spot[data-empty='true']:is(:hover, :focus-visible) {
   outline: calc(var(--px) * 2) dashed rgb(244 238 220 / 0.75);
   outline-offset: calc(var(--px) * -2);
 }
 
 .house-focus .house-spot[data-selected='true'] {
-  outline: calc(var(--px) * 2) solid var(--gold);
+  outline: var(--outline-picked);
   outline-offset: calc(var(--px) * -2);
 }
 

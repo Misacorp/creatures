@@ -144,19 +144,22 @@ export function SpotPicker({
   const action = (() => {
     switch (choice.kind) {
       case 'empty':
+        // Already empty: there is nothing to press, so no (greyed) button.
+        if (choice.here) return null;
         return {
           label: 'Empty the spot',
-          detail: choice.here ? 'Already empty' : undefined,
-          disabled: busy || choice.here,
+          detail: undefined,
+          disabled: busy,
           onClick: () => {
             onPlace(null);
           },
         };
       case 'free':
+        if (choice.here) return null;
         return {
           label: 'Place here',
-          detail: choice.here ? 'Already here' : undefined,
-          disabled: busy || choice.here,
+          detail: undefined,
+          disabled: busy,
           onClick: () => {
             onPlace(choice.id);
           },

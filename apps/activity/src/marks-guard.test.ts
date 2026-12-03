@@ -14,9 +14,7 @@ const sheets = import.meta.glob<string>('./styles/**/*.css', {
 });
 
 /** Stylesheets another session owns; each names the selector that should move to the token. */
-const OWNED_ELSEWHERE: Readonly<Record<string, string>> = {
-  './styles/views/housing.css': '.house-spot[data-selected] (housing session)',
-};
+const OWNED_ELSEWHERE: Readonly<Record<string, string>> = {};
 
 /** A mark inside a row (the corner box of a bulk selection, a radio's dot) is the widget's own, not the row's ring. */
 const WIDGET_PART = /\.(select-box|find-radio)\b/;
