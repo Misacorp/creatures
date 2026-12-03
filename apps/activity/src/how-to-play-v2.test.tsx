@@ -134,6 +134,35 @@ describe('the pictures of the combat v2 page', () => {
     }
   });
 
+  it('builds the combat pictures from the game’s own components, not hand-drawn copies', () => {
+    const real: Record<string, string[]> = {
+      'v2-marks': ['mark-strip', 'mark-chip'],
+      'v2-board': ['raid-board', 'party-slot', 'move-tile'],
+      'v2-armour': ['boss-armour', 'party-slot', 'float-blocked', 'float-hurt'],
+      'v2-rank': ['track-strip', 'track-boss'],
+    };
+    const handDrawn = [
+      'v2-mark-strip',
+      'v2-board-row',
+      'v2-slot',
+      'v2-boss-turn',
+      'v2-hit',
+      'v2-rank-boss',
+    ];
+    for (const [id, classes] of Object.entries(real)) {
+      page?.unmount();
+      page = createPage();
+      page.draw(
+        <PopoverHost onOpenHowTo={() => undefined}>
+          <SectionArt id={id as never} />
+        </PopoverHost>,
+      );
+      for (const cls of classes)
+        expect(byClass(page.root, cls).length, `${id} ${cls}`).toBeGreaterThan(0);
+      for (const cls of handDrawn) expect(byClass(page.root, cls).length, `${id} ${cls}`).toBe(0);
+    }
+  });
+
   it('shows the weekend with the schedule’s days: stage 1 and 2 on the weekend, the finale on Sunday', () => {
     expect(weekendStrip().map((s) => [s.event, s.title, s.day])).toEqual([
       ['phase1', 'Stage 1', 'Sat'],

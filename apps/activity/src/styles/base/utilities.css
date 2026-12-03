@@ -3,6 +3,90 @@
   Imported where `views/raid.css` used to start (see `styles/index.css`), so the cascade order is unchanged.
 */
 
+/*
+  A 44 px tap target around something drawn smaller (a plate, a chip, a label): `tap-44` on the element, or a selector added to this rule.
+  An invisible box centred on the element answers the tap, at least 44 px each way (a pixel over, so a half-pixel rounding never leaves it short), and the picture does not change or move. On a phone-sized window or a touch
+  screen (`pointer: coarse`) only, where a finger needs it; a mouse on a wide window keeps the drawn size. Use it for a control that stands on its own in a scene
+  or a line; the HUD's buttons do the same with their own strip (`main-nav.css`). Glossary tag chips (`gtag-chip`) are on this rule.
+*/
+@media (max-width: 45rem), (pointer: coarse) {
+  .tap-44,
+  .gtag-chip,
+  button.switch,
+  button.ip-act,
+  .book-use,
+  button.bulk-clear,
+  .bulk-actions > button,
+  .creature-card button.cc-lounge {
+    position: relative;
+  }
+
+  .tap-44::before,
+  .gtag-chip::before,
+  button.switch::before,
+  button.ip-act::before,
+  .book-use::before,
+  button.bulk-clear::before,
+  .bulk-actions > button::before,
+  .creature-card button.cc-lounge::before {
+    content: '';
+    position: absolute;
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: max(100%, calc(2.75rem + 1px));
+    height: max(100%, calc(2.75rem + 1px));
+    translate: -50% -50%;
+  }
+
+  /*
+    A chip in a row that can wrap (the item card's slot, rarity, tag and set chips; the loot row's): its box is 36 px tall, not 44, so the
+    box of a chip in the next row (the rows are about 21 px apart) never reaches the centre of the chip above it.
+  */
+  .idc-badge .gtag-chip::before,
+  .find-row-tags .gtag-chip::before,
+  .cp-title .gtag::before,
+  .zone-label .gtag::before,
+  .sheet-facts .gtag::before,
+  .gear-heading .gtag::before {
+    height: max(100%, 2.25rem);
+  }
+
+  /* Dotted words that head a block or label a row of a table: the same 36 px cap, 44 px wide. */
+  .cp-title .gtag::before,
+  .zone-label .gtag::before,
+  .sheet-facts .gtag::before,
+  .gear-heading .gtag::before {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: max(100%, calc(2.75rem + 1px));
+    translate: -50% -50%;
+  }
+
+  /*
+    A modifier line of an item card: the whole line opens its note, not only the dotted words (the pad runs the line's width, 32 px tall,
+    so the next line's box never reaches the centre of this one: the lines are only about 20 px apart, so the 36 px cap of the chip rows is too tall here). The button stays unpositioned so the pad
+    is measured from the line.
+  */
+  .line {
+    position: relative;
+  }
+
+  .line > .gtag {
+    position: static;
+  }
+
+  .line > .gtag::before {
+    inset: auto;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(100%, 2rem);
+    translate: 0 -50%;
+  }
+}
+
 /* An indented bullet list (the replay's rounds, the live finale's abilities). Not "plain": it keeps its bullets. */
 .bullet-list {
   margin: 0.25rem 0;

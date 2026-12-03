@@ -122,7 +122,7 @@ export const FRESH_PROGRESS: ProgressRow = {
 export const rowOf = (
   team: readonly Pick<
     FightSlot,
-    'id' | 'name' | 'speciesId' | 'element' | 'role' | 'level' | 'worn'
+    'id' | 'name' | 'speciesId' | 'element' | 'role' | 'level' | 'worn' | 'shiny'
   >[],
 ): ReplayRowEntry[] =>
   team.map((s, position) => ({
@@ -134,6 +134,7 @@ export const rowOf = (
     role: s.role,
     level: s.level,
     ...(s.worn === undefined || s.worn.length === 0 ? {} : { worn: [...s.worn] }),
+    ...(s.shiny === true ? { shiny: true } : {}),
   }));
 
 export const emptyRewards = (): DungeonRewards => ({

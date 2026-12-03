@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { Creature } from '../../api';
-import { RevealCard } from '../../Reveal';
+import { FinaleReveal } from '../../FinaleReveal';
 import type { RaidView } from '../../raid-api';
 import type { Intent } from '../../raid-slots';
 import { summaryBoss } from '../../raid-summary-view';
+import { BossHead } from '../../ui/BossHead';
 import { RaidCanvas, type RaidCanvasProps } from '../../raid-canvas/RaidCanvas';
-import { isCreatureTap, isSeatPlates } from '../../raid-canvas/config';
+import { isCreatureTap, isFightScale, isSeatCues, isSeatPlates } from '../../raid-canvas/config';
+import { FIGHT_SCALE } from '../../raid-canvas/fit';
+import { SEAT_CUES } from '../../ui/slot-cue';
 import type { LeftPanel, RightPanel } from '../../raid-canvas/taps';
 import { CANVAS_STATES, canvasSample, type CanvasState } from '../raid-canvas-sample';
 import { str } from '../props';
@@ -142,6 +145,8 @@ function CanvasDemo({ p }: { p: Props }) {
   const creatureTap = str(p, 'creatureTap');
   const open = str(p, 'open');
   const touch = str(p, 'touch');
+  const fightScale = str(p, 'fightScale');
+  const seatCues = str(p, 'seatCues');
   const start = useMemo(() => {
     const touched = touchOf(touch, sample.view);
     const opened = startOf(open, sample.view);
@@ -152,7 +157,7 @@ function CanvasDemo({ p }: { p: Props }) {
     sampleReveal === undefined
       ? undefined
       : (watch) => (
-          <RevealCard
+          <FinaleReveal
             reveal={sampleReveal}
             busy={false}
             season={{ weekId: view.weekId, season: view.season }}
@@ -172,7 +177,7 @@ function CanvasDemo({ p }: { p: Props }) {
       <div class="vy-page">
         <div>
           <RaidCanvas
-            key={`${state}-${open}-${seatPlates}-${creatureTap}-${touch}`}
+            key={`${state}-${open}-${seatPlates}-${creatureTap}-${touch}-${fightScale}-${seatCues}`}
             view={view}
             serverNow={sample.now}
             finale={sample.finale}
@@ -183,11 +188,12 @@ function CanvasDemo({ p }: { p: Props }) {
             config={{
               ...(isSeatPlates(seatPlates) ? { seatPlates } : {}),
               ...(isCreatureTap(creatureTap) ? { creatureTap } : {}),
+              ...(isFightScale(fightScale) ? { fightScale } : {}),
+              ...(isSeatCues(seatCues) ? { seatCues } : {}),
             }}
             start={start}
             {...(sample.feed === undefined ? {} : { feed: sample.feed })}
             {...(sample.stageFetcher === undefined ? {} : { stageFetcher: sample.stageFetcher })}
-            onOpenPage={() => undefined}
             actions={{
               intent: (intent) => {
                 setView((now) => applyIntent(now, intent, sample.creatures));
@@ -211,7 +217,7 @@ const raidCanvas: Entry = {
   file: 'apps/activity/src/raid-canvas/RaidCanvas.tsx',
   group: 'Creatures & game pieces',
   description:
-    "The raid as a place (combat v2): one scene that keeps its size (the boss with its HP bar, the board of seats under it), a now line as its caption (the only text: an incoming swap request, a stage playing, what is left to place, the next time), up to three plates on its frame (Weekend, Boss, Players; Log while a stage plays) that open the left drawer, and, while you can place, your creatures in a tray under the scene (drag one to a seat, drop one on the tray to take it off the board, tap to open it) and the boss's moves as small glyphs beside it. A tap on a seat, a move, a swap mark or the now line opens the right drawer: your creature (the configurator), another player's (read-only: owner, level, role, Knack, talents, worn gear, Ask to swap), a seat (pick a creature), a boss move, a swap request, the finale order. Stages play on the scene as they happen; the finale draws on the same scene with its order in a strip under it. `state` picks the moment; `open` starts with a drawer open; `seatPlates` and `creatureTap` are Misa's two open choices (on a phone `popover-first` shows a popover and lights the reach first, with Open for the full view). Touching a creature (a pointer over it, the keyboard on it, its card open) lights its reaction partners on the board and in the tray: the creatures that can cash a mark it sets, or set a mark it cashes, from their kits alone. `touch` starts with one touched. On a seat the partners wear v1's reaction ring in the mark's colour (no name bar) and the rest dim; in the tray the rest only dim.",
+    "The raid as a place (combat v2): one scene that keeps its size (the boss with its HP bar, the board of seats under it), a now line as its caption (the only text: an incoming swap request, a stage playing, what is left to place, the next time), up to three plates on its frame (Weekend, Boss, Players; Log while a stage plays) that open the left drawer, and, while you can place, your creatures in a tray under the scene (drag one to a seat, drop one on the tray to take it off the board, tap to open it) and the boss's moves as small glyphs beside it. A tap on a seat, a move, a swap mark or the now line opens the right drawer: your creature (the configurator), another player's (read-only: owner, level, role, Knack, talents, worn gear, Ask to swap), a seat (pick a creature), a boss move, a swap request, the finale order. Stages play on the scene as they happen; the finale draws on the same scene with its order in a strip under it. `state` picks the moment; `open` starts with a drawer open; `fightScale` (RC04) and `seatCues` (RC13) are two more taste calls of his, each a switch with the default A (as it was); `seatPlates` and `creatureTap` are Misa's two open choices (on a phone `popover-first` shows a popover and lights the reach first, with Open for the full view). Touching a creature (a pointer over it, the keyboard on it, its card open) lights its reaction partners on the board and in the tray: the creatures that can cash a mark it sets, or set a mark it cashes, from their kits alone. `touch` starts with one touched. On a seat the partners wear v1's reaction ring in the mark's colour (no name bar) and the rest dim; in the tray the rest only dim.",
   covers: [],
   controls: {
     state: { kind: 'select', options: CANVAS_STATES },
@@ -219,6 +225,8 @@ const raidCanvas: Entry = {
     seatPlates: { kind: 'select', options: ['mine', 'all'] },
     creatureTap: { kind: 'select', options: ['drawer', 'popover-first'] },
     touch: { kind: 'select', options: TOUCH },
+    fightScale: { kind: 'select', options: ['A', 'B', 'C'] },
+    seatCues: { kind: 'select', options: ['A', 'B'] },
   },
   defaults: {
     state: 'placing',
@@ -226,6 +234,8 @@ const raidCanvas: Entry = {
     seatPlates: 'mine',
     creatureTap: 'drawer',
     touch: 'none',
+    fightScale: FIGHT_SCALE,
+    seatCues: SEAT_CUES,
   },
   presets: [
     { name: 'Before the weekend (nothing placed)', props: { state: 'before the weekend' } },
@@ -249,6 +259,14 @@ const raidCanvas: Entry = {
     { name: 'Log drawer (a stage playing)', props: { state: 'stage playing', open: 'log' } },
     { name: 'Choice: plates on every seat', props: { seatPlates: 'all' } },
     { name: 'Choice: a tap shows a popover first', props: { creatureTap: 'popover-first' } },
+    { name: 'Taste RC04 B: the fight grows to fill the window', props: { fightScale: 'B' } },
+    { name: 'Taste RC04 B: a stage playing', props: { fightScale: 'B', state: 'stage playing' } },
+    { name: 'Taste RC04 C: B and a floor under the Arena', props: { fightScale: 'C' } },
+    { name: 'Taste RC13 B: fewer cues on a seat', props: { seatCues: 'B' } },
+    {
+      name: 'Taste RC13 B: a setter touched (the partner ring)',
+      props: { seatCues: 'B', touch: 'a setter' },
+    },
     ...TOUCH.slice(1).map((touch) => ({
       name: `Partners: ${touch} touched`,
       props: { touch },
@@ -257,4 +275,28 @@ const raidCanvas: Entry = {
   render: (p) => <CanvasDemo p={p} />,
 };
 
-export const raidCanvasEntries: readonly Entry[] = [raidCanvas];
+const bossHead: Entry = {
+  name: 'BossHead',
+  file: 'apps/activity/src/ui/BossHead.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "The boss's head line: its name, element chip and armour chip, and its Boss Rank when it has one, on one wrapping row. The one head under the boss on the raid's placing scene and at the top of the Boss drawer (`align: start`).",
+  covers: [],
+  controls: {
+    rank: { kind: 'select', options: ['none', 'Rank 2'] },
+    align: { kind: 'select', options: ['center', 'start'] },
+  },
+  defaults: { rank: 'none', align: 'center' },
+  presets: [{ name: 'With a rank, left-aligned', props: { rank: 'Rank 2', align: 'start' } }],
+  render: (p) => (
+    <BossHead
+      name="Tidal Colossus"
+      element="tide"
+      armour={25}
+      rank={str(p, 'rank') === 'none' ? null : str(p, 'rank')}
+      align={str(p, 'align') === 'start' ? 'start' : 'center'}
+    />
+  ),
+};
+
+export const raidCanvasEntries: readonly Entry[] = [raidCanvas, bossHead];

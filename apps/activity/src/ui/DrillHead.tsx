@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 /**
@@ -7,8 +8,10 @@ import { useEffect, useRef } from 'preact/hooks';
  * (`onDrillKey`): the head only draws. `level` is the title's heading level (3 in a drawer; 4 under a card's
  * own heading). `scroll` brings the head to the top of the screen when the view opens (a drawer view that
  * was entered scrolled down); `focus` puts the focus on Back (the button that opened the view is gone, so
- * Escape would otherwise have nothing to hear it). The title is text. `word` is the button's visible word
- * ("Back" unless a page is opened from the valley, whose way back says "Valley").
+ * Escape would otherwise have nothing to hear it). The title is text; an empty one draws no heading (a drawer's first step, whose
+ * drawer already carries the name: the head then shows only its Back, which a canvas drawer leaves out). `word` is the button's visible word
+ * ("Back" unless a page is opened from the valley, whose way back says "Valley"). `children` sit at the right of the same row
+ * (a step's flip arrows, `FlipNav` `compact`): one head per step, never a second row of controls under it.
  */
 export function DrillHead({
   title,
@@ -20,6 +23,8 @@ export function DrillHead({
   disabled = false,
   word = 'Back',
   leaves = false,
+  step = false,
+  children,
 }: {
   title: string;
   onBack: () => void;
@@ -34,6 +39,13 @@ export function DrillHead({
    * the Back out (`views/canvas.css`). A page keeps drawing it.
    */
   leaves?: boolean;
+  /**
+   * This head is a step's own (an item's card, "Equip on", a creature's page, a picker): inside a canvas panel it replaces the
+   * panel's title row and stays in view while the body scrolls (`canvas.css`). Leave off for a head nested for another reason.
+   */
+  step?: boolean;
+  /** At the right end of the head row (the flip arrows). */
+  children?: ComponentChildren;
 }) {
   const head = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -43,7 +55,12 @@ export function DrillHead({
   }, []);
   const Title = level === 3 ? 'h3' : 'h4';
   return (
-    <div ref={head} class="drill-head" data-leaves={leaves ? 'yes' : undefined}>
+    <div
+      ref={head}
+      class={title === '' ? 'drill-head drill-head-bare' : 'drill-head'}
+      data-leaves={leaves ? 'yes' : undefined}
+      data-step-head={step ? 'yes' : undefined}
+    >
       <button
         ref={back}
         type="button"
@@ -54,7 +71,10 @@ export function DrillHead({
         <span aria-hidden="true">‹</span> {word}
         <span class="visually-hidden"> {backLabel}</span>
       </button>
-      <Title class="drill-title">{title}</Title>
+      {title !== '' && <Title class="drill-title">{title}</Title>}
+      {children !== undefined && children !== null && children !== false && (
+        <div class="drill-head-end">{children}</div>
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from '../test-dom';
 import { CreatureList } from './CreatureList';
 import { RosterPicker } from './RosterPicker';
+import { recommendedBadge } from './SuggestMark';
 
 let page: Page | null = null;
 afterEach(() => {
@@ -157,7 +158,9 @@ describe('the shared creature list', () => {
     expect((stuck.childNodes as FakeElement[]).at(-1)).toBe(side);
     expect(byClass(first(byClass(stuck, 'ro-text')), 'ro-reason')).toHaveLength(0);
     const wearer = options[2] as FakeElement;
-    expect(visibleText(first(byClass(wearer, 'ro-side')))).toBe('Wears it now');
+    // A row that is in use now wears the tick badge, not words; the words are for screen readers.
+    expect(byClass(wearer, 'ro-side')).toHaveLength(0);
+    expect(visibleText(first(byClass(wearer, 'in-use-mark')))).toBe('Wears it now');
     // Nothing to say, nothing drawn.
     expect(byClass(options[1] as FakeElement, 'ro-side')).toHaveLength(0);
   });
@@ -334,19 +337,88 @@ describe('the creature sheet that opens from a page', () => {
     return { p: page, onClose, behind };
   }
 
-  it('has a dialog with its title, the Close button and the shared list; the status line is optional', () => {
+  it('is a drawer with its title and the shared list; the note beside the title is optional', () => {
     const { p } = drawSheet();
     const dialog = first(byRole(p.root, 'dialog'));
-    expect(dialog.getAttribute('aria-label')).toBe('Choose a creature');
+    expect(visibleText(first(byClass(dialog, 'drawer-title')))).toBe('Choose a creature');
     expect(byRole(dialog, 'listbox')).toHaveLength(1);
-    expect(byClass(dialog, 'sheet-status')).toHaveLength(0);
+    expect(byClass(dialog, 'drawer-meta')).toHaveLength(0);
     page?.unmount();
-    expect(byClass(drawSheet({ status: '2 / 3 placed' }).p.root, 'sheet-status')).toHaveLength(1);
+    const noted = drawSheet({ status: '2 / 3 placed' }).p;
+    expect(visibleText(first(byClass(noted.root, 'drawer-meta')))).toBe('2 / 3 placed');
+  });
+
+  it('keeps Tab between the Close button and the list, and never lets it out', () => {
+    const { p } = drawSheet();
+    const close = first(byClass(p.root, 'drawer-close'));
+    const stop = byRole(p.root, 'option').find((o) => o.getAttribute('tabindex') === '0');
+    expect(stop).toBeDefined();
+    const option = stop as FakeElement;
+    option.focus();
+    // Tab from the list's one stop goes round to Close; Shift+Tab from Close goes to the list.
+    expect(p.key(option, 'Tab').defaultPrevented).toBe(true);
+    expect(p.document.activeElement).toBe(close);
+    expect(p.key(close, 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(p.document.activeElement).toBe(option);
+  });
+
+  it('puts a status sentence on its own line under the title, not beside it', () => {
+    const { p } = drawSheet({ status: 'A scout at another seat swaps places with this one.' });
+    expect(byClass(p.root, 'drawer-meta')).toHaveLength(0);
+    expect(visibleText(first(byClass(p.root, 'roster-status')))).toContain('swaps places');
+  });
+
+  it('puts the focus on the list option that is the tab stop, not on the drawer', () => {
+    const { p } = drawSheet();
+    const stop = byRole(p.root, 'option').find((o) => o.getAttribute('tabindex') === '0');
+    expect(p.document.activeElement).toBe(stop);
   });
 
   it('closes on Escape', () => {
     const { p, onClose } = drawSheet();
     p.key(first(byRole(p.root, 'dialog')), 'Escape');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the right-hand badge and the in-use tick', () => {
+  it('draws the one badge of a row after the row, and nothing for a row it returns nothing for', () => {
+    page = createPage();
+    page.draw(
+      <CreatureList
+        options={[option('a'), option('b')]}
+        selection={{ mode: 'pick', onPick: () => undefined }}
+        badge={(o) => (o.id === 'a' ? <span>Crafting level 3</span> : null)}
+      />,
+    );
+    const [a, b] = byRole(page.root, 'option');
+    expect(visibleText(first(byClass(a as FakeElement, 'ro-badge')))).toBe('Crafting level 3');
+    expect(byClass(b as FakeElement, 'ro-badge')).toHaveLength(0);
+  });
+
+  it('shows the Recommended mark as that badge, not on the name line', () => {
+    page = createPage();
+    page.draw(
+      <CreatureList
+        options={[option('a', { recommended: true }), option('b')]}
+        selection={{ mode: 'pick', onPick: () => undefined }}
+        badge={recommendedBadge}
+      />,
+    );
+    const [a, b] = byRole(page.root, 'option');
+    const badge = first(byClass(a as FakeElement, 'ro-badge'));
+    expect(byClass(badge, 'suggest-mark')).toHaveLength(1);
+    expect(byClass(first(byClass(a as FakeElement, 'ro-line')), 'suggest-mark')).toHaveLength(0);
+    expect(byClass(b as FakeElement, 'suggest-mark')).toHaveLength(0);
+  });
+
+  it('marks a creature that is in use (worn, posted, in the team) with the tick badge, never with words or a tint', () => {
+    const p = drawList();
+    const row = byRole(p.root, 'option')[2] as FakeElement;
+    expect(byClass(row, 'in-use-mark')).toHaveLength(1);
+    expect(byClass(row, 'check-mark')).toHaveLength(1);
+    // The words are for screen readers only; no visible note, no `ro-note` line.
+    expect(byClass(row, 'ro-note')).toHaveLength(0);
+    expect(byClass(byRole(p.root, 'option')[1] as FakeElement, 'in-use-mark')).toHaveLength(0);
   });
 });

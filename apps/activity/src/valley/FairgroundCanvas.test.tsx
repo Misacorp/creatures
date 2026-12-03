@@ -103,7 +103,7 @@ describe('the Fairground canvas with entries open', () => {
     expect(names.some((n) => /^The Prize Stall/.test(n))).toBe(true);
     expect(names.some((n) => /^The rules/.test(n))).toBe(true);
     // One plate for each thing that can be tapped, and none for the decoration.
-    for (const t of targets(p)) expect(byClass(t, 'cv-plate')).toHaveLength(1);
+    for (const t of targets(p)) expect(byClass(t.parentNode ?? t, 'cv-plate')).toHaveLength(1);
     expect(byClass(p.root, 'vy-tray').length).toBeGreaterThan(0);
   });
 
@@ -199,7 +199,7 @@ describe('the Fairground canvas, the Prize Stall', () => {
   it('is shuttered off Wednesday: its plate says when it opens and the drawer has no Buy', () => {
     const { page: p } = draw('after: results and the next lineup');
     const stall = target(p, /^The Prize Stall is shuttered/);
-    expect(visibleText(stall)).toMatch(/^Opens /);
+    expect(visibleText(stall.parentNode ?? stall)).toMatch(/^Opens /);
     p.click(stall);
     expect(visibleText(p.root)).toMatch(/Opens /);
     expect(byName(p.root, 'button', /^Buy/)).toHaveLength(0);
@@ -208,7 +208,7 @@ describe('the Fairground canvas, the Prize Stall', () => {
   it('is open on Wednesday: its offers are in the drawer with Buy', () => {
     const { page: p } = draw('after: stall open');
     const stall = target(p, /^The Prize Stall is open/);
-    expect(visibleText(stall)).toContain('Prize Stall');
+    expect(visibleText(stall.parentNode ?? stall)).toContain('Prize Stall');
     p.click(stall);
     expect(byName(p.root, 'button', /Buy/).length).toBeGreaterThan(0);
   });

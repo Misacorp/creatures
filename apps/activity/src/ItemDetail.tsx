@@ -1,4 +1,5 @@
 import { gearBase } from '@creatures/game';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Creature } from './api';
 import { TAKE_OFF_ID, WEARS_IT_NOTE, equipOptions } from './equip-picker';
@@ -7,52 +8,33 @@ import type { GearActions } from './gear-actions';
 import type { GearItem } from './gear-types';
 import { detailLines, setPiecesWith } from './gear-view';
 import { ItemCard } from './ItemCard';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Accordion } from './ui/Accordion';
 import { DrillHead } from './ui/DrillHead';
-import { DropChevron } from './ui/DropChevron';
 import { CreatureList } from './ui/CreatureList';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /**
- * The "Equip on" row: a trigger that looks and acts like a dropdown, showing who wears the item (their
- * sprite and name) or "Choose a creature". It opens the creature list, a view of the same drawer; the pick equips right away.
+ * Who wears the item (their sprite and name) with "Change", which opens the "Equip on" creature list to move it to another
+ * creature. Drawn only for a worn item; the card's gold action is Equip (or Take off), pinned in its footer.
  */
-function EquipOn({
-  item,
+function WornBy({
   wearer,
   busy,
-  triggerRef,
-  onOpen,
+  onChange,
 }: {
-  item: GearItem;
-  wearer: Creature | undefined;
+  wearer: Creature;
   busy: boolean;
-  triggerRef: { current: HTMLButtonElement | null };
-  onOpen: () => void;
+  onChange: () => void;
 }) {
-  const labelId = `equip-on-${item.id}`;
-  const valueId = `equip-on-${item.id}-value`;
   return (
     <div class="equip-on">
-      <span id={labelId} class="equip-on-label">
-        Equip on
+      <span class="equip-on-label">Worn by</span>
+      <span class="equip-wearer">
+        <CreatureFigure creature={wearer} scale={2} />
+        <span class="equip-name">{creatureName(wearer)}</span>
       </span>
-      <button
-        ref={triggerRef}
-        type="button"
-        class="equip-trigger"
-        aria-labelledby={`${labelId} ${valueId}`}
-        disabled={busy}
-        onClick={onOpen}
-      >
-        {wearer !== undefined && (
-          <Sprite sprite={creatureSpriteOrFallback(wearer.species)} scale={2} />
-        )}
-        <span id={valueId} class={wearer === undefined ? 'equip-name equip-empty' : 'equip-name'}>
-          {wearer === undefined ? 'Choose a creature' : creatureName(wearer)}
-        </span>
-        <DropChevron />
+      <button type="button" class="ghost equip-change tap-44" disabled={busy} onClick={onChange}>
+        Change
       </button>
     </div>
   );
@@ -62,7 +44,8 @@ function EquipOn({
  * The "Equip on" view: a drill-in of the item drawer, in the place of the item (never a sheet over the drawer).
  * "‹ Back" at the top left (or Escape) returns to the item with nothing changed; a pick asks the server and
  * returns too. The list is the creature picker's (`CreatureList`): Take off first for a worn item, who can wear it
- * first, a short reason on the rest. Left and Right do not flip the item behind it, and a swipe is ignored.
+ * first, a short reason on the rest. Left and Right do not flip the item behind it, and a swipe is ignored. Its head is the
+ * only head while it shows (the card's own head is left out, `onDrill`).
  */
 function EquipView({
   item,
@@ -92,11 +75,12 @@ function EquipView({
       }}
     >
       {/* The view starts at its top, whatever the item view had been scrolled to. */}
-      <DrillHead title="Equip on" backLabel="to the item" scroll onBack={onBack} />
+      <DrillHead title="Equip on" backLabel="to the item" scroll onBack={onBack} step />
       <CreatureList
         options={equipOptions(item, creatures)}
         selection={{ mode: 'pick', onPick }}
         placedNote={WEARS_IT_NOTE}
+        chips={false}
         reasonSide
         class="flat"
       />
@@ -105,14 +89,14 @@ function EquipView({
 }
 
 /**
- * One item of the bag: its card (image with its level, name, rarity, base stats, modifiers with their tiers),
- * then the "Equip on" row (who wears it, or "Choose a creature": it opens the creature list as a view of this
- * same drawer, which equips right away and offers "Take off" first for a worn item), where it came from and who
- * made it one tap away under "Details", and last, centred and apart, the red "Dismantle" (the destructive action
- * comes last). It runs the same flow as dismantling from the bag for this one item, in the same frame
- * (a warning first when the item is worn, then who, then the confirmation). The card only has the button: the flow is
- * the bag's own `DismantleDrawer`, which the screen puts in this drawer's place (`onDismantle`). The font is set
- * once on the section (`.pix-panel`); only the Details text is body text.
+ * One item of the bag: its card (image with its level, name, rarity, base stats, modifiers with their tiers), who wears it (with
+ * "Change") and where it came from and who made it one tap away under "Details". Its actions are the card's footer
+ * (`frame` places them: a step's pinned footer): the gold Equip (a worn item: Take off), which opens the "Equip on" creature
+ * list as a view of this same drawer and equips right away, then, last, the red "Dismantle" (the destructive action comes last, and
+ * gold is only for safe ones). Dismantle runs the same flow as dismantling from the bag for this one item, in the same frame (a
+ * warning first when the item is worn, then who, then the confirmation); the card only has the button: the flow is the bag's own
+ * `DismantleDrawer`, which the screen puts in this drawer's place (`onDismantle`). The font is set once on the section
+ * (`.pix-panel`); only the Details text is body text.
  */
 export function ItemDetail({
   item,
@@ -124,6 +108,7 @@ export function ItemDetail({
   onDrill,
   onDismantle,
   focusDismantle = false,
+  frame = inlineFrame,
 }: {
   item: GearItem;
   creatures: readonly Creature[];
@@ -139,10 +124,15 @@ export function ItemDetail({
   onDismantle?: () => void;
   /** Move the focus to the Dismantle button when shown (back from the flow). */
   focusDismantle?: boolean;
+  /**
+   * Where the card and its actions go: the step or drawer that holds them. `body` is the card (or the "Equip on" view), `footer`
+   * the actions (absent while the creature list shows). The default draws the actions under the card.
+   */
+  frame?: (body: ComponentChildren, footer: ComponentChildren | null) => ComponentChildren;
 }) {
   const [picking, setPicking] = useState(initialPicking);
   const heading = useRef<HTMLHeadingElement>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
+  const equipButton = useRef<HTMLButtonElement | null>(null);
   const dismantleButton = useRef<HTMLButtonElement | null>(null);
   const shown = useRef(false);
   // Choosing another item starts clean and moves focus to its name.
@@ -158,7 +148,7 @@ export function ItemDetail({
   const was = useRef(false);
   useEffect(() => {
     onDrill?.(picking);
-    if (!picking && was.current) trigger.current?.focus();
+    if (!picking && was.current) equipButton.current?.focus();
     was.current = picking;
   }, [picking]);
   useEffect(
@@ -172,7 +162,7 @@ export function ItemDetail({
   const wearer = creatures.find((c) => c.id === item.equippedOn);
 
   if (picking) {
-    return (
+    return frame(
       <EquipView
         item={item}
         creatures={creatures}
@@ -185,11 +175,18 @@ export function ItemDetail({
           if (id === item.equippedOn) return;
           void actions.equip(item.id, id === TAKE_OFF_ID ? null : id);
         }}
-      />
+      />,
+      null,
     );
   }
 
-  return (
+  // Taking a worn item off is frozen while its wearer is away or on a job: the picker's own reason, said above the buttons.
+  const takeOffBlock =
+    wearer === undefined
+      ? null
+      : (equipOptions(item, creatures).find((o) => o.id === TAKE_OFF_ID)?.disabled ?? null);
+
+  const body = (
     <section class="item-detail dr-stack pix-panel" aria-labelledby={`item-${item.id}-name`}>
       <ItemCard
         item={item}
@@ -199,15 +196,15 @@ export function ItemDetail({
         spriteScale={6}
         wornInSet={wearer === undefined ? 0 : setPiecesWith(item, wearer.gear)}
       />
-      <EquipOn
-        item={item}
-        wearer={wearer}
-        busy={busy}
-        triggerRef={trigger}
-        onOpen={() => {
-          setPicking(true);
-        }}
-      />
+      {wearer !== undefined && (
+        <WornBy
+          wearer={wearer}
+          busy={busy}
+          onChange={() => {
+            setPicking(true);
+          }}
+        />
+      )}
 
       <Accordion title="Details" variant="compact" class="item-details prose">
         {base !== undefined && <p class="muted flavor">{base.flavor}</p>}
@@ -219,22 +216,60 @@ export function ItemDetail({
           ))}
         </ul>
       </Accordion>
-
-      {onDismantle !== undefined && (
-        <div class="item-actions dr-stack dr-section">
-          <p class="actions">
-            <button
-              ref={dismantleButton}
-              type="button"
-              class="danger"
-              disabled={busy}
-              onClick={onDismantle}
-            >
-              Dismantle
-            </button>
-          </p>
-        </div>
-      )}
     </section>
+  );
+  const footer = (
+    <div class="item-actions item-foot">
+      {takeOffBlock !== null && <p class="item-actions-note muted">{takeOffBlock}</p>}
+      <div class="item-foot-row">
+        {wearer === undefined ? (
+          <button
+            ref={equipButton}
+            type="button"
+            class="primary item-equip"
+            disabled={busy}
+            onClick={() => {
+              setPicking(true);
+            }}
+          >
+            Equip
+          </button>
+        ) : (
+          <button
+            ref={equipButton}
+            type="button"
+            class="primary item-equip"
+            disabled={busy || takeOffBlock !== null}
+            onClick={() => {
+              void actions.equip(item.id, null);
+            }}
+          >
+            Take off
+          </button>
+        )}
+        {onDismantle !== undefined && (
+          <button
+            ref={dismantleButton}
+            type="button"
+            class="danger item-dismantle"
+            disabled={busy}
+            onClick={onDismantle}
+          >
+            Dismantle
+          </button>
+        )}
+      </div>
+    </div>
+  );
+  return frame(body, footer);
+}
+
+/** The default frame: the card, then its actions under it. */
+function inlineFrame(body: ComponentChildren, footer: ComponentChildren | null): ComponentChildren {
+  return (
+    <>
+      {body}
+      {footer}
+    </>
   );
 }

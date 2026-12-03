@@ -112,13 +112,7 @@ describe('spacing inside a drawer or sheet', () => {
       (r) => r.file.endsWith('drawer.css') && r.selector.includes(':nth-child'),
     );
     const bySel = (needle: string) => stackRules.find((r) => r.selector.includes(needle));
-    for (const stack of [
-      '.drawer-body',
-      '.drawer-toolbar',
-      '.drawer-footer',
-      '.sheet',
-      '.dr-stack',
-    ]) {
+    for (const stack of ['.drawer-body', '.drawer-toolbar', '.drawer-footer', '.dr-stack']) {
       expect(stackRules.some((r) => r.selector.includes(stack))).toBe(true);
     }
     const reset = stackRules.find((r) => r.selector.endsWith('> :nth-child(n)'));
@@ -141,7 +135,6 @@ describe('spacing inside a drawer or sheet', () => {
     expect(rule('.drawer-head')).toContain('padding: 0 var(--dr-pad);');
     expect(rule('.drawer-toolbar')).toContain('padding: var(--dr-gap) var(--dr-pad) 0;');
     expect(rule('.drawer-footer')).toContain('padding: var(--dr-gap) var(--dr-pad) var(--dr-pad)');
-    expect(all.find((r) => r.selector === '.sheet')?.body).toContain('padding: var(--dr-pad)');
   });
 
   it('gives no drawer part a vertical margin of its own: the stacks space them', () => {

@@ -4,51 +4,47 @@
  * valley.
  *
  * In the scene: the visiting teacher at the lectern (a tap opens the talent and who of the player's would learn it), the bench's two
- * student seats (a seated student is a tap with its plate: that student; an empty seat is a dashed outline: pick who to send), the graduation
- * stage in front of the yard (a tap opens the graduation: who is ready, the next ceremony), and, while the School has a project being built, the builders'
- * corner (`builders-corner.ts`) clearly apart from the yard: its table opens the project board (left drawer), the helper's spot beside it
- * picks who helps build (right drawer). Under the scene stays the creature tray: a hand can carry a creature onto a free seat (or the
- * helper's spot), as at the Forge.
+ * student seats (a seated student is a tap with its plate: that student; a free seat is a ground marker: pick who to send), the
+ * graduation stage in front of the yard (a tap opens the graduation: who is ready, the next ceremony), and, while the School has a
+ * project being built, the builders' corner (`BuildersCorner`, the one every place draws) clearly apart from the yard: its table opens
+ * the project board (left drawer), the helper's spot beside it picks who helps build (right drawer). Under the scene stays the creature
+ * tray: a hand can carry a creature onto a free seat (or the helper's spot), as at the Forge; a tap on a tray creature opens its card.
  *
  * What a click opens follows the side rule (`PlaceCanvas`): the right drawer is for the one thing that was clicked (the teacher, a
- * seat, the stage, the helper's spot), the left for the collection that belongs to no one spot (the project board). A phone shows the
- * open panel as its own page. The scene keeps one size and place for the whole visit; drawers lie over its edges. Every action is the
- * game's and the server decides.
+ * seat, the stage, the helper's spot, a tray creature), the left for the collection that belongs to no one spot (the project board). A
+ * phone shows the open panel as its own page. The scene keeps one size and place for the whole visit; drawers lie over its edges. Every
+ * action is the game's and the server decides.
  */
-import { useMemo, useRef, useState } from 'preact/hooks';
-import type { Creature, SchoolState, ValleyVisit } from '../api';
-import { TOUCH_HOLD_MS } from '../dnd-core';
+import { useMemo } from 'preact/hooks';
+import type { Creature, GameState, SchoolState, ValleyVisit } from '../api';
 import { creatureName } from '../game';
-import { busyReason } from '../gear-view';
 import { dropOutcome } from '../slot-outcome';
-import { DragGhost } from '../ui/DragGhost';
-import { useDragDrop } from '../use-drag-drop';
-import { CommonsBoard, type CommonsActions, type CommonsStart } from './CommonsBoard';
-import { HelperPanel, type HelperPost } from './BonfirePanels';
+import { type CommonsActions, type CommonsStart } from './CommonsBoard';
+import { BuildersCorner, cornerWords } from './BuildersCorner';
+import { NO_TAG_STATE } from './CreatureSummary';
 import { HonourRibbon, useHonour } from './HonourRibbon';
-import { CanvasTarget, PanelBody, PlaceCanvas, type CanvasPanel, type Opener } from './PlaceCanvas';
-import { PLATES_Z } from './PlaceScene';
-import { SceneFrame, sceneGeometry, type SceneGeometry } from './SceneFrame';
-import { GraduationPanel, SeatPanel, TeacherPanel } from './SchoolPanels';
-import { Tray } from './Tray';
-import { At, CreatureSprite, Pic } from './parts';
 import {
-  CORNER_GROUP,
-  FLAG_AT,
-  HELPER_AT,
-  TABLE_BOX,
-  pileMaterial,
-  pileSize,
-} from './builders-corner';
-import { cornerSprite } from './builders-corner-art';
-import { commonsOf, hearthLine, percentFilled, placeOf } from './commons-view';
-import { CREATURE_PX } from './place-cast';
-import { seatAt } from './seat-parts';
+  CanvasTarget,
+  PlaceCanvas,
+  SeatTarget,
+  type CanvasPanel,
+  type Opener,
+} from './PlaceCanvas';
+import { PLATES_Z } from './PlaceScene';
+import { SceneFrame, type SceneGeometry } from './SceneFrame';
+import { GraduationPanel, SeatPanel, TeacherPanel } from './SchoolPanels';
+import { StandingCreature } from './StandingCreature';
+import { CanvasTray, useCanvasDrop } from './Tray';
+import { At } from './parts';
+import { cornerState, helperDrop } from './builders-corner';
+import { placeDrop } from './place-drop';
+import { commonsOf, hearthLine, placeOf } from './commons-view';
+import { HelperPanel, projectBoardPanel } from './place-panels';
+import { placeLayout, placeScale } from './place-layout';
 import {
   STAGE_BOX,
   lecternBox,
-  schoolLayout,
-  schoolScale,
+  schoolFit,
   schoolSceneDraw,
   freeSeatBox,
   seatBox,
@@ -56,18 +52,28 @@ import {
 } from './school-canvas';
 import type { SchoolActions } from './school-feed';
 import { teacherSpecies } from './school-yard';
-import { ceremonyWhen, readyLine, teacherLine, teaching } from './school-view';
-import { trayFor, type TrayInput } from './tray-state';
+import {
+  NOTHING_TO_TEACH_LINE,
+  NO_TEACHER_LINE,
+  ceremonyWhen,
+  isSchoolHere,
+  readyLine,
+  teacherLine,
+  teaching,
+} from './school-view';
+import { trayCardPanel } from './tray-card';
+import type { TrayInput } from './tray-state';
+import { usePlaceDrawers } from './use-place-drawers';
 import { depthOf } from './valley-logic';
 
-/** What a carried creature lands on: a seat by the server's index, or the helper's spot. */
+/** What a carried creature lands on: a seat by the server's index (the helper's spot is `communalDrop('school')`). */
 const seatDropId = (index: number): string => `school-seat-${String(index)}`;
-export const HELPER_DROP = 'school-helper';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
   | { kind: 'teacher' | 'graduation' | 'helper'; from: Opener | null }
-  | { kind: 'seat'; index: number; from: Opener | null };
+  | { kind: 'seat'; index: number; from: Opener | null }
+  | { kind: 'creature'; id: string; from: Opener | null };
 
 /** The left drawer: a collection. */
 type Left = { kind: 'board'; from: Opener | null };
@@ -96,7 +102,7 @@ function Student({
   const honour = useHonour(creature.id);
   return (
     <At x={g.X(x)} y={g.Y(y)} class="vy-stand" z={depthOf(x, y)}>
-      <CreatureSprite creature={creature} scale={g.s} idle={creature.id} />
+      <StandingCreature creature={creature} scale={g.s} />
       <HonourRibbon honour={honour} scale={g.s} />
     </At>
   );
@@ -113,8 +119,10 @@ export function SchoolCanvas({
   commons,
   acorns = 0,
   busy = false,
+  error = null,
   trayInput,
   onOpenPaddock,
+  tagState = NO_TAG_STATE,
   start = {},
 }: {
   creatures: readonly Creature[];
@@ -131,26 +139,29 @@ export function SchoolCanvas({
   /** The player's Acorns (the `bait` balance). */
   acorns?: number;
   busy?: boolean;
+  /** The server's last error, a line under the scene while no drawer is open. */
+  error?: string | null;
   trayInput: TrayInput;
-  /** A tap on a creature in the tray: the Paddock. */
+  /** The button under a tapped tray creature's card: on to the Paddock. */
   onOpenPaddock: () => void;
+  /** What the tags on a tray creature's card read (lounging, first on server). */
+  tagState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   start?: SchoolStart;
 }) {
-  const [right, setRight] = useState<Right | null>(() =>
-    start.helper === true
-      ? { kind: 'helper', from: null }
-      : start.seat !== undefined
-        ? { kind: 'seat', index: start.seat, from: null }
-        : start.graduation === true
-          ? { kind: 'graduation', from: null }
-          : start.teacher === true
-            ? { kind: 'teacher', from: null }
-            : null,
-  );
-  const [left, setLeft] = useState<Left | null>(() =>
-    start.sheet === true || start.view !== undefined ? { kind: 'board', from: null } : null,
-  );
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const drawers = usePlaceDrawers<Right, Left>(() => ({
+    right:
+      start.helper === true
+        ? { kind: 'helper', from: null }
+        : start.seat !== undefined
+          ? { kind: 'seat', index: start.seat, from: null }
+          : start.graduation === true
+            ? { kind: 'graduation', from: null }
+            : start.teacher === true
+              ? { kind: 'teacher', from: null }
+              : null,
+    left: start.sheet === true || start.view !== undefined ? { kind: 'board', from: null } : null,
+  }));
+  const { right, left } = drawers;
 
   const open = teaching(view);
   const students = view.seats.flatMap((seat) => {
@@ -168,84 +179,55 @@ export function SchoolCanvas({
   const block = commonsOf(visit);
   const place = placeOf(block, 'school');
   const hearth = block === null ? null : hearthLine(block.hearthBp);
-  const helperId = block?.communal.find((c) => c.place === 'school')?.creatureId ?? null;
-  const helper = helperId === null ? undefined : creatures.find((c) => c.id === helperId);
-  const post: HelperPost | undefined =
-    commons === undefined || place === undefined
-      ? undefined
-      : { creatureId: helper?.id ?? null, actions: commons };
-  // The builders' corner stands while a project is being built (open for gifts, or building its three days) below the top level,
-  // and while a helper is posted whatever the level, so that helper is never out of sight.
-  const building =
-    place !== undefined &&
-    (((place.state === 'open' || place.state === 'building') && place.level < place.max) ||
-      helperId !== null);
-  const corner = post !== undefined && building;
-  // The pile of materials in the corner grows with the project and changes with the level's material.
-  const material = pileMaterial(place?.level ?? 1);
-  const size = pileSize(place === undefined ? 0 : percentFilled(place));
+  const words = cornerWords('school');
+  const { helper, post, pile } = cornerState(visit, 'school', commons, creatures);
+  const corner = pile !== null;
   const draw = useMemo(
     () =>
       schoolSceneDraw(
         { lectern: open, bell: open && view.phase === 'announced', teacher: species },
-        corner ? { material, size } : null,
+        pile,
       ),
-    [open, view.phase, species, corner, material, size],
+    // The pile is a new object each time; what it says is its material and size.
+    [open, view.phase, species, pile?.material, pile?.size],
   );
 
   // --- A hand carrying a creature from the tray onto a free seat or the helper's spot ---
 
-  const drag = useDragDrop<string>({
-    disabled: busy,
-    stripRef: rootRef,
-    touchHoldMs: TOUCH_HOLD_MS,
-    locate: (p) => seatAt(p.x, p.y),
+  const hand = useCanvasDrop({
+    busy,
     onDrop: (creatureId, target) => {
-      if (target === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (target === HELPER_DROP) {
-        if (post === undefined || helperId === creatureId)
-          return dropOutcome('none', null, null, '');
-        void post.actions.post('school', creatureId);
-        return dropOutcome('valid', null, null, '');
+      const rule = placeDrop({
+        place: 'school',
+        creatureId,
+        target: target,
+        helperId: post?.creatureId ?? null,
+        seats: view.seats.map((s) => ({ id: seatDropId(s.index), creatureId: s.creatureId })),
+        swap: false,
+        open,
+      });
+      if (rule.kind === 'none') {
+        return dropOutcome('none', null, null, rule.reason === 'cancelled' ? 'Cancelled.' : '');
       }
-      const index = Number(/^school-seat-(\d+)$/.exec(target)?.[1]);
-      const seat = view.seats.find((s) => s.index === index);
-      if (
-        !open ||
-        seat === undefined ||
-        seat.creatureId !== null ||
-        view.seats.some((s) => s.creatureId === creatureId)
-      ) {
-        return dropOutcome('none', null, null, '');
+      if (rule.kind === 'help') {
+        return helperDrop('school', creatureId, post, post?.actions)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
-      void actions.seat(index, creatureId);
+      void actions.seat(Number(/(\d+)$/.exec(rule.seat)?.[1]), creatureId);
       return dropOutcome('valid', null, null, '');
     },
   });
-  const carried =
-    drag.drag === null ? undefined : creatures.find((c) => c.id === drag.drag?.creatureId);
-  const ordered = trayFor(
-    creatures.filter((c) => busyReason(c) === null),
-    trayInput,
-  );
-
-  const closeTop = (): void => {
-    if (right !== null) setRight(null);
-    else if (left !== null) setLeft(null);
-  };
 
   // --- The drawers' panels ---
 
-  const leaveRight = (): void => {
-    setRight(null);
-  };
   let rightPanel: CanvasPanel | null = null;
   if (right !== null) {
     const base = {
       wizard: true,
       returnFocusTo: right.from,
-      backLabel: 'to the School',
-      onClose: leaveRight,
+      backLabel: words.back,
+      onClose: drawers.closeRight,
     };
     if (right.kind === 'teacher') {
       rightPanel = {
@@ -258,7 +240,7 @@ export function SchoolCanvas({
             zone={zone}
             busy={busy}
             actions={actions}
-            onClose={leaveRight}
+            onClose={drawers.closeRight}
           />
         ),
       };
@@ -276,7 +258,7 @@ export function SchoolCanvas({
             index={right.index}
             busy={busy}
             actions={actions}
-            onClose={leaveRight}
+            onClose={drawers.closeRight}
           />
         ),
       };
@@ -290,65 +272,56 @@ export function SchoolCanvas({
             graduation={graduation}
             now={now}
             zone={zone}
-            onClose={leaveRight}
+            onClose={drawers.closeRight}
           />
         ),
       };
+    } else if (right.kind === 'creature') {
+      const tapped = creatures.find((c) => c.id === right.id);
+      if (tapped !== undefined) {
+        rightPanel = trayCardPanel({
+          creature: tapped,
+          input: trayInput,
+          tagState,
+          from: right.from,
+          backLabel: words.back,
+          onPaddock: onOpenPaddock,
+          onClose: drawers.closeRight,
+        });
+      }
     } else if (post !== undefined) {
       rightPanel = {
         ...base,
-        title: 'The builders',
+        title: words.drawer,
         children: (
           <HelperPanel
             visit={visit}
             creatures={creatures}
             helper={post}
             place="school"
-            title="Who helps build the School?"
-            backLabel="to the School"
-            onClose={leaveRight}
+            title={words.who}
+            backLabel={words.back}
+            onClose={drawers.closeRight}
           />
         ),
       };
     }
   }
 
-  let leftPanel: CanvasPanel | null = null;
-  if (left !== null) {
-    leftPanel = {
-      returnFocusTo: left.from,
-      onClose: () => {
-        setLeft(null);
-      },
-      title: 'Project board',
-      children: (
-        <PanelBody>
-          <div class="fc-hub">
-            {hearth !== null && <p class="sp-note">{hearth}</p>}
-            {commons !== undefined && (
-              <CommonsBoard
-                place="school"
-                host="panel"
-                visit={visit}
-                creatures={creatures}
-                acorns={acorns}
-                busy={busy}
-                actions={commons}
-                {...(start.view === undefined
-                  ? {}
-                  : {
-                      start: {
-                        view: start.view,
-                        ...(start.row === undefined ? {} : { row: start.row }),
-                      },
-                    })}
-              />
-            )}
-          </div>
-        </PanelBody>
-      ),
-    };
-  }
+  const leftPanel: CanvasPanel | null =
+    left === null
+      ? null
+      : projectBoardPanel('school', {
+          visit,
+          creatures,
+          acorns,
+          busy,
+          commons,
+          start: start.view === undefined ? undefined : start,
+          intro: hearth === null ? undefined : <p class="sp-note">{hearth}</p>,
+          from: left.from,
+          onClose: drawers.closeLeft,
+        });
 
   // --- The scene ---
 
@@ -358,16 +331,11 @@ export function SchoolCanvas({
       id="school"
       label="School"
       draw={draw}
-      onLeave={closeTop}
-      scaleFor={(width, height) => schoolScale(width, height, corner)}
+      onLeave={drawers.closeTop}
+      scaleFor={(width, height) => placeScale(width, height, schoolFit(corner))}
     >
-      {(measured) => {
-        // A scene not measured yet (no size) is laid out as a phone's, so the targets are there from the first draw.
-        const g =
-          measured.W > 0 && measured.H > 0
-            ? measured
-            : sceneGeometry(390, 640, schoolScale(390, 640, corner));
-        const lay = schoolLayout(g, corner);
+      {(g) => {
+        const lay = placeLayout(g, schoolFit(corner));
         return (
           <SchoolInside
             g={g}
@@ -387,21 +355,21 @@ export function SchoolCanvas({
             }}
             hearthOpen={place?.state === 'open'}
             busy={busy}
-            over={drag.drag?.over ?? null}
+            over={hand.over}
             onTeacher={(opener) => {
-              setRight({ kind: 'teacher', from: opener });
+              drawers.openRight({ kind: 'teacher', from: opener });
             }}
             onSeat={(index, opener) => {
-              setRight({ kind: 'seat', index, from: opener });
+              drawers.openRight({ kind: 'seat', index, from: opener });
             }}
             onHouse={(opener) => {
-              setRight({ kind: 'graduation', from: opener });
+              drawers.openRight({ kind: 'graduation', from: opener });
             }}
             onTable={(opener) => {
-              setLeft({ kind: 'board', from: opener });
+              drawers.openLeft({ kind: 'board', from: opener });
             }}
             onHelper={(opener) => {
-              setRight({ kind: 'helper', from: opener });
+              drawers.openRight({ kind: 'helper', from: opener });
             }}
           />
         );
@@ -410,38 +378,27 @@ export function SchoolCanvas({
   );
 
   return (
-    <div
-      class="sc-root"
-      ref={rootRef}
-      data-carrying={drag.drag === null ? undefined : 'yes'}
-      data-over={drag.drag?.over ?? undefined}
-    >
+    <div class="pc-host" {...hand.host}>
       <PlaceCanvas
         label="School"
         scene={scene}
         left={leftPanel}
         right={rightPanel}
+        error={error}
         below={
-          <Tray
-            creatures={ordered}
+          <CanvasTray
+            creatures={creatures}
             input={trayInput}
             label="Creatures to send"
-            onPick={onOpenPaddock}
-            drag={drag}
+            drag={hand.drag}
+            filterBusy
+            live={teacherLine(view, zone)}
+            onPick={(id) => {
+              drawers.openRight({ kind: 'creature', id, from: null });
+            }}
           />
         }
       />
-      <DragGhost
-        ghostRef={drag.ghostRef}
-        creature={
-          carried === undefined
-            ? undefined
-            : { species: carried.species, name: creatureName(carried) }
-        }
-      />
-      <p class="visually-hidden" role="status">
-        {teacherLine(view, zone)}
-      </p>
     </div>
   );
 }
@@ -500,7 +457,6 @@ function SchoolInside({
   onTable: (opener: Opener) => void;
   onHelper: (opener: Opener) => void;
 }) {
-  const seat = corner === null ? null : { x: corner.x + HELPER_AT.x, y: corner.y + HELPER_AT.y };
   const teachingNow = teaching(view);
   const lectern = placed(box, lecternBox());
   const stage = placed(box, STAGE_BOX);
@@ -513,18 +469,6 @@ function SchoolInside({
           <Student key={creature.id} creature={creature} g={g} x={box.x + at.x} y={box.y + at.y} />
         );
       })}
-      {/* The helper works at the table, facing it: the Forge's hammer-fall. */}
-      {helper !== undefined && seat !== null && (
-        <At x={g.X(seat.x)} y={g.Y(seat.y)} class="vy-stand" z={depthOf(seat.x, seat.y)}>
-          <CreatureSprite creature={helper} scale={g.s} flip class="fi-hammer fi-d1" />
-        </At>
-      )}
-      {/* The empty spot's flag: a piece of the scene's art, no tap of its own (the dashed outline over it is the target). */}
-      {corner !== null && helper === undefined && (
-        <At x={g.X(corner.x + FLAG_AT.x)} y={g.Y(corner.y + FLAG_AT.y)}>
-          <Pic sprite={cornerSprite('help-flag')} scale={g.s} />
-        </At>
-      )}
       {ready !== null && (
         <CanvasTarget
           g={g}
@@ -535,17 +479,27 @@ function SchoolInside({
           onClick={onHouse}
         />
       )}
-      {teachingNow && (
+      {isSchoolHere(view) && (
         <CanvasTarget
           g={g}
           {...lectern}
           z={PLATES_Z}
           label={
-            view.phase === 'here'
-              ? `The lectern, the visiting teacher is here teaching ${view.talent?.name ?? 'a talent'}. Show the lesson`
-              : `The lectern, a visiting teacher comes. Show the lesson`
+            !teachingNow
+              ? `The lectern, ${view.phase === 'away' ? NO_TEACHER_LINE : NOTHING_TO_TEACH_LINE} Show the lesson`
+              : view.phase === 'here'
+                ? `The lectern, the visiting teacher is here teaching ${view.talent?.name ?? 'a talent'}. Show the lesson`
+                : `The lectern, a visiting teacher comes. Show the lesson`
           }
-          plate={view.phase === 'here' ? 'Teacher' : 'Lectern'}
+          plate={
+            !teachingNow
+              ? view.phase === 'away'
+                ? 'No teacher'
+                : 'No lesson'
+              : view.phase === 'here'
+                ? 'Teacher'
+                : 'Lectern'
+          }
           plateAt={lectern.h + 1}
           expanded={open.teacher}
           onClick={onTeacher}
@@ -553,36 +507,36 @@ function SchoolInside({
       )}
       {view.seats.map((s) => {
         const student = students.find((x) => x.index === s.index)?.creature;
-        // A seated student's tap is the creature's whole box; an empty seat's outline is the seat only, under the house's walls.
+        // A seated student's tap is the creature's whole box; a free seat's marker is the seat only, under the house's walls.
         const at = student === undefined ? freeSeatBox(s.index) : seatBox(s.index);
-        // An empty seat is a target only while a lesson is on; a student can always be taken off.
+        // A free seat is a target only while a lesson is on; a student can always be taken off.
         if (at === null || (student === undefined && !teachingNow)) return null;
-        const where = placed(box, at);
-        // Its depth is the creature's own (the full box), so a seated student and its outline order the same way.
+        // Its depth is the creature's own (the full box), so a seated student and its marker order the same way.
         const full = placed(box, seatBox(s.index) ?? at);
-        const id = seatDropId(s.index);
         return (
-          <CanvasTarget
+          <SeatTarget
             key={s.index}
             g={g}
-            x={where.x}
-            y={where.y}
-            w={at.w}
-            h={at.h}
-            z={PLATES_Z + depthOf(full.x, full.y)}
-            seat={id}
-            over={over === id}
-            slot={student === undefined}
-            label={
+            box={placed(box, at)}
+            depthBox={full}
+            occupant={
               student === undefined
-                ? 'A student seat: nobody sits here. Choose a creature to send'
-                : `${creatureName(student)}, level ${String(student.level)}, sits at the School and learns it by morning. Show this student`
+                ? undefined
+                : { name: creatureName(student), level: student.level }
             }
-            plate={student === undefined ? 'Seat' : creatureName(student)}
-            {...(student === undefined ? {} : { plateMeta: { level: student.level } })}
-            plateAt={at.h + 1}
+            emptyPlate="Seat"
+            seat={seatDropId(s.index)}
+            over={over}
+            labels={{
+              free: 'A student seat: nobody sits here. Choose a creature to send',
+              taken:
+                student === undefined
+                  ? ''
+                  : `${creatureName(student)}, level ${String(student.level)}, sits at the School and learns it by morning. Show this student`,
+            }}
             expanded={open.seat === s.index}
-            disabled={busy}
+            marker="seat"
+            busy={busy}
             onClick={(opener) => {
               onSeat(s.index, opener);
             }}
@@ -590,43 +544,18 @@ function SchoolInside({
         );
       })}
       {corner !== null && (
-        <CanvasTarget
+        <BuildersCorner
           g={g}
-          x={corner.x + TABLE_BOX.x}
-          y={corner.y + TABLE_BOX.y}
-          w={TABLE_BOX.w}
-          h={TABLE_BOX.h}
-          label={`The builders' table, ${hearthOpen ? "the School's project is open" : 'the School is being built'}. Open the project board`}
-          plate="Project"
-          group={CORNER_GROUP}
-          plateAt={TABLE_BOX.h + 1}
-          expanded={open.board}
-          onClick={onTable}
-        />
-      )}
-      {seat !== null && (
-        <CanvasTarget
-          g={g}
-          x={seat.x}
-          y={seat.y}
-          w={CREATURE_PX}
-          h={CREATURE_PX}
-          z={PLATES_Z + depthOf(seat.x, seat.y)}
-          seat={HELPER_DROP}
-          over={over === HELPER_DROP}
-          slot={helper === undefined}
-          label={
-            helper === undefined
-              ? "The helper spot at the builders' table: nobody helps build. Choose a creature"
-              : `${creatureName(helper)}, level ${String(helper.level)}, helping build the School at the builders' table. Change`
-          }
-          plate={helper === undefined ? 'Helper' : creatureName(helper)}
-          group={CORNER_GROUP}
-          {...(helper === undefined ? {} : { plateMeta: { level: helper.level } })}
-          plateAt={CREATURE_PX + 1}
-          expanded={open.helper}
-          disabled={busy}
-          onClick={onHelper}
+          at={corner}
+          place="school"
+          helper={helper}
+          open={{ board: open.board, helper: open.helper }}
+          over={over}
+          busy={busy}
+          phase={hearthOpen ? 'open' : 'building'}
+          marker="helper"
+          onBoard={onTable}
+          onHelper={onHelper}
         />
       )}
     </>

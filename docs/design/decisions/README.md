@@ -168,6 +168,8 @@ Superseded: 1 entry (see the topic file).
 
 [combat.md](combat.md): The shared combat engine, abilities, statuses, elements, the balance simulator, balance passes, and combat v2 in the lab.
 
+- 2026-12-02 A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
+- 2026-12-01 One playback path for stages, rooms and replays; How to Play draws the real components
 - 2026-11-16 A playing stage's window is the boss's full length; the lock and the reveal follow it
 - 2026-11-16 Stages 1 and 2 play as they happen: the stored stage is revealed round by round, no new timer \[Misa\]
 - 2026-11-15 Raid replays play at the live finale's pace, fixed \[Misa\]
@@ -262,6 +264,11 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
+- 2026-12-02 Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
+- 2026-12-02 The finale reveal is a moment on the Arena, and the Log is in player words
+- 2026-12-01 The wide raid layout is centred as a pair; a cut seat drops its Knack line
+- 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window (amended)
+- 2026-12-01 The raid canvas fits a phone without scrolling or panning (amended)
 - 2026-11-24 The raid board is centred; a board too wide for the screen opens centred unless your column would be off screen
 - 2026-11-17 \[Misa\] Raid screen picks: own seat plates, phone card first, stage rewards when the replay ends
 - 2026-11-16 The raid screen is a canvas behind combat v2 (client build) (amended)
@@ -342,7 +349,10 @@ Superseded: 1 entry (see the topic file).
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
-- 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
+- 2026-12-02 The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
+- 2026-12-01 The Cave holds still under a drawer; its walls stand at the map; no second camp fire
+- 2026-12-01 The Cave's camp, pack and depth open as drawer steps
+- 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set (amended)
 - 2026-11-20 \[Misa\] The Cave as a place: the map is the scene, drag the Undercroft on a phone, a one-row tray before a run
 - 2026-11-06 Combat v2 dungeon: Puddle Imp, Ash Sprite and Bog Toad ask their questions
 - 2026-11-05 \[Misa\] The Undercroft curve stays; the skill tree and gear are the tools past depth 40
@@ -510,7 +520,28 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
+- 2026-12-03 CG03 slot shape is a taste switch: SLOT_SHAPE, default A
+- 2026-12-03 CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
+- 2026-12-03 House drawers: WizardFooter footers, the valley's creature drawer and sleeper
+- 2026-12-03 House beds are seats of the creature tray
+- 2026-12-03 One House: the canvas everywhere, one pinned action per step (amended)
+- 2026-12-02 Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
+- 2026-12-02 Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
+- 2026-12-02 One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
+- 2026-12-02 Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
+- 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
+- 2026-12-02 Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
+- 2026-12-02 Fight side elements: centred, pips, overlays above the head
 - 2026-12-01 The UX walker photographs every state and checks Misa's layout rules
+- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2
+- 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
+- 2026-12-01 One bottom sheet, one close button, one creature tag row
+- 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
+- 2026-12-01 One look each for picked, drop here and recommended (amended)
+- 2026-12-01 A shared 44 px tap box and the scene focus list covers the canvas shell (amended)
+- 2026-12-01 One look each for receding and out, as shared tokens
+- 2026-12-01 Pickers open as drawer steps inside a canvas drawer, as sheets only from a page
 - 2026-11-27 \[Misa\] Reaction partners: dim the rest, partners wear v1's reaction ring
 - 2026-11-26 Touching a creature lights its reaction partners, from kits alone \[Misa\] (amended)
 - 2026-11-17 The House place is a canvas: the player's house is the scene
@@ -519,7 +550,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-11-15 Misa's Forge picks: plates, whole room, item card beside, full-screen reveal \[Misa\]
 - 2026-11-15 The Forge room fills the window: the 128x176 room centred, edges tiled and dressed (two fill variants, A is the pick) \[Misa\]
 - 2026-11-15 One cue for every clickable thing in the Forge and on the Signpost map, none for decoration (three variants behind one switch, A is the pick) \[Misa\]
-- 2026-11-15 Drawers lie over a canvas place; the scene never moves or rescales, and a drawer's first step has only the X \[Misa\]
+- 2026-11-15 Drawers lie over a canvas place; the scene never moves or rescales, and a drawer's first step has only the X \[Misa\] (amended)
 - 2026-11-15 No sheet over a drawer in the Forge: the item card, the dismantle flow, the fire's numbers and the project board's lists are steps of their panel
 - 2026-11-15 No focus outlines in art scenes; keyboard focus shows as an in-world cue \[Misa\]
 - 2026-11-15 How to play follows the switches: combat v2 sections, then valley sections
@@ -552,7 +583,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-11-02 Combat v2 client, first part: the Knack picker and the creature page follow the data
 - 2026-10-31 \[Misa\] The fight board shows worn gear, item detail does not
 - 2026-10-31 Creatures blink, and shiny creatures twinkle
-- 2026-10-31 Creatures wear their gear on their sprite
+- 2026-10-31 Creatures wear their gear on their sprite (amended)
 - 2026-10-29 The boss is the hero of the Raid screen on desktop
 - 2026-10-29 The room's place on desktop is a choice, and two columns are one component
 - 2026-10-29 Looks are staging-only until Misa picks one; dungeon map rooms are pixel discs
@@ -613,6 +644,20 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-02 A place's drop rule is one pure table, and the project board has one host
+- 2026-12-02 Market dressing and the Forge under construction are drawn, each variant behind one constant
+- 2026-12-02 A creature in the Paddock opens its page directly; the Collection list stays quiet
+- 2026-12-02 \[Misa\] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
+- 2026-12-01 Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05) (amended)
+- 2026-12-01 The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
+- 2026-12-01 Valley UX round: where a drawer shows less, and a gold button is the positive action
+- 2026-12-01 One plate format: level and name; the project board is "Project board" everywhere
+- 2026-12-01 The Signpost's tools are CanvasTools in the overlay
+- 2026-12-01 Errors show in the shared error slot at the Bonfire, Paddock and School
+- 2026-12-01 A tray tap opens the creature's card in the right drawer in every place \[Misa\]
+- 2026-12-01 A drop on the Paddock's helper spot posts the helper
+- 2026-12-01 Places share one look for work-site ground, empty spots and creature shadows
+- 2026-12-01 One place layout solver and ground for every place canvas
 - 2026-11-23 The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
 - 2026-11-20 Fairground: medals behind corner buttons, the Prize Stall and Rules are things in the scene \[Misa\]
 - 2026-11-20 Fairground: entering by tap and by drag, the same server action \[Misa\]

@@ -295,7 +295,7 @@ function auditDrawer(kind) {
     if (bottom > 2 && !scrolls)
       out.push(`(c) ${bottom}px more than the padding at the bottom of ${name(part)}`);
   }
-  const title = root.querySelector('.drawer-title, .sheet-title')?.textContent ?? '?';
+  const title = root.querySelector('.drawer-title')?.textContent ?? '?';
   return { label: title, found: out };
 }
 

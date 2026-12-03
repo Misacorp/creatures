@@ -1,3 +1,4 @@
+import type { Ref } from 'preact';
 import { CostLine, type CountItem } from './CountBadge';
 
 /**
@@ -20,6 +21,8 @@ export function ActionButton({
   disabled = false,
   wide = false,
   large = false,
+  quiet = false,
+  buttonRef,
 }: {
   label: string;
   /** The small words next to or under the label; nothing is drawn (and no room kept) when empty. */
@@ -32,14 +35,24 @@ export function ActionButton({
   wide?: boolean | undefined;
   /** Taller and roomier: the main button of a page. */
   large?: boolean | undefined;
+  /** Not gold: an action that is one of many on a step, or not the step's positive one (a list's Buy, a seat's Take off). */
+  quiet?: boolean | undefined;
+  /** For a button a sheet opens from, which gives the focus back to it. */
+  buttonRef?: Ref<HTMLButtonElement> | undefined;
 }) {
   const note = detail?.trim() ?? '';
   const priced = cost !== undefined && cost.length > 0;
-  const classes = ['primary', 'action-btn'];
+  const classes = quiet ? ['action-btn'] : ['primary', 'action-btn'];
   if (wide) classes.push('wide');
   if (large) classes.push('large');
   return (
-    <button type="button" class={classes.join(' ')} disabled={disabled} onClick={onClick}>
+    <button
+      type="button"
+      {...(buttonRef === undefined ? {} : { ref: buttonRef })}
+      class={classes.join(' ')}
+      disabled={disabled}
+      onClick={onClick}
+    >
       <span class="ab-label">{label}</span>
       {(note !== '' || priced) && (
         <>

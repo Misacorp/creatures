@@ -22,11 +22,10 @@ import { useHousePhase } from './house-phase';
 import { nudgePlates } from './plate-nudge';
 import { paintPlacements } from './house-paint';
 import type { Lighting } from './house-light';
-import { HousePostcard } from './HousePostcard';
 import {
   composeHouse,
   GROUND_MARGIN,
-  overviewScale,
+  PHONE_SCALE,
   overviewScroll,
   sceneMinWidth,
   type DisplayDrawing,
@@ -37,16 +36,8 @@ import {
 } from './house-scene';
 import { useEffect } from 'preact/hooks';
 
-/** The view is at most this share of the window's height (the stylesheet's 60vh). */
-const VIEW_HEIGHT = 0.6;
-
 /** The width assumed until the box has been measured. */
 const FALLBACK_WIDTH = 390;
-
-/** The integer scale for a box `width` CSS px wide: 2 on a phone, 3 from 700 px (a house is big). */
-export function defaultHouseScale(width: number): number {
-  return width >= 700 ? 3 : 2;
-}
 
 /** What the scene needs from the app to draw a raid plaque and a keepsake: the boss's art and the set's keepsake. */
 export const HOUSE_DRAWING: DisplayDrawing = {
@@ -102,26 +93,28 @@ export interface HouseSceneProps {
   mailboxLabel?: string;
   /** Gifts wait in the mailbox: its flag is up (down otherwise). */
   mailWaiting?: boolean;
-  /**
-   * The integer scale for a box this wide (CSS px). Default (`overviewScale`): the largest whole scale (2 on a phone, 3 on a wide
-   * window at most) at which the building fits; else 2, centred on the building.
-   */
-  scaleFor?: (width: number) => number;
   /** Where the box's scroll is kept while a room is open. */
   memory?: ScrollMemory;
-  /** Show the whole house as a postcard above the cutaway when the cutaway cannot (default: yes). */
-  postcard?: boolean;
   /** A room to bring into view and focus (the part that was just built): the cutaway scrolls to it. */
   focusRoom?: string | null;
   /** Rooms that open with a short stepped reveal (the new part); with reduced motion they simply appear. */
   reveal?: readonly string[];
-  /**
-   * The scene is a place's canvas (`valley/PlaceCanvas`, "A place is a canvas"): it fills the height it is given instead of being at
-   * most 60vh high, each room and fixture wears a name plate, and none shows a hover ring or a focus ring (the keyboard's cue is the
-   * art scenes' gold arrow, `styles/views/art-focus.css`).
-   */
-  canvas?: boolean;
+  /** Dev only (the workbench): the canvas is drawn at scale 1 whatever the size (the other pick for a phone). */
+  overview?: boolean;
 }
+
+/**
+ * A wide stage may draw the cutaway one step bigger than the page's 3 (a 1920 px window shows a mid-size house at 4 instead of leaving a
+ * band of sky above it); the height still has to fit.
+ */
+const CANVAS_WIDE_SCALE = 4;
+
+/** The cutaway is never drawn under this (the estate's spots would be 12 px): taller than the stage, it pans up and down too. */
+const CANVAS_MIN_SCALE = 2;
+
+/** How far past the cap a building that fits both ways may go (phone, wide). */
+const CANVAS_PHONE_REACH = 3;
+const CANVAS_WIDE_REACH = 6;
 
 /** The cutaway: see the file comment. */
 export function HouseScene({
@@ -131,12 +124,10 @@ export function HouseScene({
   onFixture,
   mailboxLabel = 'Mailbox',
   mailWaiting = false,
-  scaleFor,
   memory,
-  postcard,
   focusRoom = null,
   reveal = [],
-  canvas = false,
+  overview = false,
 }: HouseSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -147,24 +138,28 @@ export function HouseScene({
     () => composeHouse(house, { content: housing, creatures: 'skip', drawing: HOUSE_DRAWING }),
     [house],
   );
-  // A canvas fills its stage: the box is as high as the stage; else the view is at most 60vh.
-  const unmeasured = useRef<HTMLDivElement>(null);
-  const stageSize = useSize(canvas ? viewRef : unmeasured);
-  const boxHeight = canvas
-    ? stageSize.height
-    : typeof window === 'undefined'
-      ? 480
-      : window.innerHeight * VIEW_HEIGHT;
-  // The building is what has to fit (with the grass its door stands on): the workbench and the mailbox in the yard are a pan away.
-  const fit = overviewScale(
-    boxWidth,
-    natural.box.w + 2 * SIDE,
-    natural.box.h + GROUND_MARGIN,
-    boxHeight,
-  );
-  const scale = Math.max(1, Math.floor(scaleFor === undefined ? fit.scale : scaleFor(boxWidth)));
-  // A canvas is a map you pan, never a page with a postcard above it.
-  const wholeInView = canvas || (scaleFor === undefined ? fit.fits : true);
+  // The scene fills its stage: the box is as high as the stage.
+  const boxHeight = useSize(viewRef).height;
+  // A canvas takes the largest whole scale at which the building's HEIGHT fits the stage (phone 2, wide 4 at most) and never under 2: a
+  // building that fits both ways does not pan, the rest pan sideways only, opened on the Hearth (`overviewScroll`). A building that
+  // fits BOTH ways may go one step past that cap (phone 3, wide 6: the hut on a phone, a mid-size house on a 1920 px window) so the
+  // sky above it is not a third of the stage. A building taller than the stage even at 2 (the estate with its tower) pans up and down as
+  // well, opening with the ground floor in view. `overview` (dev only, the workbench) is the other pick: scale 1, the whole house.
+  const buildingW = natural.box.w + 2 * SIDE;
+  const buildingH = natural.box.h + GROUND_MARGIN;
+  const floor = overview ? 1 : CANVAS_MIN_SCALE;
+  const phone = boxWidth < 700;
+  const cap = overview ? 1 : phone ? PHONE_SCALE : CANVAS_WIDE_SCALE;
+  const reach = overview ? 1 : phone ? CANVAS_PHONE_REACH : CANVAS_WIDE_REACH;
+  let canvasScale = floor;
+  for (let s = reach; s >= floor; s--) {
+    const heightFits = buildingH * s <= boxHeight;
+    if (s <= cap ? heightFits : heightFits && buildingW * s <= boxWidth) {
+      canvasScale = s;
+      break;
+    }
+  }
+  const scale = Math.max(1, Math.floor(canvasScale));
   // Stepped, so a resize tick of a few pixels (a scrollbar, a phone's toolbar) neither re-composes the house nor resizes the canvas.
   const minWidth = sceneMinWidth(boxWidth, scale);
   // A canvas taller than the house: the sky goes on above it (stepped like the width, so a small resize draws nothing new).
@@ -174,7 +169,7 @@ export function HouseScene({
       composeHouse(house, {
         content: housing,
         minWidth,
-        ...(canvas ? { minHeight } : {}),
+        minHeight,
         creatures: 'draw',
         drawing: HOUSE_DRAWING,
         mailWaiting,
@@ -187,7 +182,6 @@ export function HouseScene({
   useLayoutEffect(() => {
     const view = viewRef.current;
     if (
-      !canvas ||
       view === null ||
       typeof view.getBoundingClientRect !== 'function' ||
       typeof requestAnimationFrame !== 'function'
@@ -207,7 +201,7 @@ export function HouseScene({
       cancelAnimationFrame(frame);
       view.removeEventListener('scroll', again);
     };
-  }, [canvas, model, scale, boxWidth, boxHeight]);
+  }, [model, scale, boxWidth, boxHeight]);
   // The scene is composed a little wider than the box (the stepped width); the stage shows the box's width of it, centred, so a
   // house that fits is not scrolled by the rounding. `shift` is the hidden strip left of the stage, in CSS px (whole scene px).
   const fullW = model.width * scale;
@@ -268,14 +262,10 @@ export function HouseScene({
       class="house-scene"
       data-mode={mode}
       data-scale={scale}
-      data-canvas={canvas ? 'yes' : undefined}
+      data-canvas="yes"
+      data-fit={buildingH * scale <= boxHeight ? 'height' : undefined}
       ref={rootRef}
     >
-      {!wholeInView && postcard !== false && (
-        <div class="house-postcard-band">
-          <HousePostcard house={house} maxWidth={boxWidth} label={label} />
-        </div>
-      )}
       <div class="house-view" ref={viewRef} role="group" aria-label={label} data-audit-clip>
         <div
           class="house-stage house-stage-clip"
@@ -321,7 +311,7 @@ export function HouseScene({
                   onRoom(room.roomId, openerOf(event.currentTarget));
                 }}
               >
-                {canvas && <ToolCue name={room.name} inside />}
+                <ToolCue name={room.name} inside />
               </button>
             ))}
             {model.rooms
@@ -342,6 +332,7 @@ export function HouseScene({
                     key={f.kind}
                     type="button"
                     class="house-fixture"
+                    data-kind={f.kind}
                     aria-label={f.kind === 'mailbox' ? mailboxLabel : 'Workbench'}
                     ref={boxVars(f, scale)}
                     onClick={(event) => {
@@ -350,7 +341,7 @@ export function HouseScene({
                       }
                     }}
                   >
-                    {canvas && <ToolCue name={f.kind === 'mailbox' ? 'Mailbox' : 'Workbench'} />}
+                    <ToolCue name={f.kind === 'mailbox' ? 'Mailbox' : 'Workbench'} />
                   </button>
                 ))}
           </div>

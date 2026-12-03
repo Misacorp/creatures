@@ -4,8 +4,8 @@
   makes the tile flash and the numbers float from it. Colour is never the only cue: the strike-through, the turns and the pips say it too.
 */
 .party-slot.fight-out canvas.sprite {
-  opacity: 0.45;
-  filter: grayscale(1);
+  opacity: var(--fx-out-opacity);
+  filter: var(--fx-out-filter);
 }
 
 .party-slot.fight-out .slot-species {
@@ -65,11 +65,14 @@
   color: var(--haze);
 }
 
+/* Each word is its own inline-block (it wraps by word), and a text decoration does not reach inside one, so each word is struck. */
 .party-slot .slot-knack.silenced .slot-knack-name {
   min-width: 0;
   overflow: hidden;
+}
+
+.party-slot .slot-knack.silenced .slot-knack-word {
   text-decoration: line-through;
-  text-overflow: ellipsis;
 }
 
 .party-slot .slot-knack-turns {
@@ -98,7 +101,11 @@
   box-shadow: none;
 }
 
-/* The numbers and the "KO!" that float over a tile: they start in its middle and stay small enough to fit in it. */
+/*
+  The numbers and the "KO!" that float over a tile: they start just above the tile's top edge and rise into the gap over it (the seat clips its
+  other three sides, `raid-board.css`), so a hit never covers a face or a name; several stack upward, one line each. A "KO!" is the one that stays
+  in the middle (the creature is greyed then).
+*/
 .party-slot .slot-fx {
   position: absolute;
   inset: 0.125rem;
@@ -106,11 +113,12 @@
 }
 
 .party-slot .slot-fx .float {
-  top: 22%;
+  top: -1.125rem;
   font-size: var(--fs-small);
   /* No sideways drift inside a tile: a word like "Dodged" would be cut by its edge. */
   --drift: 0 !important;
-  --rise: 2rem;
+  --rise: 0.75rem;
+  --ly: calc(var(--lane, 0) * -1rem);
 }
 
 .party-slot .slot-fx .float.crit {
@@ -248,13 +256,9 @@
   text-overflow: ellipsis;
 }
 
-/* Beside a hit's number on the same tile: the save, then the boost, a little lower so each can be read. */
-.party-slot .slot-fx .float-save {
-  top: 50%;
-}
-
+/* Beside a hit's number on the same tile: the boost a line above the hit, so each can be read (the save has its own place, below). */
 .party-slot .slot-fx .float-boost {
-  top: 36%;
+  top: -2rem;
 }
 
 /* A Guard's save: the Guard's tile flashes, and a pulse of protection runs through the tiles' backgrounds to the covered creature (below). */
@@ -368,7 +372,9 @@
 .finale-input {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
+  text-align: center;
   padding: 0.5rem 0.25rem 0.25rem;
 }
 
@@ -381,6 +387,7 @@
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;
   align-items: center;
+  justify-content: center;
 }
 
 /* The strikes' layer and the round's intro sit inside the stage's padding (the stage keeps its own box). */
@@ -456,9 +463,9 @@
   shield, still.
 */
 .party-slot .slot-fx .float-save {
-  top: 10%;
+  top: -1.5rem;
   --ly: 0px;
-  --rise: 0.25rem;
+  --rise: 0px;
   z-index: 5;
 }
 
@@ -472,8 +479,8 @@
 }
 
 .float-save canvas.float-shield {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
   /* Brighter than the plain glyph, no ring: it must read as a flash. */
   --shield-glow: brightness(1.1);
@@ -560,10 +567,10 @@
   position: absolute;
   top: var(--by, 0);
   left: var(--bx, 0);
-  width: 2.5rem;
-  height: 2.5rem;
-  margin: -1.25rem 0 0 -1.25rem;
-  transform: scale(2);
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  transform: scale(1.5);
   opacity: 0.75;
 }
 
@@ -597,7 +604,7 @@
 
     100% {
       opacity: 0;
-      transform: scale(2.5);
+      transform: scale(1.5);
     }
   }
 }
@@ -616,7 +623,8 @@
 
 .party-slot .slot-pattern {
   position: absolute;
-  inset: 0.2rem;
+  /* Only the upper part of the tile, behind the head: the arrows never run under the name and the Knack. */
+  inset: 0.2rem 0.2rem 45% 0.2rem;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
@@ -827,4 +835,9 @@
       opacity: 0;
     }
   }
+}
+
+/* Room over the first row for a number or a boost rising out of a seat (the scroller clips what leaves its top). */
+.stage-v2 .raid-board:not(.single) .board-scroller {
+  padding-top: calc(var(--board-pad) + 0.75rem);
 }

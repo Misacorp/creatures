@@ -1,0 +1,14 @@
+/* A creature's picture with a shadow or ribbon (`ui/CreatureFigure`): the box is the sprite's; the shadow hangs one row below it. */
+.creature-figure {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.creature-shadow {
+  position: absolute;
+  top: 100%;
+  left: var(--shadow-left, 0);
+  line-height: 0;
+  pointer-events: none;
+}

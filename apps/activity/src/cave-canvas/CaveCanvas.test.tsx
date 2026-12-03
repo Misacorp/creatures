@@ -189,6 +189,68 @@ describe('the Cave is a canvas only with the valley on and the day on combat v2'
   });
 });
 
+describe('a Cave closed for today', () => {
+  it('draws the barred mouth with no start arrows, says when it opens in the now line, and opens no drawer by itself', async () => {
+    const p = drawDungeon({
+      canvas: true,
+      rules: 2,
+      today: {
+        canRun: false,
+        blocked: 'already_run',
+        attemptsToday: 2,
+        // The server's own clock and reset time (the guild's 13:37): 5 h 12 min apart.
+        serverNow: 1_700_000_000_000,
+        resetsAt: 1_700_000_000_000 + (5 * 60 + 12) * 60_000 - 20_000,
+      },
+    });
+    await settle();
+    const scene = byClass(p.root, 'cave-scene')[0] as FakeElement;
+    expect(scene.getAttribute('data-state')).toBe('closed');
+    expect(byClass(p.root, 'cave-mouth-closed')).toHaveLength(1);
+    expect(byClass(p.root, 'cave-enter')).toHaveLength(1);
+    expect(visibleText(byClass(p.root, 'rc-now')[0] as FakeElement)).toMatch(
+      /^Closed today · Opens in 5 h 12 min$/,
+    );
+    // Nothing to place or enter: no tray, and no drawer opened by itself (a phone would show a page of one sentence).
+    expect(byClass(p.root, 'cave-tray')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-side')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(0);
+  });
+
+  it('counts down: the Opens in time goes down as the clock runs', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_700_000_000_000);
+    const p = drawDungeon({
+      canvas: true,
+      rules: 2,
+      today: {
+        canRun: false,
+        blocked: 'already_run',
+        attemptsToday: 2,
+        serverNow: 1_700_000_000_000,
+        resetsAt: 1_700_000_000_000 + (5 * 60 + 12) * 60_000 - 20_000,
+      },
+    });
+    await settle();
+    const line = (): string => visibleText(byClass(p.root, 'rc-now')[0] as FakeElement);
+    expect(line()).toBe('Closed today · Opens in 5 h 12 min');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+    });
+    expect(line()).toBe('Closed today · Opens in 5 h 2 min');
+  });
+
+  it('too few creatures is not "closed": no barred mouth, and the line says what to do', async () => {
+    const p = drawDungeon({
+      canvas: true,
+      rules: 2,
+      today: { canRun: false, blocked: 'need_creatures' },
+    });
+    await settle();
+    expect(byClass(p.root, 'cave-mouth-closed')).toHaveLength(0);
+  });
+});
+
 describe('a room fight holds its answer until it has played', () => {
   it('the canvas shows the fight on the scene; the pip, the Cave line and the Pack stay as they were', async () => {
     vi.useFakeTimers();
@@ -509,5 +571,49 @@ describe('the reaction partners in the Cave', () => {
     const p = drawCave('a fight', 'mossback');
     expect(byClass(p.root, 'partner-badge')).toHaveLength(0);
     expect(byClass(p.root, 'partner-dim')).toHaveLength(0);
+  });
+});
+
+describe('a team creature in the Cave drawer', () => {
+  it('opens its page as the next step of the same drawer, and Back returns to the creature', async () => {
+    await loadCombatPack();
+    const sample = caveSample('before a run', true);
+    const mine = sample.creatures[0] as Creature;
+    const p = createPage();
+    page = p;
+    Reflect.set(p.document, 'addEventListener', noop);
+    Reflect.set(p.document, 'removeEventListener', noop);
+    p.draw(
+      <CaveCanvas
+        today={sample.today}
+        offset={0}
+        view={sample.view}
+        creatures={sample.creatures}
+        busy={false}
+        error={null}
+        bait={100}
+        treatsOff={false}
+        draft={sample.draft}
+        onDraftChange={noop}
+        onEnter={noop}
+        onAct={noop}
+        onFightDone={noop}
+        onPlaybackDone={noop}
+        onWatch={noop}
+        onRetry={noop}
+        onSeeLast={noop}
+        configure={sample.configure}
+        trayInput={{ trips: [], jobs: null, now: 0 }}
+        start={{ right: { kind: 'mine', creatureId: mine.id } }}
+      />,
+    );
+    expect(byClass(p.root, 'creature-page')).toHaveLength(0);
+    p.click(button(p.root, /^Creature page/));
+    // The page is a step of the drawer; the canvas is still drawn, and no sheet is over it.
+    expect(byClass(p.root, 'cp-stepped')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-host')).toHaveLength(1);
+    p.click(byClass(p.root, 'cp-back')[0] as FakeElement);
+    expect(byClass(p.root, 'creature-page')).toHaveLength(0);
+    expect(visibleText(p.root)).toMatch(/Creature page/);
   });
 });

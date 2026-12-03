@@ -34,7 +34,6 @@ import {
 export const REMOVE_ID = '';
 
 /** The id of the card a hand drops a creature on to help build (the project board's communal seat). */
-export const COMMUNAL_DROP = 'communal:forge';
 
 /** An order editor to open: a new order on an anvil, or an order that exists. */
 export type OrderOpen =

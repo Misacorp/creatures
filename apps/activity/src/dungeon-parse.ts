@@ -393,6 +393,7 @@ function isRunCreature(value: unknown): value is DungeonRunCreature {
     isCount(value['hp']) &&
     isCount(value['hpMax']) &&
     isBool(value['treat']) &&
+    (value['shiny'] === undefined || isBool(value['shiny'])) &&
     isArrayOf(value['gear'], isRunGear)
   );
 }
@@ -601,7 +602,8 @@ function isReplayRowEntry(value: unknown): value is DungeonReplayRowEntry {
     isElement(value['element']) &&
     isRole(value['role']) &&
     isInt(value['level']) &&
-    isWornIds(value['worn'])
+    isWornIds(value['worn']) &&
+    (value['shiny'] === undefined || isBool(value['shiny']))
   );
 }
 

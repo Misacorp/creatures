@@ -57,7 +57,7 @@ function draw(
   place: string,
   places: ValleyCommonsPlace[],
   options: {
-    host?: 'page' | 'sheet' | 'panel';
+    host?: 'page' | 'panel';
     acorns?: number;
     scrap?: number;
     helper?: boolean;
@@ -291,33 +291,6 @@ describe('CommonsBoard: the other states', () => {
   it('a place with no row in the commons draws nothing', () => {
     const { page: p } = draw('market', [openPlace('forge', 1, 400, 0.1)]);
     expect(visibleText(p.root)).toBe('');
-  });
-});
-
-describe('CommonsBoard: the sheet the Bonfire opens', () => {
-  const bonfire = openPlace('bonfire', 1, 400, 0.35, { mine: { given: 60, shareBp: 4000 } });
-
-  it('is one drawer: Give is a drill-in with Back, never a second layer', () => {
-    const { page: p } = draw('bonfire', [bonfire], { host: 'sheet' });
-    expect(byRole(p.root, 'dialog')).toHaveLength(1);
-    // The card's own head is the drawer's title, not drawn twice.
-    expect(visibleText(p.root).match(/Level 1 \/ 5/g)).toHaveLength(1);
-    p.click(button(p, /^Give/));
-    expect(byRole(p.root, 'dialog')).toHaveLength(1);
-    expect(button(p, /Back/)).toBeDefined();
-    p.click(button(p, /Back/));
-    expect(byName(p.root, 'button', /^Give/)).toHaveLength(1);
-  });
-
-  it('the helper picker is a drill-in list of the same drawer', () => {
-    const { page: p, calls } = draw('bonfire', [bonfire], { host: 'sheet' });
-    p.click(button(p, /nobody helps/));
-    expect(byRole(p.root, 'dialog')).toHaveLength(1);
-    const options = byRole(p.root, 'option');
-    const second = options[1];
-    if (second === undefined) throw new Error('no creature row');
-    p.click(second);
-    expect(calls.posts[0]?.place).toBe('bonfire');
   });
 });
 

@@ -19,7 +19,6 @@ import { Bar } from '../ui/Bar';
 import { ChoiceButton, ChoiceList } from '../ui/ChoiceList';
 import { CreatureList } from '../ui/CreatureList';
 import { PriceLine } from '../ui/CountBadge';
-import { DataTable } from '../ui/DataTable';
 import { Slot, SlotRow } from '../ui/Slot';
 import { Tag } from '../ui/Tag';
 import { useWizard, type WizardStep } from '../ui/use-wizard';
@@ -45,7 +44,7 @@ import {
 
 /** The steps of a destination's wizard. */
 export type DestinationStep =
-  'hub' | 'seat-view' | 'who' | 'seat' | 'seat-buy' | 'kit' | 'kit-buy' | 'ready' | 'move';
+  'hub' | 'seat-view' | 'who' | 'seat' | 'kit' | 'kit-buy' | 'ready' | 'move';
 
 /** The sentinel row of the creature list that empties a seat. */
 const REMOVE_ID = '';
@@ -55,19 +54,21 @@ function shortReason(acorns: number, price: number): ShortOf | null {
   return price > acorns ? { have: [acornCount(acorns)], cost: [acornCount(price)] } : null;
 }
 
-/** What is being done: send a scout (who, seat, kit, ready), change the scout of a seat, or change its kit. */
+/** What is being done: send a scout (who, then ready; seat only when every seat is held and none can be bought), change the scout of a seat, or change its kit. */
 type Flow = 'send' | 'replace' | 'kit-edit';
 
 /** The choice a send builds up. `kit` is the seat's own until the player picks another. */
 interface Draft {
   creatureId: string | null;
   seatId: string | null;
-  kit: ScoutKit | null;
-  /** The seat step was skipped (the scout already has a seat, or the seat was clicked in the scene): Back from the kit step goes to the scout. */
-  seatKnown: boolean;
 }
 
-const EMPTY_DRAFT: Draft = { creatureId: null, seatId: null, kit: null, seatKnown: false };
+const EMPTY_DRAFT: Draft = { creatureId: null, seatId: null };
+
+/** The seat a send uses: the scout's own, else the first free one; null when a seat must be bought. */
+function seatForSend(visit: ValleyVisit, own: string | null): string | null {
+  return own ?? visit.seats.find((s) => s.creatureId === null)?.id ?? null;
+}
 
 export function DestinationPanel({
   visit,
@@ -99,7 +100,7 @@ export function DestinationPanel({
   const name = placeName(destinationId);
   const [flow, setFlow] = useState<Flow>('send');
   const [draft, setDraft] = useState<Draft>(() =>
-    start === 'who' && seatId !== null ? { ...EMPTY_DRAFT, seatId, seatKnown: true } : EMPTY_DRAFT,
+    start === 'who' && seatId !== null ? { ...EMPTY_DRAFT, seatId } : EMPTY_DRAFT,
   );
   const [editSeat, setEditSeat] = useState<string | null>(start === 'seat-view' ? seatId : null);
   const [buyingKit, setBuyingKit] = useState<ScoutKit | null>(null);
@@ -120,17 +121,11 @@ export function DestinationPanel({
       back: flow === 'replace' ? 'seat-view' : 'hub',
     },
     { id: 'seat', title: 'Which seat?', backLabel: 'to the scout list', back: 'who' },
-    { id: 'seat-buy', title: 'A new scout seat', backLabel: 'to the seat list', back: 'seat' },
     {
       id: 'kit',
       title: 'Kit',
-      backLabel:
-        flow === 'kit-edit'
-          ? 'to the scout'
-          : draft.seatKnown
-            ? 'to the scout list'
-            : 'to the seat list',
-      back: flow === 'kit-edit' ? 'seat-view' : draft.seatKnown ? 'who' : 'seat',
+      backLabel: 'to the scout',
+      back: 'seat-view',
     },
     {
       id: 'kit-buy',
@@ -138,7 +133,12 @@ export function DestinationPanel({
       backLabel: 'to the kit list',
       back: 'kit',
     },
-    { id: 'ready', title: `Send a scout to ${name}`, backLabel: 'to the kit list', back: 'kit' },
+    {
+      id: 'ready',
+      title: `Send a scout to ${name}`,
+      backLabel: 'to the scout list',
+      back: 'who',
+    },
     { id: 'move', title: 'Move the scout', backLabel: 'to the scout', back: 'seat-view' },
   ];
   const wizard = useWizard(steps, { initial: start, onExit: onClose });
@@ -202,9 +202,8 @@ export function DestinationPanel({
           );
         })}
       </ul>
-      {here.length === 0 && (
-        <p class="sp-line muted">{closed ? 'Nobody can scout here yet.' : 'Nobody scouts here.'}</p>
-      )}
+      {/* A closed place has said so once (the note above); the empty line is for an open one. */}
+      {here.length === 0 && !closed && <p class="sp-line muted">Nobody scouts here.</p>}
     </div>
   );
 
@@ -343,6 +342,17 @@ export function DestinationPanel({
     return rows;
   };
 
+  /** A scout picked for a send: the scout's own seat, else a free one, else a new one bought with the send. Returns the seat. */
+  const chooseScout = (id: string): string | null => {
+    const seat = draft.seatId ?? seatForSend(visit, seatOfCreature(id));
+    setDraft((d) => ({
+      ...d,
+      creatureId: id,
+      seatId: seat,
+    }));
+    return seat;
+  };
+
   const whoStep = (
     <div class="dr-stack">
       <p class="sp-note">A scout at another seat swaps places with this one.</p>
@@ -359,20 +369,13 @@ export function DestinationPanel({
               void actions.post({ seatId: target, creatureId: id === REMOVE_ID ? null : id });
               return;
             }
-            const own = seatOfCreature(id);
-            const seat = draft.seatId ?? own;
-            setDraft((d) => ({
-              ...d,
-              creatureId: id,
-              seatId: seat,
-              kit: seatOf(seat)?.kit ?? null,
-              seatKnown: seat !== null,
-            }));
-            wizard.goTo(seat === null ? 'seat' : 'kit');
+            const seat = chooseScout(id);
+            wizard.goTo(seat === null && nextPrice === null ? 'seat' : 'ready');
           },
         }}
         placedNote="Scouting · moves here"
         showEffects={false}
+        chips={false}
         reasonSide
         class="flat"
       />
@@ -396,26 +399,12 @@ export function DestinationPanel({
               selected={draft.seatId === seat.id}
               disabled={busy}
               onClick={() => {
-                setDraft((d) => ({ ...d, seatId: seat.id, kit: seat.kit }));
-                wizard.goTo('kit');
+                setDraft((d) => ({ ...d, seatId: seat.id }));
+                wizard.goTo('ready');
               }}
             />
           );
         })}
-        {nextPrice !== null && (
-          <ChoiceButton
-            label={
-              <>
-                A new seat, <PriceLine price={seatPrice(nextPrice)} />
-              </>
-            }
-            line="Another scout can explore a place for you, all day long."
-            disabled={busy}
-            onClick={() => {
-              wizard.goTo('seat-buy');
-            }}
-          />
-        )}
       </ChoiceList>
       {visit.seats.length === 0 && nextPrice === null && (
         <p class="muted sp-note">The Signpost has no seats for now.</p>
@@ -423,28 +412,12 @@ export function DestinationPanel({
     </div>
   );
 
-  const seatBuyStep =
-    nextPrice === null ? null : (
-      <SpendConfirm
-        text="Another scout can explore a place for you, all day long."
-        label="Buy the seat"
-        price={seatPrice(nextPrice)}
-        reason={shortReason(acorns, nextPrice)}
-        busy={busy}
-        onConfirm={() => {
-          void actions.buySeat().then((ok) => {
-            if (ok) wizard.goTo('seat');
-          });
-        }}
-      />
-    );
-
   const kitStep = (
     <div class="dr-stack pix-panel">
       <ChoiceList label="Kit">
         {KIT_ORDER.map((kind) => {
           const owned = visit.kit.owned.includes(kind);
-          const current = flow === 'kit-edit' ? editing?.kit === kind : draft.kit === kind;
+          const current = editing?.kit === kind;
           return (
             <ChoiceButton
               key={kind}
@@ -466,13 +439,9 @@ export function DestinationPanel({
                   wizard.goTo('kit-buy');
                   return;
                 }
-                if (flow === 'kit-edit' && editSeat !== null) {
-                  wizard.goTo('seat-view');
-                  void actions.setKit(editSeat, kind);
-                  return;
-                }
-                setDraft((d) => ({ ...d, kit: kind }));
-                wizard.goTo('ready');
+                if (editSeat === null) return;
+                wizard.goTo('seat-view');
+                void actions.setKit(editSeat, kind);
               }}
             />
           );
@@ -480,16 +449,12 @@ export function DestinationPanel({
         <ChoiceButton
           label="No kit"
           line="Nothing packed. Switching kit costs nothing."
-          selected={flow === 'kit-edit' ? editing?.kit === null : draft.kit === null}
+          selected={editing?.kit === null}
           disabled={busy}
           onClick={() => {
-            if (flow === 'kit-edit' && editSeat !== null) {
-              wizard.goTo('seat-view');
-              void actions.setKit(editSeat, null);
-              return;
-            }
-            setDraft((d) => ({ ...d, kit: null }));
-            wizard.goTo('ready');
+            if (editSeat === null) return;
+            wizard.goTo('seat-view');
+            void actions.setKit(editSeat, null);
           }}
         />
       </ChoiceList>
@@ -509,13 +474,9 @@ export function DestinationPanel({
           void (async () => {
             if (!(await actions.buyKit(kind))) return;
             setBuyingKit(null);
-            if (flow === 'kit-edit' && editSeat !== null) {
-              wizard.goTo('seat-view');
-              await actions.setKit(editSeat, kind);
-              return;
-            }
-            setDraft((d) => ({ ...d, kit: kind }));
-            wizard.goTo('ready');
+            if (editSeat === null) return;
+            wizard.goTo('seat-view');
+            await actions.setKit(editSeat, kind);
           })();
         }}
       />
@@ -527,54 +488,70 @@ export function DestinationPanel({
       ? undefined
       : creatureOf(chosenSeat.creatureId);
 
-  const readyStep = (
-    <div class="dr-stack">
-      <DataTable
-        rows={[
-          { label: 'Scout', value: chosen === undefined ? '' : creatureName(chosen) },
-          {
-            label: 'Seat',
-            value: chosenSeat === undefined ? '' : `Seat ${String(seatNumber(chosenSeat.id))}`,
-          },
-          { label: 'Place', value: name },
-          { label: 'Kit', value: draft.kit === null ? 'None' : KIT_INFO[draft.kit].name },
-          {
-            label: 'Fit',
-            value:
-              chosen === undefined
-                ? ''
-                : fitsPlace(chosen, place)
-                  ? `Fits here, +${String(FIT_PERCENT)}%`
-                  : 'No fit here',
-          },
-        ]}
-      />
-      {leaving !== undefined && (
-        <p class="sp-note">
-          {draft.creatureId !== null && seatOfCreature(draft.creatureId) !== null
-            ? `${creatureName(leaving)} swaps places with the scout.`
-            : `${creatureName(leaving)} goes back to resting.`}
-        </p>
-      )}
-      <p class="sp-note">Moving a scout brings its pack home first.</p>
-    </div>
-  );
+  // The scout as a row (picture, name, level, and how it fits here), what else the send does, and nothing to read back.
+  const readyStep =
+    chosen === undefined ? null : (
+      <div class="dr-stack">
+        <CreatureList
+          options={[
+            {
+              ...baseOption(chosen),
+              note: fitsPlace(chosen, place)
+                ? `Fits here, +${String(FIT_PERCENT)}%`
+                : 'No fit here',
+            },
+          ]}
+          selection={{ mode: 'show', label: 'The scout' }}
+          chips={false}
+          class="flat"
+        />
+        {leaving !== undefined && (
+          <p class="sp-note">
+            {seatOfCreature(chosen.id) !== null
+              ? `${creatureName(leaving)} swaps places with the scout.`
+              : `${creatureName(leaving)} goes back to resting.`}
+          </p>
+        )}
+        {seatOfCreature(chosen.id) !== null && <p class="sp-note">Its pack comes home first.</p>}
+      </div>
+    );
 
-  const send = (): void => {
-    if (chosen === undefined || chosenSeat === undefined) return;
-    const kit = draft.kit;
-    const kitChanged = kit !== chosenSeat.kit;
+  const sendTo = (seat: ValleySeatView, scout: Creature): void => {
     void (async () => {
       const ok = await actions.post({
-        seatId: chosenSeat.id,
-        creatureId: chosen.id,
+        seatId: seat.id,
+        creatureId: scout.id,
         destination: destinationId,
       });
       if (!ok) return;
-      if (kitChanged) await actions.setKit(chosenSeat.id, kit);
       setDraft(EMPTY_DRAFT);
       onClose();
     })();
+  };
+
+  // A send that bought its seat first: once the new seat is in the visit, the scout goes to it.
+  const [afterBuy, setAfterBuy] = useState(false);
+  const freeSeat = visit.seats.find((s) => s.creatureId === null);
+  useEffect(() => {
+    if (!afterBuy || freeSeat === undefined || chosen === undefined) return;
+    setAfterBuy(false);
+    sendTo(freeSeat, chosen);
+  }, [afterBuy, freeSeat?.id]);
+
+  /** Whether the send has to buy its seat first. */
+  const needsSeat = chosen !== undefined && chosenSeat === undefined;
+  const seatShort = needsSeat && nextPrice !== null ? shortReason(acorns, nextPrice) : null;
+
+  const send = (): void => {
+    if (chosen === undefined) return;
+    if (chosenSeat === undefined) {
+      if (nextPrice === null) return;
+      void actions.buySeat().then((ok) => {
+        if (ok) setAfterBuy(true);
+      });
+      return;
+    }
+    sendTo(chosenSeat, chosen);
   };
 
   const sendBlocked = closed
@@ -601,6 +578,25 @@ export function DestinationPanel({
           <WizardFooter
             label={chosen === undefined ? 'Send' : `Send ${creatureName(chosen)} to ${name}`}
             busy={busy}
+            blocked={
+              chosen === undefined
+                ? 'Pick a scout.'
+                : seatShort !== null
+                  ? 'Not enough for a new seat.'
+                  : closed
+                    ? 'Closed until a Festival week'
+                    : null
+            }
+            extra={
+              needsSeat && nextPrice !== null ? (
+                <p class="sp-note">It takes a new seat.</p>
+              ) : undefined
+            }
+            badge={
+              needsSeat && nextPrice !== null ? (
+                <PriceLine price={seatPrice(nextPrice)} />
+              ) : undefined
+            }
             onFinish={send}
           />
         ) : undefined
@@ -610,13 +606,12 @@ export function DestinationPanel({
         key={wizard.step}
         wizard={wizard}
         focus={opened.current}
-        disabled={busy && (wizard.step === 'kit-buy' || wizard.step === 'seat-buy')}
+        disabled={busy && wizard.step === 'kit-buy'}
       >
         {wizard.step === 'hub' && hub}
         {wizard.step === 'seat-view' && seatView}
         {wizard.step === 'who' && whoStep}
         {wizard.step === 'seat' && seatStep}
-        {wizard.step === 'seat-buy' && seatBuyStep}
         {wizard.step === 'kit' && kitStep}
         {wizard.step === 'kit-buy' && kitBuyStep}
         {wizard.step === 'ready' && readyStep}
@@ -642,9 +637,7 @@ export function DestinationPanel({
             <p class="muted sp-note">Moving a scout brings its pack home first.</p>
           </div>
         )}
-        {error !== null && (wizard.step === 'kit-buy' || wizard.step === 'seat-buy') && (
-          <Alert level="alert">{error}</Alert>
-        )}
+        {error !== null && wizard.step === 'kit-buy' && <Alert level="alert">{error}</Alert>}
       </WizardView>
     </PanelBody>
   );

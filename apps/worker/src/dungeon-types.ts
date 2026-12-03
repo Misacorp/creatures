@@ -55,6 +55,8 @@ export interface DungeonRunCreature {
   hpMax: number;
   /** It carries a treat (double experience). A creature swapped in at the camp never does. */
   treat: boolean;
+  /** The creature is shiny (absent: not), as the run froze it. */
+  shiny?: boolean;
   /**
    * What it wears in this run, frozen when it joined (the run's own copy: a later change on the Creatures tab
    * never reaches it), each item with the text of its lines. Empty for a run stored before seats.
@@ -551,6 +553,8 @@ export interface ReplayRowEntry {
   level: number;
   /** The base ids of the items it wears; absent when none (or a run stored before they were kept). */
   worn?: string[];
+  /** The creature is shiny; absent when not (or a run stored before it was kept). */
+  shiny?: boolean;
 }
 
 export interface DungeonReplayView {

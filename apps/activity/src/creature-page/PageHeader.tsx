@@ -5,7 +5,15 @@ import { CreatureHead } from '../CreatureHead';
 import { experienceLabel } from '../CreatureProgress';
 import { XpTrack } from '../ui/XpTrack';
 import { TrialPips } from '../valley/TrialPips';
+import { CreatureHero } from './CreatureHero';
 import { skillRows } from './skill-rows';
+
+/** The head's bars, each on or off: the level and experience, the explorer rank, the Crafting level. */
+export interface HeaderParts {
+  experience?: boolean;
+  explorer?: boolean;
+  crafting?: boolean;
+}
 
 /** The card's experience row (the level tag and the bar): the page's head and every drawer that sums a creature up draw it the same way. */
 export function ExperienceRow({ creature }: { creature: Creature }) {
@@ -37,31 +45,44 @@ export function PageHeader({
   state,
   nameId,
   skills,
+  parts,
+  hero = false,
 }: {
   creature: Creature;
   state: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   nameId: string;
   skills?: GearState['skills'] | undefined;
+  /** Which bars to draw (the configurator asks for the ones its task needs); absent: all of them, as the page does. */
+  parts?: HeaderParts | undefined;
+  /** Layout B: the creature's big picture and its name once, instead of the card's small head. */
+  hero?: boolean;
 }) {
+  const shows = (part: keyof HeaderParts): boolean => parts === undefined || parts[part] === true;
   return (
     <div class="cp-head">
-      <CreatureHead creature={creature} state={state} nameId={nameId} />
-      <ExperienceRow creature={creature} />
-      <TrialPips creature={creature} />
-      {skillRows(creature, skills).map((row) => (
-        <XpTrack
-          key={row.kind}
-          kind={row.kind}
-          unit={row.unit}
-          level={row.level}
-          value={row.value}
-          max={row.max}
-          top={row.top}
-          label={row.label}
-          text={row.text}
-          levelEntry={row.entry}
-        />
-      ))}
+      {hero ? (
+        <CreatureHero creature={creature} state={state} nameId={nameId} />
+      ) : (
+        <CreatureHead creature={creature} state={state} nameId={nameId} />
+      )}
+      {shows('experience') && <ExperienceRow creature={creature} />}
+      {shows('experience') && <TrialPips creature={creature} />}
+      {skillRows(creature, skills)
+        .filter((row) => shows(row.kind))
+        .map((row) => (
+          <XpTrack
+            key={row.kind}
+            kind={row.kind}
+            unit={row.unit}
+            level={row.level}
+            value={row.value}
+            max={row.max}
+            top={row.top}
+            label={row.label}
+            text={row.text}
+            levelEntry={row.entry}
+          />
+        ))}
     </div>
   );
 }

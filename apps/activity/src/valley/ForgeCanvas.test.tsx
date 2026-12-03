@@ -2,6 +2,7 @@
  * The Forge as a canvas (`ForgeCanvas`, the rule "A place is a canvas"): what is in the scene and what a click on each thing opens.
  * Drawn in the fake DOM; a phone has no `matchMedia` here, so a panel is its own page (the shell's other half is in `PlaceCanvas.test`).
  */
+import { creatureName } from '../game';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderRequest } from '../api';
@@ -216,7 +217,8 @@ describe('the Forge canvas: the scene', () => {
     expect(names.some((n) => /^The floor/.test(n))).toBe(true);
     // The outline is dashed and its price is icons, never words.
     const outline = target(p, /^A new anvil/);
-    expect(outline.getAttribute('class')).toMatch(/cv-slot/);
+    // The free spot is a marker on the ground (`SeatTarget` `marker`), no dashed box.
+    expect(outline.getAttribute('class')).not.toMatch(/cv-slot/);
     expect(badgesIn(outline).length).toBeGreaterThan(0);
     expect(visibleText(outline)).not.toMatch(/Acorns|scrap/);
   });
@@ -251,6 +253,15 @@ describe('the Forge canvas: the scene', () => {
     expect(byClass(p.root, 'fc-shelf')).toHaveLength(1);
     expect(byClass(p.root, 'vy-tray').length).toBeGreaterThan(0);
   });
+
+  it('a tap on a tray creature opens its card in the right drawer, with the way on to the Paddock', () => {
+    const p = draw(withAnvils(plain, [sampleAnvil('a1', a.id, [])]));
+    const mon = byClass(p.root, 'vy-mon')[0];
+    expect(mon).toBeDefined();
+    if (mon === undefined) return;
+    p.click(mon);
+    expect(visibleText(p.root)).toMatch(/Open in the Paddock/);
+  });
 });
 
 describe('the Forge canvas: the right drawer is for the one thing clicked', () => {
@@ -267,6 +278,16 @@ describe('the Forge canvas: the right drawer is for the one thing clicked', () =
     expect(text).toMatch(/Floor 2 \/ 5/);
     expect(byName(p.root, 'button', /Add an order/).length).toBe(1);
     expect(byName(p.root, 'button', /Anvil 1: .*No kit|no kit/i).length).toBeGreaterThan(0);
+  });
+
+  it('the smith at an anvil stands under a plate with its level and its name', () => {
+    const visit = withAnvils(plain, [sampleAnvil('a1', a.id, [sampleOrder('o1', BP, 3)])]);
+    const p = draw(visit);
+    const anvil = target(p, /^Anvil 1/);
+    const plate = byClass(anvil.parentNode ?? anvil, 'cv-plate')[0];
+    const text = plate === undefined ? '' : visibleText(plate);
+    expect(text).toContain(String(a.level));
+    expect(text).toContain(creatureName(a));
   });
 
   it('an anvil nobody smiths at opens on who smiths; a tap on a creature posts it and goes back to the anvil', () => {
@@ -476,7 +497,7 @@ describe('the Forge canvas: the sealed crate', () => {
     expect(crate.getAttribute('aria-label')).toBe(
       'The sealed crate: 2 pieces, something epic inside. Open it',
     );
-    expect(byClass(crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
+    expect(byClass(crate.parentNode ?? crate, 'cv-plate')[0]?.textContent).toMatch(/Sealed crate/);
     expect(byClass(p.root, 'vy-bubble').some((el) => el.textContent.includes('2'))).toBe(true);
   });
 

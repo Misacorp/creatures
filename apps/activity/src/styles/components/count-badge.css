@@ -43,3 +43,10 @@
 .cost-line .part-count.inline + .part-count.inline {
   margin-inline-start: 0;
 }
+
+/* The big size: the icon at a size that reads and the number beside it, for a moment (the finale's reveal). */
+.part-count.big {
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  font-size: var(--fs-heading);
+}

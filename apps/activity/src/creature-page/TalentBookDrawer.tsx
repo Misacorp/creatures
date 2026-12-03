@@ -1,9 +1,12 @@
 import type { Creature } from '../api';
+import { creatureName } from '../game';
 import { TalentChip } from '../TalentChip';
 import { bookRows } from '../talent-view';
 import { resourceCount, resourceMark } from '../resource-count';
 import { CountBadge } from '../ui/CountBadge';
-import { Drawer } from '../ui/Drawer';
+import { InUseMark } from '../ui/InUseMark';
+import { StepBody } from '../valley/PanelStep';
+import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { resourceName } from '@creatures/game';
 
 export interface TalentBookDrawerProps {
@@ -26,6 +29,8 @@ type Where = 'here' | 'free' | 'elsewhere';
 
 const ORDER: Readonly<Record<Where, number>> = { here: 0, free: 1, elsewhere: 2 };
 
+const idleAtEnd = (idle: boolean, where: Where): number => (idle && where === 'free' ? 1 : 0);
+
 /** Where a book talent that sits in slot `inSlot` (null: in none) stands against the tapped slot. */
 function whereOf(inSlot: number | null, tapped: number): Where {
   if (inSlot === null) return 'free';
@@ -39,8 +44,7 @@ function whereOf(inSlot: number | null, tapped: number): Where {
  * from here). When the Bait is short the free rows' buttons are off and one plain line says so. Every word
  * about a talent is the server's, drawn as text.
  */
-export function TalentBookDrawer({
-  open,
+export function TalentBookContent({
   onClose,
   creature,
   slot,
@@ -48,25 +52,29 @@ export function TalentBookDrawer({
   bait,
   busy,
   onSlot,
-  returnFocusTo,
-}: TalentBookDrawerProps) {
+  backHead = true,
+}: TalentBookContentProps) {
   const rows = bookRows(creature)
     .map((row) => ({
       row,
       where: whereOf(row.slot, slot),
     }))
-    // This slot's own talent first, then the free ones, then those that sit in another slot.
-    .sort((a, b) => ORDER[a.where] - ORDER[b.where]);
+    // This slot's own talent first, then the free ones, then those that sit in another slot; a talent that does
+    // nothing for this creature goes last of all (its button is greyed).
+    .sort(
+      (a, b) =>
+        idleAtEnd(a.row.entry.idle, a.where) - idleAtEnd(b.row.entry.idle, b.where) ||
+        ORDER[a.where] - ORDER[b.where],
+    );
   const afford = bait >= bookSlotBait;
   const anyFree = rows.some((r) => r.where === 'free');
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
+    <StepBody
       title="Talent Book"
-      meta={`Slot ${String(slot)}`}
-      class="book-drawer"
-      {...(returnFocusTo === undefined ? {} : { returnFocusTo })}
+      backLabel={`to ${creatureName(creature)}`}
+      onBack={onClose}
+      showHeader={backHead}
+      focusBack={backHead}
     >
       {rows.length === 0 ? (
         <p class="muted ip-none">The book is empty.</p>
@@ -84,17 +92,19 @@ export function TalentBookDrawer({
                 </div>
                 {row.slot !== null && (
                   <span class="book-slot-mark">
-                    <span class="visually-hidden">
-                      {where === 'here' ? 'In use, ' : 'Already in '}
-                    </span>
-                    {where === 'here' && <span aria-hidden="true">{'✓'} </span>}Slot {row.slot}
+                    {where === 'here' ? (
+                      <InUseMark label="In use, " />
+                    ) : (
+                      <span class="visually-hidden">Already in </span>
+                    )}
+                    Slot {row.slot}
                   </span>
                 )}
                 {where === 'free' && (
                   <button
                     type="button"
                     class="book-use"
-                    disabled={busy || !afford}
+                    disabled={busy || !afford || entry.idle}
                     aria-label={`Put ${entry.name} in slot ${String(slot)} for ${String(bookSlotBait)} ${resourceName('bait')}`}
                     onClick={() => {
                       onSlot(creature, entry.id, entry.golden, slot);
@@ -114,6 +124,32 @@ export function TalentBookDrawer({
           Not enough <CountBadge {...resourceMark('bait')} size="inline" />.
         </p>
       )}
-    </Drawer>
+    </StepBody>
   );
+}
+
+/** What the content takes: the drawer's props less the sheet's own (`open`, the focus to give back), and whether it draws its Back head. */
+export type TalentBookContentProps = Omit<TalentBookDrawerProps, 'open' | 'returnFocusTo'> & {
+  backHead?: boolean;
+};
+
+/** The Talent Book as a `PickerSlot`, for a frame to place (a sheet over a page, or a step of a canvas drawer). */
+export function talentBookSlot({
+  returnFocusTo,
+  ...props
+}: Omit<TalentBookDrawerProps, 'open'>): PickerSlot {
+  return {
+    title: 'Talent Book',
+    meta: `Slot ${String(props.slot)}`,
+    sheetClass: 'book-drawer',
+    onClose: props.onClose,
+    returnFocusTo,
+    content: (backHead) => <TalentBookContent {...props} backHead={backHead} />,
+  };
+}
+
+/** The Talent Book as a bottom sheet (a page's frame, `SHEET_FRAME`). */
+export function TalentBookDrawer({ open, ...props }: TalentBookDrawerProps) {
+  if (!open) return null;
+  return SHEET_FRAME.place(null, talentBookSlot(props));
 }

@@ -99,6 +99,7 @@ export function rowOfCreatures(team: readonly DungeonRunCreature[]): DungeonRepl
     element: c.element,
     role: c.role,
     level: c.level,
+    ...(c.shiny === true ? { shiny: true } : {}),
   }));
 }
 
@@ -147,6 +148,7 @@ export function stageRow(replay: Pick<DungeonReplay, 'row'>): ReplayRowEntry[] {
       level: r.level,
       owner: 'p1',
       ...(r.worn === undefined ? {} : { worn: r.worn }),
+      ...(r.shiny === true ? { shiny: true } : {}),
     }));
 }
 

@@ -764,14 +764,11 @@ describe('the Undercroft, with the real answers', () => {
     expect(byClass(root, 'dungeon-run-map')).toHaveLength(0);
     const card = visibleText(root);
     expect(card).toContain('Depth 15 unlocked');
-    expect(card).toContain('Banked now');
+    expect(card).toContain('Kept');
     expect(card).toContain('Cinder Charm');
-    expect(card).toContain('Still at risk');
+    expect(card).toContain('At risk');
     expect(byName(root, 'span', 'Essence: 3')).toHaveLength(2);
-    expect(card).toContain('4 rooms with a floor boss at the end. Foes are from depth 15.');
-    expect(card).toContain(
-      'Your creatures catch their breath and heal 20% HP. Downed creatures revive to 10% HP.',
-    );
+    expect(card).toContain('4 rooms, foes from depth 15, double loot.');
     expect(card).toContain('Depth 15 · The floor boss is down');
     expect(byName(root, 'button', 'Descend')).toHaveLength(1);
     expect(byName(root, 'button', 'Head home with your pack')).toHaveLength(1);

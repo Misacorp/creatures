@@ -13,12 +13,12 @@ import { mapV2 } from '../workbench/dungeon-v2-sample';
 import { caveCanvasOn } from './flag';
 import { heldOf, release, runEndedForPhase, shownRun, type CaveView } from './hold';
 import { mapSize, startOffset } from './map-size';
-import { nowLine, playingRoom, roomPlace } from './now-line';
+import { nowLine, opensIn, playingRoom, roomPlace } from './now-line';
+import { TRAY_TARGET } from '../valley/tray-drop';
 import { routeRows } from './route';
 import { allNodes, roomContext, sceneMapOf } from './scene-model';
 import {
   MOUTH_TARGET,
-  TRAY_TARGET,
   autoKey,
   autoPanel,
   nowTapPanel,
@@ -32,20 +32,34 @@ const nameOf = (id: string): string => names[id] ?? id;
 
 describe('the now line', () => {
   it('before a run: pick the team, then the team is ready', () => {
-    expect(nowLine({ screen: 'setup', blocked: false, placed: 1 })).toEqual({
+    expect(nowLine({ screen: 'setup', blocked: null, placed: 1 })).toEqual({
       id: 'pick',
       text: 'Pick your team · Enter the cave',
       tap: null,
     });
-    const ready = nowLine({ screen: 'setup', blocked: false, placed: 3 });
+    const ready = nowLine({ screen: 'setup', blocked: null, placed: 3 });
     expect(ready.tap).toBe('enter');
     expect(ready.text).toMatch(/Enter the cave/);
   });
 
-  it('a blocked day says so and opens the reason', () => {
-    expect(nowLine({ screen: 'setup', blocked: true, placed: 3 })).toEqual({
+  it('a closed Cave says so with the time it opens, and a tap opens the reason', () => {
+    expect(
+      nowLine({
+        screen: 'setup',
+        blocked: 'closed',
+        placed: 3,
+        opensIn: opensIn(5 * 3_600_000 + 12 * 60_000),
+      }),
+    ).toEqual({
       id: 'blocked',
-      text: 'Not today',
+      text: 'Closed today · Opens in 5 h 12 min',
+      tap: 'blocked',
+    });
+    expect(opensIn(0)).toBe('a moment');
+    // Too few creatures is not "closed": it says what to do instead.
+    expect(nowLine({ screen: 'setup', blocked: 'need_creatures', placed: 1 })).toEqual({
+      id: 'blocked',
+      text: 'Bring 3 creatures to enter',
       tap: 'blocked',
     });
   });
@@ -98,10 +112,9 @@ describe('which drawer opens', () => {
     expect(pendingPanel(undercroftState('descent'))).toEqual({ kind: 'descend' });
   });
 
-  it('a blocked day and the first-day retry open their card; a fight and a watched run open nothing', () => {
-    expect(autoPanel({ view: { kind: 'setup' }, blocked: true, retry: false })).toEqual({
-      kind: 'blocked',
-    });
+  it('the first-day retry opens its card; a blocked day, a fight and a watched run open nothing', () => {
+    // A closed Cave shows on the scene and in the now line: a page with one sentence on a phone is no help.
+    expect(autoPanel({ view: { kind: 'setup' }, blocked: true, retry: false })).toBeNull();
     expect(autoPanel({ view: { kind: 'setup' }, blocked: false, retry: true })).toEqual({
       kind: 'retry',
     });

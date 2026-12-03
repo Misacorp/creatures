@@ -6,6 +6,8 @@ import { CurrencyPile } from '../../CurrencyPile';
 import { ItemTile } from '../../ItemTile';
 import { ActionButton } from '../../ui/ActionButton';
 import { BulkBar } from '../../ui/BulkBar';
+import { CheckMark } from '../../ui/CheckMark';
+import { InUseMark } from '../../ui/InUseMark';
 import { ChoiceButton, ChoiceList } from '../../ui/ChoiceList';
 import { CountStepper } from '../../ui/CountStepper';
 import { KeywordText } from '../../ui/KeywordText';
@@ -353,7 +355,11 @@ function PanHintDemo({ p }: { p: Props }) {
             Sample map, {width} px wide
           </div>
         </div>
-        <PanHint target={box} id="workbench-sample" />
+        <PanHint
+          target={box}
+          id="workbench-sample"
+          size={str(p, 'size') === 'small' ? 'small' : 'normal'}
+        />
       </div>
       <button
         type="button"
@@ -374,10 +380,14 @@ const panHint: Entry = {
   group: 'Controls',
   description:
     'The one cue that a map pans sideways, the same on the Expeditions world map, the valley and the living room: a soft stepped fade and a small gold arrow at each edge that has more to see. It shows only while the box really scrolls (a map that fits shows nothing), goes away for good once the player has scrolled the map (by swipe, drag, wheel or keys), and takes no taps and no focus. Under reduced motion the arrow holds still. Scroll the sample to see it go; "Show the hint again" forgets that.',
-  controls: { mapWidth: { kind: 'number', min: 200, max: 1200, step: 50 } },
-  defaults: { mapWidth: 800 },
+  controls: {
+    mapWidth: { kind: 'number', min: 200, max: 1200, step: 50 },
+    size: { kind: 'select', options: ['normal', 'small'] },
+  },
+  defaults: { mapWidth: 800, size: 'normal' },
   presets: [
     { name: 'Wider than the window (pans)', props: { mapWidth: 800 } },
+    { name: 'Small hint', props: { mapWidth: 800, size: 'small' } },
     { name: 'Fits (no hint)', props: { mapWidth: 200 } },
   ],
   render: (p) => <PanHintDemo p={p} />,
@@ -392,7 +402,13 @@ const choiceList: Entry = {
   controls: {
     choices: {
       kind: 'select',
-      options: ['A mystery room', 'The camp', 'Who goes home', 'The Knack picker'],
+      options: [
+        'A mystery room',
+        'The camp',
+        'Who goes home',
+        'The Knack picker',
+        'The Knack picker, locked',
+      ],
     },
     disabled: { kind: 'toggle' },
   },
@@ -403,8 +419,12 @@ const choiceList: Entry = {
     { name: 'Who goes home (one knocked out)', props: { choices: 'Who goes home' } },
     { name: 'While an act is running', props: { disabled: true } },
     {
-      name: 'The Knack picker (one picked, keyword chips in the lines)',
+      name: 'The Knack picker (the saved one in use, keyword chips in the lines)',
       props: { choices: 'The Knack picker' },
+    },
+    {
+      name: 'The Knack picker, locked for the weekend (greyed, a padlock)',
+      props: { choices: 'The Knack picker, locked' },
     },
   ],
   covers: ['ChoiceButton'],
@@ -415,20 +435,29 @@ const choiceList: Entry = {
       line: ComponentChildren;
       class?: string;
       selected?: boolean;
+      inUse?: boolean;
+      locked?: boolean;
     }[] =
-      str(p, 'choices') === 'The Knack picker'
+      str(p, 'choices') === 'The Knack picker' || str(p, 'choices') === 'The Knack picker, locked'
         ? [
             {
               label: 'Brand',
               line: <KeywordText text={combatV2.knacks['steady-mark']?.text ?? ''} />,
-              selected: true,
+              inUse: true,
+              locked: str(p, 'choices') !== 'The Knack picker',
             },
             {
               label: 'Lead the Way',
               line: <KeywordText text={combatV2.knacks['lead-the-way']?.text ?? ''} />,
-              selected: false,
+              inUse: false,
+              locked: str(p, 'choices') !== 'The Knack picker',
             },
-            { label: 'None', line: 'It fights without a Knack.', selected: false },
+            {
+              label: 'None',
+              line: 'It fights without a Knack.',
+              inUse: false,
+              locked: str(p, 'choices') !== 'The Knack picker',
+            },
           ]
         : str(p, 'choices') === 'The camp'
           ? [
@@ -458,6 +487,8 @@ const choiceList: Entry = {
               onClick={() => undefined}
               {...(row.class === undefined ? {} : { class: row.class })}
               {...(row.selected === undefined ? {} : { selected: row.selected })}
+              {...(row.inUse === undefined ? {} : { inUse: row.inUse })}
+              {...(row.locked === true ? { locked: true } : {})}
             />
           ))}
         </ChoiceList>
@@ -539,6 +570,7 @@ function ActionButtonDemo({ p }: { p: Props }) {
         disabled={bool(p, 'disabled')}
         wide={bool(p, 'wide')}
         large={bool(p, 'large')}
+        quiet={bool(p, 'quiet')}
         onClick={() => {
           setTaps((n) => n + 1);
         }}
@@ -555,15 +587,23 @@ const actionButton: Entry = {
   file: 'apps/activity/src/ui/ActionButton.tsx',
   group: 'Controls',
   description:
-    "The big gold action button of a creature (the card's gold button and the page's ribbon, evolve and answer-a-catch buttons): the words in the heading size and an optional small detail beside them, or under them when the row is too narrow. The words are centred; with no detail nothing is drawn for it and no room is kept, so the button never has padding under its text. `wide` is the full width of its place, `large` the page's taller size.",
+    "The big gold action button of a creature (the card's gold button and the page's ribbon, evolve and answer-a-catch buttons): the words in the heading size and an optional small detail beside them, or under them when the row is too narrow. The words are centred; with no detail nothing is drawn for it and no room is kept, so the button never has padding under its text. `wide` is the full width of its place, `large` the page's taller size, `quiet` drops the gold for an action that is one of many on a step.",
   controls: {
     label: { kind: 'text', maxLength: 40 },
     detail: { kind: 'text', maxLength: 80 },
     wide: { kind: 'toggle' },
     large: { kind: 'toggle' },
+    quiet: { kind: 'toggle' },
     disabled: { kind: 'toggle' },
   },
-  defaults: { label: 'Evolve', detail: '20 Essence', wide: true, large: false, disabled: false },
+  defaults: {
+    label: 'Evolve',
+    detail: '20 Essence',
+    wide: true,
+    large: false,
+    quiet: false,
+    disabled: false,
+  },
   presets: [
     { name: 'With a detail (the card)', props: {} },
     { name: 'No detail (nothing under the words)', props: { detail: '' } },
@@ -583,6 +623,10 @@ const actionButton: Entry = {
     { name: 'Large (the page), with a detail', props: { large: true } },
     { name: 'Large (the page), no detail', props: { large: true, detail: '' } },
     { name: 'Not wide (as wide as its words)', props: { wide: false } },
+    {
+      name: "Quiet (not the step's gold action)",
+      props: { quiet: true, label: 'Take off', detail: '' },
+    },
   ],
   render: (p) => <ActionButtonDemo p={p} />,
 };
@@ -732,7 +776,38 @@ const countStepper: Entry = {
   render: (p) => <CountStepperDemo key={`${String(num(p, 'value'))}`} p={p} />,
 };
 
+const checkMark: Entry = {
+  name: 'CheckMark',
+  file: 'apps/activity/src/ui/CheckMark.tsx',
+  group: 'Controls',
+  description:
+    "The game's pixel check mark in the good green: the tick of the in-use badge (InUseMark) and of the multi-select checkbox in the bag. Never a text check character, which every device draws differently.",
+  controls: { scale: { kind: 'number', min: 1, max: 6 } },
+  defaults: { scale: 2 },
+  presets: [{ name: 'Normal size', props: {} }],
+  render: (p) => <CheckMark scale={num(p, 'scale')} />,
+};
+
+const inUseMark: Entry = {
+  name: 'InUseMark',
+  file: 'apps/activity/src/ui/InUseMark.tsx',
+  group: 'Controls',
+  description:
+    'The one mark for "in use": the thing worn, slotted, saved or in the team now. A pixel check on a small dark badge in the corner of its row or tile (the container is positioned). The words are for screen readers; a slot number sits beside it as plain text. Never the "picked" mark, which is the gold ring.',
+  controls: {},
+  defaults: {},
+  presets: [{ name: 'In the corner of a row', props: {} }],
+  render: () => (
+    <div class="pix-panel" style={{ position: 'relative', minHeight: '3rem', padding: '0.75rem' }}>
+      A row that is in use now
+      <InUseMark label="In use" />
+    </div>
+  ),
+};
+
 export const controlEntries: readonly Entry[] = [
+  checkMark,
+  inUseMark,
   actionButton,
   bulkBar,
   selectCheck,

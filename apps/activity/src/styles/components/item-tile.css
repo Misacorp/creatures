@@ -1,8 +1,8 @@
 /*
   The one item grid (ItemTile.tsx): the creature page's item picker and the Workshop bag. Square tiles, the art
-  filling them, the rarity as the single edge, the slot icon and the item level on a strip along the bottom, a gold flag at
-  the top right ("Worn"). The tile shown (or shown last) is lit from inside with a light edge inside the rarity
-  edge, the same look as the creature list's last viewed card.
+  filling them, the rarity as the single edge, the slot icon and the item level on a strip along the bottom, the tick badge
+  of an item in use at the top right (`ui/InUseMark`). The tile shown (or shown last) is lit from inside and ringed in gold
+  inside the rarity edge (`--outline-picked`, the one "picked" mark).
 */
 .item-grid {
   display: grid;
@@ -67,24 +67,14 @@ button.item-tile.blocked {
 
 button.item-tile.selected,
 button.item-tile.selected:active:not(:disabled) {
-  background: #4a4180;
-  box-shadow:
-    inset 0 0 0 var(--px) var(--rar),
-    inset 0 0 0 calc(var(--px) * 2) var(--bone);
+  background: var(--fill-shown);
+  outline: var(--outline-picked);
+  outline-offset: calc(var(--px) * -2);
 }
 
-.item-tile-flag {
-  position: absolute;
-  z-index: 2;
-  top: 0.1875rem;
-  right: 0.3125rem;
-  color: var(--gold);
-  font-size: var(--fs-small);
-  line-height: 1;
-  text-shadow: var(--ink-outline-thin);
-}
+/* The tick badge of a worn item sits in the tile's top right corner (`.in-use-mark`, marks.css), inside its rarity edge. */
 
-/* Another creature wears it: that creature's small picture at the top right, where "Worn" would be; it stays
+/* Another creature wears it: that creature's small picture at the top right, where the tick would be; it stays
    bright on a greyed-out tile, so who has it reads at a glance. */
 button.item-tile.blocked canvas.sprite.item-tile-wearer {
   opacity: 1;
@@ -111,7 +101,7 @@ button.item-tile.rarity-edge {
 
 /*
   The slot icon and the level share one dark strip along the bottom of every tile (Misa, 2026-11-16): the icon at the
-  left, "Lv 16" at the right, clear of the art, and the top corners stay free for the checkbox, "Worn" and the
+  left, "Lv 16" at the right, clear of the art, and the top corners stay free for the checkbox, the tick and the
   wearer's picture.
 */
 button.item-tile::before {
@@ -142,15 +132,7 @@ button.item-tile.chosen,
 button.item-tile.chosen:active:not(:disabled) {
   box-shadow:
     inset 0 0 0 var(--px) var(--rar),
-    0 0 0 3px var(--gold);
-}
-
-button.item-tile.chosen.selected,
-button.item-tile.chosen.selected:active:not(:disabled) {
-  box-shadow:
-    inset 0 0 0 var(--px) var(--rar),
-    inset 0 0 0 calc(var(--px) * 2) var(--bone),
-    0 0 0 3px var(--gold);
+    var(--ring-ticked);
 }
 
 button.item-tile.holding {

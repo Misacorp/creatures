@@ -13,7 +13,7 @@
  *   --only <text>   run only the items whose name contains the text (for iterating on one); the Gazette is closed first, in setup
  *
  * It prints one line per checklist item and exits 1 on the first failure (with a screenshot of it in `--out`).
- * With `--out` it also writes a shot of the map at the end. About 30 s; not part of `check:changed`.
+ * With `--out` it also writes a shot of the map at the end (not with `--only`: that run may end inside a place). A passing run exits 0. About 30 s; not part of `check:changed`.
  */
 /* global console, document, getComputedStyle, requestAnimationFrame, setTimeout, URL, window */
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -57,6 +57,14 @@ const AWAY = {
 };
 
 const baseState = { ...fixture('collection-state'), starterChosen: true };
+// `E2E_LONG_NAMES=1`: Sproutle and Cindle get the longest plates a name and a level make (in memory only, never the fixtures). The names
+// still start with the species, so the walk finds them as before; a feet plate is cut at 96 CSS px, so these fill it.
+if (process.env.E2E_LONG_NAMES === '1') {
+  const longer = { sproutle: 'Sproutle Ancientshell', cindle: 'Cindle Hearthshell' };
+  baseState.creatures = baseState.creatures.map((c) =>
+    longer[c.species] === undefined ? c : { ...c, nickname: longer[c.species], level: 99 },
+  );
+}
 let awayDismissed = false;
 /** Test-only changes to the answers of one scenario (set by `scenario`, cleared after it): never the fixtures themselves. */
 let stateOverride = {};
@@ -1032,6 +1040,18 @@ const ctx = await browser.newContext({
   reducedMotion: reduced ? 'reduce' : 'no-preference',
 });
 const page = await ctx.newPage();
+// `--look quest` runs the whole walk under another look (the shipped game has none: `data-look` is a dev switch), for shots of a look.
+const look = argOf('--look', null);
+if (look !== null) {
+  // The staging build's own switch (`dev/look-prefs.ts`): the look is remembered under this key and applied at start-up.
+  await page.addInitScript((id) => {
+    try {
+      window.localStorage.setItem('dev-look', id);
+    } catch {
+      // No storage: the walk runs in the shipped look.
+    }
+  }, look);
+}
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 page.on('console', (m) => {
@@ -1096,7 +1116,12 @@ const expectTopmost = async (locator, what) => {
     (el, ats) =>
       ats
         .map((at) => document.elementFromPoint(at.x, at.y))
-        .filter((top) => top === null || !(top === el || el.contains(top)))
+        // A target's own plate is its button's sibling in the same `.cv-at` (it paints above every other target): that is not covering.
+        .filter(
+          (top) =>
+            top === null ||
+            !(top === el || el.contains(top) || el.closest('.cv-at')?.contains(top) === true),
+        )
         .map((top) => `${top?.tagName ?? 'nothing'}.${String(top?.className)}`)
         .filter((v, i, all) => all.indexOf(v) === i),
     points,
@@ -1111,7 +1136,7 @@ const sceneTarget = (name) =>
   page.locator(`button.cv-target[aria-label^="${name}"]`).locator('visible=true');
 /** The expedition map's two corner buttons (the packs, the project board): the Signpost's way into the left drawer. */
 const mapTool = (name) =>
-  page.locator(`button.sg-map-tool[aria-label^="${name}"]`).locator('visible=true');
+  page.locator(`.pc-tools button.pc-tool[aria-label^="${name}"]`).locator('visible=true');
 /**
  * Misa's rule 6 (2026-11-15): no focus ring is ever visible in an art scene. With the keyboard (Tab back onto the target, so the
  * browser matches :focus-visible) the target has no outline and no ring shadow and shows the in-world cue (the gold arrow, `::after`);
@@ -1190,11 +1215,18 @@ const bonfireCanvasChecks = async () => {
   if ((await page.locator('.vy-soon .vy-page').count()) > 0)
     throw new Error('the Bonfire has a page under its scene');
 };
+/**
+ * A place opens straight on its scene as a canvas (no page under it): the scene `vy-in-<id>` is inside the canvas shell. One check for
+ * every place (the per-place ones above become this one as the places move onto the shared parts).
+ */
+const canvasOpens = async (id) => {
+  await waitFor(page.locator(`.pc-root .vy-in-${id}`), 'attached');
+  if ((await page.locator('.vy-soon .vy-page').count()) > 0)
+    throw new Error(`the ${id} has a page under its scene`);
+};
 /** The Market opens straight on its scene as a canvas (no page under it): the stall and the builders' corner are inside the canvas shell. */
 const marketCanvasChecks = async () => {
-  await waitFor(page.locator('.pc-root .vy-in-market'), 'attached');
-  if ((await page.locator('.vy-soon .vy-page').count()) > 0)
-    throw new Error('the Market has a page under its scene');
+  await canvasOpens('market');
 };
 /** The Paddock opens straight on its yard as a canvas (no page under it): the scene is inside the canvas shell, with no board on it. */
 const paddockCanvasChecks = async () => {
@@ -2002,6 +2034,15 @@ try {
       } else if (drawn !== baseState.creatures.length) {
         throw new Error(`${String(drawn)} drawn, no "+N more" for the rest`);
       }
+      // A tap on a tray creature opens that creature's card as the right drawer, as everywhere (U03): no other page.
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Creatures to post"] button').first().click();
+      await waitFor(rightPanel.locator('.cs-summary'));
+      if ((await page.getByRole('heading', { name: 'Paddock' }).count()) > 0)
+        throw new Error('a tray tap at the Bonfire left for the Paddock');
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-bonfire');
+      await page.keyboard.press('Escape');
     },
   );
 
@@ -2113,19 +2154,15 @@ try {
       await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
       await waitFor(drawer.getByRole('heading', { name: 'Who scouts here?' }));
       await shot('signpost-step-who');
+      // Picking the scout lands on the one send screen: no seat step and no kit step.
+      await shot('signpost-step-who-list');
       await drawer
-        .getByRole('option')
+        .locator('li[role="option"], label')
         .filter({ hasText: /Sproutle/ })
         .first()
         .click();
-      // Sproutle has no seat yet: which seat (the free one), then the kit, then the confirm.
-      await waitFor(drawer.getByRole('heading', { name: 'Which seat?' }));
-      await shot('signpost-step-seat');
-      await drawer.getByRole('button', { name: /^Seat 1/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: 'Kit' }));
-      await shot('signpost-step-kit');
-      await drawer.getByRole('button', { name: /^No kit/ }).click();
-      await waitFor(drawer.getByRole('heading', { name: /Send a scout to Ember Caves/ }));
+      await waitFor(drawer.getByRole('button', { name: /^Send Sproutle to Ember Caves/ }));
+      await page.waitForTimeout(300);
       await shot('signpost-step-ready');
       const [first, second] = baseState.creatures;
       if (scoutCalls.some(([kind]) => kind === 'seat')) throw new Error('sent before the confirm');
@@ -2333,7 +2370,7 @@ try {
             [
               '.vy-body',
               '.vy-page',
-              '.fc-root',
+              '.pc-host',
               '.pc-root',
               '.pc-view',
               '.pc-stage',
@@ -2358,8 +2395,10 @@ try {
       await expectTopmost(sceneTarget('The furnace'), 'the furnace');
       // Every clickable thing has its name plate (the cue), and the room fills the window (the scene is as wide as the stage).
       const bare = await page
-        .locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))')
-        .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+        .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .evaluateAll((els) =>
+          els.map((e) => e.querySelector('button')?.getAttribute('aria-label')),
+        );
       if (bare.length > 0) throw new Error(`clickable things without a plate: ${bare.join(' | ')}`);
       await page.waitForTimeout(300);
       await shot('layout-forge-rest');
@@ -2428,6 +2467,12 @@ try {
       await waitFor(sceneTarget('Anvil 1: nobody posted'));
       if (!forgeCalls.some(([k, b]) => k === 'anvil/buy' && typeof b.idempotencyKey === 'string'))
         throw new Error('the anvil was bought without an idempotency key');
+      // On a short window the notice's line takes the room of a row of the scene, and the room is laid out for what is left: close it first.
+      const notice = page.getByRole('button', { name: 'Dismiss' });
+      if (height < 600 && (await notice.count()) > 0) {
+        await notice.first().click();
+        await page.waitForTimeout(300);
+      }
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.
       await expectTopmost(sceneTarget('Anvil 1: nobody posted'), 'the empty anvil');
       await sceneTarget('Anvil 1: nobody posted').click();
@@ -2492,7 +2537,8 @@ try {
       await waitFor(rightPanel);
       await page
         .waitForFunction(
-          () => document.activeElement?.closest('.pc-side, .pc-page') != null,
+          // The panel itself holds the focus (not its X or a button), so the first Tab reaches the content in reading order.
+          () => document.activeElement?.matches('.pc-side, .pc-page') === true,
           null,
           {
             timeout: 3000,
@@ -2656,7 +2702,11 @@ try {
       await waitFor(crate);
       await expectNoScroll();
       await expectTopmost(crate, 'the sealed crate');
-      if ((await page.locator('.vy-in-forge button.cv-target:not(:has(.cv-plate))').count()) > 0)
+      if (
+        (await page
+          .locator('.vy-in-forge .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+          .count()) > 0
+      )
         throw new Error('a clickable thing in the Forge has no plate');
       await page.waitForTimeout(400);
       await shot('crate-sealed');
@@ -2794,6 +2844,88 @@ try {
         // Escape closed the reveal, not the Forge.
         await waitFor(sceneTarget('The furnace'));
       }
+    },
+  );
+
+  // Taste shots (VL05, audit 2026-11-30): the valley map on a phone, at its start and after each pan, once the map has settled. A map that
+  // pans pulls a place the edge or the tray would cut fully into view where the pan stops. Pictures only: `--only taste`.
+  await scenario(
+    'taste: the valley map at the start and after each pan (VL05)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await page.waitForTimeout(1200);
+      await shot('valley-map-start');
+      const room = await page.evaluate(() => {
+        const el = document.querySelector('.vy-scroller');
+        return el === null
+          ? [0, 0]
+          : [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight];
+      });
+      const stops = [
+        [0, 0],
+        [0.35, 0.5],
+        [0.7, 0.5],
+        [1, 0],
+        [1, 1],
+        [0.5, 1],
+      ];
+      let n = 0;
+      for (const [fx, fy] of stops) {
+        n += 1;
+        await page.evaluate(
+          ([x, y]) => {
+            document
+              .querySelector('.vy-scroller')
+              ?.scrollTo({ left: x, top: y, behavior: 'instant' });
+          },
+          [Math.round(room[0] * fx), Math.round(room[1] * fy)],
+        );
+        await page.waitForTimeout(1000);
+        await shot(`valley-map-pan-${String(n)}`);
+      }
+    },
+  );
+
+  // Taste shot (VW12): a send that needs a new seat shows the seat's price on the send button. Pictures only.
+  await scenario(
+    'taste: sending a scout that needs a new seat shows the price on the button (VW12)',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [
+        { id: 'seat-1', destination: 'tidepools', creatureId: creatures[0].id, hours: 10 },
+      ];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      scoutCalls.length = 0;
+      stateOverride = { creatures, valley: valleyBlock() };
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('signpost').evaluate((el) => el.click());
+      await waitFor(heading('Signpost'));
+      await place('ember-caves').locator('.wm-pin').click();
+      await drawer.getByRole('button', { name: /^Send a scout here/ }).click();
+      await drawer
+        .locator('li[role="option"], label')
+        .filter({ hasText: /Sproutle/ })
+        .first()
+        .click();
+      await page.waitForTimeout(400);
+      await shot('signpost-send-new-seat');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      await backToValley();
     },
   );
 
@@ -3459,18 +3591,17 @@ try {
       await page.mouse.up();
       await page.waitForTimeout(200);
       if ((await rightPanel.count()) > 0) throw new Error('a drag opened a drawer');
-      // A tap opens it in the right drawer: where it is, and its page one step on.
+      // A tap opens its own page in the right drawer: no middle step.
       await roamers.first().evaluate((el) => el.click());
-      const openPage = rightPanel.getByRole('button', { name: /^Open its page/ });
-      await waitFor(openPage);
+      await waitFor(rightPanel.locator('.creature-page'));
+      // The page is the drawer's first step: only the X closes it, no Back of its own.
+      if ((await rightPanel.locator('button.cp-back').count()) > 0)
+        throw new Error('a creature page in the Paddock drawer has a Back on its first step');
+      if ((await rightPanel.getByRole('button', { name: /^Open its page/ }).count()) > 0)
+        throw new Error('a creature in the Paddock still has an "Open its page" step');
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creature');
-      await openPage.click();
-      const back = rightPanel.getByRole('button', { name: /Back/ });
-      await waitFor(back);
-      await page.waitForTimeout(300);
-      await shot('paddock-creature-page');
       // Evolve is a step of the same drawer, not a sheet over it: its own Back returns to the creature's page.
       await rightPanel
         .getByRole('button', { name: /^Evolve/ })
@@ -3485,8 +3616,6 @@ try {
       await shot('paddock-evolve');
       await evolveBack.first().click();
       await waitFor(rightPanel.getByRole('button', { name: /^Evolve/ }));
-      await back.first().click();
-      await waitFor(openPage);
       await page.keyboard.press('Escape');
       await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
       // The gate is a tap while newcomers wait: the same cards and the one Confirm as the Creatures page had.
@@ -3510,6 +3639,43 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
+      // The list's open targets are at least 44 px, and only one gold button is on it (the page holds the Evolve).
+      const small = await leftPanel
+        .locator('li.creature-card button.cc-open, li.creature-card button.cc-slot:not([disabled])')
+        .evaluateAll((els) =>
+          els
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.height < 43.5 || r.width < 43.5)
+            .map((r) => `${String(Math.round(r.width))}x${String(Math.round(r.height))}`),
+        );
+      if (small.length > 0) throw new Error(`card targets under 44 px: ${small.join(', ')}`);
+      if ((await leftPanel.locator('li.creature-card button.primary').count()) > 0)
+        throw new Error('the Creatures list has a gold button on its cards');
+      // A card opens that creature's page in the right drawer, the list staying in the left one.
+      await leftPanel.locator('li.creature-card button.cc-open').first().click();
+      await waitFor(rightPanel.locator('.creature-page'));
+      await page.waitForTimeout(300);
+      await shot('paddock-creatures-page');
+      // A card's quiet Evolve opens the page on its evolve step, one tap.
+      await rightPanel
+        .getByRole('button', { name: /^Close/ })
+        .first()
+        .click();
+      await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
+      await leftPanel.locator('li.creature-card .cc-do button').first().click();
+      await waitFor(rightPanel.locator('.evolve-forms'));
+      await shot('paddock-creatures-evolve');
+      // A tap on a tray creature opens that creature's page in the right drawer, the same as at the Bonfire (U03).
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.locator('section[aria-label="Your creatures"] button').first().click();
+      await waitFor(rightPanel.locator('.creature-page'));
+      await page.waitForTimeout(300);
+      await shot('u03-tray-tap-paddock');
     },
   );
 
@@ -3548,7 +3714,7 @@ try {
         await expectTopmost(fire, 'the builders table target');
         if ((await sceneTarget('The hearth').count()) > 0)
           throw new Error('the fire is a target while the builders corner stands');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         const plates = page.locator('.cv-plate .nameplate');
         for (let i = 0; i < (await plates.count()); i += 1)
           await expectTopmost(plates.nth(i), `plate ${String(i)} at the fire`);
@@ -3803,7 +3969,7 @@ try {
         const table = sceneTarget("The builders' table");
         await waitFor(table);
         await expectTopmost(table, 'the builders table target');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         if ((await sceneTarget('The shard stall').count()) > 0)
           throw new Error('the stall can be used before the Market is built');
         if ((await page.locator('button.cv-target[aria-label*="broker"]').count()) > 0)
@@ -3908,7 +4074,7 @@ try {
         await marketCanvasChecks();
         // Built: the stall (the exchange) and the broker's dashed seat in front of it; the builders' corner is gone with the project.
         const stall = sceneTarget('The shard stall');
-        const seat = page.locator('button.cv-target.cv-slot[aria-label^="The broker seat"]');
+        const seat = page.locator('button.cv-target[aria-label^="The broker seat"]');
         await waitFor(stall);
         await waitFor(seat);
         await expectTopmost(stall, 'the shard stall');
@@ -3942,12 +4108,13 @@ try {
         // The broker stands at its seat now, no empty outline; a tap opens it.
         const broker = page.locator('button.cv-target[aria-label*="the broker."]');
         await waitFor(broker);
-        if ((await page.locator('button.cv-target.cv-slot').count()) !== 0)
+        if ((await page.locator('button.cv-target[aria-label^="The broker seat"]').count()) !== 0)
           throw new Error('the broker seat is still an empty outline');
         await page.waitForTimeout(300);
         await shot('market-broker-posted');
         await broker.click();
-        await waitFor(rightPanel.getByText(/Swaps\s+12\s+for\s+5, with a 10% chance of one extra/));
+        // The rate and the bonus are the table's rows (no sentence says them again).
+        await waitFor(rightPanel.getByText(/10% of trades give/));
         await page.waitForTimeout(400);
         await expectTopmost(rightPanel, 'the broker panel');
         await shot('market-rates');
@@ -3955,7 +4122,9 @@ try {
         await rightPanel
           .getByRole('button', { name: /^Trades toward: What the orders need/ })
           .click();
-        await waitFor(rightPanel.getByText(/It never trades the few shards you keep/));
+        await waitFor(
+          rightPanel.getByText(/The few shards you keep for the Forge are never traded/),
+        );
         await page.waitForTimeout(500);
         if ((await page.getByRole('dialog').count()) !== 0)
           throw new Error('a sheet is over the drawer');
@@ -3975,6 +4144,18 @@ try {
         await expectTopmost(rightPanel, 'the exchange');
         await shot('market-exchange');
         await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Creatures to post"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-market-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // A creature carried from the tray onto the broker takes its seat, and the drag never opens a drawer.
         const mover = page
           .locator('section[aria-label="Creatures to post"] button[data-creature]')
@@ -4256,7 +4437,7 @@ try {
         await shot('visitor-away');
         await expectFocusCue(sceneTarget('The sign'), 'the sign');
         await sceneTarget('The sign').click();
-        await waitFor(rightPanel.getByText('The stall is shuttered. Back Thursday.'));
+        await waitFor(rightPanel.getByText('The stall is shuttered.'));
         await shot('visitor-away-sign');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
@@ -4297,6 +4478,17 @@ try {
         if (/until|Back Thursday/i.test(text)) throw new Error(`a countdown or away line: ${text}`);
         await page.waitForTimeout(300);
         await shot('visitor-here');
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Your creatures"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-visitor-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // The reroll: a click on him opens the picker (worn pieces first) in the right drawer, a page on a phone.
         await expectNoFocusOnClick(sceneTarget('The visitor'), 'the visitor');
         await waitFor(rightPanel);
@@ -4467,6 +4659,17 @@ try {
           throw new Error('a tap in the School has no plate, or decoration has one');
         await page.waitForTimeout(300);
         await shot('school-here');
+        // A tap on a tray creature opens its card as a right-drawer step (U03), the Paddock one more tap away.
+        await page
+          .locator('section[aria-label="Creatures to send"] button[data-creature]')
+          .first()
+          .click();
+        await waitFor(rightPanel.getByRole('button', { name: /Open in the Paddock/ }));
+        await page.waitForTimeout(400);
+        await expectTopmost(rightPanel, 'the tray creature card');
+        await shot('u03-school-card');
+        await page.keyboard.press('Escape');
+        await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // The lectern opens the teacher: the days, the talent, who would learn it.
         await sceneTarget('The lectern').click();
         await waitFor(rightPanel);
@@ -4639,8 +4842,10 @@ try {
         await waitFor(heading('School'));
         await schoolCanvasChecks();
         await waitFor(sceneTarget('The graduation stage'));
-        if ((await page.locator('button.cv-target[aria-label^="The lectern"]').count()) > 0)
-          throw new Error('the lectern stands with no teacher');
+        // With no teacher the lectern is the cue: its plate says so (VL11), and it names no lesson.
+        const lecternAway = page.locator('button.cv-target[aria-label^="The lectern, No teacher"]');
+        if ((await lecternAway.count()) !== 1)
+          throw new Error('the lectern does not say there is no teacher');
         if ((await schoolSeats().count()) > 0) throw new Error('a seat to use with no teacher');
         await shot('school-away');
         await sceneTarget('The graduation stage').click();
@@ -4686,7 +4891,7 @@ try {
         const table = sceneTarget("The builders' table");
         await waitFor(table);
         await expectTopmost(table, 'the builders table target');
-        await waitFor(page.locator('button.cv-target.cv-slot[aria-label^="The helper spot"]'));
+        await waitFor(page.locator('button.cv-target[aria-label^="The helper spot"]'));
         await expectTopmost(sceneTarget('The helper spot'), 'the helper spot');
         await expectTopmost(sceneTarget('The lectern'), 'the lectern');
         if ((await schoolSeats().count()) !== 2) throw new Error('the corner took a seat away');
@@ -4859,16 +5064,48 @@ try {
     async () => {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
-      await waitFor(page.locator('.hc-root .house-scene[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
       await page.waitForTimeout(400);
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
-      if ((await page.locator('.hc-root .vy-row, .vy-house').count()) > 0)
+      if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
         throw new Error('the House still has its rows');
       // No focus ring: the keyboard sees the gold arrow on a room, a mouse click leaves nothing.
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
+      {
+        const overlaps = await page.evaluate(() => {
+          const plates = [...document.querySelectorAll('.house-scene .cv-plate')]
+            .filter((p) => p.getAttribute('data-clipped') === null)
+            .map((p) => [p.textContent, p.getBoundingClientRect()]);
+          const found = [];
+          for (let i = 0; i < plates.length; i += 1)
+            for (let j = i + 1; j < plates.length; j += 1) {
+              const [a, b] = [plates[i][1], plates[j][1]];
+              if (
+                Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5
+              )
+                found.push(`${plates[i][0]} / ${plates[j][0]}`);
+            }
+          return found;
+        });
+        if (overlaps.length > 0) throw new Error(`plates overlap: ${overlaps.join(', ')}`);
+        // Every fixture's plate is whole inside the scene (the mailbox's once sat under the strip below it).
+        const cut = await page.evaluate(() => {
+          const view = document.querySelector('.house-scene .house-view')?.getBoundingClientRect();
+          if (view === undefined) return ['no view'];
+          return [...document.querySelectorAll('.house-scene .house-fixture .cv-plate')]
+            .filter((p) => {
+              const r = p.getBoundingClientRect();
+              return r.bottom > view.bottom + 1 || r.top < view.top - 1;
+            })
+            .map((p) => p.textContent);
+        });
+        if (cut.length > 0) throw new Error(`a fixture's plate is cut off: ${cut.join(', ')}`);
+      }
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -4883,20 +5120,542 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A room fills the stage at a whole scale; its looks are the strip under it.
       await room.first().click();
-      await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
       await page.waitForTimeout(300);
-      const box = await page.locator('.house-focus').first().boundingBox();
-      const stage = await page.locator('.house-focus .house-stage').first().boundingBox();
-      if (box === null || stage === null) throw new Error('no room on screen');
-      if (stage.width < box.width * 0.6 && stage.height < box.height * 0.6)
-        throw new Error(
-          `the room does not fill the stage: ${String(stage.width)}x${String(stage.height)} in ${String(box.width)}x${String(box.height)}`,
-        );
       if ((await page.locator('.hc-stage .house-chips').count()) > 0)
         throw new Error('the look chips are inside the stage');
-      await waitFor(page.locator('.pc-below .house-chips'));
+      // The looks are behind one tool, not a bar under the scene.
+      if ((await page.locator('.pc-below .house-chips').count()) > 0)
+        throw new Error('the looks are a bar under the scene');
+      await waitFor(page.locator('.pc-tools button[aria-label^="Looks"]'));
       await expectNoScroll();
       await shot('house-room');
+      // Every room, not only the first, is on the stage when opened (a room on the ground floor and one high up).
+      {
+        await page.locator('.hc-stage .drill-back').first().click();
+        await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        const rooms = page.locator('.house-scene button.house-room').locator('visible=true');
+        const count = Math.min(await rooms.count(), 5);
+        for (let i = 0; i < count; i += 1) {
+          await page
+            .locator('.house-scene button.house-room')
+            .locator('visible=true')
+            .nth(i)
+            .click({ force: true });
+          await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+          await page.waitForTimeout(300);
+          const seen = await page.evaluate(() => {
+            const v = document.querySelector('.house-focus-view')?.getBoundingClientRect();
+            const r = document.querySelector('.house-stage')?.getBoundingClientRect();
+            if (v === undefined || r === undefined) return 0;
+            const w = Math.min(v.right, r.right) - Math.max(v.left, r.left);
+            const h = Math.min(v.bottom, r.bottom) - Math.max(v.top, r.top);
+            return (Math.max(0, w) * Math.max(0, h)) / (r.width * r.height);
+          });
+          if (seen < 0.5)
+            throw new Error(`room ${String(i)} is mostly off the stage (${String(seen)} seen)`);
+          await page.locator('.hc-stage .drill-back').first().click();
+          await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+        }
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+      }
+      // The room fills the stage literally: the house goes on around it, so the picture reaches every edge of the stage, and the
+      // room never pans sideways.
+      {
+        const view = await page.locator('.house-focus .house-focus-view').first().boundingBox();
+        const around = await page.locator('.house-focus .house-around').first().boundingBox();
+        if (view === null || around === null) throw new Error('the room has no house around it');
+        if (
+          around.x > view.x + 1 ||
+          around.y > view.y + 1 ||
+          around.x + around.width < view.x + view.width - 1 ||
+          around.y + around.height < view.y + view.height - 1
+        )
+          throw new Error(
+            `the house around the room leaves a band: ${JSON.stringify(around)} in ${JSON.stringify(view)}`,
+          );
+        // The room is whole inside the stage: it never pans sideways.
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        // (A phone's room may overflow its stage by 8% of its width on each side: the house around it hides the bleed.)
+        // A phone draws a room at scale 2 or more; one too wide for the stage then pans sideways inside its view (`data-scroll`), never up
+        // or down.
+        const roomInfo = await page.evaluate(() => {
+          const f = document.querySelector('.house-focus');
+          const v = document.querySelector('.house-focus-view');
+          return {
+            scale: Number(f?.getAttribute('data-scale') ?? 0),
+            scrolls: f?.getAttribute('data-scroll') === 'yes',
+            scrollW: v?.scrollWidth ?? 0,
+            clientW: v?.clientWidth ?? 0,
+            scrollH: (v?.scrollHeight ?? 0) - (v?.clientHeight ?? 0),
+          };
+        });
+        if (width < 960 && roomInfo.scale < 2)
+          throw new Error(`a phone's room is drawn at scale ${String(roomInfo.scale)}`);
+        if (roomInfo.scrollH > 1)
+          throw new Error(`the room pans up and down by ${String(roomInfo.scrollH)} px`);
+        if (roomInfo.scrolls && roomInfo.scrollW <= roomInfo.clientW)
+          throw new Error('a room that should pan sideways cannot');
+        const bleed = room === null || roomInfo.scrolls ? 1e6 : room.width * 0.08 + 1;
+        if (
+          room === null ||
+          room.x < view.x - bleed ||
+          room.x + room.width > view.x + view.width + bleed
+        )
+          throw new Error(`the room does not fit the stage sideways: ${JSON.stringify(room)}`);
+        // Every spot is a target of at least 32 px each way, with exactly one plate.
+        for (const spot of await page.locator('.house-focus button.house-spot').all()) {
+          const box = await spot.boundingBox();
+          if (box === null) continue;
+          if (box.width < 31.5 || box.height < 31.5)
+            throw new Error(`a spot is only ${String(box.width)}x${String(box.height)} px`);
+          // On a phone no spot is cut by the stage (the room may overflow it a little at its edges, where only the house shows).
+          if (
+            width < 960 &&
+            !(await page.locator('.house-focus[data-scroll]').count()) &&
+            (box.x < view.x - 1 ||
+              box.x + box.width > view.x + view.width + 1 ||
+              box.y < view.y - 1 ||
+              box.y + box.height > view.y + view.height + 1)
+          )
+            throw new Error(`a spot is cut by the stage: ${JSON.stringify([box, view])}`);
+          if ((await spot.locator('.cv-plate').count()) !== 1)
+            throw new Error('a spot has not exactly one plate');
+        }
+      }
+      // A spot tapped with a mouse keeps its focus in the stage: Escape closes the drawer first, the room only on the next press.
+      {
+        // Spots overlap by design (the biggest lies lowest, a rug under a chair): tap one whose centre is its own.
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
+        await page.locator('.house-focus button.house-spot').nth(index).click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        if (width >= 960) {
+          // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
+          const pan = await page.evaluate(
+            () => document.querySelector('.pc-main')?.style.getPropertyValue('--pan') ?? '',
+          );
+          if (pan !== '0px' && pan !== '')
+            throw new Error(`the scene panned by ${pan} for a spot that was clear`);
+          // The room sits beside the drawer: the selected spot's box is whole and clear of it.
+          const drawerBox = await rightPanel.first().boundingBox();
+          const spotBox = await page
+            .locator('.house-focus button.house-spot')
+            .nth(index)
+            .boundingBox();
+          const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+          if (drawerBox === null || spotBox === null || room === null)
+            throw new Error('no drawer or spot to measure');
+          if (spotBox.x + spotBox.width > drawerBox.x + 1)
+            throw new Error('the open drawer covers the selected spot');
+          if (room.x + room.width > drawerBox.x + 12)
+            throw new Error(
+              `the open drawer covers the room: ${JSON.stringify([room, drawerBox])}`,
+            );
+        }
+        await page.keyboard.press('Escape');
+        await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
+        if ((await page.locator('.house-focus').count()) !== 1)
+          throw new Error('Escape closed the room with its drawer');
+      }
+      if (width >= 960) {
+        // Both drawers open (the Looks list on the left, a layer's choices on the right): the room stands in what they leave clear.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(400);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const room = await page.locator('.house-focus .house-stage').first().boundingBox();
+        if (l === null || r === null || room === null)
+          throw new Error('no drawers or room to measure');
+        if (room.x < l.x + l.width - 2 || room.x + room.width > r.x + 2)
+          throw new Error(`a drawer covers the room: ${JSON.stringify([l, room, r])}`);
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
+        }
+      }
+      // No two marks of empty spots meet (the smaller spot's mark is drawn, the bigger one's left out).
+      {
+        const meeting = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.house-focus .slot-mark')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left, r.top, r.right, r.bottom];
+          });
+          let n = 0;
+          for (let i = 0; i < boxes.length; i += 1)
+            for (let j = i + 1; j < boxes.length; j += 1) {
+              const [a, b] = [boxes[i], boxes[j]];
+              if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5)
+                n += 1;
+            }
+          return { marks: boxes.length, meeting: n };
+        });
+        if (meeting.marks === 0) throw new Error('the empty spots show no mark');
+        if (meeting.meeting > 0)
+          throw new Error(`${String(meeting.meeting)} marks of empty spots meet`);
+      }
+      // The keyboard sees the gold arrow on every spot, whether or not its plate is shown (empty ones included): the arrow is the
+      // spot's `::after`, so it must be drawn (a clip-path) and the cross of an empty spot must not use it.
+      {
+        await page.keyboard.press('Shift');
+        const count = await page.locator('.house-focus button.house-spot').count();
+        for (let i = 0; i < Math.min(count, 14); i += 1) {
+          const spot = page.locator('.house-focus button.house-spot').nth(i);
+          await spot.focus();
+          const cue = await spot.evaluate((el) => {
+            const after = getComputedStyle(el, '::after');
+            return { content: after.content, clip: after.clipPath, width: after.width };
+          });
+          if (cue.content === 'none' || cue.clip === 'none')
+            throw new Error(`spot ${String(i)} shows no keyboard cue: ${JSON.stringify(cue)}`);
+        }
+        await page.mouse.click(2, 2);
+      }
+      // A drawer from a spot is never under a sheet or a popover, and the catalogue's tile opens a step, not a popover.
+      await page.locator('.hc-stage .drill-back').first().click();
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+      {
+        // The cutaway fills the stage's height: it never pans up and down. (This assumes the fixture house fits the stage by height at
+        // scale 2; the estate, taller than a stage at 2, pans up and down by design.)
+        const tall = await page.evaluate(() => {
+          const el = document.querySelector('.house-view');
+          // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
+          if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          return el.scrollHeight - el.clientHeight;
+        });
+        if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);
+        for (const tool of await page.locator('.pc-tools button.pc-tool').all()) {
+          const box = await tool.boundingBox();
+          if (box === null || box.width < 31.5 || box.height < 31.5)
+            throw new Error('a collection button is under 32 px');
+          if ((await tool.locator('.cv-plate').count()) !== 1)
+            throw new Error('a collection button has not exactly one plate');
+        }
+      }
+      if (width >= 960) {
+        // The thing being edited stays clear: with Looks open and the roof picked, the house's Hearth is not under a drawer.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await page.waitForTimeout(500);
+        const l = await leftPanel.first().boundingBox();
+        const r = await rightPanel.first().boundingBox();
+        const core = await page
+          .locator('.house-scene button.house-room[data-room]')
+          .first()
+          .boundingBox();
+        if (l === null || r === null || core === null)
+          throw new Error('no drawers or house to measure');
+        const mid = core.x + core.width / 2;
+        if (mid < l.x + l.width || mid > r.x)
+          throw new Error(
+            `the roof being edited is under a drawer: ${JSON.stringify([l, core, r])}`,
+          );
+        while ((await drawer.count()) > 0) {
+          await drawer
+            .first()
+            .locator('button.side-panel-close, button.drill-back')
+            .first()
+            .click();
+          await page.waitForTimeout(150);
+        }
+      }
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Catalogue"]').click();
+      await waitFor(leftPanel);
+      await waitFor(leftPanel.locator('button.supply-cell'));
+      await leftPanel.locator('button.supply-cell').first().click();
+      await waitFor(page.locator('.ps-step, .pc-right .pc-panel'));
+      if ((await page.locator('.popover, .sheet, [data-sheet]').count()) > 0)
+        throw new Error('the catalogue opened a popover or a sheet over its drawer');
+      await shot('house-catalogue-card');
+      while ((await drawer.count()) > 0) {
+        await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
+        await page.waitForTimeout(150);
+      }
+      // One gold action per step (audit VL10): in every drawer, on every step, there is at most one gold button and it is pinned in the
+      // footer (`.pc-foot`), never in the scrolling body.
+      {
+        const closeDrawers = async () => {
+          while ((await drawer.count()) > 0) {
+            await drawer
+              .first()
+              .locator('button.side-panel-close, button.drill-back')
+              .first()
+              .click();
+            await page.waitForTimeout(150);
+          }
+        };
+        const expectPinned = async (what, wanted) => {
+          await page.waitForTimeout(250);
+          const found = await page.evaluate(() =>
+            [...document.querySelectorAll('.pc-side, .pc-page')]
+              .filter((d) => d.getClientRects().length > 0)
+              .map((d) => ({
+                gold: [...d.querySelectorAll('button.primary')]
+                  .filter((b) => b.getClientRects().length > 0)
+                  .map((b) => ({ name: b.textContent, pinned: b.closest('.pc-foot') !== null })),
+              })),
+          );
+          const gold = found.flatMap((d) => d.gold);
+          if (found.some((d) => d.gold.length > 1))
+            throw new Error(
+              `${what}: more than one gold button in a step: ${JSON.stringify(gold)}`,
+            );
+          if (gold.some((b) => !b.pinned))
+            throw new Error(`${what}: a gold button is not in the footer: ${JSON.stringify(gold)}`);
+          if (wanted !== null && !gold.some((b) => wanted.test(b.name ?? '')))
+            throw new Error(`${what}: no pinned ${String(wanted)}: ${JSON.stringify(gold)}`);
+          await shot(`house-pinned-${what.toLowerCase().replace(/[^a-z]+/g, '-')}`);
+        };
+        // Build: the list has none, a part has "Pay in".
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+        await waitFor(leftPanel);
+        await expectPinned('Build list', null);
+        await leftPanel.locator('.vy-row').first().click();
+        await expectPinned('Build part', /Pay in/);
+        await closeDrawers();
+        // The workbench and the mailbox.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Bench"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Bench', /Make/);
+        await closeDrawers();
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Mailbox"]').click();
+        await waitFor(rightPanel);
+        await expectPinned('Mailbox', /Collect all/);
+        await closeDrawers();
+        // A look: the picker of the roof, with "Use it" once another look is chosen.
+        await page.locator('.pc-tools button.pc-tool[aria-label^="Looks"]').click();
+        await waitFor(leftPanel);
+        await leftPanel.locator('.vy-rows button').first().click();
+        await waitFor(rightPanel);
+        await expectPinned('Look', null);
+        const another = rightPanel.locator('button.supply-cell[aria-pressed="false"]').first();
+        if ((await another.count()) > 0) {
+          await another.click();
+          await expectPinned('Look chosen', null);
+        }
+        await closeDrawers();
+        // A room's spot: a free piece is "Place here", a blueprint is "Make" and its recipe step has "Make" too.
+        await page
+          .locator('.house-scene button.house-room')
+          .locator('visible=true')
+          .first()
+          .click({ force: true });
+        await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+        await page.waitForTimeout(300);
+        const index = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('.house-focus button.house-spot')];
+          return all.findIndex((b) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return at === b || b.contains(at);
+          });
+        });
+        await page.locator('.house-focus button.house-spot').nth(Math.max(0, index)).click();
+        await waitFor(rightPanel);
+        await expectPinned('Spot', null);
+        const piece = rightPanel.locator('button.supply-cell').nth(1);
+        if ((await piece.count()) > 0) {
+          await piece.click();
+          await expectPinned('Spot piece', null);
+        }
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+      }
+    },
+  );
+
+  // The beds of a room are seats: the creature tray under the room, a tap picks a creature, a tap on a bed puts it to bed, a tap on a
+  // sleeper opens its drawer (the valley's seat card), and a hand drops a creature on a bed. The requests are the old housemate ones.
+  const bedCalls = [];
+  await scenario(
+    'a bed of the House is a seat: the tray picks a creature, a tap puts it to bed, a sleeper opens its drawer, a hand drops on it',
+    () => {
+      // The sleeper is one of the player's own creatures (its drawer is summed up from the roster): the last of the roster.
+      const sleeper = baseState.creatures[baseState.creatures.length - 1];
+      const samples = {
+        ...houseSamples,
+        house: {
+          ...houseSamples.house,
+          housemates: houseSamples.house.housemates.map((h) => ({
+            ...h,
+            creature: { ...h.creature, id: sleeper.id },
+          })),
+        },
+      };
+      bedCalls.length = 0;
+      answerOverride.set('/api/config', () => ({ ...ROUTES.get('/api/config')(), housing: true }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+      answerOverride.set('/api/house/housemate', (request) => {
+        bedCalls.push(bodyOf(request));
+        return { housemates: samples.house.housemates };
+      });
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('house').evaluate((el) => el.click());
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(400);
+      // The cutaway has no beds to put anyone in: no tray.
+      if ((await page.locator('.pc-below .vy-tray').count()) > 0)
+        throw new Error('the cutaway shows the creature tray');
+      await page
+        .locator('.house-scene button.house-room[aria-label^="Loft"]')
+        .first()
+        .click({ force: true });
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-below .vy-tray .vy-mon'));
+      await page.waitForTimeout(400);
+      await expectNoScroll();
+      await shot('house-bed-tray');
+      const seat = page.locator('.house-focus [data-seat^="bed:"]').first();
+      await waitFor(seat);
+      const label = (await seat.getAttribute('aria-label')) ?? '';
+      if (!/asleep/.test(label))
+        throw new Error(`the bed's seat does not name its sleeper: ${label}`);
+      // A tap on a creature of the tray picks it (a gold ring and a hand), a tap on the bed puts it to bed there.
+      const mon = page.locator('.pc-below .vy-tray .vy-mon').first();
+      const id = await mon.getAttribute('data-creature');
+      await mon.click();
+      await waitFor(page.locator('.pc-below .vy-mon-picked'));
+      await shot('house-bed-picked');
+      await seat.click({ force: true });
+      await page.waitForFunction(() => document.querySelectorAll('.vy-mon-picked').length === 0);
+      if (
+        bedCalls.length !== 1 ||
+        bedCalls[0].roomId !== 'cottage:loft' ||
+        bedCalls[0].spotId !== 'floor-large-a' ||
+        bedCalls[0].creatureId !== id
+      )
+        throw new Error(`the tap on the bed asked ${JSON.stringify(bedCalls)}`);
+      // A tap on the sleeper alone opens its drawer, with the one quiet action to send it home.
+      await seat.click({ force: true });
+      await waitFor(rightPanel);
+      await page.waitForTimeout(300);
+      await shot('house-bed-sleeper');
+      if ((await rightPanel.locator('button.primary').count()) > 0)
+        throw new Error('the sleeper drawer has a gold button');
+      await rightPanel.getByRole('button', { name: 'Send home' }).click();
+      await page.waitForFunction(
+        () => document.querySelectorAll('.pc-page, .pc-side').length === 0,
+      );
+      if (bedCalls.length !== 2 || bedCalls[1].creatureId !== null)
+        throw new Error(`Send home asked ${JSON.stringify(bedCalls)}`);
+      // A hand carrying a creature from the tray drops on the bed (a mouse needs no hold).
+      const from = await mon.boundingBox();
+      const to = await seat.boundingBox();
+      if (from === null || to === null) throw new Error('nothing to drag');
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (bedCalls.length !== 3 || bedCalls[2].creatureId !== id)
+        throw new Error(`the drop on the bed asked ${JSON.stringify(bedCalls)}`);
+      await expectNoScroll();
+    },
+  );
+
+  // The House's tab of the Collection group (the valley off): the same canvas, in a box as high as the window leaves, no page scroll.
+  await scenario(
+    'the House tab with the valley off is the same canvas in a bounded box',
+    () => {
+      const samples = houseSamples;
+      answerOverride.set('/api/config', () => ({
+        ...ROUTES.get('/api/config')(),
+        valley: false,
+        housing: true,
+      }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+    },
+    async () => {
+      await waitFor(page.locator('.main-nav'));
+      // Wide: the rail has the House; a phone: the Collection's group opens a tray with it.
+      const direct = page.locator('.main-nav button.nav-btn', { hasText: /^House$/ });
+      if ((await direct.count()) === 0) {
+        await page
+          .locator('.main-nav button.nav-btn', { hasText: /Collection|Creatures/ })
+          .first()
+          .click();
+      }
+      await page
+        .locator('button.nav-btn, .nav-tray button', { hasText: /^House$/ })
+        .first()
+        .click();
+      await waitFor(page.locator('.nav-screen .house-place.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(500);
+      const box = await page.evaluate(() => {
+        const el = document.querySelector('.nav-screen .house-place.pc-host');
+        const r = el.getBoundingClientRect();
+        const dock = document.querySelector('.main-nav.dock');
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+          dockTop: dock === null ? window.innerHeight : dock.getBoundingClientRect().top,
+          inner: window.innerHeight,
+        };
+      });
+      if (box.height < 300)
+        throw new Error(`the House's box is only ${String(box.height)} px high`);
+      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+        throw new Error(
+          `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
+        );
+      await shot('house-tab-shell');
+      // Every tool stands inside the box, whatever its height (a short desktop window must not clip "Books" or push the first tool
+      // against the top edge): each button and its plate lie within the host.
+      const clipped = await page.evaluate(() => {
+        const host = document
+          .querySelector('.nav-screen .house-place.pc-host')
+          .getBoundingClientRect();
+        return [...document.querySelectorAll('.pc-tools .pc-tool')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            const plate = el.querySelector('.cv-plate')?.getBoundingClientRect() ?? r;
+            return (
+              r.top < host.top + 2 ||
+              Math.max(r.bottom, plate.bottom) > host.bottom - 2 ||
+              r.left < host.left ||
+              r.right > host.right
+            );
+          })
+          .map((el) => el.getAttribute('aria-label'));
+      });
+      if (clipped.length > 0)
+        throw new Error(
+          `at ${String(width)}x${String(height)} the House's tools leave its box: ${clipped.join(' | ')}`,
+        );
+      // A drawer opens from the same tools and never leaves the box.
+      await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
+      await waitFor(leftPanel);
+      await shot('house-tab-shell-build');
     },
   );
 
@@ -4989,7 +5748,7 @@ try {
   };
   const dragFromTray = async (creatureId, to) => {
     const from = await page
-      .locator(`.fg-root section.vy-tray button[data-creature="${creatureId}"]`)
+      .locator(`.pc-host section.vy-tray button[data-creature="${creatureId}"]`)
       .boundingBox();
     const target = await to.boundingBox();
     if (from === null || target === null) throw new Error('no boxes to drag');
@@ -5004,9 +5763,13 @@ try {
   /** The frame never scrolls and every thing you can tap has a plate. */
   const fairChecks = async () => {
     await expectNoScroll();
-    if ((await page.locator('.vy-in-fairground button.cv-target:not(:has(.cv-plate))').count()) > 0)
+    if (
+      (await page
+        .locator('.vy-in-fairground .cv-at:has(> button.cv-target):not(:has(> .cv-plate))')
+        .count()) > 0
+    )
       throw new Error('a clickable thing in the Fairground has no plate');
-    if ((await page.locator('.fg-root .vy-page, .fg-root .vy-act').count()) > 0)
+    if ((await page.locator('.pc-host .vy-page, .pc-host .vy-act').count()) > 0)
       throw new Error('the Fairground has a page or a pinned action under its scene');
   };
 
@@ -5080,7 +5843,7 @@ try {
       await fairCount('log-carry', 3);
       await shot('fair-open-entered');
       await dragFromTray(FAIR_IDS[4], fairStall('Log Carry'));
-      await waitFor(page.locator('.fg-error', { hasText: 'That team does not fit the event.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'That team does not fit the event.' }));
       await expectNoScroll();
       await shot('fair-drop-refused-full');
       if ((await fairIn('log-carry').count()) !== 3)
@@ -5107,7 +5870,7 @@ try {
       await page.mouse.move(2, 2);
       await shot('fair-locked');
       await dragFromTray(FAIR_IDS[3], fairStall('Pepper Panic'));
-      await waitFor(page.locator('.fg-error', { hasText: 'Entries are closed for this show.' }));
+      await waitFor(page.locator('.pc-error', { hasText: 'Entries are closed for this show.' }));
       if ((await fairIn('pepper-panic').count()) !== 0)
         throw new Error('a locked stall took a creature');
       // The stall still opens, its slots plain (nothing to pick for).
@@ -5124,7 +5887,7 @@ try {
     () => {},
     async () => {
       await openFair();
-      const stage = page.locator('.fg-root .fg-stage .games-show.is-stage');
+      const stage = page.locator('.pc-host .fg-stage .games-show.is-stage');
       await waitFor(stage);
       if ((await page.locator('.vy-in-fairground').count()) > 0)
         throw new Error('the scene is still drawn under the live show');
@@ -5186,9 +5949,8 @@ try {
       await page.waitForTimeout(1500);
       await expectNoScroll();
       await shot('fair-replay');
-      // Back is the left drawer's foot on a wide window (the corner button lies under the drawer), the corner button on a phone.
-      if (width < 960) await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
-      else await leftPanel.getByRole('button', { name: 'Back to the fair' }).click();
+      // A replay opens no empty Standings drawer (VL03): Back is the corner button at every width.
+      await page.locator('button.pc-tool[aria-label="Back to the fair"]').click();
       await waitFor(page.locator('.vy-in-fairground'), 'attached');
     },
   );
@@ -5212,18 +5974,23 @@ try {
     },
   );
 
-  // The map as a player sees it (nothing focused), then the keyboard's own walk for the focus shot.
-  await page.screenshot({ path: join(out, `valley-${String(width)}.png`) });
-  await place('forge').focus();
-  await page.keyboard.press('ArrowLeft');
-  await page.screenshot({ path: join(out, `focus-map-${String(width)}.png`) });
+  // The map as a player sees it (nothing focused), then the keyboard's own walk for the focus shot. A run of some items (`--only`) may
+  // end inside a place, where there is no map to shoot: it skips these two shots instead of failing on them.
+  if (only === null) {
+    await page.screenshot({ path: join(out, `valley-${String(width)}.png`) });
+    await place('forge').focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.screenshot({ path: join(out, `focus-map-${String(width)}.png`) });
+  }
   console.log(`\n${String(done)} items passed`);
   if (pageErrors.length > 0) console.log(`page errors: ${pageErrors.join(' | ')}`);
   if (unanswered.size > 0) {
     console.log(`API calls with no fixture: ${[...unanswered].join(', ')}`);
   }
-} catch {
+} catch (error) {
   process.exitCode = 1;
+  // Say what failed (an item also printed its own FAIL line; setup and the closing shots had no other word), never silently.
+  console.log(`error: ${error instanceof Error ? error.message : String(error)}`);
   if (unanswered.size > 0) console.log(`unanswered: ${[...unanswered].join(', ')}`);
 } finally {
   await browser.close();

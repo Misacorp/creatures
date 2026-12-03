@@ -11,8 +11,16 @@ import {
   interiorScale,
   interiorSceneDraw,
   type Box,
+  DRESSING,
 } from './forge-interior';
-import { INTERIOR_PIECES, PIECE_SIZE, interiorSprite } from './forge-interior-art';
+import {
+  DRESSING_DIM,
+  INTERIOR_PIECES,
+  PIECE_SIZE,
+  SHADOW,
+  blendHex,
+  interiorSprite,
+} from './forge-interior-art';
 import { AMBIENT, ambientCount, ambientSpots } from './ForgeScenes';
 import { sceneGeometry } from './SceneFrame';
 import { parseSprite } from '../sprites/sprite-data';
@@ -186,7 +194,7 @@ describe('the Forge interior layout', () => {
       const floor = placed.filter((p) => p.sprite === interiorSprite('floor', true));
       expect(Math.max(...floor.map((p) => p.y)) + 16).toBeGreaterThanOrEqual(g.H);
       const at = (piece: Parameters<typeof interiorSprite>[0]): number =>
-        placed.findIndex((p) => p.sprite === interiorSprite(piece, true));
+        placed.findIndex((p) => p.sprite === interiorSprite(piece, true, DRESSING.has(piece)));
       const lastFloor = Math.max(
         ...placed.flatMap((p, i) => (p.sprite === interiorSprite('floor', true) ? [i] : [])),
       );
@@ -204,7 +212,9 @@ describe('the Forge interior layout', () => {
     const lay = interiorLayout(g, 3);
     // Pieces left of the room and right of it: narrow windows, barrels and sacks on both sides; the rack on the left, a lantern on the right.
     const xsOf = (piece: Parameters<typeof interiorSprite>[0]): number[] =>
-      placed.filter((p) => p.sprite === interiorSprite(piece, true)).map((p) => p.x);
+      placed
+        .filter((p) => p.sprite === interiorSprite(piece, true, DRESSING.has(piece)))
+        .map((p) => p.x);
     for (const piece of ['window-2', 'barrel', 'sacks'] as const) {
       expect(Math.min(...xsOf(piece)), piece).toBeLessThan(lay.ox);
       expect(Math.max(...xsOf(piece)), piece).toBeGreaterThan(lay.ox + ROOM.w - 1);
@@ -243,5 +253,28 @@ describe('the background workers', () => {
     for (let others = 0; others <= 4; others += 1) {
       for (const spot of ambientSpots(others, 4)) expect(spot).toBeGreaterThanOrEqual(others);
     }
+  });
+});
+
+describe('the dressing is dimmed by palette, never by opacity', () => {
+  it('blends a colour a share of the way toward the shadow', () => {
+    expect(blendHex('#ffffff', '#000000', 0.25)).toBe('#bfbfbf');
+    expect(blendHex('#fff', '#000000', 0)).toBe('#ffffff');
+    expect(blendHex('red', '#000000', 0.25)).toBe('red');
+  });
+
+  it('dims every colour of a dressing piece and leaves a clickable one whole', () => {
+    expect(DRESSING_DIM).toBe(0.25);
+    for (const night of [true, false]) {
+      const plain = interiorSprite('barrel', night).palette;
+      const dim = interiorSprite('barrel', night, true).palette;
+      const shadow = night ? SHADOW.night : SHADOW.day;
+      for (const [key, colour] of Object.entries(plain)) {
+        expect(dim[key]).toBe(blendHex(colour, shadow, DRESSING_DIM));
+      }
+    }
+    expect(DRESSING.has('door')).toBe(false);
+    expect(DRESSING.has('plans-board')).toBe(false);
+    expect(DRESSING.has('barrel')).toBe(true);
   });
 });

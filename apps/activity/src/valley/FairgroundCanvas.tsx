@@ -23,13 +23,10 @@ import { buyStallOffer, setGamesEntry } from '../games-api';
 import type { GamesView, LineupEvent, StallOffer, StallPurchase } from '../games-types';
 import { replayStart, screenOf } from '../games-view';
 import { dropOutcome } from '../slot-outcome';
-import { TOUCH_HOLD_MS } from '../dnd-core';
 import { useServerNow } from '../hooks';
 import { formatCountdown, formatZoned } from '../time-format';
 import { useActionRunner } from '../use-action-runner';
-import { useDragDrop } from '../use-drag-drop';
 import { Alert } from '../ui/Alert';
-import { DragGhost } from '../ui/DragGhost';
 import { useWide } from '../ui/wide-layout';
 import { GAMES_ERRORS } from '../games/GamesTab';
 import { GamesShow } from '../games/GamesShow';
@@ -45,15 +42,18 @@ import {
 } from './FairgroundPanels';
 import {
   CanvasTarget,
+  CanvasTools,
   PanelBody,
   PlaceCanvas,
-  ToolCue,
-  openerOf,
   type CanvasPanel,
+  type CanvasToolSpec,
   type Opener,
 } from './PlaceCanvas';
-import { SceneFrame, sceneGeometry, type SceneGeometry } from './SceneFrame';
-import { Tray } from './Tray';
+import { SceneFrame, type SceneGeometry } from './SceneFrame';
+import { CanvasTray, useCanvasDrop } from './Tray';
+import { usePlaceDrawers } from './use-place-drawers';
+import { NO_TAG_STATE } from './CreatureSummary';
+import { trayCardPanel, type TrayCard } from './tray-card';
 import { At, CreatureSprite, Glyph } from './parts';
 import { paint } from './paint';
 import { POSTER, type RosetteMetal, posterArt } from './fairground-canvas-art';
@@ -67,8 +67,7 @@ import {
   stallSeat,
   type StallEvent,
 } from './fairground-canvas';
-import { seatAt } from './seat-parts';
-import { trayBadge, trayFor, type TrayInput } from './tray-state';
+import { trayBadge, type TrayInput } from './tray-state';
 import type { GamesApi } from '../games/GamesTab';
 import { PLATES_Z } from './PlaceScene';
 import { depthOf } from './valley-logic';
@@ -80,7 +79,8 @@ type Right =
   | { kind: 'stall'; eventId: string; from: Opener | null }
   | { kind: 'prize'; from: Opener | null }
   | { kind: 'rules'; from: Opener | null }
-  | { kind: 'tent'; from: Opener | null };
+  | { kind: 'tent'; from: Opener | null }
+  | TrayCard;
 
 /** The left drawer: what belongs to no one spot. */
 interface Left {
@@ -110,14 +110,14 @@ export function FairgroundCanvas(props: {
   onPurchased: () => void;
   /** The creature tray under the scene (a hand carries a creature from it onto a stall). */
   trayInput: TrayInput;
-  /** A tap on a tray creature: the Paddock, as everywhere in the valley. */
+  /** The card of a tapped tray creature has this button: the Paddock. */
   onOpenPaddock: () => void;
   api?: GamesApi;
   start?: FairgroundStart;
 }) {
   if (props.view === null) {
     return (
-      <div class="fg-root fg-wait">
+      <div class="pc-host fg-wait">
         {props.failed ? (
           <Alert level="alert" title="The Games did not load.">
             <button type="button" onClick={props.onReload}>
@@ -192,17 +192,22 @@ function Fair({
   const locked = !next.open;
   const lineup: StallEvent[] = next.lineup.map((e) => ({ id: e.id, team: e.team, name: e.name }));
 
-  const [right, setRight] = useState<Right | null>(() => {
-    const kind = start.right;
-    if (kind === undefined) return null;
-    if (kind === 'stall') {
-      const id = start.eventId ?? next.lineup[0]?.id;
-      return id === undefined ? null : { kind, eventId: id, from: null };
-    }
-    return { kind, from: null };
-  });
-  const [left, setLeft] = useState<Left | null>(
-    start.left === undefined ? null : { kind: start.left, from: null },
+  const { right, left, openRight, openLeft, closeRight, closeLeft } = usePlaceDrawers<Right, Left>(
+    () => {
+      const kind = start.right;
+      const first: Right | null = (() => {
+        if (kind === undefined) return null;
+        if (kind === 'stall') {
+          const id = start.eventId ?? next.lineup[0]?.id;
+          return id === undefined ? null : { kind, eventId: id, from: null };
+        }
+        return { kind, from: null };
+      })();
+      return {
+        right: first,
+        left: start.left === undefined ? null : { kind: start.left, from: null },
+      };
+    },
   );
   const [purchase, setPurchase] = useState<StallPurchase['purchase'] | null>(null);
   const [boardHost, setBoardHost] = useState<HTMLElement | null>(null);
@@ -215,11 +220,12 @@ function Fair({
   // The stage opens on its standings on a wide window (a phone keeps the stage in view); they close when the stage does.
   useEffect(() => {
     if (staged) {
-      if (wide) setLeft({ kind: 'standings', from: null });
-      setRight(null);
+      // A replay has no live standings to show: its drawer would stand open and empty.
+      if (wide && replay === null) openLeft({ kind: 'standings', from: null });
+      if (right?.kind !== 'creature') closeRight();
       return undefined;
     }
-    setLeft((was) => (was?.kind === 'standings' ? null : was));
+    if (left?.kind === 'standings') closeLeft();
     return undefined;
   }, [staged, wide]);
   // Escape leaves a replay (a drawer takes Escape first and stops it).
@@ -259,12 +265,8 @@ function Fair({
 
   // --- Dragging a creature from the tray onto a stall ---
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const drag = useDragDrop<string>({
-    disabled: busy || staged,
-    stripRef: rootRef,
-    touchHoldMs: TOUCH_HOLD_MS,
-    locate: (pt) => seatAt(pt.x, pt.y),
+  const drop = useCanvasDrop({
+    busy: busy || staged,
     onDrop: (creatureId, seatId) => {
       const eventId = eventOfSeat(seatId);
       const event = next.lineup.find((e) => e.id === eventId);
@@ -279,13 +281,12 @@ function Fair({
       return dropOutcome('valid', null, null, '');
     },
   });
-  const carried = byId.get(drag.drag?.creatureId ?? '');
-  const overSeat = drag.drag?.over ?? null;
-  const ordered = trayFor(creatures, trayInput);
+  const overSeat = drop.over;
 
+  // The standings are the stage's own: the HUD's back leaves them to the stage and closes the right drawer, else the other left one.
   const closeTop = (): void => {
-    if (right !== null) setRight(null);
-    else if (left !== null && left.kind !== 'standings') setLeft(null);
+    if (right !== null) closeRight();
+    else if (left !== null && left.kind !== 'standings') closeLeft();
   };
   const dismissError = (): void => {
     setError(null);
@@ -296,22 +297,19 @@ function Fair({
     show === null || show.day !== view.you.lastResults?.day
       ? undefined
       : (eventId: string | null) => {
-          setLeft((was) => (was?.kind === 'standings' ? was : null));
+          if (left?.kind !== 'standings') closeLeft();
           setReplay(eventId === null ? 0 : replayStart(show, eventId));
         };
 
   // --- The drawers' panels ---
 
   let rightPanel: CanvasPanel | null = null;
-  const closeRight = (): void => {
-    setRight(null);
-  };
   const stallEvent =
     right?.kind === 'stall' ? next.lineup.find((e) => e.id === right.eventId) : undefined;
   // The day rolled and the open stall's event is gone from the lineup: nothing is left to show, so the drawer closes.
   const stallGone = right?.kind === 'stall' && stallEvent === undefined;
   useEffect(() => {
-    if (stallGone) setRight(null);
+    if (stallGone) closeRight();
   }, [stallGone]);
   if (right?.kind === 'stall' && stallEvent !== undefined) {
     rightPanel = {
@@ -387,10 +385,22 @@ function Fair({
     };
   }
 
+  if (right?.kind === 'creature') {
+    const tapped = byId.get(right.creatureId);
+    if (tapped !== undefined) {
+      rightPanel = trayCardPanel({
+        creature: tapped,
+        input: trayInput,
+        tagState: NO_TAG_STATE,
+        backLabel: 'to the fair',
+        from: right.from,
+        onClose: closeRight,
+        onPaddock: onOpenPaddock,
+      });
+    }
+  }
+
   let leftPanel: CanvasPanel | null = null;
-  const closeLeft = (): void => {
-    setLeft(null);
-  };
   if (left?.kind === 'last') {
     leftPanel = {
       title: 'Last show',
@@ -474,158 +484,123 @@ function Fair({
       onLeave={closeTop}
       scaleFor={(width, height) => fairScale(width, height, lineup)}
     >
-      {(measured) => {
-        // A scene not measured yet (no size) is laid out as a phone's, so the targets are there from the first draw.
-        const g =
-          measured.W > 0 && measured.H > 0
-            ? measured
-            : sceneGeometry(390, 640, fairScale(390, 640, lineup));
-        return (
-          <FairInside
-            g={g}
-            view={view}
-            lineup={next.lineup}
-            casts={casts}
-            byId={byId}
-            now={now}
-            locked={locked}
-            open={{
-              stall: right?.kind === 'stall' ? right.eventId : null,
-              prize: right?.kind === 'prize',
-              rules: right?.kind === 'rules',
-              tent: right?.kind === 'tent',
-            }}
-            overSeat={overSeat}
-            busy={busy}
-            onOpen={(next_) => {
-              setRight(next_);
-            }}
-          />
-        );
-      }}
+      {(g) => (
+        <FairInside
+          g={g}
+          view={view}
+          lineup={next.lineup}
+          casts={casts}
+          byId={byId}
+          now={now}
+          locked={locked}
+          open={{
+            stall: right?.kind === 'stall' ? right.eventId : null,
+            prize: right?.kind === 'prize',
+            rules: right?.kind === 'rules',
+            tent: right?.kind === 'tent',
+          }}
+          overSeat={overSeat}
+          busy={busy}
+          onOpen={openRight}
+        />
+      )}
     </SceneFrame>
   );
 
-  const tools = (
-    <div class="pc-tools pc-tools-row" role="group" aria-label="The fair" data-no-pan="yes">
-      {staged ? (
-        <>
-          <button
-            type="button"
-            class="vy-hatch pc-tool"
-            aria-label="Standings. Open"
-            aria-expanded={left?.kind === 'standings'}
-            onClick={(event) => {
-              setLeft(
-                left?.kind === 'standings'
-                  ? null
-                  : { kind: 'standings', from: openerOf(event.currentTarget) },
-              );
-            }}
-          >
-            <Glyph id="stats" scale={2} />
-            <ToolCue name="Standings" />
-          </button>
-          {replay !== null && (
-            <button
-              type="button"
-              class="vy-hatch pc-tool"
-              aria-label="Back to the fair"
-              onClick={() => {
-                setReplay(null);
-              }}
-            >
-              <span class="pix fg-back" aria-hidden="true">
-                ‹
-              </span>
-              <ToolCue name="Back" />
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <button
-            type="button"
-            class="vy-hatch pc-tool"
-            aria-label="Last show. Open"
-            aria-expanded={left?.kind === 'last'}
-            onClick={(event) => {
-              setLeft({ kind: 'last', from: openerOf(event.currentTarget) });
-            }}
-          >
-            <Glyph id="trophy" scale={2} />
-            <ToolCue name="Last show" />
-          </button>
-          <button
-            type="button"
-            class="vy-hatch pc-tool"
-            aria-label="Medals. Open"
-            aria-expanded={left?.kind === 'medals'}
-            onClick={(event) => {
-              setLeft({ kind: 'medals', from: openerOf(event.currentTarget) });
-            }}
-          >
-            <Glyph id="medal-point" scale={2} />
-            <ToolCue name="Medals" />
-          </button>
-        </>
-      )}
-    </div>
-  );
+  // The corner buttons lie over the band the layout keeps clear for them (`TOOLS_PX`), at the left, never over the bunting.
+  const tools: CanvasToolSpec[] = staged
+    ? [
+        {
+          id: 'standings',
+          name: 'Standings. Open',
+          picture: <Glyph id="stats" scale={2} />,
+          label: 'Standings',
+          expanded: left?.kind === 'standings',
+          onOpen: (opener) => {
+            if (left?.kind === 'standings') closeLeft();
+            else openLeft({ kind: 'standings', from: opener });
+          },
+        },
+        ...(replay === null
+          ? []
+          : [
+              {
+                id: 'back',
+                name: 'Back to the fair',
+                picture: (
+                  <span class="pix fg-back" aria-hidden="true">
+                    ‹
+                  </span>
+                ),
+                label: 'Back',
+                expanded: false,
+                onOpen: () => {
+                  setReplay(null);
+                },
+              },
+            ]),
+      ]
+    : [
+        {
+          id: 'last',
+          name: 'Last show. Open',
+          picture: <Glyph id="trophy" scale={2} />,
+          label: 'Last show',
+          expanded: left?.kind === 'last',
+          onOpen: (opener) => {
+            openLeft({ kind: 'last', from: opener });
+          },
+        },
+        {
+          id: 'medals',
+          name: 'Medals. Open',
+          picture: <Glyph id="medal-point" scale={2} />,
+          label: 'Medals',
+          expanded: left?.kind === 'medals',
+          onOpen: (opener) => {
+            openLeft({ kind: 'medals', from: opener });
+          },
+        },
+      ];
+
+  const lineError = dropError ?? (right === null ? error : null);
 
   return (
-    <div
-      class="fg-root"
-      ref={rootRef}
-      data-carrying={drag.drag === null ? undefined : 'yes'}
-      data-over={drag.drag?.over ?? undefined}
-      data-screen={staged ? 'show' : screen}
-    >
+    <div class="pc-host" {...drop.host} data-screen={staged ? 'show' : screen}>
       <PlaceCanvas
         label="Fairground"
         scene={stage ?? scene}
         left={leftPanel}
-        right={staged ? null : rightPanel}
-        overlay={tools}
+        // The show has the whole picture: only a tray creature's card may lie over it.
+        right={staged && right?.kind !== 'creature' ? null : rightPanel}
+        overlay={<CanvasTools tools={tools} layout="row" label="The fair" />}
+        error={lineError}
+        onDismissError={dismissError}
         below={
-          <>
-            {(dropError ?? (right === null ? error : null)) !== null && (
-              <div class="fg-error">
-                <Alert key={dropError ?? error} level="alert" onDismiss={dismissError}>
-                  {dropError ?? error}
-                </Alert>
-              </div>
-            )}
-            <Tray
-              creatures={ordered}
-              input={trayInput}
-              label={staged ? 'Your creatures' : 'Creatures to enter'}
-              oneRow
-              onPick={onOpenPaddock}
-              {...(staged ? {} : { drag })}
-              marks={(c) => {
-                const entered = Object.entries(next.entries).find(([, ids]) => ids.includes(c.id));
-                const event =
-                  entered === undefined ? undefined : next.lineup.find((e) => e.id === entered[0]);
-                const label = `${trayBadge(c, trayInput).label} Opens the Paddock.`;
-                return event === undefined
-                  ? { state: 'free', label, mark: null }
-                  : {
-                      state: 'entered',
-                      label: `${creatureName(c)}, level ${String(c.level)}. Entered in ${event.name}. Opens the Paddock.`,
-                      mark: <Glyph id="tick" scale={2} />,
-                    };
-              }}
-            />
-          </>
-        }
-      />
-      <DragGhost
-        ghostRef={drag.ghostRef}
-        creature={
-          carried === undefined
-            ? undefined
-            : { species: carried.species, name: creatureName(carried) }
+          <CanvasTray
+            creatures={creatures}
+            input={trayInput}
+            label={staged ? 'Your creatures' : 'Creatures to enter'}
+            oneRow
+            tapLabel="Opens its card."
+            {...(staged ? {} : { drag: drop.drag })}
+            marks={(c) => {
+              const entered = Object.entries(next.entries).find(([, ids]) => ids.includes(c.id));
+              const event =
+                entered === undefined ? undefined : next.lineup.find((e) => e.id === entered[0]);
+              const label = `${trayBadge(c, trayInput).label} Opens its card.`;
+              return event === undefined
+                ? { state: 'free', label, mark: null }
+                : {
+                    state: 'entered',
+                    label: `${creatureName(c)}, level ${String(c.level)}. Entered in ${event.name}. Opens its card.`,
+                    mark: <Glyph id="tick" scale={2} />,
+                  };
+            }}
+            onPick={(id) => {
+              openRight({ kind: 'creature', creatureId: id, from: null });
+            }}
+          />
         }
       />
     </div>

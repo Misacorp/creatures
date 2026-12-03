@@ -18,9 +18,10 @@ export interface CountBadgeProps {
   name?: string;
   /**
    * `chip` (the default) is the ink chip of a reward or a cost line; `inline` is the same icon and number with no
-   * chip, small enough to sit inside a sentence or a button's detail (a cost beside words, "Still needed:").
+   * chip, small enough to sit inside a sentence or a button's detail (a cost beside words, "Still needed:"). `big` is the
+   * moment's size (the finale's reveal): the icon at a size that reads, the number beside it.
    */
-  size?: 'chip' | 'inline';
+  size?: 'chip' | 'inline' | 'big';
 }
 
 /** One entry of a row of count badges: the props of a badge and a key for the list. */

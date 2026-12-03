@@ -29,6 +29,7 @@ import type { RoomPhase, RoomScene } from '../../sprites/room-art';
 import type { Resident } from '../../room-data';
 import { creatureSpriteOrFallback } from '../../sprites/creature-sprites';
 import { TurnStrip } from '../../ui/TurnStrip';
+import { CreatureFigure, type PaletteTint } from '../../ui/CreatureFigure';
 import { boardTurnSteps } from '../../BossCardV2';
 import { raidV2Sample } from '../raid-v2-sample';
 import {
@@ -302,22 +303,39 @@ const smallCreature: Entry = {
     name: { kind: 'text', maxLength: 20 },
     level: { kind: 'number', min: 1, max: 30 },
     scale: { kind: 'number', min: 1, max: 10 },
+    shiny: { kind: 'toggle' },
+    first: { kind: 'toggle' },
+    lounge: { kind: 'toggle' },
   },
-  defaults: { species: 'cindle', name: 'Cindle', level: 8, scale: 5 },
+  defaults: {
+    species: 'cindle',
+    name: 'Cindle',
+    level: 8,
+    scale: 5,
+    shiny: false,
+    first: false,
+    lounge: false,
+  },
   presets: [
     { name: 'Cindle', props: {} },
     { name: 'Nicknamed', props: { species: 'zipmouse', name: 'Sparky' } },
     { name: 'High level', props: { level: 30 } },
     { name: 'Big', props: { scale: 10 } },
+    { name: 'Every tag', props: { shiny: true, first: true, lounge: true, species: 'splashet' } },
   ],
   render: (p) => (
     <SmallCreature
       id="wb-creature"
-      info={creatureInfoFor(
-        str(p, 'species'),
-        str(p, 'name') || speciesLabel(str(p, 'species')),
-        num(p, 'level'),
-      )}
+      info={{
+        ...creatureInfoFor(
+          str(p, 'species'),
+          str(p, 'name') || speciesLabel(str(p, 'species')),
+          num(p, 'level'),
+        ),
+        ...(bool(p, 'shiny') ? { shiny: true } : {}),
+        ...(bool(p, 'first') ? { firstOnServer: true } : {}),
+        ...(bool(p, 'lounge') ? { loungeXp: 34 } : {}),
+      }}
     >
       <Sprite sprite={creatureSpriteOrFallback(str(p, 'species'))} scale={num(p, 'scale')} />
     </SmallCreature>
@@ -839,6 +857,73 @@ const WORN_ELEMENT = {
   charm: 'mossy-charm',
 } as const;
 
+/** The workbench's stand-in for a room's tint: every colour pulled halfway to dusk blue (`CreatureFigure`'s `tint` hook). */
+const duskTint: PaletteTint = (colours) => {
+  const mix = (hex: string): string => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    const half = (v: number, to: number): number => Math.round((v + to) / 2);
+    const out =
+      (half((n >> 16) & 255, 0x3b) << 16) | (half((n >> 8) & 255, 0x2f) << 8) | half(n & 255, 0x6e);
+    return `#${out.toString(16).padStart(6, '0')}`;
+  };
+  return Object.fromEntries(Object.entries(colours).map(([key, hex]) => [key, mix(hex)]));
+};
+
+const creatureFigure: Entry = {
+  name: 'CreatureFigure',
+  file: 'apps/activity/src/ui/CreatureFigure.tsx',
+  group: 'Creatures & game pieces',
+  description:
+    "The one picture of a creature: its sprite with the gear it wears, its Shiny colours when it is Shiny, and optionally a ground shadow one row below the feet (a placeholder ellipse until the art's shadow-s, shadow-m and shadow-l land), an idle bob, a blink and the honour ribbon. Everything that draws a creature uses it.",
+  controls: {
+    species: { kind: 'select', options: SPECIES_IDS },
+    shiny: { kind: 'toggle' },
+    hat: { kind: 'select', options: HAT_IDS },
+    tint: { kind: 'select', options: ['none', 'dusk'] },
+    shadow: { kind: 'toggle' },
+    bob: { kind: 'toggle' },
+    life: { kind: 'toggle' },
+    honour: { kind: 'number', min: 0, max: 3 },
+    scale: { kind: 'number', min: 1, max: 10 },
+  },
+  defaults: {
+    species: 'cindle',
+    shiny: false,
+    hat: NONE,
+    tint: 'none',
+    shadow: true,
+    bob: false,
+    life: true,
+    honour: 0,
+    scale: 6,
+  },
+  presets: [
+    { name: 'With a shadow', props: {} },
+    { name: 'No shadow', props: { shadow: false } },
+    { name: 'Shiny', props: { species: 'splashet', shiny: true } },
+    { name: 'Wearing a hat', props: { hat: 'wanderers-hat' } },
+    { name: 'Silver honour', props: { honour: 2 } },
+    { name: 'Room tint (dusk)', props: { tint: 'dusk' } },
+  ],
+  render: (p) => (
+    <CreatureFigure
+      {...(str(p, 'tint') === 'dusk' ? { tint: duskTint } : {})}
+      creature={{
+        id: 'wb-figure',
+        species: str(p, 'species'),
+        shiny: bool(p, 'shiny'),
+        gear: wornFromProps({ ...p, scarf: NONE, charm: NONE }),
+      }}
+      scale={num(p, 'scale')}
+      shadow={bool(p, 'shadow')}
+      bob={bool(p, 'bob')}
+      life={bool(p, 'life')}
+      honour={num(p, 'honour')}
+      alt={str(p, 'species')}
+    />
+  ),
+};
+
 const creatureHead: Entry = {
   name: 'CreatureHead',
   file: 'apps/activity/src/CreatureHead.tsx',
@@ -878,6 +963,7 @@ const creatureHead: Entry = {
 
 export const creatureEntries: readonly Entry[] = [
   creatureHead,
+  creatureFigure,
   livingRoom,
   bossCard,
   raidTimeline,

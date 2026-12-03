@@ -19,6 +19,7 @@ import {
   startLevel,
   startMarkers,
   type LaidNode,
+  type MapLayoutOptions,
   type MapRun,
 } from './dungeon-map';
 import type { DungeonMapNode, DungeonMapView } from './dungeon-types';
@@ -68,8 +69,10 @@ export interface CanvasMap {
   onRoom: (nodeId: string, button: HTMLElement) => void;
   /** Stands on the room the run is in; absent: nothing stands on the map (before a run, or at the entrance). */
   team?: ComponentChildren;
-  /** The coordinate space's width (wide for a wide window: the rooms sit further apart); default the map's own. */
-  layoutWidth?: number;
+  /** How the coordinate space is laid out (wide for a wide window, tight for a short one, turned across for a short landscape one); default the map's own. */
+  layout?: MapLayoutOptions;
+  /** The rooms that wear a name plate (the others keep their icon; a tap names them in the drawer). Absent: every room. */
+  plated?: ReadonlySet<string>;
   /** The map is drawn small: a plain fight keeps its icon only (its name is in its panel). */
   dense?: boolean;
   /** Scenery beside a room (the camp's fire, the stair at the way down); `descent` says the room is the way down. */
@@ -108,14 +111,10 @@ export function DungeonMap({
 }: Props) {
   const levels = useMemo(() => [map, ...(undercroft ?? [])], [map, undercroft]);
   const layout = useMemo(
-    () =>
-      stackLayout(
-        map,
-        undercroft ?? [],
-        canvas?.layoutWidth === undefined ? {} : { width: canvas.layoutWidth },
-      ),
-    [map, undercroft, canvas?.layoutWidth],
+    () => stackLayout(map, undercroft ?? [], canvas?.layout ?? {}),
+    [map, undercroft, canvas?.layout],
   );
+  const across = layout.orientation === 'across';
   // The way down: the floor boss at a depth that opens the Undercroft, and every cracked-floor boss.
   const descent = useMemo(() => descentRooms(levels, depth), [levels, depth]);
   // Before the first move (the preview, or a run at an entrance) a green triangle under each entrance room.
@@ -164,10 +163,15 @@ export function DungeonMap({
         class="dmap-board"
         role="group"
         aria-label={
-          deeper
-            ? "Dungeon map. The entrance is at the top, the floor boss below it, then the Undercroft's floors going down."
-            : 'Dungeon map. The entrance is at the top, the floor boss at the bottom.'
+          across
+            ? deeper
+              ? "Dungeon map. The entrance is at the left, the floor boss to the right of it, then the Undercroft's floors going right."
+              : 'Dungeon map. The entrance is at the left, the floor boss at the right.'
+            : deeper
+              ? "Dungeon map. The entrance is at the top, the floor boss below it, then the Undercroft's floors going down."
+              : 'Dungeon map. The entrance is at the top, the floor boss at the bottom.'
         }
+        data-orientation={layout.orientation}
         ref={cssVars({ '--dm-ratio': `${String(layout.width)} / ${String(layout.height)}` })}
       >
         <svg
@@ -187,15 +191,25 @@ export function DungeonMap({
           )}
           {layout.bands.map((band) => (
             <g key={`${band.kind}-${String(band.level)}`}>
-              <rect class="dmap-uband" x="0" y={band.y} width={layout.width} height={band.height} />
-              <line class="dmap-useam" x1="0" x2={layout.width} y1={band.y} y2={band.y} />
+              <rect
+                class="dmap-uband"
+                x={band.x}
+                y={band.y}
+                width={band.width}
+                height={band.height}
+              />
+              {across ? (
+                <line class="dmap-useam" x1={band.x} x2={band.x} y1="0" y2={layout.height} />
+              ) : (
+                <line class="dmap-useam" x1="0" x2={layout.width} y1={band.y} y2={band.y} />
+              )}
             </g>
           ))}
           {edges.map(({ edge, status }) => (
             <path
               key={`${edge.from}-${edge.to}`}
               class={`dmap-edge ${status}${nodeLevel(edge.from) > 0 ? ' u' : ''}`}
-              d={edgePath(edge)}
+              d={edgePath(edge, layout.orientation)}
             />
           ))}
           {starts.map((marker) => (
@@ -206,7 +220,11 @@ export function DungeonMap({
           <p
             key={`${band.kind}-${String(band.level)}`}
             class="dmap-label pix"
-            ref={cssVars({ '--y': PERCENT(band.labelY, layout.height) })}
+            ref={cssVars(
+              across
+                ? { '--x': PERCENT(band.labelX, layout.width) }
+                : { '--y': PERCENT(band.labelY, layout.height) },
+            )}
           >
             {band.label}
             {band.crack && (
@@ -294,6 +312,7 @@ export function DungeonMap({
                 </button>
                 {canvas !== undefined &&
                   !here &&
+                  (canvas.plated === undefined || canvas.plated.has(node.id)) &&
                   !(canvas.dense === true && node.kind === 'fight') && (
                     <span class="dmap-plate" aria-hidden="true">
                       <Nameplate size="sm" tone={status === 'reachable' ? 'gold' : 'bone'}>

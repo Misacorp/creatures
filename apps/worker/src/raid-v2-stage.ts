@@ -199,6 +199,7 @@ export function buildStageV2(
     ...V2_WORLD,
     boss,
     fighters,
+    shinyKept: true,
     options: { log: true, ...(determinationBp > 0 ? { determinationBp } : {}) },
     ...(actions === undefined || actions.length === 0 ? {} : { actions }),
   };

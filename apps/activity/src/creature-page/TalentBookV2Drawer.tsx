@@ -1,9 +1,12 @@
 import type { Creature } from '../api';
+import { creatureName } from '../game';
 import { talentViewOf, type BookTalentV2, type CreatureV2 } from '../combat-v2-view';
 import { TalentChip } from '../TalentChip';
 import { resourceCount, resourceMark } from '../resource-count';
 import { CountBadge } from '../ui/CountBadge';
-import { Drawer } from '../ui/Drawer';
+import { InUseMark } from '../ui/InUseMark';
+import { StepBody } from '../valley/PanelStep';
+import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { resourceName } from '@creatures/game';
 
 export interface TalentBookV2DrawerProps {
@@ -28,6 +31,10 @@ type Where = 'here' | 'learned' | 'elsewhere' | 'new';
 
 const ORDER: Readonly<Record<Where, number>> = { here: 0, learned: 1, elsewhere: 2, new: 3 };
 
+/** A talent still to learn that does nothing for this creature goes after every other row (and its Learn button is greyed). */
+const idleAtEnd = (entry: BookTalentV2, where: Where): number =>
+  entry.idle && where === 'new' ? 1 : 0;
+
 function whereOf(entry: BookTalentV2, tapped: number): Where {
   if (!entry.learned) return 'new';
   if (entry.slot === null) return 'learned';
@@ -42,8 +49,7 @@ function whereOf(entry: BookTalentV2, tapped: number): Where {
  * is short the Learn buttons are off and one plain line says so. Golden talents shimmer gold. Every word about a
  * talent is the server's, drawn as text with its keywords as chips.
  */
-export function TalentBookV2Drawer({
-  open,
+export function TalentBookV2Content({
   onClose,
   creature,
   v2,
@@ -52,24 +58,27 @@ export function TalentBookV2Drawer({
   busy,
   onLearn,
   onSlot,
-  returnFocusTo,
-}: TalentBookV2DrawerProps) {
+  backHead = true,
+}: TalentBookV2ContentProps) {
   const { book, learnBait } = v2.talentsV2;
   // This slot's talent first, then the learned ones, then those in another slot, then the ones to learn; the
   // line's own order inside each group (the sort is stable).
   const rows = book
     .map((entry) => ({ entry, where: whereOf(entry, slot) }))
-    .sort((a, b) => ORDER[a.where] - ORDER[b.where]);
+    .sort(
+      (a, b) =>
+        idleAtEnd(a.entry, a.where) - idleAtEnd(b.entry, b.where) ||
+        ORDER[a.where] - ORDER[b.where],
+    );
   const afford = bait >= learnBait;
   const anyNew = rows.some((r) => r.where === 'new');
   return (
-    <Drawer
-      open={open}
-      onClose={onClose}
+    <StepBody
       title="Talent Book"
-      meta={`Slot ${String(slot)}`}
-      class="book-drawer"
-      {...(returnFocusTo === undefined ? {} : { returnFocusTo })}
+      backLabel={`to ${creatureName(creature)}`}
+      onBack={onClose}
+      showHeader={backHead}
+      focusBack={backHead}
     >
       {rows.length === 0 ? (
         <p class="muted ip-none">The book is empty.</p>
@@ -82,17 +91,19 @@ export function TalentBookV2Drawer({
               </div>
               {entry.slot !== null && (
                 <span class="book-slot-mark">
-                  <span class="visually-hidden">
-                    {where === 'here' ? 'In use, ' : 'Already in '}
-                  </span>
-                  {where === 'here' && <span aria-hidden="true">{'✓'} </span>}Slot {entry.slot}
+                  {where === 'here' ? (
+                    <InUseMark label="In use, " />
+                  ) : (
+                    <span class="visually-hidden">Already in </span>
+                  )}
+                  Slot {entry.slot}
                 </span>
               )}
               {where === 'new' && (
                 <button
                   type="button"
                   class="book-use"
-                  disabled={busy || !afford}
+                  disabled={busy || !afford || entry.idle}
                   aria-label={`Learn ${entry.name} for ${String(learnBait)} ${resourceName('bait')}`}
                   onClick={() => {
                     onLearn(creature, entry.id);
@@ -150,6 +161,32 @@ export function TalentBookV2Drawer({
           Not enough <CountBadge {...resourceMark('bait')} size="inline" />.
         </p>
       )}
-    </Drawer>
+    </StepBody>
   );
+}
+
+/** What the content takes: the drawer's props less the sheet's own (`open`, the focus to give back), and whether it draws its Back head. */
+export type TalentBookV2ContentProps = Omit<TalentBookV2DrawerProps, 'open' | 'returnFocusTo'> & {
+  backHead?: boolean;
+};
+
+/** The Talent Book as a `PickerSlot`, for a frame to place (a sheet over a page, or a step of a canvas drawer). */
+export function talentBookV2Slot({
+  returnFocusTo,
+  ...props
+}: Omit<TalentBookV2DrawerProps, 'open'>): PickerSlot {
+  return {
+    title: 'Talent Book',
+    meta: `Slot ${String(props.slot)}`,
+    sheetClass: 'book-drawer',
+    onClose: props.onClose,
+    returnFocusTo,
+    content: (backHead) => <TalentBookV2Content {...props} backHead={backHead} />,
+  };
+}
+
+/** The Talent Book as a bottom sheet (a page's frame, `SHEET_FRAME`). */
+export function TalentBookV2Drawer({ open, ...props }: TalentBookV2DrawerProps) {
+  if (!open) return null;
+  return SHEET_FRAME.place(null, talentBookV2Slot(props));
 }

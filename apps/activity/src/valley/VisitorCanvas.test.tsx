@@ -25,7 +25,7 @@ import {
   rerolled,
   sampleVisitor,
 } from './visitor-sample';
-import { AWAY_LINE, type Purse } from './visitor-view';
+import { AWAY_LINE, SHUTTERED_LINE, type Purse } from './visitor-view';
 import type { VisitorState } from '../api';
 
 let page: Page | null = null;
@@ -184,7 +184,7 @@ describe('the visitor canvas: the scene', () => {
     expect(labels(p).some((n) => /builders|helper|project/i.test(n))).toBe(false);
   });
 
-  it('the creature tray stays under the scene, and a creature opens the Paddock', () => {
+  it('the creature tray stays under the scene, and a tap on a creature opens its card in the right drawer, with the way on to the Paddock', () => {
     let opened = 0;
     const { page: p } = draw({
       paddock: () => {
@@ -195,6 +195,11 @@ describe('the visitor canvas: the scene', () => {
     const mons = byClass(below, 'vy-mon');
     expect(mons).toHaveLength(creatures.length);
     p.click(mons[0] as FakeElement);
+    // The card is a drawer step (a page on a phone), the Paddock one more tap away.
+    expect(opened).toBe(0);
+    expect(byClass(p.root, 'pc-page')).toHaveLength(1);
+    expect(byClass(p.root, 'cs-summary')).toHaveLength(1);
+    p.click(byName(p.root, 'button', /Open in the Paddock/)[0] as FakeElement);
     expect(opened).toBe(1);
   });
 
@@ -207,7 +212,9 @@ describe('the visitor canvas: the scene', () => {
     expect(byName(p.root, 'button', /Reroll|blueprint/i)).toHaveLength(0);
     p.click(sign);
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
-    expect(visibleText(p.root)).toContain(AWAY_LINE);
+    // The drawer says what the plate does not; "Back Thursday" is said once, on the plate.
+    expect(visibleText(p.root)).toContain(SHUTTERED_LINE);
+    expect(visibleText(p.root)).not.toContain(AWAY_LINE);
     expect(visibleText(p.root)).not.toMatch(/until|\d+ ?h\b/i);
   });
 });
@@ -319,9 +326,9 @@ describe('the visitor canvas: the reroll (V-VIS-2, 3, 4)', () => {
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
     const tiles = byClass(p.root, 'item-tile');
     expect(tiles).toHaveLength(items.length);
-    // Worn first: the first tiles carry the Worn flag, and then the bag's pieces by item level.
+    // Worn first: the first tiles carry the tick, and then the bag's pieces by item level.
     const worn = items.filter((i) => i.equippedOn !== null).length;
-    expect(byClass(p.root, 'item-tile-flag')).toHaveLength(worn);
+    expect(byClass(p.root, 'in-use-mark')).toHaveLength(worn);
     expect(
       tiles.slice(0, worn).every((t) => /, worn/.test(t.getAttribute('aria-label') ?? '')),
     ).toBe(true);

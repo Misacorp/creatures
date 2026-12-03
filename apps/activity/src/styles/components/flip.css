@@ -25,6 +25,44 @@ button.flip-btn {
   padding: 0 0.75rem;
 }
 
+/*
+  The compact pair at the right end of a step's head (`DrillHead`): two small arrow buttons and the position between them, in the
+  head's own row. Each button is 44 px square (the head is 44 px tall anyway); the arrow itself stays small.
+*/
+.flip-nav.flip-nav-compact {
+  flex: none;
+  gap: 0.25rem;
+}
+
+button.flip-btn.flip-btn-compact {
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.flip-nav-compact .flip-count {
+  min-width: 2.25rem;
+  font-size: var(--fs-small);
+}
+
+/* The full-width row's buttons are drawn 36 px tall; on a phone a 44 px tap area answers (`tap-44`, utilities.css). */
+@media (max-width: 45rem), (pointer: coarse) {
+  button.flip-btn:not(.flip-btn-compact) {
+    position: relative;
+  }
+
+  button.flip-btn:not(.flip-btn-compact)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: calc(2.75rem + 1px);
+    translate: 0 -50%;
+  }
+}
+
 .flip-arrow {
   width: 0.5rem;
   height: 0.875rem;
@@ -60,16 +98,6 @@ button.flip-btn[aria-disabled='true']:active {
   middle, next at the right. On the creature page it is the row under Back and Lounge; in a drawer it is
   the row under the heading.
 */
-.cp-top {
-  flex-wrap: wrap;
-  row-gap: 0.5rem;
-}
-
-.cp-top .flip-nav {
-  order: 3;
-  margin: 0.25rem 0;
-}
-
 .drawer-flip {
   display: flex;
   /* The row of arrows is a row of buttons: as much air under it as between sections (the body adds the gap). */

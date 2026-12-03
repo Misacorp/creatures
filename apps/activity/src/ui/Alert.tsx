@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { glyphOrUnknown } from '../glyphs';
 import { Sprite } from '../sprites/Sprite';
-import { CloseGlyph } from './Drawer';
+import { CloseButton } from './CloseButton';
 
 /** How serious an alert is: its colour, its icon, and whether a screen reader is interrupted. */
 export type AlertLevel = 'info' | 'success' | 'warning' | 'alert';
@@ -112,15 +112,13 @@ export function Alert({
           <span class="alert-message">{children}</span>
         </div>
         {onDismiss !== undefined && (
-          <button
-            type="button"
+          <CloseButton
+            size="inline"
             class="alert-close"
-            aria-label={dismissLabel}
+            label={dismissLabel}
             disabled={phase !== 'shown'}
             onClick={dismiss}
-          >
-            <CloseGlyph />
-          </button>
+          />
         )}
       </div>
     </div>

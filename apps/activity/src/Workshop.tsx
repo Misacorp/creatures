@@ -36,10 +36,8 @@ import { Accordion } from './ui/Accordion';
 import { BulkBar } from './ui/BulkBar';
 import { Drawer } from './ui/Drawer';
 import { flipOver } from './ui/flip-logic';
-import { FlipArea, FlipLive, FlipNav } from './ui/Flipper';
-import { handleFlipKey } from './ui/flip-keys';
-import type { FlipProps } from './ui/flip-logic';
-import { StepBody } from './valley/PanelStep';
+import { FlipArea } from './ui/Flipper';
+import { ItemStep } from './valley/PanelStep';
 import type { ForgeCard } from './valley/forge-steps';
 import { Alert } from './ui/Alert';
 import { Column, Columns } from './ui/Columns';
@@ -284,7 +282,7 @@ export function Workshop({
           <button
             ref={dismantleButton}
             type="button"
-            class="primary"
+            class="danger"
             disabled={busy}
             onClick={() => {
               setPile(picked);
@@ -511,24 +509,32 @@ export function Workshop({
         },
         onClose: leave,
         node: (chrome) => (
-          <ItemStep flip={flip} onBack={leave} {...chrome}>
-            <FlipArea flip={flip}>
-              <ItemDetail
-                key={selected.id}
-                item={selected}
-                creatures={state.creatures}
-                busy={busy}
-                actions={actions}
-                focusName={!flipped && !backFromFlow}
-                focusDismantle={backFromFlow}
-                onDrill={setDrilling}
-                onDismantle={() => {
-                  setBackFromFlow(false);
-                  setCardFlow(true);
-                }}
-              />
-            </FlipArea>
-          </ItemStep>
+          <ItemDetail
+            item={selected}
+            creatures={state.creatures}
+            busy={busy}
+            actions={actions}
+            focusName={!flipped && !backFromFlow}
+            focusDismantle={backFromFlow}
+            onDrill={setDrilling}
+            onDismantle={() => {
+              setBackFromFlow(false);
+              setCardFlow(true);
+            }}
+            // The step's one head and its pinned footer (Equip, then Dismantle). "Equip on" is a view of the card with its own
+            // head (Back to the item): while it shows, the card's head is left out.
+            frame={(body, footer) => (
+              <ItemStep
+                flip={flip}
+                onBack={leave}
+                {...chrome}
+                showHeader={chrome.showHeader && !drilling}
+                footer={footer}
+              >
+                <FlipArea flip={flip}>{body}</FlipArea>
+              </ItemStep>
+            )}
+          />
         ),
       };
     }
@@ -622,46 +628,5 @@ export function Workshop({
         />
       </Column>
     </Columns>
-  );
-}
-
-/** An item's card as a step of the bag's drawer or page: Back, the flip arrows under it (Left and Right flip), the card. */
-function ItemStep({
-  flip,
-  onBack,
-  showHeader = true,
-  showPager = true,
-  children,
-}: {
-  flip: FlipProps | undefined;
-  onBack: () => void;
-  /** The Back head and the "Item" title. */
-  showHeader?: boolean;
-  /** The Prev / Next row; the arrow keys flip either way. */
-  showPager?: boolean;
-  children: ComponentChildren;
-}) {
-  const live = flip !== undefined && flip.paused !== true;
-  return (
-    <StepBody
-      title="Item"
-      backLabel="to the bag"
-      onBack={onBack}
-      showHeader={showHeader}
-      onKeys={(event) => {
-        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') handleFlipKey(event, flip);
-      }}
-      head={
-        live &&
-        showPager && (
-          <div class="ps-flip">
-            <FlipNav flip={flip} />
-          </div>
-        )
-      }
-    >
-      {children}
-      {live && <FlipLive flip={flip} />}
-    </StepBody>
   );
 }

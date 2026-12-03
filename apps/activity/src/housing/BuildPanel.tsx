@@ -2,8 +2,10 @@ import type { HousePay, HouseView, OwnHouseView } from '@creatures/game';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { PlaceRow } from '../valley/PlacesList';
+import { WizardFooter } from '../ui/Wizard';
+import { joinSay, type Say, type ShortOf } from '../resource-count';
+import { panelFrame, type Frame } from './PanelFrame';
 import { Alert } from '../ui/Alert';
-import { ShortOfLine } from '../ui/CountBadge';
 import { GameIcon } from '../ui/GameIcon';
 import { PipRow } from '../ui/PipRow';
 import { RecipeCard } from '../ui/RecipeCard';
@@ -24,6 +26,8 @@ export interface BuildPanelProps {
   onOpen?: ((partId: string | null) => void) | undefined;
   /** A small picture of the part (the scene draws it): `row` for the list, `page` for the part's own page; absent: a glyph. */
   renderPreview?: ((partId: string, size: 'row' | 'page') => ComponentChildren) | undefined;
+  /** How the panel is framed in its drawer (its footer holds "Pay in"); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 /** The pips of a part's price: one per line, lit when paid. */
@@ -38,50 +42,30 @@ function PartPips({ total, paid, name }: { total: number; paid: number; name: st
 }
 
 /**
- * One part's page: its picture, its pips (a first payment lights one), what is still owed (have / need) and "Pay in", which
- * takes what the player holds up to the price. With nothing to pay in the button gives way to what the player has against
- * what the first line costs.
+ * One part's page: its picture, its pips (a first payment lights one) and what is still owed (have / need). "Pay in", which takes
+ * what the player holds up to the price, is the drawer's pinned action (the panel's footer); with nothing to pay in the button is
+ * disabled and what the player has against what the first line costs is said above it.
  */
-function PartPage({
-  card,
-  busy,
-  preview,
-  onPay,
-}: {
-  card: PartCard;
-  busy: boolean;
-  preview: ComponentChildren;
-  onPay: () => void;
-}) {
+function PartPage({ card, preview }: { card: PartCard; preview: ComponentChildren }) {
   return (
     <section class="hp-part" aria-label={card.name}>
       <p class="hp-part-line">{card.line}</p>
       {preview}
       <PartPips total={card.lines.total} paid={card.lines.paid} name={card.name} />
-      {card.short === null ? (
-        <RecipeCard
-          inputs={card.inputs}
-          outputs={[]}
-          actionLabel="Pay in"
-          busy={busy}
-          onStart={onPay}
-        />
-      ) : (
-        <>
-          <RecipeCard
-            inputs={card.inputs}
-            outputs={[]}
-            actionLabel="Pay in"
-            compact
-            onStart={onPay}
-          />
-          <p class="reason" role="status">
-            <ShortOfLine short={card.short} />
-          </p>
-        </>
-      )}
+      <RecipeCard inputs={card.inputs} outputs={[]} compact />
     </section>
   );
+}
+
+/** "You have [3]; this costs [10]." as the footer's reason. */
+function shortSay(short: ShortOf): Say {
+  return [
+    'You have ',
+    ...joinSay(short.have, ' and '),
+    '; this costs ',
+    ...joinSay(short.cost, ' and '),
+    '.',
+  ];
 }
 
 /** A part that cannot be built yet, as a goal: its picture, what it needs first (in place of "Pay in"), and its price. */
@@ -91,16 +75,7 @@ function LockedPage({ part, preview }: { part: LockedPart; preview: ComponentChi
       <p class="hp-part-line">{part.line}</p>
       {preview}
       <PartPips total={part.lines} paid={0} name={part.name} />
-      <RecipeCard
-        inputs={part.inputs}
-        outputs={[]}
-        actionLabel="Pay in"
-        compact
-        onStart={() => undefined}
-      />
-      <p class="reason" role="status">
-        {part.reason}
-      </p>
+      <RecipeCard inputs={part.inputs} outputs={[]} compact />
     </section>
   );
 }
@@ -120,6 +95,7 @@ export function BuildPanel({
   open,
   onOpen,
   renderPreview,
+  frame = panelFrame,
 }: BuildPanelProps) {
   const [own_open, setOwnOpen] = useState<string | null>(null);
   const shown = open === undefined ? own_open : open;
@@ -130,18 +106,26 @@ export function BuildPanel({
   const lockedCard = shown === null ? undefined : locked.find((c) => c.id === shown);
   const picture = (id: string, size: 'row' | 'page'): ComponentChildren =>
     renderPreview?.(id, size) ?? <GameIcon icon={{ kind: 'glyph', id: 'house-nav' }} scale={3} />;
-  return (
+  // The one gold action of the step, "Pay in", pinned: disabled with its reason above it when nothing can be paid (or the part waits
+  // on another).
+  const footer =
+    card !== undefined ? (
+      <WizardFooter
+        label="Pay in"
+        blocked={card.short === null ? null : shortSay(card.short)}
+        busy={busy}
+        onFinish={() => {
+          onPay(card.id, card.pay);
+        }}
+      />
+    ) : lockedCard !== undefined ? (
+      <WizardFooter label="Pay in" blocked={lockedCard.reason} />
+    ) : null;
+  return frame(
     <div class="hp-panel hp-build">
       {error !== null && <Alert level="alert">{error}</Alert>}
       {card !== undefined ? (
-        <PartPage
-          card={card}
-          busy={busy}
-          preview={picture(card.id, 'page')}
-          onPay={() => {
-            onPay(card.id, card.pay);
-          }}
-        />
+        <PartPage card={card} preview={picture(card.id, 'page')} />
       ) : lockedCard !== undefined ? (
         <LockedPage part={lockedCard} preview={picture(lockedCard.id, 'page')} />
       ) : (
@@ -181,6 +165,7 @@ export function BuildPanel({
           )}
         </>
       )}
-    </div>
+    </div>,
+    footer,
   );
 }

@@ -1,39 +1,42 @@
 /**
- * The House place: your house (`docs/design/housing.md` 4.5). The page is the scene, two small chips for the roof and the
- * walls, the rows (Build, Workbench, Catalogue, Mailbox, Visit) and the guestbook. A tap on a room focuses it (`RoomFocus`,
- * a page opened from this one: "‹ Back" and Escape); a tap on a spot opens its choices in a drawer on a phone and in the side
- * panel on a wide window, where the scene stays beside it. Build, workbench, catalogue, mailbox and the visit list are pages
- * opened from this one the same way (a side panel on a wide window); a tap on a house of the list opens `VisitHouse`.
+ * The House place: your house (`docs/design/housing.md` 4.5), one canvas ("A place is a canvas", `docs/design/ux-patterns.md`): the house is
+ * the scene and every panel a drawer over its edge (`valley/PlaceCanvas`), in the valley and in the Collection group's tab alike. A tap
+ * on a room fills the stage with it (`RoomFocus`); a tap on a spot, a look, the mailbox or the workbench opens its choices in the right
+ * drawer; Build, Looks, Catalogue, Visit and the books are tools that open the left one; a tap on a house of the visit list opens
+ * `VisitHouse`.
  *
  * Every request goes through `useHouse` (the action runner, one idempotency key per spend); the panels are C2's and come
  * from `house-panels.tsx` with their callbacks only. The place has no Back of its own (the dock or the valley's HUD says
- * where you are); every page opened from it has one.
+ * where you are).
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { type HousePay, type HouseView } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
-import type { Creature } from '../api';
+import type { Creature, GameState } from '../api';
+import { creatureName } from '../game';
+import { dropOutcome, type DropOutcome } from '../slot-outcome';
 import { useLoaded } from '../use-loaded';
-import { resourceCount } from '../resource-count';
 import { Alert } from '../ui/Alert';
-import { Drawer } from '../ui/Drawer';
 import { DrillHead } from '../ui/DrillHead';
 import { onDrillKey } from '../ui/drill-keys';
-import { CountBadgeList } from '../ui/CountBadge';
-import { SidePanel } from '../ui/SidePanel';
 import { useWide } from '../ui/wide-layout';
-import { WideLayout } from '../ui/WideLayout';
 import { Glyph } from '../valley/parts';
 import {
   PanelBody,
+  CanvasTools,
   PlaceCanvas,
-  ToolCue,
-  openerOf,
   type CanvasPanel,
   type Opener,
 } from '../valley/PlaceCanvas';
-import { StepBody } from '../valley/PanelStep';
+import { StepBody, StepHold } from '../valley/PanelStep';
+import { CanvasTray, useCanvasDrop } from '../valley/Tray';
+import type { TrayInput } from '../valley/tray-state';
+import { houseTrayMark } from './tray-marks';
+import { usePlaceDrawers } from '../valley/use-place-drawers';
+import { PlaceRow } from '../valley/PlacesList';
+import type { CatalogueTile } from './catalogue-view';
+import { TileCard } from './CataloguePanel';
 import {
   BuildPanel,
   CataloguePanel,
@@ -45,33 +48,63 @@ import {
   WorkbenchPanel,
 } from './house-panels';
 import { useHouseApi } from './house-api-context';
-import { HouseRows, houseRowLines, type HouseDrill } from './HouseRows';
+import { houseRowLines } from './house-lines';
 import { HouseScene, type ScrollMemory } from './HouseScene';
 import { SPOT_NAMES } from './house-text';
-import { HousePostcard } from './HousePostcard';
 import { PartPreview } from './PartPreview';
-import { RoomChips, RoomFocus } from './RoomFocus';
+import type { Frame } from './PanelFrame';
+import { LookRows } from './LookRows';
+import { RoomFocus } from './RoomFocus';
 import { SKIN_KIND_NAMES } from './SkinPicker';
-import { currentLook, skinBody, type SkinKind } from './spot-view';
-import { SkinTrigger } from './SkinTrigger';
+import {
+  currentLook,
+  hasGroundChoice,
+  isBed,
+  skinBody,
+  sleeperAt,
+  sleepReason,
+  type SkinKind,
+} from './spot-view';
+import { parseBedSeat } from './bed-seats';
+import { CreatureDrawer } from '../valley/place-panels';
+import { ActionButton } from '../ui/ActionButton';
 import { freshFinds, hasFresh, useHouse, type OwnHouse } from './use-house';
 import { VisitHouse } from './VisitHouse';
 
-type View =
-  | { kind: 'home' }
-  | { kind: 'room'; roomId: string }
-  | { kind: 'drill'; drill: HouseDrill; focus?: string; from: View }
-  | { kind: 'visit'; userId: string };
+/** A drawer on a wide window is 22 rem wide (`valley/PlaceCanvas`): a room is sized to fit beside one. */
+const DRAWER_PX = 352;
 
-/** The choice a spot or a skin chip is offering (a drawer, or the side panel). */
-type Picker =
+type View = { kind: 'home' } | { kind: 'room'; roomId: string } | { kind: 'visit'; userId: string };
+
+/** The choice a spot or a look is offering; each remembers the button that opened it, to give the focus back to. */
+type Choice =
   | { kind: 'spot'; roomId: string; spotId: string }
   | { kind: 'skin'; skin: SkinKind; roomId: string | null };
+type Picker = Choice & { from: Opener | null };
 
-const DRILL_TITLES: Readonly<Record<HouseDrill, string>> = {
+/**
+ * What the right drawer holds: the one thing that was clicked (a spot's or a look's choices, or a thing of the yard).
+ * (The valley's `usePlaceDrawers`: `right` is this, `left` the house's collections.)
+ */
+type Right =
+  | Picker
+  | { kind: 'mailbox'; from: Opener | null }
+  /** The sleeper of a bed (a tap on its seat): who it is, and the way to send it out of bed. */
+  | { kind: 'sleeper'; roomId: string; spotId: string; from: Opener | null }
+  | {
+      kind: 'workbench';
+      focus?: string;
+      /** The picker this workbench was opened from (a "Make" on a spot): Back goes there. */
+      backTo: Picker | null;
+      from: Opener | null;
+    };
+
+/** What the panels a tool opens are called. */
+type Drill = 'build' | 'workbench' | 'mailbox' | 'visits';
+
+const DRILL_TITLES: Readonly<Record<Drill, string>> = {
   build: 'Build',
   workbench: 'Workbench',
-  catalogue: 'Catalogue',
   mailbox: 'Mailbox',
   visits: 'Visit',
 };
@@ -108,52 +141,94 @@ export interface HousePlaceProps {
   now: number;
   /** Runs after a payment, a craft or a collect: the game screen reloads its balances. */
   onSpent?: () => void;
-  /**
-   * The place is the valley's House with housing on: it is drawn as a canvas ("A place is a canvas", `docs/design/ux-patterns.md`):
-   * the house is the scene and every panel is a drawer over its edge. Absent (the tab page of the Collection group, with `VALLEY`
-   * off): the page as before. `book` draws the Journal or the Stats page for a left drawer; `keepsakes` is the shelf of the valley's
-   * keepsakes (null when the player holds none).
-   */
-  canvas?: {
-    book: (page: 'journal' | 'stats') => ComponentChildren;
-    keepsakes?: ComponentChildren;
-  };
+  /** Draws the Journal or the Stats page for the books' left drawer. */
+  book: (page: 'journal' | 'stats') => ComponentChildren;
+  /** What the creature tray (the beds of a room) reads: trips, jobs and the valley's states. Absent: nobody is away or at work. */
+  trayInput?: TrayInput;
+  /** What a creature's tags read in its drawer (lounging, first on server): the game's state. Absent: no tags. */
+  creatureState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
+  /** The shelf of the valley's keepsakes (null or absent when the player holds none). */
+  keepsakes?: ComponentChildren;
+  /** Dev only (the workbench): the cutaway is drawn at scale 1 whatever the size (the `overview` pick). */
+  overview?: boolean;
 }
 
-/** The left drawer of the canvas: the house's collections and overviews, which belong to no one spot. */
-type LeftPanel = {
-  kind: 'build' | 'catalogue' | 'visits' | 'journal' | 'stats' | 'keepsakes';
-  /** The part whose page is open in Build (a step of the drawer). */
-  focus?: string;
-  from: Opener | null;
+const NO_TAGS: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> = {
+  loungerId: null,
+  loungeXp: {},
+  serverFirsts: [],
 };
 
-/** The right drawer's other contents (a spot's or a skin's choices are the `picker`): a thing of the yard, which opens its own page. */
-type SidePanelState = {
-  kind: 'mailbox' | 'workbench';
+/** The left drawer: the house's collections and overviews, which belong to no one spot. */
+type Left = {
+  kind: 'build' | 'looks' | 'catalogue' | 'visits' | 'books';
+  /** The part whose page is open in Build, or the book open in Books (a step of the drawer). */
   focus?: string;
-  /** The picker this workbench was opened from (a "Make" on a spot): Back goes there. */
-  backTo: Picker | null;
+  /** The catalogue tile whose card is open (a step of the catalogue, never a popover over its drawer). */
+  tile?: CatalogueTile;
   from: Opener | null;
 };
 
 /** The catalogue page loads its own view when it opens (about 300 rows, never on the page itself). */
-function CatalogueScreen() {
+function CatalogueScreen({
+  onTile,
+  selectedTile,
+}: {
+  onTile: (tile: CatalogueTile | null) => void;
+  selectedTile: string | null;
+}) {
   const api = useHouseApi();
   const loaded = useLoaded(api.fetchCatalogue, []);
-  return <CataloguePanel catalogue={loaded.value} failed={loaded.failed} onRetry={loaded.reload} />;
+  return (
+    <CataloguePanel
+      catalogue={loaded.value}
+      failed={loaded.failed}
+      onRetry={loaded.reload}
+      onTile={onTile}
+      selectedTile={selectedTile}
+    />
+  );
 }
 
-export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps) {
+export function HousePlace({
+  creatures,
+  now,
+  onSpent,
+  book: drawBook,
+  keepsakes,
+  trayInput,
+  creatureState = NO_TAGS,
+  overview = false,
+}: HousePlaceProps) {
   const house = useHouse(true, onSpent);
   const wide = useWide();
   const [view, setView] = useState<View>({ kind: 'home' });
-  const [picker, setPicker] = useState<Picker | null>(null);
-  // The canvas's drawers (the valley's House): the left holds the collections, the right the thing that was clicked (the picker above,
-  // or the yard's mailbox and workbench); each remembers the button that opened it.
-  const [left, setLeft] = useState<LeftPanel | null>(null);
-  const [side, setSide] = useState<SidePanelState | null>(null);
-  const [pickerFrom, setPickerFrom] = useState<Opener | null>(null);
+  const drawers = usePlaceDrawers<Right, Left>();
+  const { left, right } = drawers;
+  // A creature picked from the tray, to be put to bed with the next tap on a bed (a hand carrying one does the same by a drop).
+  const [picked, setPicked] = useState<string | null>(null);
+  // What the House says in its notice slot when a tap needs a word (a bed tapped with no creature picked).
+  const [hint, setHint] = useState<string | null>(null);
+  const dropRef = useRef<(creatureId: string, seatId: string | null) => DropOutcome<unknown>>(() =>
+    dropOutcome('none', null, null, ''),
+  );
+  const drop = useCanvasDrop({
+    busy: house.busy,
+    onDrop: (creatureId, seatId) => dropRef.current(creatureId, seatId),
+  });
+  // The right drawer is a picker, or a thing of the yard.
+  const picker = right?.kind === 'spot' || right?.kind === 'skin' ? right : null;
+  const sleeperOpen = right?.kind === 'sleeper' ? right : null;
+  const side = right?.kind === 'mailbox' || right?.kind === 'workbench' ? right : null;
+  const tileCard = left?.kind === 'catalogue' ? (left.tile ?? null) : null;
+  const setTileCard = (tile: CatalogueTile | null): void => {
+    if (left?.kind !== 'catalogue') return;
+    drawers.setLeft(
+      tile === null
+        ? { kind: 'catalogue', from: left.from }
+        : { kind: 'catalogue', tile, from: left.from },
+    );
+  };
   const memory = useRef<ScrollMemory['current']>(null) as ScrollMemory;
   const api = useHouseApi();
   const list = useLoaded(api.fetchHouses, []);
@@ -189,64 +264,51 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
 
   // The part whose page is open in Build: one to build, or one that waits for another (a goal to look at). A part that has just
   // been built has no page: the list shows.
-  const buildFocus =
-    canvas !== undefined
-      ? left?.kind === 'build'
-        ? left.focus
-        : undefined
-      : view.kind === 'drill' && view.drill === 'build'
-        ? view.focus
-        : undefined;
+  const buildFocus = left?.kind === 'build' ? left.focus : undefined;
   const buildOpen =
     housing.parts.some((p) => p.id === buildFocus) && !view_.built.includes(buildFocus ?? '')
       ? buildFocus
       : undefined;
-  const drillTitle = (drill: HouseDrill): string =>
-    drill === 'build' && buildOpen !== undefined
-      ? (housing.parts.find((p) => p.id === buildOpen)?.name ?? DRILL_TITLES.build)
-      : DRILL_TITLES[drill];
-
   const home = (): void => {
     setView({ kind: 'home' });
-    setPicker(null);
-    // What was opened from the room (a recipe asked for by one of its spots) goes with it; the mailbox and the workbench of the yard stay.
-    setSide((now) => (now !== null && now.backTo !== null ? null : now));
+    // What was opened from the room (a spot's or a look's choices, a recipe asked for by one of them) goes with it; the mailbox and the
+    // workbench of the yard stay.
+    if (
+      right !== null &&
+      (picker !== null ||
+        sleeperOpen !== null ||
+        (side?.kind === 'workbench' && side.backTo !== null))
+    ) {
+      drawers.closeRight();
+    }
+    setPicked(null);
+    setHint(null);
   };
   const back = (): void => {
-    if (picker !== null) {
-      setPicker(null);
-      return;
-    }
-    if (view.kind === 'drill' && view.drill === 'build' && buildOpen !== undefined) {
-      setView({ kind: 'drill', drill: 'build', from: view.from });
-    } else if (view.kind === 'drill') setView(view.from);
-    else if (view.kind === 'visit') {
+    if (picker !== null || sleeperOpen !== null) {
+      drawers.closeRight();
+    } else if (view.kind === 'visit') {
       list.reload();
-      setView({ kind: 'drill', drill: 'visits', from: { kind: 'home' } });
+      // The visit list (the left drawer) is still open under the visit: Back shows it again.
+      setView({ kind: 'home' });
     } else home();
   };
-  const open = (drill: HouseDrill): void => {
-    setMoment(null);
-    if (drill === 'visits') list.reload();
-    setView({ kind: 'drill', drill, from: view });
-  };
   const make = (itemId: string): void => {
-    if (canvas !== undefined) {
-      // The recipe opens in the same drawer, a step whose Back returns to the spot or the look that asked for it.
-      setSide({ kind: 'workbench', focus: itemId, backTo: picker, from: pickerFrom });
-      setPicker(null);
-      return;
-    }
-    setPicker(null);
-    setView({ kind: 'drill', drill: 'workbench', focus: itemId, from: view });
+    // The recipe opens in the same drawer, a step whose Back returns to the spot or the look that asked for it.
+    drawers.openRight({
+      kind: 'workbench',
+      focus: itemId,
+      backTo: picker,
+      from: picker?.from ?? null,
+    });
   };
 
   const pay = (partId: string, offer: HousePay): void => {
     void house.actions.build(partId, offer).then((done) => {
       if (done === false || !done.built) return;
       // The part is built: leave its page, go back to the house and show the new rooms.
-      setPicker(null);
-      setLeft(null);
+      drawers.closeRight();
+      drawers.closeLeft();
       setView({ kind: 'home' });
       setMoment(partId);
     });
@@ -257,7 +319,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       : `Mailbox, ${String(own.mailbox.gifts)} ${own.mailbox.gifts === 1 ? 'gift' : 'gifts'} waiting`;
 
   // The panel of a drill-in page.
-  const drillBody = (drill: HouseDrill, focus: string | undefined): ComponentChildren => {
+  const drillBody = (drill: Drill, focus: string | undefined, frame?: Frame): ComponentChildren => {
     switch (drill) {
       case 'build':
         return (
@@ -268,22 +330,13 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             error={house.error}
             onPay={pay}
             open={buildOpen ?? null}
+            frame={frame}
             onOpen={(partId) => {
-              if (canvas !== undefined) {
-                setLeft((now) =>
-                  now?.kind !== 'build'
-                    ? now
-                    : partId === null
-                      ? { kind: 'build', from: now.from }
-                      : { kind: 'build', focus: partId, from: now.from },
-                );
-                return;
-              }
-              if (view.kind !== 'drill' || view.drill !== 'build') return;
-              setView(
+              if (left?.kind !== 'build') return;
+              drawers.setLeft(
                 partId === null
-                  ? { kind: 'drill', drill: 'build', from: view.from }
-                  : { kind: 'drill', drill: 'build', focus: partId, from: view.from },
+                  ? { kind: 'build', from: left.from }
+                  : { kind: 'build', focus: partId, from: left.from },
               );
             }}
             renderPreview={(partId, size) => (
@@ -298,18 +351,18 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             busy={house.busy}
             error={house.error}
             {...(focus === undefined ? {} : { focus })}
+            frame={frame}
             onCraft={(id) => {
               void house.actions.craft(id);
             }}
           />
         );
-      case 'catalogue':
-        return <CatalogueScreen />;
       case 'mailbox':
         return (
           <MailboxPanel
             mailbox={own.mailbox}
             busy={house.busy}
+            frame={frame}
             onCollect={() => house.actions.collect()}
           />
         );
@@ -346,8 +399,6 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             room={room}
             spotId={p.spotId}
             own={own}
-            housemates={view_.housemates}
-            creatures={creatures}
             placedIn={placedNames(view_)}
             busy={house.busy}
             onPlace={(pieceId) => {
@@ -359,11 +410,8 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
                   ? house.actions.move(from, { roomId: p.roomId, spotId: p.spotId }, pieceId)
                   : house.actions.place(p.roomId, p.spotId, pieceId);
               void done.then((ok) => {
-                if (ok) setPicker(null);
+                if (ok) drawers.closeRight();
               });
-            }}
-            onHousemate={(creatureId) => {
-              void house.actions.housemate(p.roomId, p.spotId, creatureId);
             }}
             onMake={make}
           />
@@ -387,7 +435,7 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
             const body = skinBody(p.skin, p.roomId, value);
             if (body === null) return;
             void house.actions.skin(body).then((ok) => {
-              if (ok) setPicker(null);
+              if (ok) drawers.closeRight();
             });
           }}
           onMake={make}
@@ -395,6 +443,73 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
       ),
     };
   };
+
+  // --- The beds of the room on screen: seats a creature is put to bed in (the valley's seats, `valley/PlaceCanvas` `SeatTarget`) ---
+
+  const bedRoomId = view.kind === 'room' ? view.roomId : null;
+  const bedRoom = bedRoomId === null ? undefined : view_.rooms.find((r) => r.id === bedRoomId);
+  const hasBeds = bedRoom !== undefined && Object.values(bedRoom.spots).some(isBed);
+  const putToBed = (roomId: string, spotId: string, creatureId: string): Promise<boolean> =>
+    house.actions.housemate(roomId, spotId, creatureId);
+  dropRef.current = (creatureId, seatId) => {
+    if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
+    const bed = parseBedSeat(seatId);
+    const creature = creatures.find((c) => c.id === creatureId);
+    if (bed === null || creature === undefined || bed.roomId !== bedRoomId) {
+      return dropOutcome('none', null, null, '');
+    }
+    const why = sleepReason(creature, view_.housemates, bed.roomId, bed.spotId);
+    if (why !== null) {
+      if (why !== 'Sleeping here') setHint(`${creatureName(creature)} cannot sleep there: ${why}.`);
+      return dropOutcome('none', null, null, '');
+    }
+    setHint(null);
+    setPicked(null);
+    void putToBed(bed.roomId, bed.spotId, creatureId);
+    return dropOutcome('valid', null, null, '');
+  };
+  // A tap on a bed: with a creature picked it goes to bed there (the one asleep there, if any, is swapped out); with none, a sleeper's
+  // drawer opens, and an empty bed says how a creature gets in.
+  const onSeat = (spotId: string, opener: Opener): void => {
+    if (bedRoomId === null) return;
+    const creature = picked === null ? undefined : creatures.find((c) => c.id === picked);
+    if (creature !== undefined) {
+      const why = sleepReason(creature, view_.housemates, bedRoomId, spotId);
+      if (why === 'Sleeping here') {
+        setPicked(null);
+        return;
+      }
+      if (why !== null) {
+        setHint(`${creatureName(creature)} cannot sleep there: ${why}.`);
+        return;
+      }
+      setHint(null);
+      void putToBed(bedRoomId, spotId, creature.id).then((ok) => {
+        if (ok) setPicked(null);
+      });
+      return;
+    }
+    if (sleeperAt(view_.housemates, bedRoomId, spotId) !== undefined) {
+      setHint(null);
+      drawers.openRight({ kind: 'sleeper', roomId: bedRoomId, spotId, from: opener });
+      return;
+    }
+    setHint('Pick a creature below, then tap the bed. Or hold one and drop it on the bed.');
+  };
+  const inputOf: TrayInput = trayInput ?? { trips: [], jobs: null, now };
+  const roomName = (roomId: string): string =>
+    housing.rooms.find((k) => k.id === view_.rooms.find((r) => r.id === roomId)?.kind)?.name ??
+    'a room';
+  // The tray's own marks on the creatures that matter here: the one in hand, and the ones asleep (with where); the rest keep the valley's.
+  const trayMarks = (c: Creature) =>
+    houseTrayMark(c, inputOf, {
+      picked,
+      asleepIn: (id) => {
+        const mate = view_.housemates.find((h) => h.creature.id === id);
+        return mate === undefined ? null : roomName(mate.roomId);
+      },
+    });
+  const pickedCreature = picked === null ? undefined : creatures.find((c) => c.id === picked);
 
   if (view.kind === 'visit') {
     const entry = list.value?.houses.find((h) => h.userId === view.userId);
@@ -410,485 +525,559 @@ export function HousePlace({ creatures, now, onSpent, canvas }: HousePlaceProps)
         onToday={() => {
           list.reload();
         }}
-        {...(canvas === undefined ? {} : { canvas: true })}
       />
     );
   }
 
-  const drillView = view.kind === 'drill' ? view : null;
-  // The room on screen: the focused one, or the one a page opened from it (the workbench from a spot) came from.
-  const roomId =
-    view.kind === 'room'
-      ? view.roomId
-      : drillView !== null && drillView.from.kind === 'room'
-        ? drillView.from.roomId
-        : null;
+  // The room on screen: the focused one.
+  const roomId = view.kind === 'room' ? view.roomId : null;
   const pickerPage = picker === null ? null : pickerBody(picker);
-  // The Build and Workbench panels show the error themselves, next to what was tapped: one alert, not two.
-  const panelShowsError =
-    drillView !== null && (drillView.drill === 'build' || drillView.drill === 'workbench');
-  const alert = house.error !== null && !panelShowsError && (
-    <Alert level="alert" onDismiss={house.clearError}>
-      {house.error}
-    </Alert>
-  );
 
   // The rooms of the part that was just built.
   const builtRooms =
     moment === null
       ? []
       : (housing.parts.find((p) => p.id === moment)?.rooms ?? []).map((r) => `${moment}:${r.key}`);
-  const scene = (
-    <>
-      <HouseScene
-        house={view_}
-        mode="own"
-        mailboxLabel={mailLabel}
-        mailWaiting={own.mailbox.gifts > 0}
-        memory={memory}
-        focusRoom={builtRooms[0] ?? null}
-        reveal={builtRooms}
-        onRoom={(id) => {
-          setMoment(null);
-          setView({ kind: 'room', roomId: id });
-        }}
-        onFixture={(kind) => {
-          open(kind === 'mailbox' ? 'mailbox' : 'workbench');
-        }}
-      />
-      <div class="house-chips" data-chips="3">
-        {(['roof', 'walls', 'frame'] as const).map((layer) => (
-          <SkinTrigger
-            key={layer}
-            kind={layer}
-            id={view_.exterior[layer]}
-            onOpen={() => {
-              setPicker({ kind: 'skin', skin: layer, roomId: null });
-            }}
-          />
-        ))}
-      </div>
-    </>
-  );
-
-  const houseHome = (
-    <div class="house-home">
-      {moment !== null && (
-        <Alert
-          level="success"
-          layout="stacked"
-          title={`The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`}
-          onDismiss={() => {
-            setMoment(null);
-          }}
-        >
-          <HousePostcard house={view_} maxWidth={180} label="Your house" />
-        </Alert>
-      )}
-      {scene}
-      {finds !== null && (
-        <CountBadgeList
-          class="house-finds"
-          label="Since you last looked"
-          items={finds.map((f) => ({
-            ...resourceCount(f.id, f.n),
-            amount: `+${String(f.n)}`,
-            spokenAmount: `${String(f.n)} new`,
-          }))}
-        />
-      )}
-      <HouseRows
-        house={view_}
-        own={own}
-        houses={list.value === null ? null : list.value.houses.length}
-        onOpen={open}
-      />
-      {view_.guestbook.length > 0 && <Guestbook entries={view_.guestbook} now={now} />}
-    </div>
-  );
-  const focus =
-    roomId === null ? null : (
-      <RoomFocus
-        house={view_}
-        roomId={roomId}
-        mode="own"
-        selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
-        onSpot={(spotId) => {
-          setPicker({ kind: 'spot', roomId, spotId });
-        }}
-        onSkin={(skin) => {
-          setPicker({ kind: 'skin', skin, roomId });
-        }}
-      />
-    );
 
   const roomTitle =
     roomId === null
       ? ''
       : (housing.rooms.find((k) => k.id === view_.rooms.find((r) => r.id === roomId)?.kind)?.name ??
         'Room');
-  const roomHead =
-    roomId !== null && view.kind === 'room' ? (
-      <DrillHead title={roomTitle} backLabel="to your house" onBack={home} scroll focus />
-    ) : null;
 
   // The valley's House with housing on: the house is the scene, every panel a drawer over its edge (`valley/PlaceCanvas`).
-  if (canvas !== undefined) {
-    const lines = houseRowLines(view_, own, list.value === null ? null : list.value.houses.length);
-    const askPicker = (p: Picker, opener: Opener | null): void => {
-      setSide(null);
-      setPickerFrom(opener);
-      setPicker(p);
-    };
-    const openSide = (kind: SidePanelState['kind'], opener: Opener): void => {
-      setMoment(null);
-      setPicker(null);
-      setSide({ kind, backTo: null, from: opener });
-    };
-    const openLeft = (kind: LeftPanel['kind'], opener: Opener): void => {
-      setMoment(null);
-      if (kind === 'visits') list.reload();
-      setLeft({ kind, from: opener });
-    };
-    const closeLeft = (): void => {
-      setLeft(null);
-    };
+  const lines = houseRowLines(view_, own, list.value === null ? null : list.value.houses.length);
+  // The thing being edited counts as the thing tapped (`PlaceCanvas` pans the least that keeps it clear of the drawers): a look of the
+  // house opens from a row in the left drawer, so its opener is the house's Hearth in the scene, which the roof, the walls and the
+  // frame stand over; a keyboard user closing the picker then lands there.
+  const editedPart = (): Opener | null => {
+    if (typeof document === 'undefined' || typeof document.querySelector !== 'function')
+      return null;
+    const core = view_.rooms.find((r) => r.kind === 'hearth') ?? view_.rooms[0];
+    // In a room the room's picture is the thing edited (it stands in the clear); in the cutaway the Hearth.
+    const el = inRoomNow
+      ? document.querySelector<HTMLElement>('.house-focus .house-stage')
+      : core === undefined
+        ? null
+        : document.querySelector<HTMLElement>(
+            `.house-scene button.house-room[data-room="${core.id}"]`,
+          );
+    return el === null ? null : { el, byKeyboard: false };
+  };
+  const askPicker = (p: Choice, opener: Opener | null): void => {
+    drawers.openRight({ ...p, from: opener });
+  };
+  const openSide = (kind: 'mailbox' | 'workbench', opener: Opener): void => {
+    setMoment(null);
+    drawers.openRight(
+      kind === 'mailbox'
+        ? { kind: 'mailbox', from: opener }
+        : { kind: 'workbench', backTo: null, from: opener },
+    );
+  };
+  const openLeft = (kind: Left['kind'], opener: Opener): void => {
+    setMoment(null);
+    // What grew is shown once, as the pip on the Catalogue; opening it is looking.
+    if (kind === 'catalogue') setFinds(null);
+    if (kind === 'visits') list.reload();
+    drawers.openLeft({ kind, from: opener });
+  };
 
-    // The left drawer: the house's collections and overviews, which belong to no one spot.
-    let leftPanel: CanvasPanel | null = null;
-    if (left !== null) {
-      const base = { returnFocusTo: left.from, onClose: closeLeft };
-      if (left.kind === 'build') {
-        const part = buildOpen === undefined ? null : housing.parts.find((p) => p.id === buildOpen);
-        const body = drillBody('build', left.focus);
-        leftPanel = {
-          ...base,
-          title: DRILL_TITLES.build,
-          ...(part === null || part === undefined
-            ? { children: <PanelBody>{body}</PanelBody> }
-            : {
-                wizard: true,
-                backLabel: 'to the parts',
-                children: (
-                  <StepBody
-                    title={part.name}
-                    backLabel="to the parts"
-                    onBack={() => {
-                      setLeft({ kind: 'build', from: left.from });
-                    }}
-                    focusBack
-                  >
-                    {body}
-                  </StepBody>
-                ),
-              }),
-        };
-      } else if (left.kind === 'catalogue' || left.kind === 'visits') {
-        leftPanel = {
-          ...base,
-          title: DRILL_TITLES[left.kind],
-          children: <PanelBody>{drillBody(left.kind, undefined)}</PanelBody>,
-        };
-      } else if (left.kind === 'keepsakes') {
-        leftPanel = {
-          ...base,
-          title: 'Keepsakes',
-          children: <PanelBody>{canvas.keepsakes}</PanelBody>,
-        };
-      } else {
-        leftPanel = {
-          ...base,
-          title: left.kind === 'journal' ? 'Journal' : 'Stats',
-          children: <PanelBody>{canvas.book(left.kind)}</PanelBody>,
-        };
-      }
-    }
-
-    // The right drawer: the one thing that was clicked (a spot or a look, the mailbox, the workbench).
-    let rightPanel: CanvasPanel | null = null;
-    if (side !== null) {
-      const closeSide = (): void => {
-        setSide(null);
+  const inRoomNow = view.kind === 'room' && roomId !== null;
+  // The left drawer: the house's collections and overviews, which belong to no one spot.
+  let leftPanel: CanvasPanel | null = null;
+  if (left !== null) {
+    const base = { returnFocusTo: left.from, onClose: drawers.closeLeft };
+    if (left.kind === 'build') {
+      const part = buildOpen === undefined ? null : housing.parts.find((p) => p.id === buildOpen);
+      // The list is a plain drawer body; a part is a step whose footer holds "Pay in" (the panel hands it to its frame).
+      leftPanel = {
+        ...base,
+        title: DRILL_TITLES.build,
+        ...(part === null || part === undefined
+          ? { children: drillBody('build', left.focus) }
+          : {
+              wizard: true,
+              backLabel: 'to the parts',
+              children: drillBody('build', left.focus, (body, footer) => (
+                <StepBody
+                  title={part.name}
+                  backLabel="to the parts"
+                  onBack={() => {
+                    drawers.setLeft({ kind: 'build', from: left.from });
+                  }}
+                  footer={footer}
+                  focusBack
+                >
+                  {body}
+                </StepBody>
+              )),
+            }),
       };
-      if (side.kind === 'mailbox') {
-        rightPanel = {
-          title: 'Mailbox',
-          returnFocusTo: side.from,
-          onClose: closeSide,
-          children: (
-            <PanelBody>
-              {drillBody('mailbox', undefined)}
-              {view_.guestbook.length > 0 && <Guestbook entries={view_.guestbook} now={now} />}
-            </PanelBody>
-          ),
-        };
-      } else {
-        const bench = drillBody('workbench', side.focus);
-        rightPanel = {
-          title: 'Workbench',
-          returnFocusTo: side.from,
-          onClose: closeSide,
-          ...(side.backTo === null
-            ? { children: <PanelBody>{bench}</PanelBody> }
-            : {
-                wizard: true,
-                backLabel: 'to the choices',
-                keepBack: true,
-                children: (
-                  <StepBody
-                    title="Workbench"
-                    backLabel="to the choices"
-                    onBack={() => {
-                      setPicker(side.backTo);
-                      setPickerFrom(side.from);
-                      setSide(null);
-                    }}
-                    focusBack
-                  >
-                    {bench}
-                  </StepBody>
-                ),
-              }),
-        };
-      }
-    } else if (pickerPage !== null) {
-      rightPanel = {
-        title: pickerPage.title,
-        returnFocusTo: pickerFrom,
-        onClose: () => {
-          setPicker(null);
+    } else if (left.kind === 'catalogue') {
+      const list = (
+        <PanelBody>
+          <CatalogueScreen onTile={setTileCard} selectedTile={tileCard?.id ?? null} />
+        </PanelBody>
+      );
+      const card =
+        tileCard === null ? null : (
+          <StepBody
+            title={tileCard.name}
+            backLabel="to the catalogue"
+            onBack={() => {
+              setTileCard(null);
+            }}
+            focusBack
+          >
+            <TileCard tile={tileCard} />
+          </StepBody>
+        );
+      // A phone shows one page: the card takes the list's place. A wide window keeps the list and draws the card in the other drawer.
+      leftPanel = {
+        ...base,
+        title: 'Catalogue',
+        ...(wide || card === null
+          ? { children: list }
+          : {
+              wizard: true,
+              backLabel: 'to the catalogue',
+              children: <StepHold list={list} step={card} />,
+            }),
+      };
+    } else if (left.kind === 'looks') {
+      // The looks sit behind one tool: the layers of the house (or of the room), each opening its choices in the right drawer.
+      leftPanel = {
+        ...base,
+        title: 'Looks',
+        children: (
+          <PanelBody>
+            <LookRows
+              label={inRoomNow ? 'Looks of the room' : 'Looks of the house'}
+              layers={
+                inRoomNow && roomId !== null
+                  ? (() => {
+                      const room = view_.rooms.find((r) => r.id === roomId);
+                      if (room === undefined) return [];
+                      const outdoor =
+                        housing.rooms.find((k) => k.id === room.kind)?.outdoor ?? false;
+                      if (outdoor) {
+                        return hasGroundChoice(room.kind)
+                          ? [{ kind: 'ground' as const, id: room.floor }]
+                          : [];
+                      }
+                      return (['wall', 'floor', 'trim', 'ceiling'] as const).map((kind) => ({
+                        kind,
+                        id: room[kind],
+                      }));
+                    })()
+                  : (['roof', 'walls', 'frame'] as const).map((kind) => ({
+                      kind,
+                      id: view_.exterior[kind],
+                    }))
+              }
+              onOpen={(kind, opener) => {
+                askPicker(
+                  { kind: 'skin', skin: kind, roomId: inRoomNow ? roomId : null },
+                  editedPart() ?? opener,
+                );
+              }}
+            />
+          </PanelBody>
+        ),
+      };
+    } else if (left.kind === 'visits') {
+      leftPanel = {
+        ...base,
+        title: DRILL_TITLES[left.kind],
+        children: <PanelBody>{drillBody(left.kind, undefined)}</PanelBody>,
+      };
+    } else {
+      // The books (Journal, Stats, Keepsakes) behind one tool: a list of rows, each a step of the drawer with Back to the list.
+      const page = left.focus as 'journal' | 'stats' | 'keepsakes' | 'guestbook' | undefined;
+      const books = [
+        {
+          id: 'journal' as const,
+          name: 'Journal',
+          glyph: 'journal',
+          line: 'your finds and firsts',
         },
-        children: <PanelBody>{pickerPage.body}</PanelBody>,
+        { id: 'stats' as const, name: 'Stats', glyph: 'stats', line: 'your numbers' },
+        { id: 'guestbook' as const, name: 'Guestbook', glyph: 'paw', line: 'who visited' },
+        ...(keepsakes === undefined || keepsakes === null
+          ? []
+          : [{ id: 'keepsakes' as const, name: 'Keepsakes', glyph: 'gift', line: 'thanks kept' }]),
+      ];
+      const book = books.find((x) => x.id === page);
+      leftPanel =
+        book === undefined || page === undefined
+          ? {
+              ...base,
+              title: 'Books',
+              children: (
+                <PanelBody>
+                  <div class="dr-stack">
+                    {books.map((x) => (
+                      <PlaceRow
+                        key={x.id}
+                        glyph={x.glyph}
+                        name={x.name}
+                        line={x.line}
+                        onClick={() => {
+                          drawers.setLeft({ kind: 'books', focus: x.id, from: left.from });
+                        }}
+                      />
+                    ))}
+                  </div>
+                </PanelBody>
+              ),
+            }
+          : {
+              ...base,
+              title: 'Books',
+              wizard: true,
+              backLabel: 'to the books',
+              children: (
+                <StepBody
+                  title={book.name}
+                  backLabel="to the books"
+                  onBack={() => {
+                    drawers.setLeft({ kind: 'books', from: left.from });
+                  }}
+                  focusBack
+                >
+                  {page === 'keepsakes' ? (
+                    keepsakes
+                  ) : page === 'guestbook' ? (
+                    view_.guestbook.length === 0 ? (
+                      <p class="muted">Nobody has signed the guestbook yet.</p>
+                    ) : (
+                      <Guestbook entries={view_.guestbook} now={now} />
+                    )
+                  ) : (
+                    drawBook(page)
+                  )}
+                </StepBody>
+              ),
+            };
+    }
+  }
+
+  // The right drawer: the one thing that was clicked (a spot or a look, the mailbox, the workbench).
+  let rightPanel: CanvasPanel | null = null;
+  if (side !== null) {
+    const closeSide = drawers.closeRight;
+    if (side.kind === 'mailbox') {
+      rightPanel = {
+        title: 'Mailbox',
+        returnFocusTo: side.from,
+        onClose: closeSide,
+        children: drillBody('mailbox', undefined),
+      };
+    } else {
+      const backTo = side.backTo;
+      rightPanel = {
+        title: 'Workbench',
+        returnFocusTo: side.from,
+        onClose: closeSide,
+        ...(backTo === null
+          ? { children: drillBody('workbench', side.focus) }
+          : {
+              wizard: true,
+              backLabel: 'to the choices',
+              keepBack: true,
+              children: drillBody('workbench', side.focus, (body, footer) => (
+                <StepBody
+                  title="Workbench"
+                  backLabel="to the choices"
+                  onBack={() => {
+                    drawers.openRight(backTo);
+                  }}
+                  footer={footer}
+                  focusBack
+                >
+                  {body}
+                </StepBody>
+              )),
+            }),
       };
     }
-
-    const tools: {
-      kind: LeftPanel['kind'];
-      name: string;
-      glyph: string;
-      line: string;
-    }[] = [
-      { kind: 'build', name: 'Build', glyph: 'home', line: lines.build },
-      { kind: 'catalogue', name: 'Catalogue', glyph: 'gem', line: lines.catalogue },
-      { kind: 'visits', name: 'Visit', glyph: 'door', line: lines.visits },
-      { kind: 'journal', name: 'Journal', glyph: 'journal', line: 'your finds and firsts' },
-      { kind: 'stats', name: 'Stats', glyph: 'stats', line: 'your numbers' },
-      ...(canvas.keepsakes === undefined || canvas.keepsakes === null
-        ? []
-        : [{ kind: 'keepsakes' as const, name: 'Keepsakes', glyph: 'gift', line: 'thanks kept' }]),
-    ];
-    // Build and Workbench show a refusal themselves, next to what was tapped: one alert, not two.
-    const showError = house.error !== null && left?.kind !== 'build' && side?.kind !== 'workbench';
-    const inRoom = view.kind === 'room' && roomId !== null;
-    // In the flow under the scene, never over it (a room's head must stay readable). What a part just built or what grew is for the
-    // cutaway only.
-    const showMoment = moment !== null && !inRoom;
-    const showFinds = finds !== null && !inRoom;
-    const notes = (showMoment || showFinds || showError) && (
-      <div class="hc-notes">
-        {showMoment && (
-          <Alert
-            level="success"
-            onDismiss={() => {
-              setMoment(null);
-            }}
-          >
-            {`The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`}
-          </Alert>
-        )}
-        {showError && (
-          <Alert level="alert" onDismiss={house.clearError}>
-            {house.error}
-          </Alert>
-        )}
-        {showFinds && (
-          <CountBadgeList
-            class="house-finds"
-            label="Since you last looked"
-            items={finds.map((f) => ({
-              ...resourceCount(f.id, f.n),
-              amount: `+${String(f.n)}`,
-              spokenAmount: `${String(f.n)} new`,
-            }))}
+  } else if (sleeperOpen !== null) {
+    // The sleeper as the player's own creature (the valley's creature drawer: its summary, with its one action pinned under it).
+    const sleeper = creatures.find(
+      (c) =>
+        c.id === sleeperAt(view_.housemates, sleeperOpen.roomId, sleeperOpen.spotId)?.creature.id,
+    );
+    if (sleeper !== undefined) {
+      rightPanel = {
+        title: creatureName(sleeper),
+        returnFocusTo: sleeperOpen.from,
+        backLabel: 'to the room',
+        onClose: drawers.closeRight,
+        children: (
+          <CreatureDrawer
+            key={sleeper.id}
+            creature={sleeper}
+            state={creatureState}
+            doing={`Asleep in the ${roomName(sleeperOpen.roomId)}`}
+            // Not gold: sending someone out of bed is not the step's positive action (one gold action per step).
+            footer={
+              <ActionButton
+                label="Send home"
+                quiet
+                wide
+                disabled={house.busy}
+                onClick={() => {
+                  void house.actions
+                    .housemate(sleeperOpen.roomId, sleeperOpen.spotId, null)
+                    .then((ok) => {
+                      if (ok) drawers.closeRight();
+                    });
+                }}
+              />
+            }
           />
-        )}
-      </div>
-    );
-    const toolsOverlay = (
-      <div class="pc-tools" role="group" aria-label="The house" data-no-pan="yes">
-        {tools.map((t) => (
-          <button
-            key={t.kind}
-            type="button"
-            class="vy-hatch pc-tool"
-            aria-label={`${t.name}, ${t.line}`}
-            aria-expanded={left?.kind === t.kind}
-            onClick={(event) => {
-              openLeft(t.kind, openerOf(event.currentTarget));
-            }}
-          >
-            <Glyph id={t.glyph} scale={2} />
-            <ToolCue name={t.name} />
-          </button>
-        ))}
-      </div>
-    );
-    const stage = (
-      <div class="hc-stage" {...(inRoom ? { onKeyDown: onDrillKey(home) } : {})}>
-        {inRoom ? (
-          <>
-            <DrillHead title={roomTitle} backLabel="to your house" onBack={home} scroll focus />
-            <RoomFocus
-              house={view_}
-              roomId={roomId}
-              mode="own"
-              canvas
-              selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
-              onSpot={(spotId, opener) => {
-                askPicker({ kind: 'spot', roomId, spotId }, opener);
-              }}
-              onSkin={(skin, opener) => {
-                askPicker({ kind: 'skin', skin, roomId }, opener);
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <HouseScene
-              house={view_}
-              mode="own"
-              canvas
-              mailboxLabel={mailLabel}
-              mailWaiting={own.mailbox.gifts > 0}
-              memory={memory}
-              focusRoom={builtRooms[0] ?? null}
-              reveal={builtRooms}
-              onRoom={(id) => {
-                setMoment(null);
-                setView({ kind: 'room', roomId: id });
-              }}
-              onFixture={(kind, opener) => {
-                openSide(kind === 'mailbox' ? 'mailbox' : 'workbench', opener);
-              }}
-            />
-          </>
-        )}
-      </div>
-    );
-    return (
-      <section class="house-place hc-root" aria-label="Your house">
-        <PlaceCanvas
-          label="Your house"
-          scene={stage}
-          below={
-            <>
-              {notes}
-              {inRoom ? (
-                <div class="hc-chips">
-                  <RoomChips
-                    house={view_}
-                    roomId={roomId}
-                    onSkin={(skin, opener) => {
-                      askPicker({ kind: 'skin', skin, roomId }, opener);
-                    }}
-                  />
-                </div>
-              ) : (
-                <div class="house-chips hc-chips" data-chips="3">
-                  {(['roof', 'walls', 'frame'] as const).map((layer) => (
-                    <SkinTrigger
-                      key={layer}
-                      kind={layer}
-                      id={view_.exterior[layer]}
-                      onOpen={(opener) => {
-                        askPicker({ kind: 'skin', skin: layer, roomId: null }, opener);
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
-          }
-          overlay={inRoom ? null : toolsOverlay}
-          left={leftPanel}
-          right={rightPanel}
-        />
-      </section>
-    );
+        ),
+      };
+    }
+  } else if (wide && left?.kind === 'catalogue' && tileCard !== null && pickerPage === null) {
+    // The tile's card in the other drawer, the list staying on the left.
+    rightPanel = {
+      title: tileCard.name,
+      onClose: () => {
+        setTileCard(null);
+      },
+      children: (
+        <PanelBody>
+          <TileCard tile={tileCard} />
+        </PanelBody>
+      ),
+    };
+  } else if (pickerPage !== null) {
+    rightPanel = {
+      title: pickerPage.title,
+      returnFocusTo: picker?.from ?? null,
+      onClose: drawers.closeRight,
+      // A spot's or a look's choices lead to steps of their own (the recipe of a blueprint) that draw their own Back: the page's head is
+      // then the drawer's (the title and the X), so a phone shows one head per step, as the valley's drawers do.
+      wizard: true,
+      backLabel: picker?.kind === 'spot' ? 'to the room' : 'to the looks',
+      children: pickerPage.body,
+    };
   }
 
-  // A wide window: the scene (or the room) stays in the main area, the panel of the page or the picker beside it.
-  if (wide) {
-    const side =
-      pickerPage !== null ? (
-        <SidePanel
-          title={pickerPage.title}
-          titleId="house-panel-title"
-          titleHidden={pickerPage.hidden}
-          onClose={() => {
-            setPicker(null);
-          }}
-        >
-          {pickerPage.body}
-        </SidePanel>
-      ) : drillView !== null ? (
-        <SidePanel title={drillTitle(drillView.drill)} titleId="house-panel-title" onClose={back}>
-          {drillBody(drillView.drill, drillView.focus)}
-        </SidePanel>
-      ) : null;
-    return (
-      <section class="house-place" aria-label="Your house" onKeyDown={onDrillKey(back)}>
-        <WideLayout
-          wide
-          main={
-            <>
-              {roomHead}
-              {alert}
-              {focus ?? houseHome}
-            </>
-          }
-          panel={side}
-        />
-      </section>
-    );
-  }
-
-  // A phone: a page opened from the house, or the house; a spot's choices in a drawer.
-  return (
-    <section
-      class="house-place"
-      aria-label="Your house"
-      {...(view.kind === 'home' ? {} : { onKeyDown: onDrillKey(back) })}
-    >
-      {drillView !== null ? (
+  // The tools: what the house offers, a few, along one corner. A room offers only its Looks. Mailbox and Workbench are things of the
+  // yard that may be off screen on a phone, so they are tools too (the mailbox with a count while gifts wait).
+  const tools: {
+    id: string;
+    name: string;
+    glyph: string;
+    line: string;
+    open: (opener: Opener) => void;
+    expanded: boolean;
+    count?: number;
+    isNew?: boolean;
+  }[] = [
+    {
+      id: 'build',
+      name: 'Build',
+      glyph: 'home',
+      line: lines.build,
+      open: (o) => {
+        openLeft('build', o);
+      },
+      expanded: left?.kind === 'build',
+    },
+    {
+      id: 'workbench',
+      // A short name: the plates of three tools stand side by side on a phone, and "Workbench" is wider than its column.
+      name: 'Bench',
+      glyph: 'anvil',
+      line: 'the workbench: make pieces',
+      open: (o) => {
+        openSide('workbench', o);
+      },
+      expanded: side?.kind === 'workbench',
+    },
+    {
+      id: 'looks',
+      name: 'Looks',
+      glyph: 'stamp',
+      line: 'the roof, walls and frame',
+      open: (o) => {
+        openLeft('looks', o);
+      },
+      expanded: left?.kind === 'looks',
+    },
+    {
+      id: 'catalogue',
+      name: 'Catalogue',
+      glyph: 'gem',
+      line: lines.catalogue,
+      open: (o) => {
+        openLeft('catalogue', o);
+      },
+      expanded: left?.kind === 'catalogue',
+      ...(finds !== null ? { count: finds.reduce((n, f) => n + f.n, 0), isNew: true } : {}),
+    },
+    {
+      id: 'visits',
+      name: 'Visit',
+      glyph: 'door',
+      line: lines.visits,
+      open: (o) => {
+        openLeft('visits', o);
+      },
+      expanded: left?.kind === 'visits',
+    },
+    // The mailbox is a tool only while gifts wait (with their count): otherwise it is just the mailbox in the yard.
+    ...(own.mailbox.gifts > 0
+      ? [
+          {
+            id: 'mailbox',
+            name: 'Mailbox',
+            glyph: 'mail',
+            line: mailLabel,
+            open: (o: Opener) => {
+              openSide('mailbox', o);
+            },
+            expanded: side?.kind === 'mailbox',
+            count: own.mailbox.gifts,
+          },
+        ]
+      : []),
+    {
+      id: 'books',
+      name: 'Books',
+      glyph: 'journal',
+      line: 'journal, stats and keepsakes',
+      open: (o) => {
+        openLeft('books', o);
+      },
+      expanded: left?.kind === 'books',
+    },
+  ];
+  // Build and Workbench show a refusal themselves, next to what was tapped: one alert, not two.
+  const showError = house.error !== null && left?.kind !== 'build' && side?.kind !== 'workbench';
+  const inRoom = view.kind === 'room' && roomId !== null;
+  // In the flow under the scene, never over it (a room's head must stay readable). What a part just built or what grew is for the
+  // cutaway only.
+  const showMoment = moment !== null && !inRoom;
+  // The server's refusal is the shared `error` slot and the built-part note the shared `notice` slot of `PlaceCanvas`.
+  const noticeText = showMoment
+    ? `The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`
+    : hint;
+  // The tools are the shared `CanvasTools`: a column on a wide window, a grid of three on a phone; what does not fit the stage goes behind More (`overflow`); a room has its Looks alone.
+  const shown = inRoom ? tools.filter((t) => t.id === 'looks') : tools;
+  const toolsOverlay = (
+    <CanvasTools
+      label="The house"
+      at={inRoom ? 'end' : 'start'}
+      layout={wide ? 'column' : 'grid'}
+      overflow="more"
+      columns={3}
+      tools={shown.map((t) => ({
+        id: t.id,
+        name: `${t.name}, ${t.line}`,
+        picture: <Glyph id={t.glyph} scale={2} />,
+        label: t.name,
+        expanded: t.expanded,
+        ...(t.count === undefined ? {} : { count: t.count }),
+        ...(t.isNew === true ? { isNew: true } : {}),
+        onOpen: t.open,
+      }))}
+    />
+  );
+  // Escape closes the top panel first (a spot tapped with a mouse keeps its focus in the stage, whose keys this is), the room last.
+  const escape = (): void => {
+    if (rightPanel !== null) rightPanel.onClose();
+    else if (leftPanel !== null) leftPanel.onClose();
+    else if (picked !== null) setPicked(null);
+    else home();
+  };
+  const stage = (
+    <div class="hc-stage" {...(inRoom ? { onKeyDown: onDrillKey(escape) } : {})}>
+      {inRoom ? (
         <>
-          <DrillHead
-            title={drillTitle(drillView.drill)}
-            backLabel={buildOpen === undefined ? 'to your house' : 'to the parts'}
-            onBack={back}
-            scroll
-            focus
+          <DrillHead title={roomTitle} backLabel="to your house" onBack={home} scroll focus />
+          <RoomFocus
+            house={view_}
+            roomId={roomId}
+            mode="own"
+            reserve={wide ? DRAWER_PX : 0}
+            reserveLeft={wide && leftPanel !== null ? DRAWER_PX : 0}
+            selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
+            seats={{
+              over: drop.over,
+              busy: house.busy,
+              open: sleeperOpen === null ? null : sleeperOpen.spotId,
+              onSeat,
+            }}
+            onSpot={(spotId, opener) => {
+              askPicker({ kind: 'spot', roomId, spotId }, opener);
+            }}
           />
-          {alert}
-          {drillBody(drillView.drill, drillView.focus)}
         </>
       ) : (
         <>
-          {roomHead}
-          {alert}
-          {focus ?? houseHome}
+          <HouseScene
+            house={view_}
+            mode="own"
+            {...(overview ? { overview: true } : {})}
+            mailboxLabel={mailLabel}
+            mailWaiting={own.mailbox.gifts > 0}
+            memory={memory}
+            focusRoom={builtRooms[0] ?? null}
+            reveal={builtRooms}
+            onRoom={(id) => {
+              setMoment(null);
+              setView({ kind: 'room', roomId: id });
+            }}
+            onFixture={(kind, opener) => {
+              openSide(kind === 'mailbox' ? 'mailbox' : 'workbench', opener);
+            }}
+          />
         </>
       )}
-      <Drawer
-        open={pickerPage !== null}
-        title={pickerPage?.title ?? 'Choose'}
-        titleHidden={pickerPage?.hidden}
-        onClose={() => {
-          setPicker(null);
+    </div>
+  );
+  return (
+    <div class="house-place pc-host" role="region" aria-label="Your house" {...drop.host}>
+      <PlaceCanvas
+        label="Your house"
+        scene={stage}
+        overlay={toolsOverlay}
+        left={leftPanel}
+        right={rightPanel}
+        below={
+          inRoom && hasBeds ? (
+            <CanvasTray
+              creatures={creatures}
+              input={inputOf}
+              label="Creatures to put to bed"
+              filterBusy
+              drag={drop.drag}
+              marks={trayMarks}
+              live={
+                pickedCreature === undefined
+                  ? undefined
+                  : `${creatureName(pickedCreature)} is in hand. Tap a bed to put it to bed.`
+              }
+              onPick={(id) => {
+                setHint(null);
+                setPicked(picked === id ? null : id);
+              }}
+            />
+          ) : undefined
+        }
+        error={showError ? house.error : null}
+        onDismissError={house.clearError}
+        notice={noticeText}
+        onDismissNotice={() => {
+          setMoment(null);
+          setHint(null);
         }}
-      >
-        {pickerPage?.body}
-      </Drawer>
-    </section>
+      />
+    </div>
   );
 }

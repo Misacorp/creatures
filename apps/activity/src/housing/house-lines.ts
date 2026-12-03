@@ -1,15 +1,10 @@
 /**
- * The house page's rows (`docs/design/housing.md` 4.5): Build, Workbench, Catalogue, Mailbox and Visit, each a
- * `valley/PlaceRow` (glyph, name, the line of what is next there), never a toolbar;. (The valley's "Your house" row is `valley/YourHouseRow`, which does not touch the housing content.) The
- * lines are pure (`houseRowLines`) and read only what the page already holds.
+ * The lines of the house's tools (`docs/design/housing.md` 4.5): Build, Workbench, Catalogue, Mailbox and Visit, each the line of what is
+ * next there. Pure (`houseRowLines`): they read only what the page already holds.
  */
 import { knownBlueprints, type HouseView, type OwnHouseView } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
-import { PipRow } from '../ui/PipRow';
 import { linesPaid } from './build-view';
-import { PlaceRow } from '../valley/PlacesList';
-
-export type HouseDrill = 'build' | 'workbench' | 'catalogue' | 'mailbox' | 'visits';
 
 function plural(n: number, one: string, many: string): string {
   return `${String(n)} ${n === 1 ? one : many}`;
@@ -75,75 +70,4 @@ export function houseRowLines(
     visits: houses === null ? 'friends’ houses' : plural(houses, 'house', 'houses'),
     pip: gifts > 0,
   };
-}
-
-/** The five rows of the own house page. */
-export function HouseRows({
-  house,
-  own,
-  houses,
-  onOpen,
-}: {
-  house: HouseView;
-  own: OwnHouseView;
-  houses: number | null;
-  onOpen: (drill: HouseDrill) => void;
-}) {
-  const lines = houseRowLines(house, own, houses);
-  return (
-    <ul class="vy-rows house-rows" aria-label="Your house">
-      <PlaceRow
-        glyph="home"
-        name="Build"
-        line={lines.build}
-        {...(lines.buildPips === null
-          ? {}
-          : {
-              aside: (
-                <PipRow
-                  count={lines.buildPips.total}
-                  lit={lines.buildPips.paid}
-                  label={`${String(lines.buildPips.paid)} / ${String(lines.buildPips.total)} lines paid into`}
-                />
-              ),
-            })}
-        onClick={() => {
-          onOpen('build');
-        }}
-      />
-      <PlaceRow
-        glyph="anvil"
-        name="Workbench"
-        line={lines.workbench}
-        onClick={() => {
-          onOpen('workbench');
-        }}
-      />
-      <PlaceRow
-        glyph="journal"
-        name="Catalogue"
-        line={lines.catalogue}
-        onClick={() => {
-          onOpen('catalogue');
-        }}
-      />
-      <PlaceRow
-        glyph="mail"
-        name="Mailbox"
-        line={lines.mailbox}
-        pip={lines.pip}
-        onClick={() => {
-          onOpen('mailbox');
-        }}
-      />
-      <PlaceRow
-        glyph="door"
-        name="Visit"
-        line={lines.visits}
-        onClick={() => {
-          onOpen('visits');
-        }}
-      />
-    </ul>
-  );
 }

@@ -4,6 +4,7 @@ import { DungeonCamp } from '../../DungeonCamp';
 import { DungeonDescend } from '../../DungeonDescend';
 import { DungeonEvent } from '../../DungeonEvent';
 import { DungeonResults } from '../../DungeonResults';
+import { RESULT_LAYOUT } from '../../ui/ResultCard';
 import { EquipHost } from '../../equip-from-card';
 import { GearItemsContext } from '../../gear-items-context';
 import { sampleGearItem } from '../gear-sample';
@@ -617,6 +618,7 @@ function ResultsDemo({ p }: { p: Props }) {
           error={null}
           onWatch={() => undefined}
           onRetry={() => undefined}
+          layout={str(p, 'resultLayout') === 'B' ? ('B' as const) : ('A' as const)}
         />
       </EquipHost>
     </GearItemsContext.Provider>
@@ -636,6 +638,7 @@ const dungeonResults: Entry = {
     capture: { kind: 'toggle' },
     route: { kind: 'toggle' },
     view: { kind: 'select', options: ['map', 'rooms'] },
+    resultLayout: { kind: 'select', options: ['A', 'B'] },
     gear: { kind: 'select', options: [...GEAR_OPTIONS] },
     streak: { kind: 'select', options: STREAK_OPTIONS },
   },
@@ -646,11 +649,13 @@ const dungeonResults: Entry = {
     capture: false,
     route: true,
     view: 'map',
+    resultLayout: RESULT_LAYOUT,
     gear: GEAR_OPTIONS[0],
     streak: STREAK_OPTIONS[0] ?? '',
   },
   presets: [
     { name: 'Cleared', props: {} },
+    { name: 'Taste RC08 B: the shared result layout', props: { resultLayout: 'B' } },
     {
       name: 'One gear piece and a day 7 streak bonus',
       props: { gear: 'one piece', streak: STREAK_OPTIONS[2] ?? '' },

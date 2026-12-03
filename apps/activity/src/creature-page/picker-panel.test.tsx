@@ -12,8 +12,8 @@ import {
 import { ItemPickerDrawer } from './ItemPicker';
 
 /**
- * The item picker's drawer (2026-10-18): no Prev / Next row, the pixel font set once on the detail panel (so the
- * "Needs Lv 12" reason is in it too), and the count of items in the bag always in the heading.
+ * The item picker as a sheet (2026-10-18, reworked 2026-11-30): no Prev / Next row on the grid, the count of items in the bag on the
+ * grid, and a tapped item opened as the one item card (`ItemStep`) with its actions pinned under it, Back returning to the grid.
  */
 
 let page: Page | null = null;
@@ -48,62 +48,63 @@ function draw(picked: string): Page {
   return page;
 }
 
-describe('the item picker drawer', () => {
-  it('has no Prev / Next row and no swipe area, only the grid and the count', () => {
+describe('the item picker sheet', () => {
+  it('has no arrows (the grid is how you move between items), and the count of items in the bag on the grid', () => {
     const p = draw('bag-hat-02');
+    // No Prev / Next row: tapping in the grid is enough (2026-10-18).
     expect(byClass(p.root, 'flip-nav')).toHaveLength(0);
-    expect(byName(p.root, 'button', /Prev|Next/)).toHaveLength(0);
-    expect(byClass(p.root, 'flip-area')).toHaveLength(0);
-    expect(visibleText(first(byClass(p.root, 'drawer-head')))).toMatch(/\d+ in the bag/);
+    expect(visibleText(p.root)).toMatch(/\d+ in the bag/);
   });
 
-  it('sets the pixel font once on the detail panel, which holds the card and the action row', () => {
+  it('sets the pixel font once on the card, whose actions are pinned in the step footer', () => {
     const p = draw('bag-hat-02');
-    const detail = first(byClass(p.root, 'ip-detail'));
-    expect(detail.getAttribute('class')).toContain('pix-panel');
-    expect(byClass(detail, 'idc')).toHaveLength(1);
-    expect(byClass(detail, 'ip-actions')).toHaveLength(1);
+    const card = first(byClass(p.root, 'pix-panel').filter((e) => byClass(e, 'idc').length > 0));
+    expect(byClass(card, 'idc')).toHaveLength(1);
+    expect(byClass(first(byClass(p.root, 'pc-foot')), 'ip-actions')).toHaveLength(1);
   });
 
-  it('shows the reason an item cannot be worn inside that panel, in the same place as Equip', () => {
+  it('shows the reason an item cannot be worn in the footer, in the same place as Equip', () => {
     // The Thundercap is item level 16: the level 15 sample cannot wear it.
     const p = draw('bag-hat-16');
-    const detail = first(byClass(p.root, 'ip-detail'));
-    const reason = first(byClass(detail, 'ip-reason'));
+    const foot = first(byClass(p.root, 'pc-foot'));
+    const reason = first(byClass(foot, 'ip-reason'));
     expect(visibleText(reason)).toBe('Needs Lv 16');
-    expect(byName(detail, 'button', 'Equip')).toHaveLength(0);
-    expect(first(byClass(detail, 'ip-actions')).childNodes).toContain(reason);
+    expect(byName(foot, 'button', 'Equip')).toHaveLength(0);
+    expect(first(byClass(foot, 'ip-actions')).childNodes).toContain(reason);
   });
 
-  it('keeps its scroll box padded so the item frame border at the edge is not clipped', () => {
+  it('has no close button on the card: Back in the step head is the way back to the grid', () => {
     const p = draw('bag-hat-02');
-    expect(byClass(first(byClass(p.root, 'ip-detail')), 'ip-detail-scroll')).toHaveLength(1);
-  });
-
-  it("has a close button for the details at the card's top right, named for screen readers", () => {
-    const p = draw('bag-hat-02');
-    const aside = first(byClass(first(byClass(p.root, 'ip-detail')), 'idc-aside'));
-    const close = first(byName(aside, 'button', 'Close details'));
-    expect(close.getAttribute('class')).toBe('ip-close');
-    // It is the pixel X of the drawer's own glyph.
-    expect(byClass(close, 'drawer-x')).toHaveLength(1);
-    // The drawer itself still shows no X (its close button is for the keyboard).
+    expect(byName(p.root, 'button', 'Close details')).toHaveLength(0);
+    expect(byClass(p.root, 'ip-close')).toHaveLength(0);
+    // The sheet itself keeps its one close button.
     expect(byName(p.root, 'button', 'Close')).toHaveLength(1);
   });
 
-  it('closes only the details: the tile stays marked, the drawer stays, and the focus goes to the tile', () => {
+  it('goes back to the grid with the tile still marked and the focus on it, the sheet staying', () => {
     const p = draw('bag-hat-02');
     const tile = first(
       byClass(p.root, 'item-tile').filter((t) => t.getAttribute('aria-pressed') === 'true'),
     );
-    p.click(first(byName(p.root, 'button', 'Close details')));
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(0);
+    p.click(first(byClass(p.root, 'drill-back')));
+    expect(byClass(p.root, 'pc-foot')).toHaveLength(0);
     expect(byRole(p.root, 'dialog')).toHaveLength(1);
     expect(tile.getAttribute('aria-pressed')).toBe('false');
     expect(tile.getAttribute('class')).toContain('selected');
     expect(tile.focused).toBeGreaterThan(0);
-    // A tap on any tile opens the details again.
+    // A tap on any tile opens the card again.
     p.click(tile);
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-foot')).toHaveLength(1);
+  });
+
+  it('a second tap on the same tile does nothing harmful: one card, the item still the one shown', () => {
+    const p = draw('bag-hat-02');
+    p.click(first(byClass(p.root, 'drill-back')));
+    const tile = first(byClass(p.root, 'item-tile'));
+    p.click(tile);
+    p.click(tile);
+    expect(byClass(p.root, 'idc')).toHaveLength(1);
+    expect(byClass(p.root, 'pc-foot')).toHaveLength(1);
+    expect(tile.getAttribute('aria-pressed')).toBe('true');
   });
 });

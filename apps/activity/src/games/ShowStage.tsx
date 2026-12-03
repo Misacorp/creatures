@@ -5,8 +5,6 @@
  * a frame from `show-timeline`; the clock is the caller's.
  */
 import { Fragment } from 'preact';
-import { shinyPalette } from '../art';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { cssVars } from '../css-vars';
 import { GamesActor, GamesScene, GamesSprite } from './art/GamesScene';
 import { LOG_BODY, PODIUM_HEIGHTS, PUMPKIN_FRAMES_COUNT } from './art/drawn';
@@ -46,6 +44,7 @@ import {
   type ShowPhase,
   type TeamObjectFrame,
 } from './show-timeline';
+import { figureLook } from '../ui/CreatureFigure';
 
 /** More entrants than this and the meters crowd each other out. */
 const CROWDED = 16;
@@ -226,7 +225,6 @@ function Actors({ p, frame, youId, introMs, reduced }: ActorsProps) {
         const x = Math.round(f.x);
         const y = Math.round(f.y);
         const showMeter = meterShown(p, f, youId, count);
-        const palette = actor.shiny === true ? shinyPalette(actor.speciesId) : undefined;
         return (
           <Fragment key={f.a}>
             {team && look === 'in' && p.kind !== 'haul' && (
@@ -236,8 +234,7 @@ function Actors({ p, frame, youId, introMs, reduced }: ActorsProps) {
               <GamesActor
                 x={x}
                 y={Math.round(y - lift)}
-                sprite={creatureSpriteOrFallback(actor.speciesId)}
-                palette={palette}
+                {...figureLook({ species: actor.speciesId, shiny: actor.shiny })}
                 state={drawnState(p.kind, engineState)}
                 flip={flipOf(p, f)}
                 small={p.small}
@@ -667,7 +664,6 @@ function Podium({
         const height = Math.round(PODIUM_HEIGHTS[place] * u);
         const top = PODIUM_FLOOR - height;
         const ramp = MEDAL_RAMPS[place - 1] ?? 'gold';
-        const palette = actor.shiny === true ? shinyPalette(actor.speciesId) : undefined;
         const landed = u >= 1;
         const cheer = landed && !still && Math.floor((ms - shownAt) / 220) % 2 === 0;
         return (
@@ -690,8 +686,7 @@ function Podium({
               <GamesActor
                 x={x}
                 y={top - (cheer ? 2 : 0)}
-                sprite={creatureSpriteOrFallback(actor.speciesId)}
-                palette={palette}
+                {...figureLook({ species: actor.speciesId, shiny: actor.shiny })}
                 z={701}
               />
             </div>

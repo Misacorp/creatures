@@ -12,8 +12,9 @@
  * - the stall rows: the stalls in lineup order, packed left to right and each row centred, a new row when the next stall does not fit.
  * Every thing you can tap has a plate under it, `plateRows` scene pixels tall, which each row leaves room for.
  */
-import { PLATE_ROW_PX } from './place-plates';
-import { grassTo } from './place-scene';
+import { largestScale } from './place-layout';
+import { PLATE_ROW_PX, plateWidth } from './place-plates';
+import { SKY_BELOW_ART_TOP, grassTo, skyBackdrop } from './place-scene';
 import type { SceneGeometry } from './SceneFrame';
 import { TILE, type Placement } from './valley-art';
 import {
@@ -66,11 +67,6 @@ export const STAND_SHORT = 24;
 /** How many characters the tent's and the Prize Stall's plates can say ("Opens Wed 13:37"), for the room they need. */
 const ASIDE_PLATE_CHARS = 16;
 
-/** The most a plate can be wide (`canvas.css`: 7.5 rem) and how wide a character of it is, in CSS px. */
-const PLATE_MAX_CSS = 120;
-const PLATE_CHAR_CSS = 7;
-const PLATE_PAD_CSS = 10;
-
 /** A creature's box (`CREATURE_PX`) and where it stands at a stall: feet on the counter's ledge, from the stall's top-left. */
 const CREATURE = 16;
 export const COUNTER_FEET = 44;
@@ -98,12 +94,6 @@ export const plateRows = (s: number): number => Math.ceil(PLATE_ROW_PX / s);
 
 /** The rows of bare grass kept for the corner buttons at scale `s`. */
 export const bandRows = (s: number): number => Math.ceil(TOOLS_PX / s);
-
-/** How wide a plate saying `text` is, in scene pixels at scale `s` (a long name is cut at the plate's greatest width). */
-export function plateWidth(text: string, s: number): number {
-  const css = Math.min(PLATE_MAX_CSS, [...text].length * PLATE_CHAR_CSS + PLATE_PAD_CSS);
-  return Math.ceil(css / s);
-}
 
 /** Where the entered creatures of a stall stand: the top-left of each slot's creature, from the stall's top-left. */
 export function slotSpots(event: Pick<StallEvent, 'team'>): { x: number; y: number }[] {
@@ -341,10 +331,10 @@ export function neededRows(width: number, s: number, lineup: readonly StallEvent
  * so the scene keeps its size while you are in it. A window too short even at `SCALE_MIN` still gets `SCALE_MIN`.
  */
 export function fairScale(width: number, height: number, lineup: readonly StallEvent[]): number {
-  for (let s = SCALE_MAX; s > SCALE_MIN; s -= 1) {
-    if (neededRows(width, s, lineup) <= Math.ceil(height / s)) return s;
-  }
-  return SCALE_MIN;
+  return largestScale(width, height, (s, _w, h) => neededRows(width, s, lineup) <= h, {
+    min: SCALE_MIN,
+    max: SCALE_MAX,
+  });
 }
 
 /** Where the day's rosettes hang on the tent: `n` of them in a row across its lower front, from the tent's top-left. */
@@ -357,6 +347,14 @@ export function rosetteSpots(n: number): { x: number; y: number }[] {
   const x0 = Math.floor((TENT.w - span) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y }));
 }
+
+/**
+ * The Fairground's camera, a taste call that is Misa's (audit, 2026-11-30): `A`, as it has been, bare grass above the grandstand; `B`, a
+ * sky and a horizon of hills behind it, as the other places have. One switch for the whole scene; nothing else depends on it (the scale
+ * is a rule and stays: the stalls must be comfortable to tap).
+ */
+export type FairCamera = 'A' | 'B';
+export const FAIR_CAMERA: FairCamera = 'A';
 
 /** What the scene's pictures depend on besides the lineup. */
 export interface FairLook {
@@ -373,16 +371,25 @@ const at = (pieces: readonly Placement[], x: number, y: number): Placement[] =>
   pieces.map((p) => ({ sprite: p.sprite, x: p.x + x, y: p.y + y }));
 
 /** The scene: grass to every edge, the grandstand along the top, the tent with its rosettes, the board, the Prize Stall and the stalls. */
-export function fairSceneDraw(lineup: readonly StallEvent[], look: FairLook) {
+export function fairSceneDraw(
+  lineup: readonly StallEvent[],
+  look: FairLook,
+  camera: FairCamera = FAIR_CAMERA,
+) {
   return (g: SceneGeometry): Placement[] => {
     const lay = fairLayout(g, lineup);
     const out: Placement[] = [...grassTo(g)];
     // The grandstand's lower `standH` rows stand under the band; the strip's top rows lie in the band and are grassed over.
     for (const x of lay.stands)
       out.push(...at(grandstandArt(), x, lay.standTop + lay.standH - STAND_H));
-    // Grass tiles laid up from the band's bottom edge (the rows over the top of the scene are cut off), so the band ends at the stand.
-    const tiled = Math.ceil(lay.band / TILE) * TILE;
-    out.push(...at(grassTo({ ...g, H: tiled }), 0, lay.band - tiled));
+    if (camera === 'B') {
+      // The sky and its hills end on the grandstand's top row: they cover what the short grandstand has cut off.
+      out.push(...skyBackdrop(g, lay.standTop - g.top - SKY_BELOW_ART_TOP));
+    } else {
+      // Grass tiles laid up from the band's bottom edge (the rows over the top of the scene are cut off), so the band ends at the stand.
+      const tiled = Math.ceil(lay.band / TILE) * TILE;
+      out.push(...at(grassTo({ ...g, H: tiled }), 0, lay.band - tiled));
+    }
     out.push(...at(boardArt(), lay.rules.x, lay.rules.y));
     out.push(...at(prizeArt(look.prizeOpen), lay.prize.x, lay.prize.y));
     out.push(...at(tentArt(look.locked), lay.tent.x, lay.tent.y));

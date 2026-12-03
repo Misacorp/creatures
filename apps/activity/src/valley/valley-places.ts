@@ -7,6 +7,11 @@ import { VALLEY_GLOW_CAMP_CONCEPTS } from '../sprites/concepts/valley-glow-camp'
 import { VALLEY_GLOW_CONCEPTS } from '../sprites/concepts/valley-glow';
 import { swapPalette, type SpriteDef } from '../sprites/sprite-data';
 import type { Placement } from '../games/art/pixel';
+import {
+  FORGE_BUILDING_BASE,
+  FORGE_BUILDING_SIZE,
+  forgeBuildingSprite,
+} from './forge-building-art';
 
 /** How the valley looks right now: who is at the stall, and how grown the bonfire is (always day for now). */
 export interface ValleyLook {
@@ -14,6 +19,8 @@ export interface ValleyLook {
   visitorHere: boolean;
   /** The bonfire's place level: 1 is the fire in its ring, 2 and up the grand hearth. */
   bonfireLevel: number;
+  /** The Forge's project is building: the art session's scaffolded Forge stands in place of its sprite (absent: the Forge as it is). */
+  forgeBuilding?: boolean;
 }
 
 export const DEFAULT_LOOK: ValleyLook = { visitorHere: true, bonfireLevel: 1 };
@@ -96,5 +103,24 @@ export function placePlacements(look: ValleyLook): Placement[] {
     visitorName(look.visitorHere),
     'road',
   ];
-  return names.map((name) => ({ sprite: glowSprite(name), ...SPOTS[name] }));
+  return names.map((name) =>
+    name === 'forge' && look.forgeBuilding === true
+      ? forgeBuildingPlacement()
+      : { sprite: glowSprite(name), ...SPOTS[name] },
+  );
+}
+
+/**
+ * The Forge under construction: its art stands on the same ground row as the Forge's sprite (the sprite's lowest drawn row is 47 of 50),
+ * centred on it. The Forge's tap rectangle and name plate stay the sprite's (`artBox`), so the place is where it was.
+ */
+function forgeBuildingPlacement(): Placement {
+  const forge = glowSprite('forge');
+  const width = forge.rows[0]?.length ?? 0;
+  const feet = forge.rows.length - 3;
+  return {
+    sprite: forgeBuildingSprite(),
+    x: SPOTS.forge.x + Math.floor((width - FORGE_BUILDING_SIZE.width) / 2),
+    y: SPOTS.forge.y + feet - FORGE_BUILDING_BASE,
+  };
 }

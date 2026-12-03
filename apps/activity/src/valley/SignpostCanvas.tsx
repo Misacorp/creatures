@@ -10,32 +10,41 @@
  * the new-seat step), the left drawer for the collections that belong to no one spot (the packs of every seat, the project board). A phone
  * shows the open panel as its own page. Every action is the game's and the server decides.
  */
-import { useRef, useState } from 'preact/hooks';
+import { communalDrop, cornerState, helperDrop } from './builders-corner';
+import { placeDrop } from './place-drop';
 import type { Creature, ValleyVisit } from '../api';
 import { creatureName } from '../game';
-import { busyReason } from '../gear-view';
 import { dropOutcome } from '../slot-outcome';
-import { TOUCH_HOLD_MS } from '../dnd-core';
-import { useDragDrop } from '../use-drag-drop';
 import { Bar } from '../ui/Bar';
 import { PriceLine } from '../ui/CountBadge';
-import { DragGhost } from '../ui/DragGhost';
-import { CommonsBoard, type CommonsActions } from './CommonsBoard';
+import { type CommonsActions } from './CommonsBoard';
 import { DestinationPanel, SeatBuyPanel, type DestinationStep } from './DestinationPanel';
-import { PanelBody, PlaceCanvas, openerOf, type CanvasPanel, type Opener } from './PlaceCanvas';
+import {
+  CanvasTools,
+  PanelBody,
+  PlaceCanvas,
+  openerOf,
+  type CanvasPanel,
+  type CanvasToolSpec,
+  type Opener,
+} from './PlaceCanvas';
 import { SignpostMap, signpostMapScale } from './SignpostMap';
 import type { SignpostActions } from './SignpostSeats';
 import { useSize } from './parts';
-import { Tray } from './Tray';
-import { trayFor, type TrayInput } from './tray-state';
-import { seatAt } from './seat-parts';
+import { CanvasTray, useCanvasDrop } from './Tray';
+import { Pic } from './parts';
+import { CRATE_PROP, PLANS_PROP } from './forge-props';
+import { NO_TAG_STATE } from './CreatureSummary';
+import { projectBoardPanel } from './place-panels';
+import { trayCardPanel, type TrayCard } from './tray-card';
+import { usePlaceDrawers } from './use-place-drawers';
+import { type TrayInput } from './tray-state';
 import { commonsOf } from './commons-view';
 import { fullPackCount } from './signpost-canvas';
 import { signpostMapPlaces } from './signpost-map';
 import { fitPreview, packLine, placeName, seatPrice } from './signpost-view';
 
 /** The id of the card a hand drops a creature on to help build (the project board's communal seat). */
-const COMMUNAL_DROP = 'communal:signpost';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
@@ -46,7 +55,8 @@ type Right =
       seatId: string | null;
       from: Opener | null;
     }
-  | { kind: 'buy'; from: Opener | null };
+  | { kind: 'buy'; from: Opener | null }
+  | TrayCard;
 
 /** The left drawer: a collection. */
 type Left = { kind: 'packs' | 'board'; from: Opener | null };
@@ -71,6 +81,7 @@ export interface SignpostCanvasProps {
   error?: string | null;
   actions: SignpostActions;
   commons?: CommonsActions | undefined;
+  /** The card of a tapped tray creature has this button: the Paddock. */
   onOpenPaddock: () => void;
   start?: SignpostCanvasStart | undefined;
 }
@@ -92,49 +103,55 @@ function startRight(start: SignpostCanvasStart | undefined, visit: ValleyVisit):
 export function SignpostCanvas(props: SignpostCanvasProps) {
   const { visit, creatures, trayInput, acorns, busy, actions, commons, start } = props;
   const error = props.error ?? null;
-  const [right, setRight] = useState<Right | null>(() => startRight(start, visit));
-  const [left, setLeft] = useState<Left | null>(() =>
-    start?.packs === true
-      ? { kind: 'packs', from: null }
-      : start?.board === true
-        ? { kind: 'board', from: null }
-        : null,
-  );
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const size = useSize(rootRef);
+  const { right, left, openRight, openLeft, closeRight, closeLeft, setRight } = usePlaceDrawers<
+    Right,
+    Left
+  >(() => ({
+    right: startRight(start, visit),
+    left:
+      start?.packs === true
+        ? { kind: 'packs', from: null }
+        : start?.board === true
+          ? { kind: 'board', from: null }
+          : null,
+  }));
 
   const creatureOf = (id: string | null): Creature | undefined =>
     id === null ? undefined : creatures.find((c) => c.id === id);
 
-  const drag = useDragDrop<string>({
-    disabled: busy,
-    stripRef: rootRef,
-    touchHoldMs: TOUCH_HOLD_MS,
-    locate: (p) => seatAt(p.x, p.y),
+  const signpostPost = cornerState(visit, 'signpost', commons, creatures).post;
+  const drop = useCanvasDrop({
+    busy,
     onDrop: (creatureId, seatId) => {
-      if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (seatId === COMMUNAL_DROP && commons !== undefined) {
-        void commons.post('signpost', creatureId);
-        return dropOutcome('valid', null, null, '');
+      const rule = placeDrop({
+        place: 'signpost',
+        creatureId,
+        target: seatId,
+        helperId: signpostPost?.creatureId ?? null,
+        seats: visit.seats,
+        swap: true,
+      });
+      if (rule.kind === 'none') {
+        return dropOutcome('none', null, null, rule.reason === 'cancelled' ? 'Cancelled.' : '');
       }
-      const seat = visit.seats.find((s) => s.id === seatId);
-      if (seat === undefined || seat.creatureId === creatureId) {
-        return dropOutcome('none', null, null, '');
+      if (rule.kind === 'help') {
+        return helperDrop('signpost', creatureId, signpostPost, commons)
+          ? dropOutcome('valid', null, null, '')
+          : dropOutcome('none', null, null, '');
       }
-      void actions.post({ seatId, creatureId });
+      void actions.post({ seatId: rule.seat, creatureId });
       return dropOutcome('valid', null, null, '');
     },
   });
-  const carried = creatureOf(drag.drag?.creatureId ?? null);
+  const carried = creatureOf(drop.drag.drag?.creatureId ?? null);
+  // The map's size, for its scale (the host holds the map and the tray).
+  const size = useSize(drop.stripRef);
   // A hand over a seat previews the change in its fit before the drop (V-POST-4).
-  const overSeat = visit.seats.find((s) => s.id === drag.drag?.over);
+  const overSeat = visit.seats.find((s) => s.id === drop.over);
   const preview =
     carried !== undefined && overSeat !== undefined
       ? fitPreview(carried, overSeat, visit, creatures)
       : null;
-
-  const free = creatures.filter((c) => busyReason(c) === null);
-  const ordered = trayFor(free, trayInput);
 
   const nextPrice = visit.seatPrices.next;
   const commonsView = commonsOf(visit);
@@ -150,7 +167,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
   if (right !== null) {
     const from = right.from;
     const close = (): void => {
-      setRight(null);
+      closeRight();
     };
     if (right.kind === 'place') {
       rightPanel = {
@@ -175,6 +192,19 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
           />
         ),
       };
+    } else if (right.kind === 'creature') {
+      const tapped = creatureOf(right.creatureId);
+      if (tapped !== undefined) {
+        rightPanel = trayCardPanel({
+          creature: tapped,
+          input: trayInput,
+          tagState: NO_TAG_STATE,
+          backLabel: 'to the map',
+          from,
+          onClose: close,
+          onPaddock: props.onOpenPaddock,
+        });
+      }
     } else {
       rightPanel = {
         title: 'The signpost',
@@ -200,7 +230,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
     const base = {
       returnFocusTo: left.from,
       onClose: () => {
-        setLeft(null);
+        closeLeft();
       },
     };
     if (left.kind === 'packs') {
@@ -270,33 +300,20 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
         ),
       };
     } else {
-      leftPanel = {
-        ...base,
-        title: 'Project board',
-        children: (
-          <PanelBody>
-            {commons !== undefined && (
-              <CommonsBoard
-                place="signpost"
-                host="panel"
-                visit={visit}
-                creatures={creatures}
-                acorns={acorns}
-                busy={busy}
-                actions={commons}
-                dropId={COMMUNAL_DROP}
-                over={drag.drag?.over === COMMUNAL_DROP}
-              />
-            )}
-          </PanelBody>
-        ),
-      };
+      leftPanel = projectBoardPanel('signpost', {
+        visit,
+        creatures,
+        acorns,
+        busy,
+        commons,
+        dropId: communalDrop('signpost'),
+        over: drop.over === communalDrop('signpost'),
+        hub: false,
+        from: left.from,
+        onClose: closeLeft,
+      });
     }
   }
-
-  const openLeft = (kind: Left['kind']) => (opener: Opener) => {
-    setLeft({ kind, from: opener });
-  };
 
   // --- The map: the place ---
 
@@ -306,41 +323,66 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
       selected={selected}
       night={visit.night}
       scale={mapScale}
-      fullPacks={fullPacks}
-      packsOpen={left?.kind === 'packs'}
-      boardOpen={left?.kind === 'board'}
-      {...(commonsView === null ? {} : { onBoard: openLeft('board') })}
-      onPacks={openLeft('packs')}
       onPick={(id) => {
-        setRight((now) =>
-          now?.kind === 'place' && now.id === id
-            ? now
+        setRight(
+          right?.kind === 'place' && right.id === id
+            ? right
             : { kind: 'place', id, start: 'hub', seatId: null, from: null },
         );
       }}
     />
   );
 
+  // The map's two corner buttons: the collections of the left drawer (the shared tool buttons, in the canvas's `overlay`).
+  const tools: CanvasToolSpec[] = [
+    {
+      id: 'packs',
+      name: `The packs${fullPacks > 0 ? `: ${String(fullPacks)} full` : ''}. Open`,
+      picture: <Pic sprite={CRATE_PROP} scale={2} />,
+      label: 'Packs',
+      expanded: left?.kind === 'packs',
+      count: fullPacks,
+      onOpen: (opener) => {
+        openLeft({ kind: 'packs', from: opener });
+      },
+    },
+    ...(commonsView === null
+      ? []
+      : [
+          {
+            id: 'board',
+            name: 'The project board. Open',
+            picture: <Pic sprite={PLANS_PROP} scale={2} />,
+            label: 'Project board',
+            expanded: left?.kind === 'board',
+            onOpen: (opener: Opener) => {
+              openLeft({ kind: 'board', from: opener });
+            },
+          },
+        ]),
+  ];
+
   return (
-    <div
-      class="sg-root"
-      ref={rootRef}
-      data-carrying={drag.drag === null ? undefined : 'yes'}
-      data-over={drag.drag?.over ?? undefined}
-    >
+    <div class="pc-host" {...drop.host}>
       <PlaceCanvas
         label="Signpost"
         pan={false}
         scene={main}
         left={leftPanel}
         right={rightPanel}
+        overlay={<CanvasTools tools={tools} layout="column" label="The map" />}
+        error={right === null && left === null ? error : null}
         below={
-          <Tray
-            creatures={ordered}
+          <CanvasTray
+            creatures={creatures}
             input={trayInput}
             label="Creatures to post"
-            onPick={props.onOpenPaddock}
-            drag={drag}
+            filterBusy
+            tapLabel="Opens its card."
+            drag={drop.drag}
+            onPick={(id) => {
+              openRight({ kind: 'creature', creatureId: id, from: null });
+            }}
           />
         }
       />
@@ -350,14 +392,6 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
           <span>{preview.text}</span>
         </p>
       )}
-      <DragGhost
-        ghostRef={drag.ghostRef}
-        creature={
-          carried === undefined
-            ? undefined
-            : { species: carried.species, name: creatureName(carried) }
-        }
-      />
     </div>
   );
 }

@@ -173,6 +173,17 @@ describe('the wizard pieces', () => {
     expect(now().step).toBe('a');
   });
 
+  it('is the gold main action, or the red danger button when the step destroys something', () => {
+    const gold = draw(<WizardFooter blocked={null} label="Go" onFinish={() => undefined} />);
+    expect(footerButton(gold).getAttribute('class')).toContain('primary');
+    page?.unmount();
+    const red = draw(
+      <WizardFooter blocked={null} label="Destroy" danger onFinish={() => undefined} />,
+    );
+    expect(footerButton(red).getAttribute('class')).toContain('danger');
+    expect(footerButton(red).getAttribute('class')).not.toContain('primary');
+  });
+
   it('disables the button while busy', () => {
     const root = draw(<Plain busy />);
     expect(footerButton(root).hasAttribute('disabled')).toBe(true);

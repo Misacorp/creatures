@@ -20,7 +20,7 @@ import {
   atTheFire,
   visitorsOf,
 } from './bonfire-cast';
-import { PLATE_ROW_PX, PLATE_MAX_PX, crowded, plateGap, standBounds } from './place-plates';
+import { PLATE_ROW_PX, PLATE_MAX_CSS, crowded, plateGap, standBounds } from './place-plates';
 import { placeStates } from './place-state';
 import { trayBadge, trayFor } from './tray-state';
 
@@ -103,10 +103,12 @@ describe('who rests at the fire', () => {
     const fireside = firesideOf(many, HOME_NOW);
     const art = { x: 40, y: 26 };
     const phone = fireSpots(fireside, art, { W: 130, H: 200, s: 3, top: 6 });
-    const wide = fireSpots(fireside, art, { W: 500, H: 200, s: 4, top: 4 });
+    const wide = fireSpots(fireside, art, { W: 400, H: 200, s: 6, top: 4 });
     expect(phone.length).toBeLessThanOrEqual(wide.length);
     expect(wide).toHaveLength(MAX_AT_FIRE);
-    expect(fireSpots(fireside, { x: 6, y: 24 }, { W: 68, H: 200, s: 5, top: 4 })).toHaveLength(
+    // A plate is reserved at its full 120 px, so at a scale of 4 the two seats beside the front one (24 scene pixels from it) are lost.
+    expect(fireSpots(fireside, art, { W: 500, H: 200, s: 4, top: 4 })).toHaveLength(5);
+    expect(fireSpots(fireside, { x: 11, y: 24 }, { W: 78, H: 200, s: 5, top: 4 })).toHaveLength(
       MAX_AT_FIRE,
     );
     expect(moreCount(12, phone.length)).toBe(12 - phone.length);
@@ -166,7 +168,7 @@ describe('the ring round the fire', () => {
         });
         // A creature whose feet are in the fire box's lower part is in front: its plate (under its feet) is clear of the fire's box.
         if (a.y + 16 > art.y + FIRE_BOX.height - 8) {
-          const half = PLATE_MAX_PX / scene.s / 2;
+          const half = PLATE_MAX_CSS / scene.s / 2;
           const plate = {
             left: a.x + 8 - half,
             right: a.x + 8 + half,
@@ -292,6 +294,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     { W: 233, H: 220, s: 3, top: 6 },
     { W: 275, H: 220, s: 4, top: 4 },
     { W: 360, H: 220, s: 4, top: 4 },
+    { W: 300, H: 260, s: 6, top: 4 },
   ];
   const box = (scene: { W: number; top: number }) => ({
     x: Math.floor(scene.W / 2) - GRAND_BOX.width / 2,
@@ -299,7 +302,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
   });
   /** The sprite of a creature at `a` and its plate (as wide as a plate can be) under its feet, in scene pixels. */
   const covers = (a: { x: number; y: number }, s: number) => {
-    const half = PLATE_MAX_PX / s / 2;
+    const half = PLATE_MAX_CSS / s / 2;
     return [
       { left: a.x, right: a.x + 16, top: a.y, bottom: a.y + 16 },
       {
@@ -345,7 +348,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
         });
         // A creature whose feet are in the fire box's lower part is in front: its plate (under its feet) is clear of the fire's box.
         if (a.y + 16 > art.y + FIRE_BOX.height - 8) {
-          const half = PLATE_MAX_PX / scene.s / 2;
+          const half = PLATE_MAX_CSS / scene.s / 2;
           const plate = {
             left: a.x + 8 - half,
             right: a.x + 8 + half,
@@ -471,6 +474,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     { W: 233, H: 220, s: 3, top: 6 },
     { W: 275, H: 220, s: 4, top: 4 },
     { W: 360, H: 220, s: 4, top: 4 },
+    { W: 300, H: 260, s: 6, top: 4 },
   ];
   const box = (scene: { W: number; top: number }) => ({
     x: Math.floor(scene.W / 2) - GRAND_BOX.width / 2,
@@ -478,7 +482,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
   });
   /** The sprite of a creature at `a` and its plate (as wide as a plate can be) under its feet, in scene pixels. */
   const covers = (a: { x: number; y: number }, s: number) => {
-    const half = PLATE_MAX_PX / s / 2;
+    const half = PLATE_MAX_CSS / s / 2;
     return [
       { left: a.x, right: a.x + 16, top: a.y, bottom: a.y + 16 },
       {
@@ -512,7 +516,7 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     }
   });
 
-  it('plates never overlap, everyone is inside the scene, the wide windows seat everyone', () => {
+  it('plates never overlap, everyone is inside the scene, the biggest scale seats everyone', () => {
     for (const scene of scenes) {
       const art = box(scene);
       const spots = fireSpots(many, art, scene, { grand: true });
@@ -526,7 +530,8 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
           expect(crowded(a, b, gap)).toBe(false);
         });
       });
-      expect(spots.length).toBeGreaterThanOrEqual(scene.W >= 275 ? MAX_AT_FIRE : 3);
+      // Plates are reserved at their full width: the grand hearth's close seats seat everyone from a scale of 6, fewer below it.
+      expect(spots.length).toBeGreaterThanOrEqual(scene.s >= 6 ? MAX_AT_FIRE : 1);
     }
   });
 
@@ -558,5 +563,26 @@ describe('the ring round the grand hearth (level 2 and up)', () => {
     expect(
       plain.every((p) => FIRE_SEATS.some((s) => s.x + art.x === p.x && s.y + art.y === p.y)),
     ).toBe(true);
+  });
+});
+
+describe('the cluster round the fire is centred', () => {
+  const art = { x: 13, y: 26 };
+  const seated = (n: number) =>
+    fireSpots(restingOf(creatures, visitOf(creatures)).slice(0, n), art, {
+      W: 412 / 5,
+      H: 300,
+      s: 5,
+      top: 4,
+    });
+
+  it('two creatures stand either side of the fire, not front and right', () => {
+    const centres = seated(2).map((spot) => spot.x + 8);
+    expect(centres).toHaveLength(2);
+    expect((centres[0] ?? 0) + (centres[1] ?? 0)).toBe(2 * (art.x + 28));
+  });
+
+  it('one stands at the front, in the middle', () => {
+    expect((seated(1)[0]?.x ?? 0) + 8).toBe(art.x + 28);
   });
 });

@@ -22,7 +22,7 @@ import type { VisitorFeed } from './VisitorPanels';
 import { SchoolCanvas } from './SchoolCanvas';
 import type { SchoolFeed } from './school-feed';
 import { isSchoolHere, studentIds } from './school-view';
-import { commonsOf, levelOf } from './commons-view';
+import { commonsOf, levelOf, placeOf as commonsPlaceOf } from './commons-view';
 import { PinnedAct } from './PinnedAct';
 import { PlaceScene, SCENE_ART } from './PlaceScene';
 import { PlaceRow, PlacesList } from './PlacesList';
@@ -32,7 +32,7 @@ import { ValleyMap } from './ValleyMap';
 import { Glyph } from './parts';
 import { placeBubbles, placeStates, type PlaceInput } from './place-state';
 import { castFor, hasScene, type CastExtra } from './place-cast';
-import { artSize, placeScale, placeSceneDraw } from './place-scene';
+import { artSize, soonScale, placeSceneDraw } from './place-scene';
 import type { TrayInput } from './tray-state';
 import {
   trayFor,
@@ -63,6 +63,9 @@ export function placesLabel(waiting: number): string {
   return waiting === 0 ? 'Places' : `Places, ${String(waiting)} waiting`;
 }
 
+/** The places whose page is a canvas with its own error line, with the valley's systems on. */
+const CANVAS_PLACES: readonly string[] = ['paddock', 'forge', 'signpost', 'fair'];
+
 export function ValleyFrame({
   view,
   creatures,
@@ -87,6 +90,7 @@ export function ValleyFrame({
   onLeave,
   onBook,
   notices,
+  errorNotice,
   away,
   settings,
   sceneless = NO_PLACES,
@@ -137,6 +141,8 @@ export function ValleyFrame({
   onBook: (book: 'journal' | 'stats' | 'house') => void;
   /** Errors, notes, the wipe notice and the level-reset card, over the valley as over the tab pages. */
   notices: ComponentChildren;
+  /** The server's last error as a line under the notices; left out while a canvas place is open (it shows the error in its own `.pc-error`). */
+  errorNotice?: ComponentChildren;
   /** The "While you were away" paper, over the map: the game passes null (the welcome-back Gazette, `gazette/WelcomeBack`, is a sheet of its own); the workbench demo still shows the paper here. */
   away: ComponentChildren;
   /** The Settings page when it is open (it takes the screen; the rest stays mounted under it); else null. */
@@ -240,10 +246,21 @@ export function ValleyFrame({
       {children}
     </>
   );
+  // A canvas place shows the error in its own line (`.pc-error`): the frame's copy would show it twice.
+  const canvasOpen =
+    visit !== null &&
+    ((view.kind === 'soon' && view.place === 'bonfire') ||
+      marketPage ||
+      visitorPage ||
+      schoolPage ||
+      (view.kind === 'place' && CANVAS_PLACES.includes(view.place)));
   const settingsOpen = settings !== null && settings !== false;
   return (
     <div class="vy-frame" data-view={view.kind} data-place={place?.id ?? 'valley'}>
-      <div class="vy-notices">{notices}</div>
+      <div class="vy-notices">
+        {notices}
+        {canvasOpen ? null : errorNotice}
+      </div>
       {settingsOpen && <div class="vy-page">{settings}</div>}
       <div class="vy-body" hidden={settingsOpen}>
         {view.kind === 'valley' && (
@@ -262,6 +279,8 @@ export function ValleyFrame({
                 look={{
                   ...DEFAULT_LOOK,
                   bonfireLevel,
+                  // The Forge's project is building: the map shows the Forge under construction in its place.
+                  forgeBuilding: commonsPlaceOf(commonsOf(visit), 'forge')?.state === 'building',
                   // His stall follows the server (open while he is here, shuttered while he is away); the default until it has said.
                   visitorHere: visitorView === null ? DEFAULT_LOOK.visitorHere : visitorView.here,
                 }}
@@ -309,6 +328,7 @@ export function ValleyFrame({
                 onOpen('paddock');
               }}
               level={bonfireLevel}
+              error={error}
               {...(tagState === undefined ? {} : { tagState })}
               {...(commons === undefined ? {} : { commons, acorns, busy })}
               {...(commonsStart === undefined ? {} : { start: commonsStart })}
@@ -323,6 +343,7 @@ export function ValleyFrame({
               acorns={acorns}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={market}
               {...(commons === undefined ? {} : { commons })}
               trayInput={tray}
@@ -347,6 +368,7 @@ export function ValleyFrame({
               purse={visitor.purse}
               busy={busy}
               error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               actions={visitor.actions}
               {...(visitor.start === undefined ? {} : { start: visitor.start })}
               onOpenPaddock={() => {
@@ -369,6 +391,8 @@ export function ValleyFrame({
               zone={school.zone}
               actions={school.actions}
               trayInput={tray}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               onOpenPaddock={() => {
                 onOpen('paddock');
               }}
@@ -387,7 +411,7 @@ export function ValleyFrame({
                 id={view.place}
                 label={placeLabel(view.place)}
                 draw={placeSceneDraw(SOON_ART[view.place])}
-                scaleFor={(width, height) => placeScale(width, height, SOON_ART[view.place])}
+                scaleFor={(width, height) => soonScale(width, height, SOON_ART[view.place])}
                 onLeave={onLeave}
                 act={<PinnedAct calm={soonLine(view.place)} />}
               />

@@ -200,7 +200,7 @@
 }
 
 .find-option.on label {
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
+  box-shadow: var(--ring-picked);
 }
 
 .find-option input:focus-visible + label {
@@ -254,11 +254,6 @@
   gap: 0.375rem;
 }
 
-.find-rec {
-  flex: none;
-  color: var(--gold);
-}
-
 .find-answered {
   margin: 0;
 }
@@ -306,6 +301,7 @@
   the first.
 */
 .book-entry {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -329,23 +325,30 @@
   box-shadow: none;
 }
 
-.book-entry.in-use {
-  background: rgb(var(--gold-rgb) / 10%);
-  box-shadow: inset 0.1875rem 0 0 var(--gold);
-}
-
 .book-entry.blocked {
   opacity: 0.6;
 }
 
+/* The pixel check (`ui/CheckMark`) beside words, level with them. */
+.check-mark {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* The tick sits inside the row, in line with the slot number, not in the row's corner. */
+.book-slot-mark .in-use-mark {
+  position: static;
+  display: inline-grid;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
+/* "Slot 1": plain text beside the tick (the tick is the in-use mark, `ui/InUseMark`). */
 .book-slot-mark {
   flex: none;
-  padding: 0.125rem 0.5rem;
-  background: var(--ink);
-  color: var(--gold);
+  color: var(--haze);
   font-size: var(--fs-small);
   line-height: 1.2;
-  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .book-use {

@@ -56,6 +56,8 @@ export interface StatsV2 {
 /** The v2 part of a creature, as the page reads it. */
 export interface CreatureV2 {
   knack: string | null;
+  /** The creature has fought this weekend: its Knack is locked (known up front; the server still refuses a save). */
+  knackLocked: boolean;
   knownKnacks: KnackView[];
   talentsV2: CreatureTalentsV2;
   statsV2: StatsV2;
@@ -100,14 +102,15 @@ const isStatsV2 = (value: unknown): value is StatsV2 =>
   ['hp', 'atk', 'spd', 'armour', 'critChanceBp', 'critMultBp'].every((k) => isInt(value[k]));
 
 /**
- * Whether a creature object of the state carries the v2 fields right: all four (flag on) or none (flag off).
+ * Whether a creature object of the state carries the v2 fields right: all five (flag on) or none (flag off).
  * Anything between is a server we cannot read, so the whole state is refused like any odd shape.
  */
 export function isCreatureV2Part(value: Record<string, unknown>): boolean {
-  const keys = ['knack', 'knownKnacks', 'talentsV2', 'statsV2'];
+  const keys = ['knack', 'knackLocked', 'knownKnacks', 'talentsV2', 'statsV2'];
   if (keys.every((k) => value[k] === undefined)) return true;
   return (
     isNullableStr(value['knack']) &&
+    isBool(value['knackLocked']) &&
     isArrayOf(value['knownKnacks'], isKnack) &&
     isTalentsV2(value['talentsV2']) &&
     isStatsV2(value['statsV2'])
@@ -118,6 +121,7 @@ export function isCreatureV2Part(value: Record<string, unknown>): boolean {
 export function creatureV2(creature: Creature): CreatureV2 | null {
   if (
     creature.knack === undefined ||
+    creature.knackLocked === undefined ||
     creature.knownKnacks === undefined ||
     creature.talentsV2 === undefined ||
     creature.statsV2 === undefined
@@ -126,6 +130,7 @@ export function creatureV2(creature: Creature): CreatureV2 | null {
   }
   return {
     knack: creature.knack,
+    knackLocked: creature.knackLocked,
     knownKnacks: creature.knownKnacks,
     talentsV2: creature.talentsV2,
     statsV2: creature.statsV2,

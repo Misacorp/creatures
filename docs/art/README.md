@@ -32,6 +32,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Cave as a place](#valley-cave-canvas) | draft | 9 | 2026-11-20 (combat session; Misa agreed to direction C on the Cave concepts page): the daily dungeon becomes a valley canvas place where today's map is the scene. The room icons and name plates are drawn on a cave backdrop, the team stands on its room, and tapping the cave mouth starts a run. Needs cave floor and wall tiles that fill every window edge, the same darker for the Undercroft, and a cave mouth. |
 | [Fairground: the grandstand and props](#valley-fairground-props) | draft | 9 | 2026-11-20: for the Fairground canvas (direction A, each game is a stall you tap): a grandstand strip of tiered benches with a small crowd that tiles sideways, the tent with its flaps closed for the locked state, a rules board, gold, silver and bronze rosettes that hang on the tent (light and airy), and optional loungers on the grass. Glow style of valley-glow-camp, day and night, no text on signs. |
 | [Fairground: the stalls](#valley-fairground-stalls) | draft | 6 | 2026-11-20 (valley session): Misa picked direction A for the Fairground canvas: each game is a stall you tap and your creature stands at its stall. Glow style of the camp fairground tent (striped red-and-cream canvas, pennants, lanterns), night and day, no text on signs. |
+| [The Forge, being built](#valley-forge-building) | draft | 1 | 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction. |
 | [The sealed gear crate](#valley-forge-crate) | draft | 9 | 2026-11-14 (via the valley session): collecting gear should be a "big moment": common pieces come home on their own; rare and epic pieces wait in a sealed crate inside the Forge until the player opens it; opening reveals them one by one, best last. |
 | [The Forge, inside](#valley-forge-interior) | draft | 27 | 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop." |
 | [The camp's other places, glow style](#valley-glow-camp) | draft | 6 | 2026-11-03: the valley prototype's remaining places (arena, fairground, road, chest, lectern, paddock) in the liked glow style, day and night. |
@@ -43,10 +44,12 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Paddock, level by level](#valley-levels-paddock) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." The Paddock gets a taller canvas (64x64) so its barn can grow. |
 | [The School, level by level](#valley-levels-school) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate. Think the school for example. Its bell could be just on the side of the building until a bell tower replaces it in later levels. If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." |
 | [The Signpost at the five valley levels, and the Market](#valley-levels-signpost) | draft | 6 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." Earlier (2026-11-05): the road is short and heads right from the post, and every sign has its full ink outline. |
+| [Market: dressing](#valley-market-dressing) | draft | 9 | 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene. |
 | [Valley places: night glow](#valley-night) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [Place props](#valley-place-props) | draft | 4 | 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign. |
 | [Valley places: posters](#valley-posters) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [The School's visiting teacher](#valley-school) | draft | 4 | 2026-11-03 (via the valley session, Misa's round 22 decision): show the visiting teacher with no banner: the bell swings, a lectern at the door, a bench of students, a teacher prop. |
+| [Shared marks: ground, empty spots, shadows](#valley-shared-marks) | draft | 15 | 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places. |
 | [Valley sky, day and night](#valley-sky) | draft | 2 | 2026-11-03 (Q50, via the valley session): place screens drop the poster; Misa likes "the added depth of having a sky in the background ... We'd just need the proper sky images. Eventually the sky backdrop could vary based on location." |
 | [Valley building levels: the shared materials](#valley-tiers) | draft | 5 | 2026-11-09 (Misa): buildings get better level by level and may change material; the same level shares a motif across buildings, like a new town hall look. |
 | [Void, a raid boss, three foes and two floor bosses](#void-foes) | draft | 6 | 2026-10-31: a Void raid boss, dungeon foes and dungeon bosses. |
@@ -847,6 +850,26 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `prize-stall` | free |  | draft | The Prize Stall: a gift stall with a pink bow, ribbons, wrapped prizes on two shelves and a brass bell. |
 | `prize-stall-shuttered` | free |  | draft | The Prize Stall shuttered: plank shutters and a hanging closed tag (a dark padlock, no text). |
 
+<a id="valley-forge-building"></a>
+
+## The Forge, being built
+
+![The Forge, being built](valley-forge-building.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction.
+- **Source:** `apps/activity/src/sprites/concepts/valley-forge-building.ts` (draw it with `pnpm art valley-forge-building`)
+- **Sheet of:** `9453e830cdff`
+- Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
+- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
+- The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
+- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).
+- Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `forge-building` | free |  | draft | The forge half built, 56x60, base row 51: a cold stone hearth with its mouth open and a little ash, a chimney stump rising ragged, a partial wall stepped up on the right, timber scaffolding with rope lashings round it, a stack of cut stones and a plank at its foot. Variations: B-new-wing is the finished level 1 forge with a scaffolded new wing on the right (an upgrade); C-wrapped is the frame wrapped in canvas sheets tied with rope, the chimney top peeking out. Each variant has a `-day` version. Pick: A, because it reads as a forge in the making at 1x without needing the old look to compare with; B suits an upgrade but is busier and its wing is only 10 px wide; C reads as a tent. |
+
 <a id="valley-forge-crate"></a>
 
 ## The sealed gear crate
@@ -1153,6 +1176,35 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `road-5` | free |  | draft | Signpost level 5, Crystal: a waystone, a stone pillar on stepped stone with gold bands, a gold collar and a glowing valley crystal on top (it lights the crossroads in teal and glows by day too), gold-trimmed teal arrows and a paved spur. |
 | `market-1` | free |  | draft | Market level 1, not built yet: the spot staked out and begun. The post with the big shard sign (the landmark) already stands and keeps glowing by day; a bare counter frame with a few planks laid and a rolled-up awning on the beam, a crate, stacked planks, a sack and stakes with string. |
 
+<a id="valley-market-dressing"></a>
+
+## Market: dressing
+
+![Market: dressing](valley-market-dressing.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene.
+- **Source:** `apps/activity/src/sprites/concepts/valley-market-dressing.ts` (draw it with `pnpm art valley-market-dressing`)
+- **Sheet of:** `22aa52304c45`
+- Quiet, non-clickable decoration to fill the field round the Market stall (valley-glow/market, 60x48, its counter standing on row 41). Same glow look as the stall: ink outline, the stall's wood and teal, night is the main palette and alts.day recolours the same pixels. Drawn quieter than a clickable prop: duller fills, no glints, no bright edge on the lids. At most 16 colours each.
+- Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
+- Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
+- Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
+- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.
+- By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `crate-stack` | free |  | draft | Crate stack, 24x20, base row 18: two crates side by side, one on top, a loose plank leaning on the front. |
+| `barrel-pair` | free |  | draft | Barrel pair, 20x18, base row 16: a tall barrel and a shorter one with a rope coil on its lid. |
+| `sack-pile` | free |  | draft | Sack pile, 20x12, base row 10: three tied sacks, two below and one on top. |
+| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable. |
+| `bunting-posts` | free |  | draft | Bunting posts, 64x24, base row 22: two thin posts (x 0 and x 32, gold-capped) with a rope string sagging between them and pennants in the valley's teal, cream, pink and gold. Tiles sideways: the string leaves the right edge at the post height and joins the next strip's post. The `seam` row shows the join (halves swapped). |
+| `lamp-post` | free |  | draft | Lamp post, 24x32, base row 27: an iron post and a lantern with a warm stepped pool of light on the grass round its foot (rows 26 to 31). By day the lantern is unlit and the pool is slightly lighter grass. |
+| `flower-tub` | free |  | draft | Flower tub, 12x12, base row 10: a half barrel of pink, gold and cream flowers. |
+| `market-ground` | free |  | draft | Market ground, 96x28: a trodden market square with an organic dithered edge, two faint cart ruts, pebbles and straw wisps. Lies flat on the grass under the stall and its props. |
+| `layout-preview` | free |  | draft | Suggested layout, 128x64: the stall with the dressing round it (positions in the set notes). A preview only: its colours are reduced to 16 so some tones merge. |
+
 <a id="valley-night"></a>
 
 ## Valley places: night glow
@@ -1251,6 +1303,42 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `school-lectern` | free |  | draft | A small lectern for the yard, 22x17: an open book on a slanted board, a short post and a flared foot; the teacher stands to its left. Foot point (10, 15). The camp lectern stays for places where a big desk fits. |
 | `school-bell` | free |  | draft | The School's bell at rest, 6x6 over the cupola opening at (27, 7) on the School sprite; `left` and `right` are the two swung frames. |
 | `teacher-cap` | free |  | draft | The teacher's mortarboard with a gold tassel, 16x8, worn over the head top of a 16x16 creature (top row two rows above the head top). Light blue rim on the board's top edge and a lighter underside line and band keep it readable on dark ground. Variants: worn by Splashet, Sproutle and Zipmouse (small head: the cap sits one row lower and drops the cap's under row (row 4, the cap band under the board) so the ears show above the board). |
+
+<a id="valley-shared-marks"></a>
+
+## Shared marks: ground, empty spots, shadows
+
+![Shared marks: ground, empty spots, shadows](valley-shared-marks.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places.
+- **Source:** `apps/activity/src/sprites/concepts/valley-shared-marks.ts` (draw it with `pnpm art valley-shared-marks`)
+- **Sheet of:** `ecdaaba9cbf5`
+- Why: the builders' corner stood on a hard-edged dirt square, empty spots (School "Seat", Forge "New anvil", Market "Broker"/"Helper", House "Big floor") were dashed CSS boxes over the pixel art, and creatures on grass had no ground contact.
+- All pieces are `free` art with no outline, valley glow look: the night palette is the main one, `alts.day` recolours the same pixels. The backdrop is the valley grass (night recolour, `alts.day` the normal tile), as in `valley-glow`.
+- Work-site ground (48x20, 80x28, 112x36): trodden dirt with wood chips and pebbles and a dithered, lumpy edge (solid core, then a checker of dark dirt, then a sparse fringe, a few grass tufts) with no straight sides or corners, like the hearth ring and the school yard. Draw it on the grass under the work site, centred on the site; props and creatures stand on it. By night a dark dirt, by day the school yard's tan.
+- Empty-spot markers (`spot-creature` 20x20, `spot-seat` 20x10, `spot-anvil` 24x20): a dotted chalk ring on the ground, with a faint ghost of a small round creature (creature), a faint flat cushion (seat) or a chalk outline of an anvil (anvil). Draw the marker where the creature or anvil would stand: for `spot-creature` the ring is the bottom 8 rows, so the creature's feet row goes on the ring centre (about y 15 in the sprite), centred on x. Show `hover` (a brighter, gold-tinted ring) while the pointer is over it or on tap; `hover-day` is the same for the day palette. Nothing is clickable in the art: the code puts a transparent hit area over the marker. They are meant to be quiet; no text, no box.
+- Shadows (`shadow-s` 12x3, `shadow-m` 16x4, `shadow-l` 24x5): a dithered dark oval, a solid core, a checker of two tones and a checker edge, never a solid black blob. Draw it under a creature, centred on x under the sprite's bottom row, one row below the feet (the shadow's top row is the row under the feet row), before the creature. Size by creature size (16x16 uses `shadow-m`, small ones `shadow-s`, bosses and 24 px sprites `shadow-l`). By day a darker grass tone, by night a near-black teal; both are meant to sit on the valley grass only.
+- Variations of `spot-creature`: A (main) a dotted ring with a faint round ghost standing in it; B a hollow stool or cushion with the ghost sitting on it; C only a dotted ring with a "+" of four pairs of pixels. Pick: A, because the ghost says "a creature goes here" at 1x without any explanation, the ring grounds it like the shadows and ground, and B and C need a second glance (B reads as furniture, C as a map marker).
+- Furniture-slot marks (housing; they replace the CSS pixel "+" on an empty furniture spot): the same dotted chalk as the spot marks, quiet, no text, no box. `slot-floor` (ground spots: floor, rug, yard, poolside, porch, water, fence) is three slices, `slot-floor-left`, `slot-floor-mid` and `slot-floor-right`, 4x8 each, and `slot-floor-20` and `slot-floor-64` are previews composed from them in code. `slot-wall` (wall, window and ceiling spots) is one 20x16 piece. Each has `hover` and `hover-day` (gold ring, while the pointer is over it or on tap) and `alts.day`. How code uses them: draw the floor mark three-slice stretched to the spot's width w (left, as many mid tiles as fit, right; widths are multiples of 4, round up), its bottom row (row 7, the baseline) on the floor line; draw the wall mark centred on the spot's x with its top at the spot's y; put a transparent hit area over the mark, and show `hover` while the pointer is over it or it is tapped. Housing's own light tint (house-light `tintSprite`) may be applied over the night palette indoors.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `worksite-ground-s` | free |  | draft | Work-site ground, 48x20: trodden dirt with a few wood chips and pebbles and a dithered organic edge into the grass. Centred under a small work site (an anvil, a stall). Night dark dirt, day tan. |
+| `worksite-ground-m` | free |  | draft | Work-site ground, 80x28: the same dirt for a medium work site (the builders' corner). Centred under the site. |
+| `worksite-ground-l` | free |  | draft | Work-site ground, 112x36: the same dirt for a large work site (a forge yard, a market plot). Centred under the site. |
+| `spot-creature` | free |  | draft | Empty creature spot, 20x20: a dotted chalk ring on the ground with a faint ghost of a small round creature standing in it; the ring is the bottom 8 rows, feet row at about y 15, centred on x. `hover` is the gold-tinted ring (`hover-day` for the day palette). Variations: A (main) ring with ghost; B a hollow stool or cushion with the ghost on it; C the dotted ring with a "+" of four pixel pairs. Pick: A, because the ghost says "a creature goes here" at 1x and the ring matches the shadows and ground; B reads as furniture and C as a map marker. |
+| `spot-seat` | free |  | draft | Empty bench seat, 20x10: the chalk ring flattened, with a faint cushion. Centred on the seat point; the creature's feet row goes on the ring centre (y 4 or 5). `hover` and `hover-day` are the gold-tinted versions. |
+| `spot-anvil` | free |  | draft | Empty anvil spot, 24x20: a faint chalk outline of an anvil (horn to the left) on the floor with a dotted ring of dust under it, for an anvil not yet bought. Centred on the anvil's place; the ring is the floor line (about y 16). `hover` and `hover-day` are the gold-tinted versions. |
+| `slot-floor-left` | free |  | draft | Floor slot mark, left slice, 4x8: the left corner brackets and the start of the dotted baseline (row 7). Stretch with `slot-floor-mid` and `slot-floor-right`. |
+| `slot-floor-mid` | free |  | draft | Floor slot mark, repeatable middle tile, 4x8: only the dotted baseline (row 7). Repeat it across the spot. |
+| `slot-floor-right` | free |  | draft | Floor slot mark, right slice, 4x8: the right corner brackets and the end of the baseline. |
+| `slot-floor-20` | free |  | draft | Floor slot mark preview, 20x8 (left + 3 mid + right), for a small floor or yard spot. Variations: A (main) corner brackets with a dotted baseline; B a faint dotted chalk rectangle all round; C an "X" floor tape at the centre only. Pick: A, because it says "put something on this footprint" and stretches to any width, B looks like a box (the thing we are replacing) and C hides how wide the spot is. |
+| `slot-floor-64` | free |  | draft | Floor slot mark preview, 64x8 (left + 14 mid + right), for a large floor spot or a rug. |
+| `slot-wall` | free |  | draft | Wall slot mark, 20x16: a chalk nail with a faint dotted frame hanging from it, for wall, window and ceiling spots. One size; centre it on the spot's x, top at the spot's y. |
+| `shadow-s` | free |  | draft | Creature shadow, 12x3, for small creatures: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-m` | free |  | draft | Creature shadow, 16x4, for a 16x16 creature: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-l` | free |  | draft | Creature shadow, 24x5, for large sprites: draw centred under the sprite's bottom row, one row below the feet. |
 
 <a id="valley-sky"></a>
 

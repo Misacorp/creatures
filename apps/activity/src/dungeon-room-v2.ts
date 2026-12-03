@@ -52,6 +52,7 @@ export function roomFightV2(
         talents: [],
         maxHp,
         startHp: Math.min(maxHp, room.hpStart[r.id] ?? maxHp),
+        ...(r.shiny === true ? { shiny: true } : {}),
       };
     });
   return {

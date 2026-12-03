@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import { ItemCorners, ItemSprite } from '../../GearArt';
 import { Drawer } from '../../ui/Drawer';
 import { Slot, SlotRow } from '../../ui/Slot';
+import { SlotTile, SlotTileRow } from '../../ui/SlotTile';
+import { GameIcon } from '../../ui/GameIcon';
 import { TalentInSlot } from '../../creature-page/PageSlots';
 import { talentView } from '../../creature-card-sample';
 import { bool, num, str } from '../props';
@@ -246,7 +248,6 @@ function DrawerDemo({ p }: { p: Props }) {
 const drawer: Entry = {
   name: 'Drawer',
   file: 'apps/activity/src/ui/Drawer.tsx',
-  covers: ['CloseGlyph'],
   group: 'Popovers',
   description:
     'A bottom drawer: a sheet that slides up over a backdrop that dims the app. It closes by a tap on the backdrop, a tap or pull down on the drag handle, Escape or the close button; the focus moves in, Tab stays inside, and closing gives the focus back to the slot that opened it. The heading, an optional toolbar and footer stay put while the body scrolls. It holds the item picker and the Talent Book.',
@@ -270,4 +271,60 @@ const drawer: Entry = {
   render: (p) => <DrawerDemo key={`${String(bool(p, 'open'))}`} p={p} />,
 };
 
-export const slotDrawerEntries: readonly Entry[] = [slot, drawer];
+const slotTile: Entry = {
+  name: 'SlotTile',
+  file: 'apps/activity/src/ui/SlotTile.tsx',
+  group: 'Slots',
+  description:
+    "One slot as a tile with an icon (taste CG03, `SLOT_SHAPE` B; the default A keeps the Knack as a card, gear as rows and talents as chips): the same tile for the Knack, a gear slot and a talent. Filled it holds its icon with its name under it; empty it is a dashed tile with a plus; locked it is a padlock over the level it opens at. A tappable tile is a button; on the creature page a tap shows what it is in the game's popover, with Change under it. SlotTileRow is the row they stand in.",
+  covers: ['SlotTileRow'],
+  controls: {
+    state: { kind: 'select', options: [...STATES, 'row'] },
+    golden: { kind: 'toggle' },
+    tappable: { kind: 'toggle' },
+  },
+  defaults: { state: 'filled', golden: false, tappable: true },
+  presets: [
+    { name: 'Filled, empty and locked side by side', props: { state: 'row' } },
+    { name: 'Filled, golden', props: { golden: true } },
+    { name: 'Empty', props: { state: 'empty' } },
+    { name: 'Locked', props: { state: 'locked' } },
+    { name: 'Filled, not tappable', props: { tappable: false } },
+  ],
+  render: (p) => {
+    const tap = bool(p, 'tappable') ? NOTHING : undefined;
+    const icon = <GameIcon icon={{ kind: 'glyph', id: 'sparkle' }} scale={4} />;
+    const filled = (
+      <SlotTile
+        state="filled"
+        label="Talent: Opportunist"
+        caption="Opportunist"
+        golden={bool(p, 'golden')}
+        onClick={tap}
+      >
+        {icon}
+      </SlotTile>
+    );
+    const empty = <SlotTile state="empty" label="Talent: empty" caption="Talent" onClick={tap} />;
+    const locked = (
+      <SlotTile state="locked" label="Talent: opens at level 20" caption="Talent" opensAt={20} />
+    );
+    const state = str(p, 'state');
+    return (
+      <SlotTileRow
+        label="Talents"
+        tiles={
+          state === 'empty'
+            ? [empty]
+            : state === 'locked'
+              ? [locked]
+              : state === 'row'
+                ? [filled, empty, locked]
+                : [filled]
+        }
+      />
+    );
+  },
+};
+
+export const slotDrawerEntries: readonly Entry[] = [slot, drawer, slotTile];

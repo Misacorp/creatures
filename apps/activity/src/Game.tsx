@@ -124,7 +124,7 @@ import { sayText, shardCount } from './resource-count';
 import { SayLine } from './ui/CountBadge';
 import type { ForgeActions } from './valley/ForgeAnvils';
 import { KIT_INFO } from './valley/signpost-view';
-import { trayStates } from './valley/tray-state';
+import { trayStates, type TrayInput } from './valley/tray-state';
 import { placeOf, type PlaceId } from './valley/valley-art';
 import {
   PLACE_TAB,
@@ -727,6 +727,31 @@ export function Game({
     setHomeAt('house');
     goTo('home');
   };
+  // What the creature tray of the House's rooms reads (who is away, at work or posted somewhere).
+  const houseTrayInput = (): TrayInput => ({
+    trips: game.expeditions,
+    jobs: gear === null ? null : gear.jobs,
+    now: Date.now() + offset,
+    ...(valleySystems && systems !== null ? trayStates(systems) : {}),
+  });
+  // What the House place is given besides the game's data: the books of its left drawer, the shelf of keepsakes and what a creature's tags
+  // read. Built only where the House is drawn (the `housing` flag).
+  const houseBooks = () => ({
+    book: (page: 'journal' | 'stats') => (
+      <HomeBook
+        page={page}
+        creatures={game.creatures}
+        tripsFinished={game.slots.tripsFinished}
+        bare
+      />
+    ),
+    creatureState: {
+      loungerId: game.loungerId,
+      loungeXp: game.loungeXp,
+      serverFirsts: game.serverFirsts,
+    },
+    ...(keepsakesOf(systems).length === 0 ? {} : { keepsakes: <Keepsakes visit={systems} /> }),
+  });
   // "View" in a creature's popover (the valley's scenes): the creature's page, on the Creatures page of the paddock.
   useCreatureViewer(
     valleyOn
@@ -827,6 +852,20 @@ export function Game({
     },
   };
 
+  // The server's last error, apart from the other notices: a canvas place shows it once, in its own error line (`ValleyFrame`).
+  const errorNotice =
+    error === null ? null : (
+      <Alert
+        key={error}
+        level="alert"
+        onDismiss={() => {
+          setError(null);
+        }}
+      >
+        {error}
+      </Alert>
+    );
+
   const notices = (
     <>
       <WipeNotice key={devNonce} cancelled={game.cancelled} creatures={game.creatures} />
@@ -838,17 +877,6 @@ export function Game({
             void run(() => dismissLevelReset()).then(showState);
           }}
         />
-      )}
-      {error !== null && (
-        <Alert
-          key={error}
-          level="alert"
-          onDismiss={() => {
-            setError(null);
-          }}
-        >
-          {error}
-        </Alert>
       )}
       {notice !== null && (
         <Alert
@@ -960,22 +988,11 @@ export function Game({
             phase={phase}
             creatures={game.creatures}
             now={Date.now() + offset}
+            trayInput={houseTrayInput()}
             onSpent={() => {
               refreshState();
             }}
-            canvas={{
-              book: (page) => (
-                <HomeBook
-                  page={page}
-                  creatures={game.creatures}
-                  tripsFinished={game.slots.tripsFinished}
-                  bare
-                />
-              ),
-              ...(keepsakesOf(systems).length === 0
-                ? {}
-                : { keepsakes: <Keepsakes visit={systems} /> }),
-            }}
+            {...houseBooks()}
           />
         )}
       {tab === 'house' && housing && (
@@ -983,9 +1000,11 @@ export function Game({
           phase={phase}
           creatures={game.creatures}
           now={Date.now() + offset}
+          trayInput={houseTrayInput()}
           onSpent={() => {
             refreshState();
           }}
+          {...houseBooks()}
         />
       )}
       {tab === 'collection' &&
@@ -997,6 +1016,10 @@ export function Game({
             commons={commonsActions}
             acorns={game.balances.bait}
             studying={students}
+            error={error}
+            onDismissError={() => {
+              setError(null);
+            }}
             trayInput={{
               trips: game.expeditions,
               jobs: gear === null ? null : gear.jobs,
@@ -1313,6 +1336,7 @@ export function Game({
         onLeave={leavePlace}
         onBook={select}
         notices={notices}
+        errorNotice={errorNotice}
         away={null}
         settings={settingsPage}
       >

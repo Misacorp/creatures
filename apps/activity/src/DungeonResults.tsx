@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { LandmarkChip } from './ui/Tag';
+import { LandmarkChip, Tag } from './ui/Tag';
+import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
 import { LootList } from './LootList';
 import { DungeonTreasure } from './DungeonTreasure';
 import { glyphOrUnknown } from './glyphs';
@@ -59,6 +60,8 @@ interface Props {
    * rooms only, with no Map/Rooms toggle.
    */
   showMap?: boolean | undefined;
+  /** `RESULT_LAYOUT`: A, the gold card as it was; B, the shared `ResultCard`. */
+  layout?: ResultLayout | undefined;
 }
 
 /**
@@ -66,19 +69,56 @@ interface Props {
  * in plain words, the rewards (a badge for each kind earned: the Essence counts up, and the gear then pops
  * in), the route (the map, or the list of rooms it went through), the team with each creature's experience
  * and the keepsakes the run held. "Watch again" plays the run once more from the server's stored events.
- * All names are drawn as text.
+ * All names are drawn as text. The pieces stand apart so a place can put the title and the buttons where
+ * they belong: `ResultTitle`, `DungeonResultBody` (the summary down to the keepsakes) and `ResultActions`
+ * (Try again, the gold one, then Watch again); `DungeonResults` is the page's card.
  */
-export function DungeonResults({
+export function ResultTitle({ run }: { run: DungeonRunSummary }) {
+  return <span class={`result-title ${resultTone(run)}`}>{resultTitle(run)}</span>;
+}
+
+export function ResultActions({
+  canRetry,
+  busy,
+  onWatch,
+  onRetry,
+}: Pick<Props, 'canRetry' | 'busy' | 'onWatch' | 'onRetry'>) {
+  return (
+    <p class="button-row dungeon-result-buttons">
+      {canRetry && (
+        <button type="button" class="primary" disabled={busy} onClick={onRetry}>
+          Try again
+        </button>
+      )}
+      <button type="button" disabled={busy} onClick={onWatch}>
+        Watch again
+      </button>
+    </p>
+  );
+}
+
+export function DungeonResults(props: Props) {
+  const { run, busy, canRetry, onWatch, onRetry } = props;
+  return (
+    <RevealShell
+      id="dungeon-result-heading"
+      title={<ResultTitle run={run} />}
+      class="dungeon-result"
+      footer={<ResultActions canRetry={canRetry} busy={busy} onWatch={onWatch} onRetry={onRetry} />}
+    >
+      <DungeonResultBody {...props} />
+    </RevealShell>
+  );
+}
+
+export function DungeonResultBody({
   run,
   today,
   offset,
-  canRetry,
-  busy,
   error,
-  onWatch,
-  onRetry,
   initialView,
   showMap = true,
+  layout = RESULT_LAYOUT,
 }: Props) {
   const { rewards } = run;
   const empty = noRewards(rewards);
@@ -87,41 +127,14 @@ export function DungeonResults({
   const bonus = streakBonus(rewards);
   const counts: CountItem[] = [
     ...(rewards.bait > 0 ? [baitCount(rewards.bait, { entry: true })] : []),
-    ...(rewards.essence > 0
+    ...(rewards.essence > 0 && (layout === 'A' || done || frame.count > 0)
       ? [essenceCount(done ? rewards.essence : frame.count, { entry: true })]
       : []),
     ...partCountItems(rewards.parts),
     ...supplyCounts(droppedSupplies(rewards)),
   ];
-  return (
-    <RevealShell
-      id="dungeon-result-heading"
-      title={<span class={`result-title ${resultTone(run)}`}>{resultTitle(run)}</span>}
-      class="dungeon-result"
-      footer={
-        <p class="button-row dungeon-result-buttons">
-          <button type="button" disabled={busy} onClick={onWatch}>
-            Watch again
-          </button>
-          {canRetry && (
-            <button type="button" class="primary" disabled={busy} onClick={onRetry}>
-              Try again
-            </button>
-          )}
-        </p>
-      }
-    >
-      <p role="status" class="result-summary">
-        {resultSummary(run)}
-        {run.landmark && (
-          <>
-            {' '}
-            <LandmarkChip />
-          </>
-        )}
-      </p>
-
-      <h4>Rewards</h4>
+  const rewardBlocks = (big: boolean) => (
+    <>
       {empty ? (
         <div class="no-rewards">
           <span class="no-rewards-art" aria-hidden="true">
@@ -137,11 +150,11 @@ export function DungeonResults({
           source={rewards}
           prefix="Rewards"
           countsLabel={`${resourceName('bait')}, ${resourceName('essence')}, parts and supplies`}
-          counts={counts}
+          counts={big ? counts.map((item) => ({ ...item, size: 'big' as const })) : counts}
           pile={false}
         >
           <RevealLater done={done}>
-            <LootList loot={loot} counted label="Loot from the dungeon" />
+            <LootList loot={loot} counted scale={big ? 6 : 4} label="Loot from the dungeon" />
           </RevealLater>
         </RewardSummary>
       )}
@@ -171,6 +184,68 @@ export function DungeonResults({
           </section>
         </RevealLater>
       )}
+    </>
+  );
+  if (layout === 'B') {
+    // The room the run ended in: the last one fought (the floor boss when it fell).
+    const last = [...run.rooms].reverse().find((r) => r.played) ?? run.rooms[run.rooms.length - 1];
+    return (
+      <>
+        <ResultCard
+          hero={{
+            name: last?.foe.name ?? 'The Cave',
+            sprite: last === undefined ? undefined : bossArt(last.foe.id).sprite,
+            fell: last?.cleared ?? false,
+          }}
+          outcome={
+            <>
+              <Tag kind="badge" tone={resultTone(run)}>
+                {resultTitle(run)}
+              </Tag>
+              {run.landmark && (
+                <>
+                  {' '}
+                  <LandmarkChip />
+                </>
+              )}
+            </>
+          }
+          line={resultSummary(run)}
+          rewards={
+            empty && bonus === null && rewards.treasureLost === undefined
+              ? null
+              : rewardBlocks(true)
+          }
+          fold={{
+            title: 'Route',
+            children: (
+              <>
+                <RouteSection run={run} initialView={initialView ?? 'map'} showMap={showMap} />
+                <TeamBreakdown team={teamBreakdown(run)} recap={experienceRecap(run)} />
+                {run.keepsakes !== undefined && <RunKeepsakes keepsakes={run.keepsakes} />}
+              </>
+            ),
+          }}
+        />
+        <DungeonNext today={today} offset={offset} />
+        {error !== null && <Alert level="alert">{error}</Alert>}
+      </>
+    );
+  }
+  return (
+    <>
+      <p role="status" class="result-summary">
+        {resultSummary(run)}
+        {run.landmark && (
+          <>
+            {' '}
+            <LandmarkChip />
+          </>
+        )}
+      </p>
+
+      <h4>Rewards</h4>
+      {rewardBlocks(false)}
 
       <RouteSection run={run} initialView={initialView ?? 'map'} showMap={showMap} />
       <TeamBreakdown team={teamBreakdown(run)} recap={experienceRecap(run)} />
@@ -178,7 +253,7 @@ export function DungeonResults({
       <DungeonNext today={today} offset={offset} />
 
       {error !== null && <Alert level="alert">{error}</Alert>}
-    </RevealShell>
+    </>
   );
 }
 

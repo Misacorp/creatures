@@ -1,33 +1,39 @@
 /*
-  The house as a place's canvas (`housing/HousePlace` with `canvas`, `housing/VisitHouse` with `canvas`; the rule is "A place is a
+  The house as a place's canvas (`housing/HousePlace`, `housing/VisitHouse`; the rule is "A place is a
   canvas" in `docs/design/ux-patterns.md`). The cutaway (`HouseScene`, `canvas`) fills the stage and pans itself by drag like a map; the
   panels are the shared drawers (`valley/PlaceCanvas`), the collections' buttons (`.pc-tool`, `canvas.css`) are the Places flag's look (`.vy-hatch`)
   with the same name plate as every other clickable thing. Nothing here scrolls the page.
 */
 
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .hc-root) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* The root is the shared `.pc-host` (canvas.css): the column that fills the place's section. */
+
+/*
+  The Collection group's tab (the valley off): the page flows and the window scrolls, so the canvas is given a box as high as the
+  window leaves under the HUD and above the dock (a phone), or under the HUD and the living-room band beside the rail (a wide window).
+  The 15.5 rem there is what sits above the box: the HUD and the living-room band (about 14.75 rem together, measured: the box starts 236 px
+  down at 1366x768) and 0.75 rem under it. On a window shorter than about 49 rem the seven tools no longer fit one column in what is left,
+  so `CanvasTools` `overflow: 'more'` puts the last ones behind its More tool; the e2e scenario checks every tool stays inside the box.
+*/
+.nav-screen .house-place.pc-host {
+  height: calc(
+    100dvh - var(--discord-safe-area-inset-top, 0px) - var(--hud-h) - var(--dock-h) -
+      var(--dock-safe) - 2.5rem
+  );
+  min-height: 24rem;
 }
 
-.hc-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+@media (min-width: 60rem) {
+  .nav-screen .house-place.pc-host {
+    height: calc(100dvh - 15.5rem);
+  }
 }
 
-.hc-root > .drill-head {
+.house-visit > .drill-head {
   flex: none;
   padding: 0.5rem 0.75rem 0;
 }
 
-.hc-root.house-visit > * + * {
+.house-visit.pc-host > * + * {
   margin-top: 0;
 }
 
@@ -68,9 +74,10 @@
   flex: 1;
   min-height: 0;
   margin-inline: 0;
-  overflow-y: hidden;
+  overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .house-focus[data-canvas] .house-stage {
@@ -125,23 +132,6 @@
   z-index: 6;
 }
 
-/* A built part and a refusal: in the flow under the scene (never over it, so a room's head stays readable). */
-.hc-notes {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  background: var(--dusk);
-  box-shadow: inset 0 var(--px) 0 0 var(--ink);
-}
-
-/* The roof, walls and frame under the scene, in view and never scrolled away (like a place's shelf). */
-.hc-chips {
-  margin: 0;
-  padding: 0.5rem;
-  background: var(--dusk);
-  box-shadow: inset 0 var(--px) 0 0 var(--ink);
-}
-
 /* A visitor's one action under the scene. */
 .hc-visit .vy-act {
   position: static;
@@ -157,4 +147,144 @@
 /* A room's plate that does not fit the part of the room in view is left out (the room's name is still its button's). */
 .house-scene[data-canvas] .cv-plate[data-clipped] {
   visibility: hidden;
+}
+
+/* A phone's page over a visit: the visit's own Back is hidden behind it, so there is one Back on screen (the page's). */
+.house-visit:has(.pc-page) > .drill-head {
+  display: none;
+}
+
+/*
+  A target is at least 32 px each way (a tap target inside a picture, "A tap target inside another tap target" in `ux-patterns.md`;
+  the 44 px rule is for a control that stands on its own): a small spot or fixture grows around its centre, so the art stays put.
+  The mailbox's plate stands above it and the workbench's under it, so the two never meet; a room's plate that a fixture's plate covers is left out (`plate-nudge`).
+*/
+.house-focus[data-canvas] .house-spot,
+.house-scene[data-canvas] .house-fixture {
+  min-width: 32px;
+  min-height: 32px;
+  translate: calc(max(0px, 32px - var(--w)) / -2) calc(max(0px, 32px - var(--h)) / -2);
+}
+
+/* The mailbox's plate stands above it and the workbench's under it, so the two never meet; a room's plate that a fixture's plate covers is left out (`plate-nudge`). */
+.house-scene[data-canvas] .house-fixture[data-kind='mailbox'] .cv-plate {
+  top: auto;
+  bottom: 100%;
+}
+
+/*
+  A room in a canvas: the rest of the house goes on around it, dimmed (`RoomFocus` `HouseAround`: the real rooms next to it, the sky above
+  and the lawn under), so the stage is full. The room stands out of it, in the middle of the stage (clamped inside the house's edges).
+*/
+.house-focus[data-around] .house-focus-view {
+  position: relative;
+}
+
+.house-around {
+  position: absolute;
+  left: var(--pl, 0);
+  top: var(--pt, 0);
+  width: var(--hw);
+  height: var(--hh);
+  pointer-events: none;
+}
+
+.house-around-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--ink);
+  opacity: 0.5;
+}
+
+.house-focus[data-around] .house-stage {
+  position: absolute;
+  left: var(--rl, 0);
+  top: var(--rt, 0);
+  margin: 0;
+  z-index: 4;
+}
+
+/*
+  The pan hint on a cutaway is read against sky: a darker fade and a twice-size arrow (the shared hint is tuned for a dark map).
+  Wanted from the valley session: a `size` option on `ui/PanHint` so no place overrides it.
+*/
+.house-scene[data-canvas] .pan-hint {
+  --pan-hint-bg: rgb(5 8 24 / 0.85);
+}
+
+.house-scene[data-canvas] .pan-hint-edge::after {
+  scale: 2;
+}
+
+/* The whole height of the house is on show (the scale was picked for it): the stage's step of extra sky is not a pan. */
+.house-scene[data-fit='height'] > .house-view {
+  overflow-y: hidden;
+}
+
+/*
+  No outline box in an art scene: the chosen spot is told by its plate (shown while it is open), not by a gold box, and an empty spot's
+  dashed hover outline is gone. The shared spot marks (`valley-shared-marks/spot-*`) are rings for a creature, a seat or an anvil on the
+  ground; the house has no mark for a furniture slot on a wall, a ceiling or a floor, so the small "+" stays for an empty one.
+*/
+.house-focus[data-canvas] .house-spot[data-selected='true'],
+.house-focus[data-canvas] .house-spot[data-empty='true']:is(:hover, :focus-visible) {
+  outline: none;
+}
+
+/*
+  The mark of an empty furniture spot (`housing/house-marks`, the shared `valley-shared-marks` slot marks): drawn in the spot's box, its
+  rest look until the pointer is over the spot or the keyboard has it, then its hover look. The gold arrow stays the focus cue.
+*/
+.house-spot .slot-mark {
+  position: absolute;
+  /* A small spot grows to 32 px around its centre (the rule above): the mark is put back where the art is. */
+  left: calc(var(--mx, 0px) + max(0px, 32px - var(--w, 0px)) / 2);
+  top: calc(var(--my, 0px) + max(0px, 32px - var(--h, 0px)) / 2);
+  pointer-events: none;
+  line-height: 0;
+}
+
+.house-spot .slot-mark-hover {
+  display: none;
+}
+
+.house-spot:is(:hover, :focus-visible) .slot-mark-rest {
+  display: none;
+}
+
+.house-spot:is(:hover, :focus-visible) .slot-mark-hover {
+  display: block;
+}
+
+/* A room too wide for a phone's stage at scale 2 pans sideways inside its view, never up or down (`RoomFocus` `scrolls`). */
+.house-focus[data-scroll] > .house-focus-view {
+  overflow-x: auto;
+  overflow-y: hidden;
+  justify-content: flex-start;
+}
+
+/*
+  In a canvas the view holds one pan box: it clips the house (nothing moves up or down) and is as wide as the house when the room pans
+  sideways (`RoomFocus` `scrolls`), else as the view.
+*/
+.house-focus[data-around] .house-pan {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--pan-w, 100%);
+  align-self: stretch;
+  overflow: hidden;
+}
+
+/* A housemate asleep in your own house: only the picture (its bed's seat, a `SeatTarget`, is what is tapped). */
+.house-sleeper .house-lies {
+  display: block;
+  line-height: 0;
+}
+
+/* The creature in hand in the room's tray (picked, to be put to bed with the next tap on a bed): the one picked ring (`--ring-picked`, tokens.css). */
+.house-place .vy-mon.vy-mon-picked,
+.house-place .vy-mon.vy-mon-picked:is(:hover, :active) {
+  box-shadow: var(--ring-picked);
 }

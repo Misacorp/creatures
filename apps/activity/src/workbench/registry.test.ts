@@ -13,6 +13,7 @@ const sources = import.meta.glob<string>(
   [
     '../*.tsx',
     '../ui/*.tsx',
+    '../creature-page/*.tsx',
     '../sprites/*.tsx',
     '../stage/*.tsx',
     '../boss-anim/*.tsx',

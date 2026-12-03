@@ -71,3 +71,83 @@
   flex-wrap: wrap;
   overflow-x: visible;
 }
+
+/*
+  The strip as pips (a fight's order, `pips` on the strip): one small square per step, a boss step a red diamond, the current one gold and
+  larger, those that acted dimmed. Centred under the boss and the board; the label of the current step, or of the one tapped or hovered,
+  is the line under them. Each pip answers a tap in a 44 px box (`tap-44`), so on a phone they stand a box apart.
+*/
+.turn-pips {
+  display: grid;
+  gap: 0;
+  justify-items: center;
+  margin: 0.25rem 0;
+}
+
+.turn-pips .turn-strip.pips {
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.turn-pip {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* A mark with no frame (the shared button's box and bevel are off); the tap box is `tap-44`'s invisible ::before, so the row is one line tall. */
+.turn-pip:is(:hover, :active):not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+@media (max-width: 45rem), (pointer: coarse) {
+  .turn-pip {
+    width: 2.75rem;
+  }
+}
+
+.turn-pip > i {
+  display: block;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--haze);
+}
+
+.turn-pip.boss-step > i {
+  background: var(--bad);
+  rotate: 45deg;
+}
+
+.turn-pip.done > i {
+  opacity: 0.45;
+}
+
+.turn-pip.ko > i {
+  opacity: 0.3;
+}
+
+.turn-pip.current > i {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--gold);
+  box-shadow: var(--ring);
+}
+
+.turn-pip-label {
+  min-height: 1rem;
+  margin: 0;
+  color: var(--haze);
+  font-size: var(--fs-small);
+  text-align: center;
+}

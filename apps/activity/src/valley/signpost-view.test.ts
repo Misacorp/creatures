@@ -8,6 +8,9 @@ import {
   fitPreview,
   packLine,
   perDayText,
+  perTripRows,
+  perTripText,
+  SCOUT_ICON_NAMES,
   signpostSystemsLine,
 } from './signpost-view';
 import { trayBadge, trayStates } from './tray-state';
@@ -38,6 +41,26 @@ describe('the Signpost words', () => {
     expect(perDayText(0.04)).toBe('under 0.1');
     expect(perDayText(0.25)).toBe('0.3');
     expect(perDayText(50.6)).toBe('51');
+  });
+
+  it('what a full pack brings reads in whole numbers or "1 in N packs", never a decimal', () => {
+    expect(SCOUT_ICON_NAMES).toBe(false);
+    expect(perTripText(0)).toBe('none');
+    expect(perTripText(125)).toBe('125');
+    expect(perTripText(1.4)).toBe('1');
+    expect(perTripText(0.75)).toBe('1');
+    expect(perTripText(0.3)).toBe('1 in 3 packs');
+    expect(perTripText(0.001)).toBe('1 in 99 packs');
+    const rows = perTripRows(sampleSeat('s', 'tidepools', a.id, 24));
+    expect(rows.map((r) => r.label)).toEqual([
+      'Scrap',
+      'Shards',
+      'Creatures',
+      'Gear',
+      'Blueprints',
+      'Journal pages',
+    ]);
+    for (const r of rows) expect(r.value).not.toMatch(/\d\.\d|under/);
   });
 
   it('the destinations list the special and open ones first, the closed last', () => {

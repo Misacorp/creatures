@@ -1,25 +1,7 @@
 /*
   The Signpost as a canvas (`valley/SignpostCanvas.tsx`): the shell, drawers and targets are `canvas.css`'s (`pc-`, `cv-`). Only what the
-  Signpost adds is here: its root (the same column as the Forge's `fc-root`), the expedition map filling the view with its two collection
-  buttons, and the lists of its two drawers.
+  Signpost adds is here: the expedition map filling the view and the lists of its two drawers (the root column and the corner buttons are `canvas.css`'s).
 */
-.sg-root {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* The game's page wrapper (`Game.tsx`, `pages`) is a plain div between the frame's page and the canvas: it passes the height on. */
-.vy-page > div:not([hidden]):has(> .sg-root) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
 /* The map is the scene: it takes the room the scene would, and its own box pans (never the page). */
 .sg-map {
   position: relative;
@@ -34,11 +16,6 @@
   inset: 0;
   width: auto;
   height: auto;
-}
-
-/* The packs and the project board: two of the Places button's flags (`.vy-hatch`) in the map's top left, one under the other. */
-.sg-map .sg-map-tool-2 {
-  top: 5.25rem;
 }
 
 /* The lists of the drawers: the scouts at a place, and the packs of every seat. */

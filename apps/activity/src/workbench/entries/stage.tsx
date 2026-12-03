@@ -37,6 +37,11 @@ function dressed<T extends { worn?: string[] }>(row: readonly T[], on: boolean):
   });
 }
 
+/** The row with its first creature stored as shiny (the key a stored fight carries), when `shiny` is on. */
+function shinyFirst<T extends { shiny?: boolean }>(row: T[], on: boolean): T[] {
+  return on ? row.map((r, i) => (i === 0 ? { ...r, shiny: true } : r)) : row;
+}
+
 /** The sample raid fight: the finale of a party of nine, four rounds in (a fixture, not the API). */
 function sampleFight() {
   const snapshot = parseLiveSnapshot(liveMid);
@@ -137,6 +142,7 @@ const stage: Entry = {
     yourLane: { kind: 'number', min: 1, max: 15 },
     roundIntro: { kind: 'toggle' },
     gear: { kind: 'toggle' },
+    shiny: { kind: 'toggle' },
     track: { kind: 'select', options: TRACK_LOOKS },
   },
   defaults: {
@@ -149,6 +155,7 @@ const stage: Entry = {
     yourLane: 5,
     roundIntro: false,
     gear: false,
+    shiny: false,
     track: 'rows',
   },
   presets: [
@@ -181,6 +188,14 @@ const stage: Entry = {
         events: BIG_MID_FIGHT,
         gear: true,
       },
+    },
+    {
+      name: 'Raid, the first creature shiny',
+      props: { shiny: true },
+    },
+    {
+      name: 'Dungeon room, the first creature shiny',
+      props: { fight: 'Dungeon room', events: 8, shiny: true },
     },
     { name: 'Dungeon room 3, the end', props: { fight: 'Dungeon room', events: 200, room: 3 } },
     ...PATTERN_SCENARIOS.map((move) => ({
@@ -250,7 +265,7 @@ const stage: Entry = {
           hpMax={room.foe.hpMax}
           hpStart={room.foe.hpMax}
           rounds={roomMaxRounds(room.foe.id)}
-          row={dressed(stageRow(REPLAY), bool(p, 'gear'))}
+          row={shinyFirst(dressed(stageRow(REPLAY), bool(p, 'gear')), bool(p, 'shiny'))}
           mineIds={mineIds([])}
           names={room.names}
           events={room.events}
@@ -274,7 +289,7 @@ const stage: Entry = {
           hpMax={big.hpMax}
           hpStart={big.hpMax}
           rounds={raidMaxRounds('finale', big.boss.id)}
-          row={dressed(big.row, bool(p, 'gear'))}
+          row={shinyFirst(dressed(big.row, bool(p, 'gear')), bool(p, 'shiny'))}
           mineIds={big.mineIds}
           names={big.names}
           events={big.events}
@@ -293,7 +308,7 @@ const stage: Entry = {
         hpMax={fight.boss.hpMax}
         hpStart={fight.boss.hpStart}
         rounds={raidMaxRounds('phase1', fight.boss.id)}
-        row={dressed(fight.row, bool(p, 'gear'))}
+        row={shinyFirst(dressed(fight.row, bool(p, 'gear')), bool(p, 'shiny'))}
         mineIds={new Set(fight.row.filter((r) => r.owner === fight.you).map((r) => r.id))}
         names={fight.names}
         events={fight.events}

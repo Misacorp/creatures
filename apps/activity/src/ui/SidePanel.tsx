@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { CloseGlyph } from './Drawer';
+import { CloseButton } from './CloseButton';
 
 export interface SidePanelProps {
   /** The heading (an h3) and its id; absent: a bare panel, its content brings its own heading. */
@@ -55,11 +55,7 @@ export function SidePanel({
         >
           {title}
         </h3>
-        {onClose !== undefined && (
-          <button type="button" class="side-panel-close" aria-label="Close" onClick={onClose}>
-            <CloseGlyph />
-          </button>
-        )}
+        {onClose !== undefined && <CloseButton class="side-panel-close" onClick={onClose} />}
       </div>
       <div class="side-panel-body">{children}</div>
       {footer !== undefined && footer !== null && <div class="side-panel-foot">{footer}</div>}

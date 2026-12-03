@@ -30,6 +30,21 @@ describe('the tags and the labels', () => {
   });
 });
 
+describe('a creature with no level (a stored fight does not keep it)', () => {
+  const bare: CreatureInfo = {
+    name: 'Cindle',
+    species: 'cindle',
+    element: 'ember',
+    role: 'payoff',
+  };
+  it('leaves the level out of every label and of the facts', () => {
+    expect(creatureButtonLabel(bare)).toBe('Cindle. Shows its role and element.');
+    expect(ownedCreatureLabel({ ...bare, ownerName: 'Misa' })).toBe("Misa's Cindle");
+    expect(creatureFactRows(bare, 'Cindle').map((r) => r.label)).not.toContain('Level');
+    expect(creatureInfoOf(bare)).not.toHaveProperty('level');
+  });
+});
+
 describe('creatureInfoOf', () => {
   it('keeps exactly the five popover fields of a bigger creature record', () => {
     const unit = { ...info, id: 'u1', hp: 40, extra: { nested: true } };

@@ -2,11 +2,11 @@ import { content } from '@creatures/game';
 import type { GlossarySection, GlossaryView } from '@creatures/game';
 import { createContext, type ComponentChildren, type RefObject } from 'preact';
 import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { loungingText } from './creature-card-view';
+import { infoActivity, NameTags, tagSubjectOfInfo, type NameTagKind } from './CreatureHead';
 import { backLabel, creatureFactRows, shownWornItems, type CreatureInfo } from './creature-info';
-import { bossArt, shinyPalette } from './art';
+import { bossArt } from './art';
 import type { FoeInfo } from './foe-info';
-import { capitalize, getSpecies, speciesName } from './game';
+import { getSpecies, speciesName } from './game';
 import { glyphOrUnknown } from './glyphs';
 import { compactCount } from './number-format';
 import {
@@ -20,11 +20,22 @@ import {
 import { GearList } from './GearList';
 import { ElementChip } from './sprites/ElementChip';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
-import { ArmchairIcon } from './ui/ArmchairIcon';
 import { DataTable } from './ui/DataTable';
 import { Popover, PopoverBack, PopoverCard } from './ui/Popover';
 import { toggleActive, usePopoverNav } from './ui/popover-nav';
+import { CreatureFigure } from './ui/CreatureFigure';
+
+/** The tags of a creature in its popover: the card's, and the rarity too (its name is coloured, and colour is never the only cue). */
+const POPOVER_TAGS: readonly NameTagKind[] = [
+  'rarity',
+  'species',
+  'element',
+  'festival',
+  'shiny',
+  'first',
+  'honour',
+  'activity',
+];
 
 /** What the open popover is about: a glossary entry or ability, a small creature, or anything else. */
 type OpenPopover = { key: string; anchor: HTMLElement } & (
@@ -225,85 +236,41 @@ function CreaturePopover({
       key={`${face}:${entry?.title ?? ''}`}
       layer="page"
       anchor={() => open.anchor}
-      label={entry === undefined ? `${info.name}, level ${String(info.level)}` : entry.title}
+      label={
+        entry === undefined
+          ? `${info.name}${info.level === undefined ? '' : `, level ${String(info.level)}`}`
+          : entry.title
+      }
       onClose={onClose}
       nav={nav}
     >
       {entry === undefined ? (
         <PopoverCard
-          visual={
-            <Sprite
-              sprite={creatureSpriteOrFallback(info.species)}
-              scale={4}
-              {...(info.shiny === true && shinyPalette(info.species) !== undefined
-                ? { palette: shinyPalette(info.species) as Readonly<Record<string, string>> }
-                : {})}
-            />
-          }
+          visual={<CreatureFigure creature={info} scale={4} />}
           title={info.name}
           titleClass={rarity === undefined ? undefined : `rarity-name rarity-${rarity}`}
           beside={
-            <p class="tags pop-tags">
-              {rarity !== undefined && (
-                <button
-                  type="button"
-                  class={`gtag gtag-chip chip rarity-tag rarity-${rarity}`}
-                  onClick={() => {
-                    nav.open('rarity');
-                  }}
-                >
-                  {capitalize(rarity)}
-                </button>
-              )}
-              <ElementChip
-                as="button"
-                element={info.element}
-                role={info.role}
-                onOpen={(id) => {
-                  nav.open(id);
-                }}
-              />
-              {info.shiny === true && (
-                <button
-                  type="button"
-                  class="gtag gtag-chip chip badge shiny"
-                  onClick={() => {
-                    nav.open('shiny');
-                  }}
-                >
-                  Shiny
-                </button>
-              )}
-              {info.firstOnServer === true && (
-                <button
-                  type="button"
-                  class="gtag gtag-chip chip badge first"
-                  onClick={() => {
-                    nav.open('first-on-server');
-                  }}
-                >
-                  First on server
-                </button>
-              )}
-              {info.loungeXp !== undefined && (
-                <button
-                  type="button"
-                  class="gtag gtag-chip chip badge lounge"
-                  onClick={() => {
-                    nav.open('lounging');
-                  }}
-                >
-                  <ArmchairIcon />
-                  {loungingText(info.loungeXp)}
-                </button>
-              )}
-            </p>
+            <NameTags
+              class="tags pop-tags"
+              creature={tagSubjectOfInfo(info)}
+              firstOnServer={info.firstOnServer === true}
+              activity={infoActivity(info)}
+              include={POPOVER_TAGS}
+              open={nav.open}
+            />
           }
         >
           {/* The pixel font, as the creature page's tables: the popover's body font is for sentences. */}
           <DataTable class="pix" rows={creatureFactRows(info, speciesName(info.species))} />
           {info.effect !== undefined && <p class="pop-effect">{info.effect}</p>}
-          {worn.length > 0 && <GearList level={info.level} worn={worn} emptySlots={false} />}
+          {info.lines?.map((line) => (
+            <p key={line} class="pop-effect">
+              {line}
+            </p>
+          ))}
+          {worn.length > 0 && info.level !== undefined && (
+            <GearList level={info.level} worn={worn} emptySlots={false} />
+          )}
           {(view !== null || actions.length > 0) && (
             <div class="pop-actions">
               {view !== null && (

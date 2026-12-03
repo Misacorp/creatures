@@ -4,6 +4,22 @@ The shared combat engine, abilities, statuses, elements, the balance simulator, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
+
+ID: `2026-12-02-a-stored-fight-keeps-which-creatures` · Status: current · Amends: `2026-10-31-creatures-wear-their-gear-on-their`
+
+**Decision.** The per-creature data a fight stores gets an optional `shiny: true`, written beside `worn` when the fight is built and read from the server's own creature row (`creatures.shiny`), never from a request. It is on the v1 `FightSlot` (the raid's `slotFor`, the dungeon's `rowOf` and run `start`, the run view's team), on the v2 `FighterSpec` (`buildFighter`: the dungeon's `fighterV2` and the raid's `fighterOf`) and in the replay rows the client reads (`ReplayRowEntry`, `DungeonReplayRowEntry`, `DungeonRunCreature`, `FighterView`). A missing key means not shiny; every client parser accepts it absent or a boolean. No migration: the key lives in the stored JSON. The fight stage unit (`StageUnit`, and the Cave's `StageV2` row through `roomFightV2`) and the run tile pass it to `ui/CreatureFigure`, so the Shiny palette sits under the knocked-out grey and the hit flash; `creatureInfoOf` keeps it so the popover tags it. A newly stored v2 stage also carries `shinyKept: true` next to its fighters: the marker says the flags are complete, so its replay and finale view trust them and read no creature rows. A stage stored before the marker (no marker, no keys) keeps the old live lookup (`shinyCreatureIds`), so it still shows a creature whose row is shiny now.
+
+**Reasoning.** Fights and replays drew creatures without their Shiny colours although the creature page, tray and lists do. Storing the flag with the fight makes a replay exact for every stage stored from now on (even after the creature is dismantled, and a creature that turns shiny later does not show Shiny in an older replay), costs no extra read at resolve time, and takes the 90-row shiny check out of a 45-fighter v2 replay (128 rows read before, 45 after) (`shiny` joins the columns of the existing creature queries in `raid-teams.ts` and `raid-v2-fighters.ts`), and another player's Shiny already shows on the board, so nothing private is shown.
+
+## 2026-12-01: One playback path for stages, rooms and replays; How to Play draws the real components
+
+ID: `2026-12-01-one-playback-path-for-stages-rooms` · Status: current
+
+**Decision.** (Overnight UX job, stream D.) The raid canvas's scene, the Cave's room, the replay page and the dungeon's room fold and play a stage through one hook, `stage/use-stage-playback.ts` (the setup, the fold into beats, `usePlaybackV2`, and the count of events shown); each caller still passes its own pace, and the held answer stays in each canvas's `hold.ts`. A tap on a creature in a fight opens the shared `openCreature` popover (a new optional `CreatureInfo.lines` carries the fight's HP, out and Knack; `level` became optional because a stored fight may not keep it). A knocked-out tile uses the shared `--fx-out-opacity` and `--fx-out-filter`. How to Play's combat pictures are the real `ui/MarkStrip`, `ui/RaidBoard` with `ui/MoveTile`, `ui/TrackStrip` and `ArmourChip`, fed by small sample models in `howto.ts`; the tick on a beaten boss is the `check` glyph used everywhere for done. Checked and found done already: crit and Surge text in the live view and replay (`luck.md`), the dungeon's foe sprites and How to Play's dungeon entries (the "Not done" line of the Dungeon tab entry is out of date).
+
+**Reasoning.** Three copies of the same fold and playback wiring would drift (a timing fix in one, not the others), and hand-drawn pictures in How to Play would disagree with the game the moment a component changed. One path and the real components keep them equal by construction; the guard test fails on a fourth hand-written copy.
+
 ## 2026-11-16: A playing stage's window is the boss's full length; the lock and the reveal follow it
 
 ID: `2026-11-16-a-playing-stage-s-window-is` · Status: current

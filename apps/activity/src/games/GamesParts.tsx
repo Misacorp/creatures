@@ -8,7 +8,6 @@
  */
 import type { ComponentChildren } from 'preact';
 import type { Creature } from '../api';
-import { shinyPalette } from '../art';
 import { gamesEventInfo, gamesFavourHelp, type GlossarySection } from '@creatures/game';
 import { creatureName, getSpecies } from '../game';
 import { GlossaryTag } from '../Glossary';
@@ -18,8 +17,8 @@ import { PopoverCard, popupProps } from '../ui/Popover';
 import { favourView, slotsOf, type FavourView } from '../games-view';
 import type { GamesBadge, GamesMedal, GamesNext, LineupEvent, MedalCounts } from '../games-types';
 import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { GameIcon } from '../ui/GameIcon';
+import { SuggestMark } from '../ui/SuggestMark';
 import { Tag } from '../ui/Tag';
 import { GamesActor, GamesScene, GamesSprite } from './art/GamesScene';
 import { badgeSprite } from './art/badge';
@@ -29,6 +28,7 @@ import { SCENE_SIZE, type GamesSceneId } from './art/scenes';
 import { cssVars } from '../css-vars';
 import { propSprite, propTinted, PROP_TINTS } from './art/props';
 import { sceneOf } from './ShowStage';
+import { CreatureFigure, figureLook } from '../ui/CreatureFigure';
 
 const MEDAL_TINT: Readonly<Record<GamesMedal, number>> = { gold: 0, silver: 1, bronze: 2 };
 
@@ -191,25 +191,9 @@ export function FavourIcons({ event }: { event: Pick<LineupEvent, 'id' | 'favour
   );
 }
 
-/**
- * The "Good fit" badge: a green tick and the words. `tag` makes it a glossary tag (`games-good-fit`);
- * inside a button or a list option it is plain (the screen's help button explains it).
- */
+/** The "Good fit" badge: `ui/SuggestMark` with this screen's word. `tag` makes it a glossary tag (`games-good-fit`). */
 export function GoodFitMark({ tag = false }: { tag?: boolean }) {
-  const body = (
-    <>
-      <GameIcon icon={{ kind: 'glyph', id: 'good-fit' }} scale={2} />
-      <span class="ge-goodfit-text">Good fit</span>
-    </>
-  );
-  if (tag) {
-    return (
-      <GlossaryTag entry="games-good-fit" look="chip" class="ge-goodfit">
-        {body}
-      </GlossaryTag>
-    );
-  }
-  return <span class="ge-goodfit">{body}</span>;
+  return <SuggestMark label="Good fit" entry={tag ? 'games-good-fit' : undefined} />;
 }
 
 /** The spoken name of an event badge: "Pepper Panic badge, won 3 times". */
@@ -389,14 +373,12 @@ export function EventThumb({
         ))}
       >
         {creatures.map((c, i) => {
-          const palette = c.shiny ? shinyPalette(c.species) : undefined;
           return (
             <GamesActor
               key={c.id}
               x={SCENE_SIZE.width / 2 + Math.round((i - (n - 1) / 2) * 20)}
               y={thumb.feet}
-              sprite={creatureSpriteOrFallback(c.species)}
-              palette={palette}
+              {...figureLook(c)}
               flip={i % 2 === 1}
             />
           );
@@ -407,14 +389,7 @@ export function EventThumb({
 }
 
 function CreatureSprite({ creature, scale }: { creature: Creature; scale: number }) {
-  const palette = creature.shiny ? shinyPalette(creature.species) : undefined;
-  return (
-    <Sprite
-      sprite={creatureSpriteOrFallback(creature.species)}
-      scale={scale}
-      {...(palette === undefined ? {} : { palette })}
-    />
-  );
+  return <CreatureFigure creature={creature} scale={scale} />;
 }
 
 export interface EntrySlotProps {
