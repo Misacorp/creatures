@@ -221,3 +221,10 @@ button.ip-act {
   padding: 0;
   list-style: none;
 }
+
+/* The flip arrows alone, when the page is a drawer's first step and the drawer's own head names it (`CreaturePage`, `hideBack`). */
+.cp-flip-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
+}

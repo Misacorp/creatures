@@ -29,6 +29,13 @@ h4.drill-title {
   min-width: 0;
 }
 
+/* A step's head in a narrow drawer: the name ends in an ellipsis rather than running under the flip arrows. */
+.drill-head[data-step-head] .drill-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The right end of the head's row (a step's flip arrows): pushed to the edge, never wrapping under the title. */
 .drill-head-end {
   display: flex;

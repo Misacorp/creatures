@@ -133,6 +133,27 @@ describe('CreaturePageStep', () => {
     expect(nameOf(back)).toBe("‹ Back to the creature's card");
   });
 
+  it("as a drawer's first step draws no head of its own: the drawer's title and X are the head", () => {
+    page = createPage();
+    const scene = teamSample();
+    const creature = withV2(scene.team[0] as Creature, { knack: 0, learned: [0, 1] });
+    page.draw(
+      <CreaturePageStep
+        creature={creature}
+        state={scene.state}
+        gear={scene.gear}
+        busy={false}
+        actions={actionsWith()}
+        onBack={() => undefined}
+        onAnswerCatch={() => undefined}
+        hideBack
+      />,
+    );
+    expect(shown(page.root, 'drill-head')).toHaveLength(0);
+    expect(shown(page.root, 'drill-back')).toHaveLength(0);
+    expect(shown(page.root, 'cp-flip-row')).toHaveLength(0);
+  });
+
   it('is what the Paddock imports as CreatureStep', () => {
     expect(CreatureStep).toBe(CreaturePageStep);
   });
