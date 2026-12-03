@@ -206,6 +206,18 @@ export async function walk(game) {
           row.error = (error instanceof Error ? error.message : String(error)).split('\n')[0];
         }
         if (row.reached) break;
+        // What the screen did show, so a rename or a changed flow can be told from a broken view.
+        row.seen = await page
+          .evaluate(() => {
+            const panels = [
+              ...document.querySelectorAll('.pc-side, .pc-page, .sheet, .drawer-panel'),
+            ];
+            const text = (panels.length > 0 ? panels : [document.body])
+              .map((el) => el.innerText)
+              .join(' | ');
+            return text.replace(/\s+/g, ' ').trim().slice(0, 400);
+          })
+          .catch(() => null);
         await openWindow();
       }
       if (!row.reached) broken += 1;

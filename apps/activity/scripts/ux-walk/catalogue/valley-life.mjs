@@ -266,7 +266,7 @@ const fairTarget = (tools, name) => tools.sceneTarget(name);
 
 // --- The House (housing on) ----------------------------------------------------------------------------------
 
-const HOUSE_SCENE = '.hc-root .house-scene[data-canvas]';
+const HOUSE_SCENE = '.house-scene[data-canvas]';
 const openHouse = async ({ page, waitFor, pause }) => {
   await waitFor(page.locator(VALLEY_MAP), 'attached');
   await page.locator('button[data-place="house"]').evaluate((el) => el.click());
@@ -972,7 +972,7 @@ export const VALLEY_LIFE = [
       const { rightPanel, sceneTarget, waitFor } = tools;
       await openPlace(tools, 'visitor', 'Visitor');
       await tap(sceneTarget('The sign'));
-      await waitFor(rightPanel.getByText('The stall is shuttered. Back Thursday.'));
+      await waitFor(rightPanel.getByText(/The stall is shuttered/).first());
       await tools.pause(400);
     },
   },
@@ -1395,7 +1395,7 @@ export const VALLEY_LIFE = [
       const { page, waitFor } = tools;
       await openHouse(tools);
       await tap(page.locator('.house-scene button.house-room').locator('visible=true'));
-      await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
+      await waitFor(page.locator('.house-focus[data-canvas]'));
       await tools.pause(500);
     },
   },
@@ -1410,7 +1410,7 @@ export const VALLEY_LIFE = [
       const { page, rightPanel, waitFor } = tools;
       await openHouse(tools);
       await tap(page.locator('.house-scene button.house-room').locator('visible=true'));
-      await waitFor(page.locator('.hc-root .house-focus[data-canvas]'));
+      await waitFor(page.locator('.house-focus[data-canvas]'));
       await tools.pause(400);
       await tap(page.locator('.house-focus button.house-spot'));
       await waitFor(rightPanel);

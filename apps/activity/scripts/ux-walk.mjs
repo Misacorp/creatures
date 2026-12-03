@@ -110,6 +110,8 @@ for (const size of sizes) {
   for (const row of JSON.parse(readFileSync(part, 'utf8'))) rows.set(keyOf(row), row);
 }
 const order = new Map(CATALOGUE.map((e, i) => [`${e.screen}/${e.state}`, i]));
+// A state that left the catalogue leaves the index too.
+for (const [key, row] of rows) if (!order.has(`${row.screen}/${row.state}`)) rows.delete(key);
 const sizeOrder = Object.keys(SIZES);
 const pictures = [...rows.values()].sort(
   (a, b) =>

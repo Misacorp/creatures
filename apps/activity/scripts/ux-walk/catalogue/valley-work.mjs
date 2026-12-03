@@ -674,50 +674,16 @@ const signpostStates = [
   ),
   state(
     'signpost',
-    'send-seat',
-    'Signpost: sending a scout, which seat',
-    SIGNPOST.oneSeat,
-    async (t) => {
-      await inSignpost(t);
-      await pin(t, 'ember-caves').click();
-      await button(t, /^Send a scout here/).click();
-      await t.waitFor(heading(t, 'Who scouts here?'));
-      await drawers(t).getByRole('option').first().click();
-      await t.waitFor(heading(t, 'Which seat?'));
-    },
-    { base: 'one-seat' },
-  ),
-  state(
-    'signpost',
-    'send-kit',
-    'Signpost: sending a scout, the kit',
-    SIGNPOST.oneSeat,
-    async (t) => {
-      await inSignpost(t);
-      await pin(t, 'ember-caves').click();
-      await button(t, /^Send a scout here/).click();
-      await drawers(t).getByRole('option').first().click();
-      await t.waitFor(heading(t, 'Which seat?'));
-      await button(t, /^Seat 1/).click();
-      await t.waitFor(heading(t, 'Kit'));
-    },
-    { base: 'one-seat' },
-  ),
-  state(
-    'signpost',
     'send-confirm',
-    'Signpost: sending a scout, the confirm',
+    'Signpost: sending a scout, the creature picked and the one Send button',
     SIGNPOST.oneSeat,
     async (t) => {
       await inSignpost(t);
       await pin(t, 'ember-caves').click();
       await button(t, /^Send a scout here/).click();
       await drawers(t).getByRole('option').first().click();
-      await t.waitFor(heading(t, 'Which seat?'));
-      await button(t, /^Seat 1/).click();
-      await t.waitFor(heading(t, 'Kit'));
-      await button(t, /^No kit/).click();
-      await t.waitFor(heading(t, /Send a scout to Ember Caves/));
+      await t.waitFor(button(t, /^Send .+ to Ember Caves/));
+      await t.pause(300);
     },
     { base: 'one-seat' },
   ),
@@ -960,7 +926,7 @@ const marketStates = [
         .locator('visible=true')
         .first()
         .click();
-      await t.waitFor(t.rightPanel.getByText(/Swaps\s+12\s+for\s+5/));
+      await t.waitFor(t.rightPanel.getByText(/12\s+for\s+5/).first());
       await t.pause(300);
     },
     { base: 'broker' },
@@ -981,7 +947,7 @@ const marketStates = [
         .getByRole('button', { name: /^Trades toward: / })
         .first()
         .click();
-      await t.waitFor(t.rightPanel.getByText(/It never trades the few shards you keep/));
+      await t.waitFor(t.rightPanel.getByText(/never traded/));
       await t.pause(300);
     },
     { base: 'broker' },

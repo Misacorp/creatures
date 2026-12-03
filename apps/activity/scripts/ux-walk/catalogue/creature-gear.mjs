@@ -181,7 +181,7 @@ async function listPage(tools, name) {
   await creaturesList(tools);
   await listCard(tools, name).scrollIntoViewIfNeeded();
   await listCard(tools, name).click();
-  await tools.waitFor(tools.leftPanel.locator('.creature-page'));
+  await tools.waitFor(tools.page.locator('.pc-side .creature-page, .pc-page .creature-page'));
   await tools.pause(300);
 }
 
@@ -983,8 +983,12 @@ const itemStates = [
     server: (game) => bagWorld(game),
     reach: async (t) => {
       await bagCard(t, 'Thundercap');
-      await t.page.locator('.pc-side .equip-trigger, .pc-page .equip-trigger').first().click();
-      await t.waitFor(t.page.locator('.equip-view'));
+      await t.page
+        .locator('.pc-side, .pc-page')
+        .locator('.equip-trigger, button:text-is("Equip"), button:text-is("Change")')
+        .first()
+        .click();
+      await t.waitFor(t.page.locator('.pc-side, .pc-page').getByText('Equip on').first());
       await t.pause(500);
     },
   },
@@ -994,8 +998,12 @@ const itemStates = [
     server: (game) => bagWorld(game),
     reach: async (t) => {
       await bagCard(t, "Emberkeeper's Crown");
-      await t.page.locator('.pc-side .equip-trigger, .pc-page .equip-trigger').first().click();
-      await t.waitFor(t.page.locator('.equip-view'));
+      await t.page
+        .locator('.pc-side, .pc-page')
+        .locator('.equip-trigger, button:text-is("Equip"), button:text-is("Change")')
+        .first()
+        .click();
+      await t.waitFor(t.page.locator('.pc-side, .pc-page').getByText('Equip on').first());
       await t.pause(500);
     },
   },
@@ -1109,7 +1117,7 @@ const creaturePickerStates = [
       await bagOpen(t);
       await selectPieces(t, 1, 6);
       await t.page.locator('.bulk-bar').getByRole('button', { name: 'Dismantle' }).click();
-      await t.waitFor(inDrawer(t).getByRole('radio'), 'attached');
+      await t.waitFor(t.page.getByText('Who dismantles').first());
       await t.pause(500);
     },
   },
