@@ -265,6 +265,8 @@ export function Tray({
   dropId?: string;
   /** Always one row, scrolling sideways behind the arrow when they do not fit (the Cave on a phone, which keeps its scene tall). */
   oneRow?: boolean;
+  /** Given: the id of the creature that is picked (a draft): it wears the gold ring (`TrayCreature.picked`), the rest are unpressed. */
+  picked?: string | null;
   /** Given: touching a creature (the pointer over it, the keyboard focus on it) lights its reaction partners here and on the scene. */
   partner?: TrayPartner | undefined;
   /** What a tap on a creature does, for the spoken label of the valley's own marks (default: "Opens the Paddock."). */
