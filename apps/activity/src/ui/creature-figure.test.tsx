@@ -47,9 +47,9 @@ describe('the creature figure', () => {
       life: true,
       hold: { blink: true },
     });
-    expect(held?.props.hold).toEqual({ blink: true });
+    expect((held?.props as { hold?: unknown } | undefined)?.hold).toEqual({ blink: true });
     const free = CreatureFigure({ creature: { species: 'splashet' }, life: true });
-    expect(free?.props.hold).toBeUndefined();
+    expect((free?.props as { hold?: unknown } | undefined)?.hold).toBeUndefined();
   });
 
   it('draws the sprite with the worn gear, and the bare one with none', () => {

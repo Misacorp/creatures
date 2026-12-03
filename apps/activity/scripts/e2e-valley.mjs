@@ -5449,7 +5449,18 @@ try {
   await scenario(
     'a bed of the House is a seat: the tray picks a creature, a tap puts it to bed, a sleeper opens its drawer, a hand drops on it',
     () => {
-      const samples = houseSamples;
+      // The sleeper is one of the player's own creatures (its drawer is summed up from the roster): the last of the roster.
+      const sleeper = baseState.creatures[baseState.creatures.length - 1];
+      const samples = {
+        ...houseSamples,
+        house: {
+          ...houseSamples.house,
+          housemates: houseSamples.house.housemates.map((h) => ({
+            ...h,
+            creature: { ...h.creature, id: sleeper.id },
+          })),
+        },
+      };
       bedCalls.length = 0;
       answerOverride.set('/api/config', () => ({ ...ROUTES.get('/api/config')(), housing: true }));
       answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
