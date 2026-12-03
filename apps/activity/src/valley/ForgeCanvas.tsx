@@ -15,6 +15,7 @@
  * and the server decides.
  */
 import { communalDrop, cornerState, helperDrop } from './builders-corner';
+import { placeDrop } from './place-drop';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature, ValleyVisit } from '../api';
@@ -168,17 +169,23 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   const drop = useCanvasDrop({
     busy,
     onDrop: (creatureId, anvilId) => {
-      if (anvilId === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (anvilId === communalDrop('forge')) {
+      const rule = placeDrop({
+        place: 'forge',
+        creatureId,
+        target: anvilId,
+        helperId: forgePost?.creatureId ?? null,
+        seats: visit.anvils,
+        swap: true,
+      });
+      if (rule.kind === 'none') {
+        return dropOutcome('none', null, null, rule.reason === 'cancelled' ? 'Cancelled.' : '');
+      }
+      if (rule.kind === 'help') {
         return helperDrop('forge', creatureId, forgePost, commons)
           ? dropOutcome('valid', null, null, '')
           : dropOutcome('none', null, null, '');
       }
-      const anvil = visit.anvils.find((a) => a.id === anvilId);
-      if (anvil === undefined || anvil.creatureId === creatureId) {
-        return dropOutcome('none', null, null, '');
-      }
-      void actions.post({ seatId: anvilId, creatureId });
+      void actions.post({ seatId: rule.seat, creatureId });
       return dropOutcome('valid', null, null, '');
     },
   });

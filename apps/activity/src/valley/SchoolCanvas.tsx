@@ -36,7 +36,8 @@ import { GraduationPanel, SeatPanel, TeacherPanel } from './SchoolPanels';
 import { StandingCreature } from './StandingCreature';
 import { CanvasTray, useCanvasDrop } from './Tray';
 import { At } from './parts';
-import { communalDrop, cornerState, helperDrop } from './builders-corner';
+import { cornerState, helperDrop } from './builders-corner';
+import { placeDrop } from './place-drop';
 import { commonsOf, hearthLine, placeOf } from './commons-view';
 import { HelperPanel, projectBoardPanel } from './place-panels';
 import { placeLayout, placeScale } from './place-layout';
@@ -196,23 +197,24 @@ export function SchoolCanvas({
   const hand = useCanvasDrop({
     busy,
     onDrop: (creatureId, target) => {
-      if (target === null) return dropOutcome('none', null, null, 'Cancelled.');
-      if (target === communalDrop('school')) {
+      const rule = placeDrop({
+        place: 'school',
+        creatureId,
+        target: target,
+        helperId: post?.creatureId ?? null,
+        seats: view.seats.map((s) => ({ id: seatDropId(s.index), creatureId: s.creatureId })),
+        swap: false,
+        open,
+      });
+      if (rule.kind === 'none') {
+        return dropOutcome('none', null, null, rule.reason === 'cancelled' ? 'Cancelled.' : '');
+      }
+      if (rule.kind === 'help') {
         return helperDrop('school', creatureId, post, post?.actions)
           ? dropOutcome('valid', null, null, '')
           : dropOutcome('none', null, null, '');
       }
-      const index = Number(/^school-seat-(\d+)$/.exec(target)?.[1]);
-      const seat = view.seats.find((s) => s.index === index);
-      if (
-        !open ||
-        seat === undefined ||
-        seat.creatureId !== null ||
-        view.seats.some((s) => s.creatureId === creatureId)
-      ) {
-        return dropOutcome('none', null, null, '');
-      }
-      void actions.seat(index, creatureId);
+      void actions.seat(Number(/(\d+)$/.exec(rule.seat)?.[1]), creatureId);
       return dropOutcome('valid', null, null, '');
     },
   });

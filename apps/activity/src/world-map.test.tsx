@@ -141,6 +141,36 @@ describe('WorldMap', () => {
     expect(place(p, 'tidepools').getAttribute('aria-label')).toMatch(/^Tidepools/);
   });
 
+  it('names a place without a logo with the shared Nameplate, gold when it is the chosen one', () => {
+    const p = createPage();
+    page = p;
+    const [first] = mapPlaces({
+      trips: sampleMapTrips('four-out', NOW),
+      creatures: SAMPLE_EXPLORERS,
+      now: NOW,
+      selected: null,
+      rules: {},
+    });
+    if (first === undefined) throw new Error('no place');
+    const unknown = { ...first, id: 'no-such-place', name: 'Nowhere' };
+    const draw = (selected: string | null) =>
+      p.draw(
+        <WorldMap
+          places={[unknown]}
+          selected={selected}
+          night={false}
+          onPick={() => undefined}
+          width={390}
+        />,
+      );
+    draw(null);
+    expect(byClass(p.root, 'wm-plate')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-bone')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-name')[0]?.textContent).toBe('Nowhere');
+    draw('no-such-place');
+    expect(byClass(p.root, 'nameplate-gold')).toHaveLength(1);
+  });
+
   it('tints the map at night', () => {
     expect(byClass(build(null, true).root, 'night')).toHaveLength(1);
     page?.unmount();
@@ -168,8 +198,8 @@ describe('WorldMap', () => {
     expect(first.focused).toBe(1);
   });
 
-  it('centred, moves the land east by whole grass tiles and keeps the sea at the west edge (a wide window only)', () => {
-    const lead = (width: number, centre: boolean): string => {
+  it('with fill, moves the land east by whole grass tiles and keeps the sea at the west edge (a wide window only)', () => {
+    const lead = (width: number): string => {
       const p = createPage();
       page = p;
       p.draw(
@@ -181,7 +211,6 @@ describe('WorldMap', () => {
           width={width}
           scale={3}
           fill
-          centre={centre}
         />,
       );
       const map = p.root.querySelector<HTMLElement>('.world-map');
@@ -190,11 +219,10 @@ describe('WorldMap', () => {
       page = null;
       return value;
     };
-    const wide = Number.parseInt(lead(1920, true), 10);
+    const wide = Number.parseInt(lead(1920), 10);
     expect(wide).toBeGreaterThan(300);
     expect(wide % 24).toBe(0);
-    expect(lead(1920, false)).toBe('0px');
     // A phone: the art is wider than the window, nothing to centre.
-    expect(lead(390, true)).toBe('0px');
+    expect(lead(390)).toBe('0px');
   });
 });

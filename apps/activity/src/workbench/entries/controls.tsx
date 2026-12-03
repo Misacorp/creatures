@@ -354,7 +354,11 @@ function PanHintDemo({ p }: { p: Props }) {
             Sample map, {width} px wide
           </div>
         </div>
-        <PanHint target={box} id="workbench-sample" />
+        <PanHint
+          target={box}
+          id="workbench-sample"
+          size={str(p, 'size') === 'small' ? 'small' : 'normal'}
+        />
       </div>
       <button
         type="button"
@@ -375,10 +379,14 @@ const panHint: Entry = {
   group: 'Controls',
   description:
     'The one cue that a map pans sideways, the same on the Expeditions world map, the valley and the living room: a soft stepped fade and a small gold arrow at each edge that has more to see. It shows only while the box really scrolls (a map that fits shows nothing), goes away for good once the player has scrolled the map (by swipe, drag, wheel or keys), and takes no taps and no focus. Under reduced motion the arrow holds still. Scroll the sample to see it go; "Show the hint again" forgets that.',
-  controls: { mapWidth: { kind: 'number', min: 200, max: 1200, step: 50 } },
-  defaults: { mapWidth: 800 },
+  controls: {
+    mapWidth: { kind: 'number', min: 200, max: 1200, step: 50 },
+    size: { kind: 'select', options: ['normal', 'small'] },
+  },
+  defaults: { mapWidth: 800, size: 'normal' },
   presets: [
     { name: 'Wider than the window (pans)', props: { mapWidth: 800 } },
+    { name: 'Small hint', props: { mapWidth: 800, size: 'small' } },
     { name: 'Fits (no hint)', props: { mapWidth: 200 } },
   ],
   render: (p) => <PanHintDemo p={p} />,

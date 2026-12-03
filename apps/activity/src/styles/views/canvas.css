@@ -174,6 +174,48 @@
   transform: none;
 }
 
+/* A tool with something new behind it wears the nav's attention pip (`nav-pip`), at its upper left so a count keeps the right. */
+.pc-tool .nav-pip {
+  top: 0.25rem;
+  right: auto;
+  left: 0.25rem;
+}
+
+/* The tools behind "More" (a popover, `CanvasTools`): one plain game button per tool, its picture, its short name, a count, a pip. */
+.pc-more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pc-more-list > button.pc-more-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0;
+  padding-inline: 0.5rem;
+  text-align: left;
+}
+
+.pc-more-pic {
+  flex: none;
+  display: inline-flex;
+}
+
+.pc-more-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-more-count {
+  flex: none;
+  color: var(--gold);
+}
+
 /* The scene: the whole stage, one size and place; panned sideways only to keep what was clicked clear of a drawer. */
 .pc-main {
   flex: 1;
@@ -427,7 +469,9 @@ button.cv-target::before {
 
 /* A creature is carried over it. */
 button.cv-target.cv-over {
-  box-shadow: inset 0 0 0 2px var(--gold);
+  outline: var(--drop-over);
+  outline-offset: var(--drop-inset);
+  box-shadow: var(--drop-under);
 }
 
 /* The outline of something not there yet: dashed, the price inside. */

@@ -4,9 +4,9 @@
  * project's bar with what is still needed, the player's own part (private, V-COM-2), one gold Give button, a row for the plaque and a
  * row for the collection, and the player's communal seat (V-COM-14) as the shared slot row.
  *
- * In a canvas place's drawer (`host="panel"`) the same drill-ins are steps of the panel, as below. The same card opens in a drawer from the Bonfire's scene (`host="sheet"`, which has no page): there the Give list, the plaque, the
- * collection and the seat open as drill-ins of the one drawer (never a layer over it). In a page they open in a drawer of their own,
- * and the seat in the shared creature picker. Giving is a keyed spend with one clear button (`SpendConfirm`); the server decides.
+ * Every canvas place hosts it the same way, in its drawer or page (`host="panel"`, through `projectBoardPanel`): the Give list, the plaque,
+ * the collection and the seat are steps of that panel (never a layer over it). Only the workbench's old Signpost page (`SignpostSeats`) uses
+ * the default `page` host, where they open in a drawer of their own and the seat in the shared creature picker. Giving is a keyed spend with one clear button (`SpendConfirm`); the server decides.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -71,7 +71,7 @@ export interface CommonsStart {
   row?: string;
 }
 
-/** What a place's board and the Bonfire's sheet read. */
+/** What a place's board reads. */
 export interface CommonsBoardProps {
   place: string;
   visit: ValleyVisit;
@@ -81,17 +81,14 @@ export interface CommonsBoardProps {
   busy: boolean;
   actions: CommonsActions;
   /**
-   * A page (a card among the page's cards, whose lists open in a drawer of their own), the sheet the Bonfire opens, or a `panel`: the
-   * card inside a canvas place's drawer or page, where the lists are steps of that panel (Back returns to the card; no sheet over a drawer).
+   * A page (a card among the page's cards, whose lists open in a drawer of their own), or a `panel`: the card inside a canvas place's
+   * drawer or page, where the lists are steps of that panel (Back returns to the card; no sheet over a drawer).
    */
-  host?: 'page' | 'sheet' | 'panel';
+  host?: 'page' | 'panel';
   /** The id a carried creature lands on (the card carries it as `data-seat`); absent on a page without a tray. */
   dropId?: string;
   /** A carried creature is over the card. */
   over?: boolean;
-  /** The sheet is open (host `sheet` only). */
-  open?: boolean;
-  onClose?: () => void;
   start?: CommonsStart;
 }
 
@@ -135,8 +132,6 @@ export function CommonsBoard({
   host = 'page',
   dropId,
   over = false,
-  open = true,
-  onClose,
   start = {},
 }: CommonsBoardProps) {
   const commons = commonsOf(visit);
@@ -145,7 +140,7 @@ export function CommonsBoard({
   const [rowId, setRowId] = useState<string | null>(start.row ?? null);
   const [units, setUnits] = useState(1);
   const openers = useRef<Record<string, HTMLElement | null>>({});
-  // In the sheet, coming back from a drill-in drops the view the focus was in: it goes to the sheet's own body, so Escape still closes it.
+  // In a panel, coming back from a drill-in drops the view the focus was in: it goes to the panel's own body, so Escape still closes it.
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const wasDeeper = useRef(false);
   useEffect(() => {
@@ -190,17 +185,13 @@ export function CommonsBoard({
   const percent = percentFilled(p);
   const card = (
     <>
-      {host !== 'sheet' && (
-        <>
-          <div class="sp-seat-head">
-            <h3 class="pix">{name}</h3>
-            <Tag kind="badge" {...(p.state === 'open' ? { tone: 'good' as const } : {})}>
-              {stateTag(p)}
-            </Tag>
-          </div>
-          <p class="cm-level">{levelLine(p)}</p>
-        </>
-      )}
+      <div class="sp-seat-head">
+        <h3 class="pix">{name}</h3>
+        <Tag kind="badge" {...(p.state === 'open' ? { tone: 'good' as const } : {})}>
+          {stateTag(p)}
+        </Tag>
+      </div>
+      <p class="cm-level">{levelLine(p)}</p>
       {p.state === 'open' && p.project !== null ? (
         <div class="cm-project">
           <div class="sp-line cm-bar">
@@ -476,36 +467,6 @@ export function CommonsBoard({
         : v === 'collection'
           ? collection
           : seatList;
-
-  if (host === 'sheet') {
-    return (
-      <Drawer
-        open={open}
-        onClose={() => {
-          close();
-          onClose?.();
-        }}
-        title={name}
-        meta={levelLine(p)}
-      >
-        {view === null ? (
-          <div class="dr-stack cm-board cm-sheet" ref={sheetRef} tabIndex={-1}>
-            {card}
-          </div>
-        ) : (
-          <div class="dr-stack" onKeyDown={onDrillKey(back)}>
-            <DrillHead
-              title={titleOf(view)}
-              backLabel={view === 'give' && rowId !== null ? 'to the list' : `to the ${name}`}
-              focus
-              onBack={back}
-            />
-            {bodyOf(view)}
-          </div>
-        )}
-      </Drawer>
-    );
-  }
 
   if (host === 'panel') {
     return (

@@ -45,9 +45,7 @@ import {
   masteryText,
   packContents,
   packLine,
-  perDayRows,
   perTripRows,
-  SCOUT_FLOW,
   SCOUT_ICON_NAMES,
   placeName,
   seatPrice,
@@ -576,7 +574,6 @@ export function SignpostSeats({
 /** What the pack holds now, and what the seat brings a day, with the fit, the mastery and the kit that make it (V-RET-9). */
 export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
   const held = packContents(seat);
-  const named = SCOUT_FLOW !== 'C';
   const iconNames = SCOUT_ICON_NAMES;
   return (
     <div class="dr-stack pix-panel">
@@ -593,17 +590,8 @@ export function SeatNumbers({ seat }: { seat: ValleySeatView }) {
           tabular
         />
       )}
-      {named ? (
-        <>
-          <h4 class="pix sp-sub">A full pack brings</h4>
-          <DataTable rows={seatDataRows(perTripRows(seat), iconNames)} tabular />
-        </>
-      ) : (
-        <>
-          <h4 class="pix sp-sub">A day brings</h4>
-          <DataTable rows={seatDataRows(perDayRows(seat))} tabular />
-        </>
-      )}
+      <h4 class="pix sp-sub">A full pack brings</h4>
+      <DataTable rows={seatDataRows(perTripRows(seat), iconNames)} tabular />
       <h4 class="pix sp-sub">What makes it</h4>
       <DataTable
         rows={[

@@ -17,19 +17,6 @@ export function placeLabel(id: PlaceId): string {
 /** The valley's pixel scale: 2 on every screen (a phone sees its full height and pans sideways). */
 export const VALLEY_SCALE = 2;
 
-/**
- * How a phone's valley map shows the places it cannot fit, a taste call that is Misa's (audit, 2026-11-30, VL05): `A`, the scale stays 2
- * and the pan stops where no place is cut by an edge or the tray (`settledPan`); `B`, a phone's map is drawn at scale 1 (whole pixels
- * still) so more of the valley fits, and it pans as it did. One switch; a desktop is the same either way.
- */
-export type ValleyPan = 'A' | 'B';
-export const VALLEY_PAN: ValleyPan = 'A';
-
-/** The scale of a window `width` wide: a window under `DESKTOP_MIN` gets 1 in variant `B`, else `VALLEY_SCALE`. */
-export function valleyScaleFor(width: number, pan: ValleyPan = VALLEY_PAN): number {
-  return pan === 'B' && width < DESKTOP_MIN ? 1 : VALLEY_SCALE;
-}
-
 export interface Fit {
   scale: number;
   /** Extra tiles of world drawn on each side, so a big window shows more valley, not a dark bar. */
@@ -254,7 +241,7 @@ const PAN_REACH = 0.75;
 const PAN_PLATE = PLATE_BELOW + 8;
 
 /**
- * Where a panning valley comes to rest (variant A of `VALLEY_PAN`): the scroll (CSS px) nearest `at` that cuts no place by the window's
+ * Where a panning valley comes to rest: the scroll (CSS px) nearest `at` that cuts no place by the window's
  * edges, the floating HUD (`inset` CSS px at the top) or the tray under it, without showing fewer places whole than `at` does. A place
  * counts with its name plate. Where `at` already cuts none (or nothing better is within reach, a place at the very edge of the valley) it
  * is returned as it is; a pan moves at most three quarters of a window. Candidates are the scrolls that put a place's edge a little inside the window's.

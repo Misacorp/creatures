@@ -79,7 +79,8 @@
     - Item tile, two meanings: "shown" is the tile whose card is open (a purple fill, `--fill-shown`, with its rarity ring and a light
       edge), "ticked" is a tile in the bulk selection (`--ring-ticked`, a gold ring outside the edge). Both are drawn in item-tile.css.
     - Drop here: a creature carried over a place that would take it (`.drop-over`) or refuse it (`.drop-refused`, marks.css); the raid
-      board's outlines are the model.
+      board's outlines are the model. Over a picture (a canvas scene, the Cave), the ring also takes `--drop-under`, an ink band
+      from the target's edge to the ring, so the green reads on grass as well as on a dark floor.
   */
   --ring-picked: inset 0 0 0 var(--px) var(--gold);
   --outline-picked: var(--px) solid var(--gold);
@@ -89,6 +90,7 @@
   --drop-over: var(--px) solid var(--good); /* the place under the carried creature */
   --drop-refused: var(--px) dashed var(--bad); /* a place that would not take it (hatched in marks.css) */
   --drop-inset: calc(var(--px) * -2);
+  --drop-under: inset 0 0 0 calc(var(--px) * 2) rgb(var(--ink-rgb) / 0.9); /* the ink band behind the ring, over a picture */
   --drop-hatch: repeating-linear-gradient(
     45deg,
     transparent 0 5px,
