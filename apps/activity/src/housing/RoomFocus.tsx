@@ -34,7 +34,7 @@ import {
   type SceneSpot,
 } from './house-scene';
 import { levelMap } from './house-light';
-import { sleeperPalette } from './sleeper-light';
+import { sleeperTint } from './sleeper-light';
 import { CreatureFigure } from '../ui/CreatureFigure';
 import { useHousePhase } from './house-phase';
 import { displayText, itemName, SPOT_NAMES, spotLabel } from './house-text';
@@ -255,7 +255,7 @@ function Sleeper({
         bob
         life
         hold={{ blink: true }}
-        palette={sleeperPalette(sleeper, phase, level)}
+        tint={sleeperTint(phase, level)}
       />
     </span>
   );

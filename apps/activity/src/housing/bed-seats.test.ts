@@ -5,7 +5,7 @@ import { figureLook } from '../ui/CreatureFigure';
 import { bedSeat, parseBedSeat } from './bed-seats';
 import { composeRoom } from './house-scene';
 import { COTTAGE, sceneHouse } from './house-scene-sample';
-import { sleeperPalette } from './sleeper-light';
+import { sleeperTint } from './sleeper-light';
 
 describe('bed seats', () => {
   it('names a bed by its room and spot and finds them again, colon in the room id and all', () => {
@@ -52,12 +52,12 @@ describe('a sleeper’s colours', () => {
   const emberling = { species: 'emberling', shiny: false };
 
   it('are the creature’s own by day, and the room’s evening and night over them after', () => {
-    expect(sleeperPalette(emberling, 'day', 0)).toBeUndefined();
+    expect(sleeperTint('day', 0)).toBeUndefined();
     const own = figureLook(emberling).sprite.palette;
-    const night = sleeperPalette(emberling, 'night', 3);
+    const night = figureLook(emberling, undefined, sleeperTint('night', 3)).palette;
     expect(night).toBeDefined();
     expect(night).not.toEqual(own);
-    expect(sleeperPalette(emberling, 'twilight', 1)).not.toEqual(night);
+    expect(figureLook(emberling, undefined, sleeperTint('twilight', 1)).palette).not.toEqual(night);
   });
 
   it('wear the Shiny colours under the light', () => {
@@ -65,7 +65,7 @@ describe('a sleeper’s colours', () => {
       (id) => shinyPalette(id) !== undefined,
     );
     expect(shinyOne).toBeDefined();
-    const plain = sleeperPalette({ species: shinyOne ?? '', shiny: false }, 'night', 3);
-    expect(sleeperPalette({ species: shinyOne ?? '', shiny: true }, 'night', 3)).not.toEqual(plain);
+    const plain = figureLook({ species: shinyOne ?? '', shiny: false }, undefined, sleeperTint('night', 3)).palette;
+    expect(figureLook({ species: shinyOne ?? '', shiny: true }, undefined, sleeperTint('night', 3)).palette).not.toEqual(plain);
   });
 });
