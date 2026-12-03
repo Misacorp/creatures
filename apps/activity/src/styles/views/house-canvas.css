@@ -280,8 +280,8 @@
   line-height: 0;
 }
 
-/* The creature in hand in the room's tray (picked, to be put to bed with the next tap on a bed): the gold ring a hand's drop shows. */
+/* The creature in hand in the room's tray (picked, to be put to bed with the next tap on a bed): the one picked ring (`--ring-picked`, tokens.css). */
 .house-place .vy-mon.vy-mon-picked,
 .house-place .vy-mon.vy-mon-picked:is(:hover, :active) {
-  box-shadow: inset 0 0 0 2px var(--gold);
+  box-shadow: var(--ring-picked);
 }
