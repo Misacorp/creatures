@@ -26,12 +26,11 @@ import { giftRows } from './MailboxPanel';
 import { ownedStamps } from './StampPicker';
 import {
   EMPTY_CHOICE,
-  NOBODY,
   currentLook,
   skinBody,
   hasGroundChoice,
   skinChoices,
-  sleeperOptions,
+  sleepReason,
   spotView,
 } from './spot-view';
 import { todayLine } from './VisitList';
@@ -468,7 +467,7 @@ describe('spot view', () => {
   });
 });
 
-describe('housemate options', () => {
+describe('who can be put to bed', () => {
   const creatures = SAMPLE_STATE.creatures;
   const first = creatures[0];
   const second = creatures[1];
@@ -480,33 +479,32 @@ describe('housemate options', () => {
     creature: { id, species: 'x', shiny: false, nickname: null, level: 1 },
   });
 
-  it('puts Nobody first when someone sleeps here, and marks them', () => {
-    const rows = sleeperOptions(
-      creatures,
-      [sleeping(first.id, 'floor-large-a')],
-      'cottage:loft',
-      'floor-large-a',
-    );
-    expect(rows[0]?.id).toBe(NOBODY);
-    expect(rows.find((r) => r.id === first.id)?.disabled).toBe('Sleeping here');
+  it('says Sleeping here for the creature already in this bed, and nothing for a free one', () => {
+    const mates = [sleeping(first.id, 'floor-large-a')];
+    expect(sleepReason(first, mates, 'cottage:loft', 'floor-large-a')).toBe('Sleeping here');
+    expect(sleepReason(second, mates, 'cottage:loft', 'floor-large-a')).toBeNull();
   });
 
-  it('gives an away creature the reason Away and lets a sleeper elsewhere move', () => {
-    const away = { ...second, away: true };
-    const rows = sleeperOptions(
-      [first, away],
-      [sleeping(first.id, 'floor-large-b')],
-      'cottage:loft',
-      'floor-large-a',
+  it('gives an away or working creature its reason, and lets a sleeper elsewhere move', () => {
+    const mates = [sleeping(first.id, 'floor-large-b')];
+    expect(sleepReason({ ...second, away: true }, mates, 'cottage:loft', 'floor-large-a')).toBe(
+      'Away',
     );
-    expect(rows.find((r) => r.id === second.id)).toMatchObject({ disabled: 'Away', busy: 'away' });
-    expect(rows.find((r) => r.id === first.id)).toMatchObject({ disabled: null, onBoard: true });
+    expect(
+      sleepReason(
+        { ...second, busy: { kind: 'job', id: 'j1' } },
+        mates,
+        'cottage:loft',
+        'floor-large-a',
+      ),
+    ).toBe('On a job');
+    expect(sleepReason(first, mates, 'cottage:loft', 'floor-large-a')).toBeNull();
   });
 
-  it('shuts the beds when three creatures sleep already', () => {
-    const three = ['a', 'b', 'c'].map((id, i) => sleeping(id, `spot-${String(i)}`));
-    const rows = sleeperOptions([first], three, 'cottage:loft', 'floor-large-a');
-    expect(rows[0]?.disabled).toBe('All beds taken');
+  it('shuts the beds when three creatures sleep already, but not for one of the three', () => {
+    const three = [first.id, 'b', 'c'].map((id, i) => sleeping(id, `spot-${String(i)}`));
+    expect(sleepReason(second, three, 'cottage:loft', 'floor-large-a')).toBe('All beds taken');
+    expect(sleepReason(first, three, 'cottage:loft', 'floor-large-a')).toBeNull();
   });
 });
 

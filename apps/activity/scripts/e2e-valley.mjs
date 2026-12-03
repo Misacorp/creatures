@@ -5443,6 +5443,88 @@ try {
     },
   );
 
+  // The beds of a room are seats: the creature tray under the room, a tap picks a creature, a tap on a bed puts it to bed, a tap on a
+  // sleeper opens its drawer (the valley's seat card), and a hand drops a creature on a bed. The requests are the old housemate ones.
+  const bedCalls = [];
+  await scenario(
+    'a bed of the House is a seat: the tray picks a creature, a tap puts it to bed, a sleeper opens its drawer, a hand drops on it',
+    () => {
+      const samples = houseSamples;
+      bedCalls.length = 0;
+      answerOverride.set('/api/config', () => ({ ...ROUTES.get('/api/config')(), housing: true }));
+      answerOverride.set('/api/house', () => ({ house: samples.house, own: samples.own }));
+      answerOverride.set('/api/houses', () => samples.list);
+      answerOverride.set('/api/house/catalogue', () => samples.catalogue);
+      answerOverride.set('/api/house/housemate', (request) => {
+        bedCalls.push(bodyOf(request));
+        return { housemates: samples.house.housemates };
+      });
+    },
+    async () => {
+      await waitFor(page.locator(VALLEY), 'attached');
+      await place('house').evaluate((el) => el.click());
+      await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
+      await page.waitForTimeout(400);
+      // The cutaway has no beds to put anyone in: no tray.
+      if ((await page.locator('.pc-below .vy-tray').count()) > 0)
+        throw new Error('the cutaway shows the creature tray');
+      await page
+        .locator('.house-scene button.house-room[aria-label^="Loft"]')
+        .first()
+        .click({ force: true });
+      await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
+      await waitFor(page.locator('.pc-below .vy-tray .vy-mon'));
+      await page.waitForTimeout(400);
+      await expectNoScroll();
+      await shot('house-bed-tray');
+      const seat = page.locator('.house-focus [data-seat^="bed:"]').first();
+      await waitFor(seat);
+      const label = (await seat.getAttribute('aria-label')) ?? '';
+      if (!/asleep/.test(label))
+        throw new Error(`the bed's seat does not name its sleeper: ${label}`);
+      // A tap on a creature of the tray picks it (a gold ring and a hand), a tap on the bed puts it to bed there.
+      const mon = page.locator('.pc-below .vy-tray .vy-mon').first();
+      const id = await mon.getAttribute('data-creature');
+      await mon.click();
+      await waitFor(page.locator('.pc-below .vy-mon-picked'));
+      await shot('house-bed-picked');
+      await seat.click({ force: true });
+      await page.waitForFunction(() => document.querySelectorAll('.vy-mon-picked').length === 0);
+      if (
+        bedCalls.length !== 1 ||
+        bedCalls[0].roomId !== 'cottage:loft' ||
+        bedCalls[0].spotId !== 'floor-large-a' ||
+        bedCalls[0].creatureId !== id
+      )
+        throw new Error(`the tap on the bed asked ${JSON.stringify(bedCalls)}`);
+      // A tap on the sleeper alone opens its drawer, with the one quiet action to send it home.
+      await seat.click({ force: true });
+      await waitFor(rightPanel);
+      await page.waitForTimeout(300);
+      await shot('house-bed-sleeper');
+      if ((await rightPanel.locator('button.primary').count()) > 0)
+        throw new Error('the sleeper drawer has a gold button');
+      await rightPanel.getByRole('button', { name: 'Send home' }).click();
+      await page.waitForFunction(
+        () => document.querySelectorAll('.pc-page, .pc-side').length === 0,
+      );
+      if (bedCalls.length !== 2 || bedCalls[1].creatureId !== null)
+        throw new Error(`Send home asked ${JSON.stringify(bedCalls)}`);
+      // A hand carrying a creature from the tray drops on the bed (a mouse needs no hold).
+      const from = await mon.boundingBox();
+      const to = await seat.boundingBox();
+      if (from === null || to === null) throw new Error('nothing to drag');
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (bedCalls.length !== 3 || bedCalls[2].creatureId !== id)
+        throw new Error(`the drop on the bed asked ${JSON.stringify(bedCalls)}`);
+      await expectNoScroll();
+    },
+  );
+
   // The House's tab of the Collection group (the valley off): the same canvas, in a box as high as the window leaves, no page scroll.
   scenario(
     'the House tab with the valley off is the same canvas in a bounded box',

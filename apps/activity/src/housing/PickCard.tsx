@@ -13,7 +13,6 @@ export function PickCard({
   set,
   free,
   iconId,
-  between,
 }: {
   picture: ComponentChildren;
   name: string;
@@ -22,8 +21,6 @@ export function PickCard({
   free?: number | undefined;
   /** The item id of the badge's picture. */
   iconId?: string | undefined;
-  /** Something about the chosen thing that sits above the button (a bed's sleeper). */
-  between?: ComponentChildren;
 }) {
   return (
     <div class="hp-pick-card" aria-live="polite">
@@ -44,7 +41,6 @@ export function PickCard({
           )}
         </span>
       </div>
-      {between}
     </div>
   );
 }

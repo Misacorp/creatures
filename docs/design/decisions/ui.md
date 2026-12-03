@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: House beds are seats of the creature tray
+
+ID: `2026-12-03-house-beds-are-seats-of-the` · Status: current
+
+**Decision.** Who sleeps in a bed is chosen the way a creature is seated at a valley place: the bed is a `SeatTarget`, the roster is the shared `CanvasTray` under a room that has a bed, a drop or a tap-pick then a tap on the bed puts the creature there (same `housemate` request). A tap on a sleeper opens a seat card (`SleeperPanel`, quiet "Send home"). The spot picker no longer has a "Who sleeps here" list. The sleeper is drawn with `figureLook` and `blinkSprite` (shut eyes). A spot's picker is a wizard step so a phone shows one head per step.
+
+**Reasoning.** One way to seat a creature across the game, no second creature picker; the old slot was a drill inside a drill. `CreatureFigure` has no shut-eyed or `tint` frame yet, so `SleeperFigure` makes the frame from `figureLook` and draws it with `Sprite` until the valley's `tint` lands.
+
 ## 2026-12-03: One House: the canvas everywhere, one pinned action per step
 
 ID: `2026-12-03-one-house-the-canvas-everywhere-one` · Status: current

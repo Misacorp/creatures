@@ -13,16 +13,15 @@ import { housing } from '@creatures/game/housing-content';
 import { cssVars } from '../css-vars';
 import { creatureName, getSpecies } from '../game';
 import { useSize } from '../valley/parts';
-import { shinyPalette } from '../art';
 import { SmallCreature } from '../SmallCreature';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Sprite } from '../sprites/Sprite';
 import { usePopoverTrigger } from '../PopoverHost';
 import type { CreatureInfo } from '../creature-info';
 import { PopoverCard, popupProps } from '../ui/Popover';
 import { PanHint } from '../ui/PanHint';
 import { Nameplate } from '../ui/Nameplate';
-import { openerOf, ToolCue, type Opener } from '../valley/PlaceCanvas';
+import { openerOf, SeatTarget, ToolCue, type Opener } from '../valley/PlaceCanvas';
+import type { SceneGeometry } from '../valley/SceneFrame';
 import { Tag } from '../ui/Tag';
 import { useDragScroll } from '../ui/use-drag-scroll';
 import { pieceArt, shellArt } from './house-art';
@@ -34,11 +33,12 @@ import {
   type SceneModel,
   type SceneSpot,
 } from './house-scene';
-import { levelMap, tintSprite } from './house-light';
+import { levelMap } from './house-light';
 import { useHousePhase } from './house-phase';
-import { swapPalette } from '../sprites/sprite-data';
 import { displayText, itemName, SPOT_NAMES, spotLabel } from './house-text';
+import { bedSeat } from './bed-seats';
 import { boxVars, HOUSE_DRAWING, SceneLayer } from './HouseScene';
+import { SleeperFigure } from './SleeperFigure';
 import {
   floorMark,
   markBox,
@@ -218,7 +218,10 @@ function levelAt(levels: Uint8Array | null, width: number, x: number, y: number)
   return v >= 3 ? 3 : v === 2 ? 2 : v === 1 ? 1 : 0;
 }
 
-/** A housemate asleep in its bed: the creature as a button, breathing. */
+/**
+ * A housemate asleep in its bed (`SleeperFigure`: eyes shut, breathing, in the room's light). In a visit it is a creature button that
+ * opens the creature popover; in your own house it is only the picture, and the bed's seat (`SeatTarget`) over it is what is tapped.
+ */
 function Sleeper({
   mate,
   at,
@@ -226,7 +229,7 @@ function Sleeper({
   owner,
   phase,
   level,
-  plate = false,
+  asButton,
 }: {
   mate: SceneCreature;
   at: { x: number; y: number };
@@ -234,49 +237,35 @@ function Sleeper({
   owner: string | null;
   phase: RoomPhase;
   level: 0 | 1 | 2 | 3;
-  /** The housemate wears a name plate under its bed (a canvas place). */
-  plate?: boolean;
+  /** A visit: the sleeper is a button with a name plate (your own house has the bed's seat instead). */
+  asButton: boolean;
 }) {
   const info = housemateInfo(mate.housemate, owner);
-  const species = mate.housemate.creature.species;
-  const shiny = mate.housemate.creature.shiny;
-  const palette = shiny ? shinyPalette(species) : undefined;
-  // The sleeper in the light of the room, made once per creature, phase and light level (not on every render).
-  const night = useMemo(() => {
-    if (phase === 'day') return null;
-    const base = creatureSpriteOrFallback(species);
-    const pal = shiny ? shinyPalette(species) : undefined;
-    return tintSprite(pal === undefined ? base : swapPalette(base, pal), 'creature', phase, level);
-  }, [species, shiny, phase, level]);
+  const picture = (
+    <SleeperFigure creature={mate.housemate.creature} scale={scale} phase={phase} level={level} />
+  );
   return (
     <div
       class="house-sleeper"
       ref={cssVars({ '--x': `${String(at.x * scale)}px`, '--y': `${String(at.y * scale)}px` })}
     >
-      <SmallCreature
-        id={mate.housemate.creature.id}
-        info={info}
-        label={`${info.name}, level ${String(info.level)}, asleep`}
-        class="house-creature"
-      >
-        {night === null ? (
-          <Sprite
-            sprite={creatureSpriteOrFallback(species)}
-            scale={scale}
-            bob
-            {...(palette === undefined ? {} : { palette })}
-          />
-        ) : (
-          <Sprite sprite={night} scale={scale} bob />
-        )}
-        {plate && (
+      {asButton ? (
+        <SmallCreature
+          id={mate.housemate.creature.id}
+          info={info}
+          label={`${info.name}, level ${String(info.level)}, asleep`}
+          class="house-creature"
+        >
+          {picture}
           <span class="cv-plate cv-plate-in" aria-hidden="true">
             <Nameplate size="sm" level={info.level}>
               {info.name}
             </Nameplate>
           </span>
-        )}
-      </SmallCreature>
+        </SmallCreature>
+      ) : (
+        picture
+      )}
       {/* The "z" over the sleeper, as the house view draws it. */}
       <span
         class="house-z"
@@ -303,6 +292,18 @@ export interface RoomFocusProps {
   reserveLeft?: number;
   /** The width the room must leave for drawers when it is sized (both sides): so opening a drawer never changes its scale. */
   fitReserve?: number;
+  /**
+   * Own house: the room's beds are seats a creature is put to bed in (a hand from the tray drops on `bedSeat(roomId, spotId)`, a tap
+   * asks `onSeat`). Absent (a visit): a sleeper is a creature button.
+   */
+  seats?: {
+    /** The id of the seat a hand carrying a creature is over, if any. */
+    over: string | null;
+    busy: boolean;
+    /** The spot whose sleeper's drawer is open (its seat is `expanded`). */
+    open: string | null;
+    onSeat: (spotId: string, opener: Opener) => void;
+  };
 }
 
 /**
@@ -420,6 +421,7 @@ export function RoomFocus({
   reserve = 0,
   reserveLeft = 0,
   fitReserve,
+  seats,
 }: RoomFocusProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -525,6 +527,16 @@ export function RoomFocus({
   );
   const own = mode === 'own';
   const owner = own ? null : house.owner.name;
+  // The scene's own coordinates, for the bed seats (`SeatTarget` takes a place's geometry).
+  const geometry: SceneGeometry = {
+    s: scale,
+    W: model.width,
+    H: model.height,
+    cx: Math.floor(model.width / 2),
+    top: 0,
+    X: (x) => x * scale,
+    Y: (y) => y * scale,
+  };
   return (
     <div
       class="house-focus"
@@ -583,7 +595,7 @@ export function RoomFocus({
                 owner={owner}
                 phase={phase}
                 level={levelAt(levels, model.width, c.x + 8, c.y + 8)}
-                plate
+                asButton={seats === undefined}
               />
             ))}
             <SceneLayer
@@ -645,6 +657,38 @@ export function RoomFocus({
                 />
               );
             })}
+            {seats !== undefined &&
+              model.beds.map((bed) => {
+                const mate = model.creatures.find((c) => c.spotId === bed.spotId)?.housemate;
+                const info = mate === undefined ? null : housemateInfo(mate, null);
+                return (
+                  <SeatTarget
+                    key={bed.spotId}
+                    g={geometry}
+                    box={{ x: bed.x, y: bed.y, w: 16, h: 16 }}
+                    occupant={
+                      mate === undefined
+                        ? undefined
+                        : { name: info?.name ?? '', level: mate.creature.level }
+                    }
+                    emptyPlate="Sleeper"
+                    seat={bedSeat(roomId, bed.spotId)}
+                    over={seats.over}
+                    labels={{
+                      free: 'A bed: nobody sleeps here. Choose a creature to put to bed',
+                      taken:
+                        info === null
+                          ? ''
+                          : `${info.name}, level ${String(mate?.creature.level ?? 1)}, asleep. Show this sleeper`,
+                    }}
+                    busy={seats.busy}
+                    expanded={seats.open === bed.spotId}
+                    onClick={(opener) => {
+                      seats.onSeat(bed.spotId, opener);
+                    }}
+                  />
+                );
+              })}
           </div>
         </div>
       </div>

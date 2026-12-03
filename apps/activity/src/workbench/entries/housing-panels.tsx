@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { SAMPLE_STATE } from '../../creature-card-sample';
 import { BuildPanel } from '../../housing/BuildPanel';
 import { CataloguePanel } from '../../housing/CataloguePanel';
 import { GiftButton } from '../../housing/GiftButton';
@@ -120,7 +119,7 @@ const spotPicker: Entry = {
   file: `${FILE}SpotPicker.tsx`,
   group: GROUP,
   description:
-    'What goes in one spot of a room: Empty, the pieces that fit (free copies first, then the ones that move here from another room), the blueprints not made yet; a bed also asks who sleeps there.',
+    'What goes in one spot of a room: Empty, the pieces that fit (free copies first, then the ones that move here from another room), the blueprints not made yet; a bed is the same (who sleeps there is put to bed from the creature tray in the room).',
   controls: {
     spot: { kind: 'select', options: ['floor-small-a', 'floor-large-a', 'window-a'] },
   },
@@ -139,12 +138,9 @@ const spotPicker: Entry = {
         room={room}
         spotId={str(p, 'spot')}
         own={sampleOwn('rich')}
-        housemates={house.housemates}
-        creatures={SAMPLE_STATE.creatures}
         placedIn={{ 'cosy-cupboard': 'Kitchen' }}
         busy={false}
         onPlace={none}
-        onHousemate={none}
         onMake={none}
       />
     );

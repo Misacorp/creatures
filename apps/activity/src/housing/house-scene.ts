@@ -122,6 +122,15 @@ export interface SceneCreature {
   sprite: SpriteDef;
 }
 
+/** A bed of a room, with or without a sleeper: the 16 x 16 place a housemate lies in (where a creature is put to bed). */
+export interface SceneBed {
+  roomId: string;
+  spotId: string;
+  /** The place's top left in scene pixels (where a sleeper's 16 x 16 sprite would be). */
+  x: number;
+  y: number;
+}
+
 export interface SceneFixture {
   kind: 'workbench' | 'mailbox' | 'door';
   roomId: string | null;
@@ -146,6 +155,8 @@ export interface SceneModel {
   rooms: SceneRoom[];
   spots: SceneSpot[];
   creatures: SceneCreature[];
+  /** Every bed of the view, empty or not (`creatures` lists the sleepers only). */
+  beds: SceneBed[];
   fixtures: SceneFixture[];
   /** The Hearth's floor, in scene pixels: where the overview starts. */
   start: { x: number; y: number };
@@ -519,6 +530,7 @@ interface Layers {
   front: Placement[];
   spots: SceneSpot[];
   creatures: SceneCreature[];
+  beds: SceneBed[];
   fixtures: SceneFixture[];
   lights: SceneLight[];
 }
@@ -1027,8 +1039,14 @@ function drawRoom(
       const mate = frame.house.housemates.find(
         (h) => h.roomId === room.roomId && h.spotId === spot.id,
       );
+      const anchor = art.sleep ?? { x: Math.floor((pw - 16) / 2), y: 2 };
+      layers.beds.push({
+        roomId: room.roomId,
+        spotId: spot.id,
+        x: px + anchor.x,
+        y: py + anchor.y,
+      });
       if (mate !== undefined && mate.home) {
-        const anchor = art.sleep ?? { x: Math.floor((pw - 16) / 2), y: 2 };
         const sprite = housemateSprite(mate.creature.species, mate.creature.shiny);
         const cx = px + anchor.x;
         const cy = py + anchor.y;
@@ -1219,7 +1237,15 @@ export function composeHouse(
 
   const back: Placement[] = [];
   const front: Placement[] = [];
-  const layers: Layers = { back, front, spots: [], creatures: [], fixtures: [], lights: [] };
+  const layers: Layers = {
+    back,
+    front,
+    spots: [],
+    creatures: [],
+    beds: [],
+    fixtures: [],
+    lights: [],
+  };
 
   // sky: the valley's strip along the ground line, its top row carried up
   const phase = options.phase ?? 'day';
@@ -1408,6 +1434,7 @@ export function composeHouse(
     rooms,
     spots: layers.spots,
     creatures: layers.creatures,
+    beds: layers.beds,
     fixtures,
     start: {
       x: hearth === undefined ? Math.floor(width / 2) : hearth.x + Math.floor(hearth.w / 2),
@@ -1542,7 +1569,15 @@ export function composeRoom(
   const w = room.w * CELL_W;
   const back: Placement[] = [];
   const front: Placement[] = [];
-  const layers: Layers = { back, front, spots: [], creatures: [], fixtures: [], lights: [] };
+  const layers: Layers = {
+    back,
+    front,
+    spots: [],
+    creatures: [],
+    beds: [],
+    fixtures: [],
+    lights: [],
+  };
   if (room.outdoor && room.floor > 0) {
     // A balcony alone: the sky behind its deck, its railing in front.
     drawSky(back, w, CELL_H, options.phase ?? 'day');
@@ -1659,6 +1694,7 @@ function finish(
     rooms,
     spots: layers.spots,
     creatures: layers.creatures,
+    beds: layers.beds,
     fixtures: layers.fixtures,
     start: { x: startX, y: startY },
     lighting: lightingOf(phase, layers.lights),

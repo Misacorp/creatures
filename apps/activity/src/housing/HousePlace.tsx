@@ -14,6 +14,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { type HousePay, type HouseView } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
 import type { Creature } from '../api';
+import { creatureName } from '../game';
+import { dropOutcome, type DropOutcome } from '../slot-outcome';
+import { Sprite } from '../sprites/Sprite';
+import { glyphOrUnknown } from '../glyphs';
 import { useLoaded } from '../use-loaded';
 import { Alert } from '../ui/Alert';
 import { DrillHead } from '../ui/DrillHead';
@@ -28,6 +32,8 @@ import {
   type Opener,
 } from '../valley/PlaceCanvas';
 import { StepBody, StepHold } from '../valley/PanelStep';
+import { CanvasTray, useCanvasDrop } from '../valley/Tray';
+import { trayBadge, type TrayInput } from '../valley/tray-state';
 import { usePlaceDrawers } from '../valley/use-place-drawers';
 import { PlaceRow } from '../valley/PlacesList';
 import type { CatalogueTile } from './catalogue-view';
@@ -51,7 +57,17 @@ import type { Frame } from './PanelFrame';
 import { LookRows } from './LookRows';
 import { RoomFocus } from './RoomFocus';
 import { SKIN_KIND_NAMES } from './SkinPicker';
-import { currentLook, hasGroundChoice, skinBody, type SkinKind } from './spot-view';
+import {
+  currentLook,
+  hasGroundChoice,
+  isBed,
+  skinBody,
+  sleeperAt,
+  sleepReason,
+  type SkinKind,
+} from './spot-view';
+import { parseBedSeat } from './bed-seats';
+import { SleeperPanel } from './SleeperPanel';
 import { freshFinds, hasFresh, useHouse, type OwnHouse } from './use-house';
 import { VisitHouse } from './VisitHouse';
 
@@ -73,6 +89,8 @@ type Picker = Choice & { from: Opener | null };
 type Right =
   | Picker
   | { kind: 'mailbox'; from: Opener | null }
+  /** The sleeper of a bed (a tap on its seat): who it is, and the way to send it out of bed. */
+  | { kind: 'sleeper'; roomId: string; spotId: string; from: Opener | null }
   | {
       kind: 'workbench';
       focus?: string;
@@ -125,6 +143,8 @@ export interface HousePlaceProps {
   onSpent?: () => void;
   /** Draws the Journal or the Stats page for the books' left drawer. */
   book: (page: 'journal' | 'stats') => ComponentChildren;
+  /** What the creature tray (the beds of a room) reads: trips, jobs and the valley's states. Absent: nobody is away or at work. */
+  trayInput?: TrayInput;
   /** The shelf of the valley's keepsakes (null or absent when the player holds none). */
   keepsakes?: ComponentChildren;
   /** Dev only (the workbench): the cutaway is drawn at scale 1 whatever the size (the `overview` pick). */
@@ -168,6 +188,7 @@ export function HousePlace({
   onSpent,
   book: drawBook,
   keepsakes,
+  trayInput,
   overview = false,
 }: HousePlaceProps) {
   const house = useHouse(true, onSpent);
@@ -175,8 +196,20 @@ export function HousePlace({
   const [view, setView] = useState<View>({ kind: 'home' });
   const drawers = usePlaceDrawers<Right, Left>();
   const { left, right } = drawers;
+  // A creature picked from the tray, to be put to bed with the next tap on a bed (a hand carrying one does the same by a drop).
+  const [picked, setPicked] = useState<string | null>(null);
+  // What the House says in its notice slot when a tap needs a word (a bed tapped with no creature picked).
+  const [hint, setHint] = useState<string | null>(null);
+  const dropRef = useRef<(creatureId: string, seatId: string | null) => DropOutcome<unknown>>(() =>
+    dropOutcome('none', null, null, ''),
+  );
+  const drop = useCanvasDrop({
+    busy: house.busy,
+    onDrop: (creatureId, seatId) => dropRef.current(creatureId, seatId),
+  });
   // The right drawer is a picker, or a thing of the yard.
   const picker = right?.kind === 'spot' || right?.kind === 'skin' ? right : null;
+  const sleeperOpen = right?.kind === 'sleeper' ? right : null;
   const side = right?.kind === 'mailbox' || right?.kind === 'workbench' ? right : null;
   const tileCard = left?.kind === 'catalogue' ? (left.tile ?? null) : null;
   const setTileCard = (tile: CatalogueTile | null): void => {
@@ -233,13 +266,17 @@ export function HousePlace({
     // workbench of the yard stay.
     if (
       right !== null &&
-      (picker !== null || (side?.kind === 'workbench' && side.backTo !== null))
+      (picker !== null ||
+        sleeperOpen !== null ||
+        (side?.kind === 'workbench' && side.backTo !== null))
     ) {
       drawers.closeRight();
     }
+    setPicked(null);
+    setHint(null);
   };
   const back = (): void => {
-    if (picker !== null) {
+    if (picker !== null || sleeperOpen !== null) {
       drawers.closeRight();
     } else if (view.kind === 'visit') {
       list.reload();
@@ -353,8 +390,6 @@ export function HousePlace({
             room={room}
             spotId={p.spotId}
             own={own}
-            housemates={view_.housemates}
-            creatures={creatures}
             placedIn={placedNames(view_)}
             busy={house.busy}
             onPlace={(pieceId) => {
@@ -368,9 +403,6 @@ export function HousePlace({
               void done.then((ok) => {
                 if (ok) drawers.closeRight();
               });
-            }}
-            onHousemate={(creatureId) => {
-              void house.actions.housemate(p.roomId, p.spotId, creatureId);
             }}
             onMake={make}
           />
@@ -402,6 +434,94 @@ export function HousePlace({
       ),
     };
   };
+
+  // --- The beds of the room on screen: seats a creature is put to bed in (the valley's seats, `valley/PlaceCanvas` `SeatTarget`) ---
+
+  const bedRoomId = view.kind === 'room' ? view.roomId : null;
+  const bedRoom = bedRoomId === null ? undefined : view_.rooms.find((r) => r.id === bedRoomId);
+  const hasBeds = bedRoom !== undefined && Object.values(bedRoom.spots).some(isBed);
+  const putToBed = (roomId: string, spotId: string, creatureId: string): Promise<boolean> =>
+    house.actions.housemate(roomId, spotId, creatureId);
+  dropRef.current = (creatureId, seatId) => {
+    if (seatId === null) return dropOutcome('none', null, null, 'Cancelled.');
+    const bed = parseBedSeat(seatId);
+    const creature = creatures.find((c) => c.id === creatureId);
+    if (bed === null || creature === undefined || bed.roomId !== bedRoomId) {
+      return dropOutcome('none', null, null, '');
+    }
+    const why = sleepReason(creature, view_.housemates, bed.roomId, bed.spotId);
+    if (why !== null) {
+      if (why !== 'Sleeping here') setHint(`${creatureName(creature)} cannot sleep there: ${why}.`);
+      return dropOutcome('none', null, null, '');
+    }
+    setHint(null);
+    setPicked(null);
+    void putToBed(bed.roomId, bed.spotId, creatureId);
+    return dropOutcome('valid', null, null, '');
+  };
+  // A tap on a bed: with a creature picked it goes to bed there (the one asleep there, if any, is swapped out); with none, a sleeper's
+  // drawer opens, and an empty bed says how a creature gets in.
+  const onSeat = (spotId: string, opener: Opener): void => {
+    if (bedRoomId === null) return;
+    const creature = picked === null ? undefined : creatures.find((c) => c.id === picked);
+    if (creature !== undefined) {
+      const why = sleepReason(creature, view_.housemates, bedRoomId, spotId);
+      if (why === 'Sleeping here') {
+        setPicked(null);
+        return;
+      }
+      if (why !== null) {
+        setHint(`${creatureName(creature)} cannot sleep there: ${why}.`);
+        return;
+      }
+      setHint(null);
+      void putToBed(bedRoomId, spotId, creature.id).then((ok) => {
+        if (ok) setPicked(null);
+      });
+      return;
+    }
+    if (sleeperAt(view_.housemates, bedRoomId, spotId) !== undefined) {
+      setHint(null);
+      drawers.openRight({ kind: 'sleeper', roomId: bedRoomId, spotId, from: opener });
+      return;
+    }
+    setHint('Pick a creature below, then tap the bed. Or hold one and drop it on the bed.');
+  };
+  const inputOf: TrayInput = trayInput ?? { trips: [], jobs: null, now };
+  const roomName = (roomId: string): string =>
+    housing.rooms.find((k) => k.id === view_.rooms.find((r) => r.id === roomId)?.kind)?.name ??
+    'a room';
+  // The tray's own marks on the creatures that matter here: the one in hand, and the ones asleep (with where).
+  const trayMarks = (c: Creature) => {
+    const badge = trayBadge(c, inputOf).label;
+    if (c.id === picked) {
+      return {
+        state: 'picked',
+        label: `${badge} In hand. Tap a bed to put it to bed, or tap it again to put it down.`,
+        mark: (
+          <span class="vy-mark vy-mark-say">
+            <Sprite sprite={glyphOrUnknown('hand')} scale={2} />
+          </span>
+        ),
+      };
+    }
+    const mate = view_.housemates.find((h) => h.creature.id === c.id);
+    if (mate !== undefined) {
+      return {
+        state: 'resting',
+        label: `${badge} Asleep in the ${roomName(mate.roomId)}. Tap to pick it.`,
+        mark: (
+          <span class="vy-mark">
+            <span class="vy-zz pix" aria-hidden="true">
+              z
+            </span>
+          </span>
+        ),
+      };
+    }
+    return { state: 'free', label: `${badge} Tap to pick it.` };
+  };
+  const pickedCreature = picked === null ? undefined : creatures.find((c) => c.id === picked);
 
   if (view.kind === 'visit') {
     const entry = list.value?.houses.find((h) => h.userId === view.userId);
@@ -694,6 +814,33 @@ export function HousePlace({
             }),
       };
     }
+  } else if (sleeperOpen !== null) {
+    // The sleeper as the house says it (a creature the player no longer lists would still be shown by its name and level).
+    const sleeper = sleeperAt(view_.housemates, sleeperOpen.roomId, sleeperOpen.spotId)?.creature;
+    if (sleeper !== undefined) {
+      rightPanel = {
+        title: creatureName(sleeper),
+        wizard: true,
+        returnFocusTo: sleeperOpen.from,
+        backLabel: 'to the room',
+        onClose: drawers.closeRight,
+        children: (
+          <SleeperPanel
+            key={sleeper.id}
+            creature={sleeper}
+            busy={house.busy}
+            onSendHome={() => {
+              void house.actions
+                .housemate(sleeperOpen.roomId, sleeperOpen.spotId, null)
+                .then((ok) => {
+                  if (ok) drawers.closeRight();
+                });
+            }}
+            onClose={drawers.closeRight}
+          />
+        ),
+      };
+    }
   } else if (wide && left?.kind === 'catalogue' && tileCard !== null && pickerPage === null) {
     // The tile's card in the other drawer, the list staying on the left.
     rightPanel = {
@@ -818,7 +965,7 @@ export function HousePlace({
   // The server's refusal is the shared `error` slot and the built-part note the shared `notice` slot of `PlaceCanvas`.
   const noticeText = showMoment
     ? `The ${housing.parts.find((p) => p.id === moment)?.name ?? 'part'} is built`
-    : null;
+    : hint;
   // The tools are the shared `CanvasTools`: a column on a wide window, a grid of three on a phone; a room has its Looks alone.
   const shown = inRoom ? tools.filter((t) => t.id === 'looks') : tools;
   const toolsOverlay = (
@@ -842,6 +989,7 @@ export function HousePlace({
   const escape = (): void => {
     if (rightPanel !== null) rightPanel.onClose();
     else if (leftPanel !== null) leftPanel.onClose();
+    else if (picked !== null) setPicked(null);
     else home();
   };
   const stage = (
@@ -856,6 +1004,12 @@ export function HousePlace({
             reserve={wide ? DRAWER_PX : 0}
             reserveLeft={wide && leftPanel !== null ? DRAWER_PX : 0}
             selectedSpot={picker?.kind === 'spot' ? picker.spotId : null}
+            seats={{
+              over: drop.over,
+              busy: house.busy,
+              open: sleeperOpen === null ? null : sleeperOpen.spotId,
+              onSeat,
+            }}
             onSpot={(spotId, opener) => {
               askPicker({ kind: 'spot', roomId, spotId }, opener);
             }}
@@ -885,20 +1039,42 @@ export function HousePlace({
     </div>
   );
   return (
-    <section class="house-place pc-host" aria-label="Your house">
+    <div class="house-place pc-host" role="region" aria-label="Your house" {...drop.host}>
       <PlaceCanvas
         label="Your house"
         scene={stage}
         overlay={toolsOverlay}
         left={leftPanel}
         right={rightPanel}
+        below={
+          inRoom && hasBeds ? (
+            <CanvasTray
+              creatures={creatures}
+              input={inputOf}
+              label="Creatures to put to bed"
+              filterBusy
+              drag={drop.drag}
+              marks={trayMarks}
+              live={
+                pickedCreature === undefined
+                  ? undefined
+                  : `${creatureName(pickedCreature)} is in hand. Tap a bed to put it to bed.`
+              }
+              onPick={(id) => {
+                setHint(null);
+                setPicked(picked === id ? null : id);
+              }}
+            />
+          ) : undefined
+        }
         error={showError ? house.error : null}
         onDismissError={house.clearError}
         notice={noticeText}
         onDismissNotice={() => {
           setMoment(null);
+          setHint(null);
         }}
       />
-    </section>
+    </div>
   );
 }

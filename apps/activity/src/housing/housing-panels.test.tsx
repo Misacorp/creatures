@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { housing } from '@creatures/game/housing-content';
-import { SAMPLE_STATE } from '../creature-card-sample';
 import {
   badgesIn,
   byClass,
@@ -415,11 +414,8 @@ describe('SpotPicker', () => {
   if (hearth === undefined || loft === undefined) throw new Error('rooms');
   const props = {
     own: sampleOwn('rich'),
-    housemates: house.housemates,
-    creatures: SAMPLE_STATE.creatures,
     busy: false,
     onPlace: noop,
-    onHousemate: noop,
     onMake: noop,
   };
 
@@ -462,25 +458,9 @@ describe('SpotPicker', () => {
     expect(byClass(p.root, 'recipe-card')).toHaveLength(0);
   });
 
-  it('shows who sleeps in a bed and lists creatures with Away as a reason', () => {
-    const onHousemate = vi.fn();
-    const creatures = SAMPLE_STATE.creatures.map((c, i) => (i === 0 ? { ...c, away: true } : c));
-    const p = draw(
-      <SpotPicker
-        {...props}
-        room={loft}
-        spotId="floor-large-a"
-        creatures={creatures}
-        onHousemate={onHousemate}
-      />,
-    );
-    p.click(first(byName(p.root, 'button', /^Who sleeps here:/)));
-    expect(visibleText(p.root)).toContain('Away');
-    const options = byRole(p.root, 'option');
-    const free = options.find(
-      (o) => !visibleText(o).includes('Away') && o.getAttribute('aria-disabled') !== 'true',
-    );
-    expect(free).toBeDefined();
+  it('has no sleeper to choose in a bed: that is done from the creature tray in the room', () => {
+    const p = draw(<SpotPicker {...props} room={loft} spotId="floor-large-a" />);
+    expect(byName(p.root, 'button', /^Who sleeps here/)).toHaveLength(0);
   });
 
   it('has no spot buttons to pick for a display, only a note', () => {
@@ -820,11 +800,8 @@ describe('one pinned gold action per step', () => {
   if (hearth === undefined || loft === undefined) throw new Error('rooms');
   const spot = {
     own: sampleOwn('rich'),
-    housemates: house.housemates,
-    creatures: SAMPLE_STATE.creatures,
     busy: false,
     onPlace: noop,
-    onHousemate: noop,
     onMake: noop,
   };
 

@@ -124,7 +124,7 @@ import { sayText, shardCount } from './resource-count';
 import { SayLine } from './ui/CountBadge';
 import type { ForgeActions } from './valley/ForgeAnvils';
 import { KIT_INFO } from './valley/signpost-view';
-import { trayStates } from './valley/tray-state';
+import { trayStates, type TrayInput } from './valley/tray-state';
 import { placeOf, type PlaceId } from './valley/valley-art';
 import {
   PLACE_TAB,
@@ -727,6 +727,13 @@ export function Game({
     setHomeAt('house');
     goTo('home');
   };
+  // What the creature tray of the House's rooms reads (who is away, at work or posted somewhere).
+  const houseTrayInput = (): TrayInput => ({
+    trips: game.expeditions,
+    jobs: gear === null ? null : gear.jobs,
+    now: Date.now() + offset,
+    ...(valleySystems && systems !== null ? trayStates(systems) : {}),
+  });
   // What the House place is given besides the game's data: the books of its left drawer and the shelf of keepsakes.
   const houseBooks = {
     book: (page: 'journal' | 'stats') => (
@@ -975,6 +982,7 @@ export function Game({
             phase={phase}
             creatures={game.creatures}
             now={Date.now() + offset}
+            trayInput={houseTrayInput()}
             onSpent={() => {
               refreshState();
             }}
@@ -986,6 +994,7 @@ export function Game({
           phase={phase}
           creatures={game.creatures}
           now={Date.now() + offset}
+          trayInput={houseTrayInput()}
           onSpent={() => {
             refreshState();
           }}
