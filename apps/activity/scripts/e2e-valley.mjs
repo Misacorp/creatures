@@ -5135,6 +5135,23 @@ try {
           const found = await plateProblems();
           if (found.length > 0)
             throw new Error(`name plates with the ${kind}'s drawer open: ${found.join(' | ')}`);
+          // The scene fills the stage up to the drawer (no band of nothing beside it) and what the drawer is about is in sight.
+          const seen = await page.evaluate((k) => {
+            const view = document
+              .querySelector('.house-scene .house-view')
+              ?.getBoundingClientRect();
+            const side = document.querySelector('.pc-stage > .pc-right')?.getBoundingClientRect();
+            const thing = document
+              .querySelector(`.house-scene .house-fixture[data-kind="${k}"]`)
+              ?.getBoundingClientRect();
+            if (!view || !side || !thing) return 'missing';
+            if (view.right < side.left - 1)
+              return `a band of ${String(Math.round(side.left - view.right))} px between the scene and the drawer`;
+            if (thing.right > side.left + 1 || thing.left < view.left - 1)
+              return `the ${k} is not in sight (${String(Math.round(thing.left))}..${String(Math.round(thing.right))}, drawer from ${String(Math.round(side.left))})`;
+            return '';
+          }, kind);
+          if (seen !== '') throw new Error(`with the ${kind}'s drawer open: ${seen}`);
           await shot(`house-${kind}-drawer`);
           await drawer
             .locator('button.side-panel-close:visible, button.drill-back:visible')

@@ -7,6 +7,8 @@
  * a plate under its edge is as cut as one at the scene's own edge.
  */
 
+import { panFor } from '../valley/PlaceCanvas';
+
 /** How much of a thing (CSS px, across) must be in sight for its plate to be shown (a tap target is 32 px; less is a sliver). */
 const MIN_SEEN = 16;
 
@@ -172,4 +174,56 @@ export function nudgePlates(view: HTMLElement): void {
       plate.style.setProperty('--lift', `${String(lift)}px`);
     }
   }
+}
+
+/**
+ * The scroll position that brings a thing `target` (x, any frame) into the clear span `span` between the drawers, moving as little as
+ * it takes (`panFor`, the shared rule: the scene moves the other way) and never past the scene's ends (`0` to `max`), so the scene always
+ * fills the stage and no band of nothing appears beside it. A thing the scene is too short to scroll to stays where the end leaves it.
+ */
+export function scrollToClear(
+  target: { from: number; to: number },
+  span: { from: number; to: number },
+  scrollLeft: number,
+  max: number,
+  margin = 12,
+): number {
+  const pan = panFor(target.from, target.to, span.from, span.to, margin);
+  return Math.min(Math.max(0, scrollLeft - pan), Math.max(0, max));
+}
+
+/**
+ * Scrolls `view` (the cutaway's own scroller) so the thing a drawer belongs to (`opener`, with its plate) is clear of the drawers. The
+ * drawers lie over the scene and never move it. An opener that is not in the scene (a tool button) is left alone.
+ */
+export function bringIntoSight(view: HTMLElement, opener: HTMLElement | null): void {
+  const stage = view.closest<HTMLElement>('.pc-stage');
+  if (stage === null) return;
+  const box = stage.getBoundingClientRect();
+  const left = stage.querySelector<HTMLElement>(':scope > .pc-left');
+  const right = stage.querySelector<HTMLElement>(':scope > .pc-right');
+  // The scene may scroll until its right end meets the right drawer's left edge (`--reach-r`, `house-canvas.css`): what the drawer
+  // covers is empty room past the scene's end, never a band between them.
+  const reach = right === null ? 0 : Math.max(0, box.right - right.getBoundingClientRect().left);
+  if (view.style.getPropertyValue('--reach-r') !== `${String(reach)}px`) {
+    view.style.setProperty('--reach-r', `${String(reach)}px`);
+  }
+  if (opener === null || !opener.isConnected || !view.contains(opener)) return;
+  const span = {
+    from: left === null ? box.left : left.getBoundingClientRect().right,
+    to: right === null ? box.right : right.getBoundingClientRect().left,
+  };
+  const r = opener.getBoundingClientRect();
+  const plateEl = opener.querySelector<HTMLElement>('.cv-plate');
+  const plate = plateEl?.getBoundingClientRect();
+  const nudge = Number.parseFloat(plateEl?.style.getPropertyValue('--nudge') ?? '0') || 0;
+  const from = Math.min(r.left, plate === undefined ? r.left : plate.left - nudge);
+  const to = Math.max(r.right, plate === undefined ? r.right : plate.right - nudge);
+  const next = scrollToClear(
+    { from, to },
+    span,
+    view.scrollLeft,
+    view.scrollWidth - view.clientWidth,
+  );
+  if (next !== view.scrollLeft) view.scrollLeft = next;
 }

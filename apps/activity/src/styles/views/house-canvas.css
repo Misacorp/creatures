@@ -39,6 +39,8 @@
   flex: 1;
   min-height: 0;
   max-height: none;
+  /* The right drawer's width while it is open (`plate-nudge` `bringIntoSight`): the scene can scroll its end up to the drawer. */
+  padding-right: var(--reach-r, 0px);
 }
 
 /* A room alone fills the stage: the room is centred at the largest whole scale that fits (`RoomFocus`, `canvas`); wider than the stage it pans. */

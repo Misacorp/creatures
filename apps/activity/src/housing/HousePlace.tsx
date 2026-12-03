@@ -1029,6 +1029,7 @@ export function HousePlace({
             memory={memory}
             focusRoom={builtRooms[0] ?? null}
             reveal={builtRooms}
+            bring={rightPanel?.returnFocusTo?.el ?? leftPanel?.returnFocusTo?.el ?? null}
             onRoom={(id) => {
               setMoment(null);
               setView({ kind: 'room', roomId: id });
@@ -1051,6 +1052,8 @@ export function HousePlace({
     >
       <PlaceCanvas
         label="Your house"
+        // The cutaway scrolls on its own to what a drawer belongs to (`HouseScene` `bring`): a pan would leave a band of nothing beside it.
+        pan={inRoom}
         scene={stage}
         overlay={toolsOverlay}
         left={leftPanel}

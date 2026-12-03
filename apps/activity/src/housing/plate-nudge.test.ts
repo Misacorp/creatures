@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liftFor, plateShift, visibleSpan } from './plate-nudge';
+import { liftFor, plateShift, scrollToClear, visibleSpan } from './plate-nudge';
 
 describe('what of the scene is in sight', () => {
   it('is the scene inside the stage and clear of the drawers', () => {
@@ -62,5 +62,30 @@ describe('where a plate goes in what is in sight', () => {
       shift: 0,
       out: false,
     });
+  });
+});
+
+describe('the scroll that brings what a drawer belongs to into sight', () => {
+  const span = { from: 0, to: 928 };
+
+  it('leaves the scene alone when the thing is already clear', () => {
+    expect(scrollToClear({ from: 100, to: 160 }, span, 500, 2000)).toBe(500);
+  });
+
+  it('scrolls just far enough to put a thing the drawer covers beside it, with a margin', () => {
+    // The mailbox is at 1242..1274 on a stage 1280 wide, the drawer from 928: move it 346 + 12 left.
+    expect(scrollToClear({ from: 1242, to: 1274 }, span, 1000, 3000)).toBe(1000 + 1274 + 12 - 928);
+  });
+
+  it('scrolls back for a thing under the left drawer', () => {
+    expect(scrollToClear({ from: 300, to: 340 }, { from: 352, to: 1280 }, 600, 3000)).toBe(
+      600 - (352 + 12 - 300),
+    );
+  });
+
+  it("never scrolls past the scene's ends, so no band of nothing appears", () => {
+    expect(scrollToClear({ from: 1242, to: 1274 }, span, 2990, 3000)).toBe(3000);
+    expect(scrollToClear({ from: 10, to: 50 }, { from: 352, to: 1280 }, 100, 3000)).toBe(0);
+    expect(scrollToClear({ from: 1242, to: 1274 }, span, 0, 0)).toBe(0);
   });
 });
