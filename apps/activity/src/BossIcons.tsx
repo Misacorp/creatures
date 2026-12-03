@@ -37,7 +37,15 @@ function BossIcon({ icon, compact }: { icon: BossIconInfo; compact: boolean }) {
         }}
       >
         <Sprite sprite={sprite} scale={compact ? 2 : 3} />
-        <span class="boss-icon-caption">{icon.caption}</span>
+        <span class="boss-icon-caption">
+          {icon.caption
+            .split(' ')
+            .flatMap((word, at) =>
+              at === 0
+                ? [<span class="boss-icon-word">{word}</span>]
+                : [' ', <span class="boss-icon-word">{word}</span>],
+            )}
+        </span>
         {!compact && icon.newAtRank !== null && (
           <span class="boss-icon-new">New at rank {icon.newAtRank}</span>
         )}

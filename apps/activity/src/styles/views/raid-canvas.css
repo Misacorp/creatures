@@ -630,3 +630,11 @@
 .rc-scene[data-fill] > .rc-stage > * {
   flex: none;
 }
+
+/* The replay's own X, at the canvas's top right (the shared `CloseButton`: its look is `close-button.css`, this only places it). */
+.pc-overlay > button.rc-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 3;
+}

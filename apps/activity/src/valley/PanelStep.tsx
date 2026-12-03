@@ -124,7 +124,7 @@ export function ItemStep({
   onBack,
   showHeader = true,
   showPager = true,
-  title = 'Item',
+  title = '',
   backLabel = 'to the bag',
   footer,
   children,
@@ -135,7 +135,7 @@ export function ItemStep({
   showHeader?: boolean;
   /** The Prev / Next row; the arrow keys flip either way. */
   showPager?: boolean;
-  /** The Back head's title. */
+  /** The Back head's title; none by default (the card below names the item). */
   title?: string;
   /** What Back names ("to the bag"). */
   backLabel?: string;

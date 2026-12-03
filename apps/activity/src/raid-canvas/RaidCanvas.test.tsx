@@ -360,8 +360,14 @@ describe("the reveal's Replay plays the fight on the canvas", () => {
     expect(replay).toBeDefined();
     expect(byName(p.root, 'button', /close replay/i)).toHaveLength(0);
     p.click(replay as FakeElement);
-    expect(byName(p.root, 'button', /close replay/i).length).toBeGreaterThan(0);
+    // Close replay is the shared X on the scene, not a plate among the drawers' plates.
+    const close = byName(p.root, 'button', /close replay/i);
+    expect(close).toHaveLength(1);
+    expect(close[0]?.getAttribute('class')).toContain('close-button');
+    expect(byClass(p.root, 'rc-plate').map((b) => visibleText(b))).not.toContain('Close replay');
     expect(byClass(p.root, 'rc-reveal')).toHaveLength(0);
+    p.click(close[0] as FakeElement);
+    expect(byName(p.root, 'button', /close replay/i)).toHaveLength(0);
   });
 });
 

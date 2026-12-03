@@ -521,6 +521,8 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
+- 2026-12-03 Scene plates get a 32 px tap box on any pointer; Close replay is the replay's own X
 - 2026-12-03 A panel's close-only flag, the picked ring on tray creatures and a bounded place root
 - 2026-12-03 CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
 - 2026-12-03 CG03 slot shape is a taste switch: SLOT_SHAPE, default A

@@ -52,7 +52,6 @@ export function HelperPanel({
     <PanelBody>
       <WizardView wizard={wizard}>
         <div class="dr-stack">
-          <p class="sp-note">A creature at another post swaps places with this one.</p>
           <CreatureList
             options={seatOptions(creatures, visit, seat?.seatId ?? null, helper.creatureId)}
             selection={{

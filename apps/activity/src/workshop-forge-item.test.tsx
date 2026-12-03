@@ -105,11 +105,12 @@ function draw(selectedId: string, equip = vi.fn(() => Promise.resolve(undefined)
 }
 
 describe('an item of the Forge bag, as a step', () => {
-  it('has one head (Back, the step name, the flip arrows) and the gold Equip then the red Dismantle in the footer', () => {
+  it('has one head (Back, the flip arrows, no title) and the gold Equip then the red Dismantle in the footer', () => {
     const p = draw(item('thundercap').id);
     const heads = byClass(p.root, 'drill-head');
     expect(heads).toHaveLength(1);
-    expect(visibleText(first(byClass(first(heads), 'drill-title')))).toBe('Item');
+    // The card names the item: the head has no title of its own ("Item" said nothing).
+    expect(byClass(first(heads), 'drill-title')).toHaveLength(0);
     expect(byClass(first(heads), 'flip-nav-compact')).toHaveLength(1);
     const foot = first(byClass(p.root, 'pc-foot'));
     const buttons = byName(foot, 'button', /./);
@@ -133,7 +134,8 @@ describe('an item of the Forge bag, as a step', () => {
     expect(byClass(p.root, 'pc-foot')).toHaveLength(0);
     expect(byClass(p.root, 'flip-nav')).toHaveLength(0);
     p.click(first(byName(first(heads), 'button', /Back/)));
-    expect(visibleText(first(byClass(p.root, 'drill-head')))).toContain('Item');
+    expect(byClass(p.root, 'drill-title')).toHaveLength(0);
+    expect(visibleText(first(byClass(p.root, 'drill-head')))).not.toContain('Equip on');
     expect(byClass(p.root, 'pc-foot')).toHaveLength(1);
   });
 

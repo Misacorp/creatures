@@ -121,7 +121,8 @@ describe('the Workshop with the Forge on', () => {
     p.click(byName(p.root, 'button', /^The plans/)[0] as never);
     const order = byName(p.root, 'button', /^Order$/)[0];
     expect(order?.getAttribute('disabled')).not.toBeNull();
-    expect(visibleText(p.root)).toMatch(/Buy an anvil to order pieces/);
+    // Once at the top of the plans, not under every blueprint.
+    expect(visibleText(p.root).match(/Buy an anvil to order pieces/g)).toHaveLength(1);
   });
 
   it('with the Forge off the Workshop is as it was: job slots, crafts, no anvils, no filter', () => {
