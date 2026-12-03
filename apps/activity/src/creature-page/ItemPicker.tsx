@@ -3,6 +3,7 @@ import type { Creature } from '../api';
 import { creatureName } from '../game';
 import type { GearItem, GearSlot } from '../gear-types';
 import { gearName, itemLabel, setPiecesWith, slotName } from '../gear-view';
+import { SlotIcon } from '../GearArt';
 import { ItemCard } from '../ItemCard';
 import { ItemTile } from '../ItemTile';
 import { BAG_COLUMNS } from '../InventoryGrid';
@@ -197,12 +198,15 @@ export function ItemPickerContent({
           {items === null ? (
             <p class="muted ip-none">Loading...</p>
           ) : cells.length === 0 ? (
-            <p class="muted ip-none">No {slotName(slot).toLowerCase()}s.</p>
+            <div class="ip-empty">
+              <span class="item-frame empty-slot">
+                <SlotIcon slot={slot} />
+              </span>
+              <p class="pix">{`No spare ${slotName(slot).toLowerCase()}.`}</p>
+              <p class="muted">Smiths make them.</p>
+            </div>
           ) : (
             <>
-              {choices.length > 0 && (
-                <p class="muted small">{`${String(choices.length)} in the bag`}</p>
-              )}
               <ul
                 ref={(el) => {
                   grid.current = el;

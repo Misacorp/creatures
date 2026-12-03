@@ -116,7 +116,7 @@ export function SceneTop({ label, plates }: { label: string; plates: readonly Sc
           <li key={plate.id}>
             <button
               type="button"
-              class="rc-plate tap-44"
+              class="rc-plate tap-32 tap-44"
               aria-expanded={plate.open}
               onClick={(event) => {
                 plate.onOpen(event.currentTarget);

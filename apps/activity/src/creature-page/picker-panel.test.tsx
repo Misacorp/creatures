@@ -12,7 +12,7 @@ import {
 import { ItemPickerDrawer } from './ItemPicker';
 
 /**
- * The item picker as a sheet (2026-10-18, reworked 2026-11-30): no Prev / Next row on the grid, the count of items in the bag on the
+ * The item picker as a sheet (2026-10-18, reworked 2026-11-30): no Prev / Next row on the grid, no count over the
  * grid, and a tapped item opened as the one item card (`ItemStep`) with its actions pinned under it, Back returning to the grid.
  */
 
@@ -49,11 +49,32 @@ function draw(picked: string): Page {
 }
 
 describe('the item picker sheet', () => {
-  it('has no arrows (the grid is how you move between items), and the count of items in the bag on the grid', () => {
+  it('has no arrows (the grid is how you move between items), and no count over the grid', () => {
     const p = draw('bag-hat-02');
     // No Prev / Next row: tapping in the grid is enough (2026-10-18).
     expect(byClass(p.root, 'flip-nav')).toHaveLength(0);
-    expect(visibleText(p.root)).toMatch(/\d+ in the bag/);
+    expect(visibleText(p.root)).not.toMatch(/\d+ in the bag/);
+  });
+
+  it('with nothing to pick shows the empty slot and where a piece comes from, not a thin strip', () => {
+    page = createPage();
+    const { creature, state } = pageScene('level 15');
+    page.draw(
+      <ItemPickerDrawer
+        open
+        onClose={() => undefined}
+        slot="scarf"
+        creature={{ ...creature, gear: [] }}
+        creatures={state.creatures}
+        items={[]}
+        onEquip={() => undefined}
+        onTakeOff={() => undefined}
+      />,
+    );
+    const empty = first(byClass(page.root, 'ip-empty'));
+    expect(byClass(empty, 'empty-slot')).toHaveLength(1);
+    expect(visibleText(empty)).toBe('No spare scarf.Smiths make them.');
+    expect(byClass(page.root, 'item-grid')).toHaveLength(0);
   });
 
   it('sets the pixel font once on the card, whose actions are pinned in the step footer', () => {

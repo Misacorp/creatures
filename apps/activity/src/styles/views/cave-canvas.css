@@ -354,6 +354,18 @@
   top: calc(100% - 2px);
 }
 
+/*
+  The three figures on the arch's ground stand 18 px of the art apart (`.cave-places`: 54 px of art for three), 36 px at scale 2, so their 44 px tap boxes
+  (`tap-44`) are as wide as that, never wider: a box never reaches into the next figure's (the item card's chip rows cap theirs the same way, `utilities.css`).
+  The height stays 44, grown upward from the feet (the Enter plate and its own box start under the feet, so no figure's box reaches them).
+*/
+.cave-place > .cave-creature.tap-44::before {
+  top: auto;
+  bottom: 0;
+  translate: -50% 0;
+  width: max(100%, min(calc(2.75rem + 1px), calc(18px * var(--mouth-s))));
+}
+
 /* A creature standing in the scene is the art's own button: no box. */
 .cave-scene :is(.cave-creature, .cave-enter),
 .cave-scene :is(.cave-creature, .cave-enter):is(:hover, :active) {

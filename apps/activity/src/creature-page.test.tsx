@@ -536,8 +536,8 @@ describe('the creature page: the item picker drawer', () => {
     expect(cells.some((c) => (c.getAttribute('class') ?? '').includes('selected'))).toBe(false);
     expect(byClass(dialog, 'idc')).toHaveLength(0);
     expect(byName(dialog, 'button', /^(Equip|Take off)$/)).toHaveLength(0);
-    // The count is there, and a tap shows the item.
-    expect(visibleText(dialog)).toMatch(/\d+ in the bag/);
+    // No count over the tiles, and a tap shows the item.
+    expect(visibleText(dialog)).not.toMatch(/\d+ in the bag/);
     p.click(cells[3] as FakeElement);
     expect(cells[3]?.getAttribute('aria-pressed')).toBe('true');
     expect(byClass(dialog, 'idc')).toHaveLength(1);

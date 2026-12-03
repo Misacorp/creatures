@@ -4,6 +4,22 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
+
+ID: `2026-12-03-combat-audit-leftovers-one-anvil-line` · Status: current
+
+**Decision.** (CG12, CG14, RC07.) Plans says "Buy an anvil to order pieces." once above the blueprints, not under each. The creature pickers of the Forge, Market, the communal places and the Signpost no longer open with "A creature at another post swaps places with this one."; the row's own "Posted · swaps here" says it. The valley's bag drawer has no "Gear ?" heading under its title (the Workshop page keeps it, it is one section among several). An item's step head has no title ("Item" said nothing; the card names the item): `ItemStep`'s default title is empty. The gear picker prints no "N in the bag" over its tiles (it counted the bag, the tiles also show the worn piece and pieces another creature wears), and with nothing to pick it shows the empty slot's picture over "No spare scarf." and "Smiths make them." (no place named: the Forge is off in production, where the Workshop crafts). The finale summary's move row is sized for five (a tile is a fifth of the row less its gaps, 60 px at most) and a move's name wraps at its spaces only, each word its own box that ends in an ellipsis (as the seat's Knack). The Auto fire toggle's name and state are two lines wherever it stands.
+
+**Reasoning.** Each sentence repeated what the screen already shows; the pictures and the greyed state carry it. A count that disagrees with the tiles is worse than none. The Forge pointer would be wrong on the shipped pages, so the empty state names smiths, not a place. RC06 (text on the seats) was found already fixed in the canvas (P1: the Knack goes before it is cut; other players' seats are bare); what is left is the standalone workbench `StageV2` pages, which are not a player screen.
+
+## 2026-12-03: Scene plates get a 32 px tap box on any pointer; Close replay is the replay's own X
+
+ID: `2026-12-03-scene-plates-get-a-32-px` · Status: current
+
+**Decision.** (RC05.) `tap-32` (`styles/base/utilities.css`, next to `tap-44`): an invisible box of at least 32 px each way on ANY pointer, drawn nowhere. The scene plates (Weekend, Boss, Players, Log, Pack, Route) wear `tap-32 tap-44`, so a mouse in the pop-out, on a desktop or in HD gets 32 px (Misa's floor for a big scene; WCAG 2.2's minimum is 24) and a phone keeps its 44 px (`tap-44` comes later in the file and wins). Close replay is no longer a plate: `RaidScene` draws the shared `ui/CloseButton` (label "Close replay") at the scene's top right while a replay plays. The Cave arch's figures (32 px buttons on a phone at full size) wear `tap-44`, capped to the 36 px the three figures stand apart (and the 44 px height), so their boxes never overlap and none reaches the Enter plate under the feet. Also (B): the walker's "centred" offender for the raid at 800x480 was the walker's own pair (`.rc-board` with `.rc-boss-art`, not the boss column with its plates); the cluster is centred (boss column 114 to 338, board 350 to 686, middle 400 in a 800 px scene).
+
+**Reasoning.** A 15 px plate is easy to miss with a mouse and the only way into the drawers. An X on the replay itself is the one way out that is not among the drawers' plates. Boxes that overlap answer for their neighbour, so the arch's boxes stop at the figures' pitch.
+
 ## 2026-12-03: A panel's close-only flag, the picked ring on tray creatures and a bounded place root
 
 ID: `2026-12-03-a-panel-s-close-only-flag` · Status: current

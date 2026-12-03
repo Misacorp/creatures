@@ -540,9 +540,9 @@ describe('the item picker has no flip: the grid is how you move between items', 
     expect(byRole(dialog, 'status')).toHaveLength(0);
   });
 
-  it('says how many items are in the bag in the heading, always', () => {
+  it('prints no count over the tiles (a count of the bag never matched the tiles: the worn piece and a piece another creature wears)', () => {
     const { dialog } = drawPicker();
-    expect(visibleText(dialog)).toMatch(/\d+ in the bag/);
+    expect(visibleText(dialog)).not.toMatch(/\d+ in the bag/);
   });
 
   it('selects the item that is tapped and shows its detail', () => {
