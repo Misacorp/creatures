@@ -22,17 +22,26 @@ export interface FigureCreature {
 export function figureLook(
   creature: FigureCreature,
   palette?: Readonly<Record<string, string>>,
+  tint?: PaletteTint,
 ): {
   sprite: SpriteDef;
   palette: Readonly<Record<string, string>> | undefined;
 } {
   const sprite =
     wornSprite(creature.species, creature.gear ?? []) ?? creatureSpriteOrFallback(creature.species);
-  return {
-    sprite,
-    palette: palette ?? (creature.shiny === true ? shinyPalette(creature.species) : undefined),
-  };
+  const own = palette ?? (creature.shiny === true ? shinyPalette(creature.species) : undefined);
+  // Without a tint the palette is exactly what it always was (the same object, or none).
+  if (tint === undefined) return { sprite, palette: own };
+  return { sprite, palette: tint({ ...sprite.palette, ...own }) };
 }
+
+/**
+ * A transform of a figure's colours (a room's tint, a dusk pass). It gets every colour the figure would draw with (the sprite's own,
+ * with `palette` or the Shiny colours laid over them) and returns the colours to draw instead; keys it leaves out stay as they are.
+ */
+export type PaletteTint = (
+  colours: Readonly<Record<string, string>>,
+) => Readonly<Record<string, string>>;
 
 /**
  * The one picture of a creature: its sprite with the gear it wears, its Shiny colours, and optionally a ground
@@ -46,6 +55,8 @@ export function figureLook(
  * - `alt`: words for screen readers; without it the picture is decoration (the name sits beside it).
  * - `palette`: colours that replace the creature's own, Shiny included (a scene's light pass tints creatures; build it from the sprite's
  *   colours). Absent: today's look.
+ * - `tint`: a function that transforms the colours the figure would draw with (a room's tint): it gets them all and returns the result.
+ *   Applied after `palette` and Shiny; absent: today's look, byte for byte.
  * - `class`: put on the sprite itself.
  * With neither `shadow` nor `honour` the figure is the bare sprite canvas; with one it sits in a `.creature-figure` box.
  */
@@ -57,6 +68,7 @@ export function CreatureFigure({
   shadow = false,
   honour = 0,
   palette: override,
+  tint,
   alt,
   class: extra,
 }: {
@@ -67,10 +79,11 @@ export function CreatureFigure({
   shadow?: boolean;
   honour?: number;
   palette?: Readonly<Record<string, string>> | undefined;
+  tint?: PaletteTint | undefined;
   alt?: string | undefined;
   class?: string;
 }) {
-  const { sprite, palette } = figureLook(creature, override);
+  const { sprite, palette } = figureLook(creature, override, tint);
   const seed = typeof life === 'string' ? life : (creature.id ?? creature.species);
   const picture = (
     <Sprite

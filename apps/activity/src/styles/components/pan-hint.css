@@ -197,3 +197,85 @@
     transform: translateY(3px);
   }
 }
+
+/*
+  The small hint (`size="small"`, for a narrow box such as a row of tools or a small panel): the same fade and arrow at half the size,
+  a 12 px fade in steps of 3 and an arrow of 4 by 8 art pixels. The normal one above is the default.
+*/
+.pan-hint-small .pan-hint-edge {
+  width: 12px;
+}
+
+.pan-hint-small .pan-hint-left {
+  background: linear-gradient(
+    to right,
+    var(--pan-hint-bg) 0 3px,
+    rgb(5 8 24 / 0.35) 3px 6px,
+    rgb(5 8 24 / 0.18) 6px 9px,
+    rgb(5 8 24 / 0.07) 9px 12px
+  );
+}
+
+.pan-hint-small .pan-hint-right {
+  background: linear-gradient(
+    to left,
+    var(--pan-hint-bg) 0 3px,
+    rgb(5 8 24 / 0.35) 3px 6px,
+    rgb(5 8 24 / 0.18) 6px 9px,
+    rgb(5 8 24 / 0.07) 9px 12px
+  );
+}
+
+.pan-hint-small .pan-hint-edge::after {
+  top: calc(50% - 4px);
+  width: 4px;
+  height: 8px;
+}
+
+.pan-hint-small .pan-hint-left::after {
+  left: 2px;
+}
+
+.pan-hint-small .pan-hint-right::after {
+  right: 2px;
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-edge {
+  width: auto;
+  height: 12px;
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-left {
+  background: linear-gradient(
+    to bottom,
+    var(--pan-hint-bg) 0 3px,
+    rgb(5 8 24 / 0.35) 3px 6px,
+    rgb(5 8 24 / 0.18) 6px 9px,
+    rgb(5 8 24 / 0.07) 9px 12px
+  );
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-right {
+  background: linear-gradient(
+    to top,
+    var(--pan-hint-bg) 0 3px,
+    rgb(5 8 24 / 0.35) 3px 6px,
+    rgb(5 8 24 / 0.18) 6px 9px,
+    rgb(5 8 24 / 0.07) 9px 12px
+  );
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-edge::after {
+  top: auto;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 4px;
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-left::after {
+  top: 2px;
+}
+
+.pan-hint-small.pan-hint-y .pan-hint-right::after {
+  bottom: 2px;
+}

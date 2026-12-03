@@ -22,7 +22,7 @@ import type { VisitorFeed } from './VisitorPanels';
 import { SchoolCanvas } from './SchoolCanvas';
 import type { SchoolFeed } from './school-feed';
 import { isSchoolHere, studentIds } from './school-view';
-import { commonsOf, levelOf } from './commons-view';
+import { commonsOf, levelOf, placeOf as commonsPlaceOf } from './commons-view';
 import { PinnedAct } from './PinnedAct';
 import { PlaceScene, SCENE_ART } from './PlaceScene';
 import { PlaceRow, PlacesList } from './PlacesList';
@@ -279,6 +279,8 @@ export function ValleyFrame({
                 look={{
                   ...DEFAULT_LOOK,
                   bonfireLevel,
+                  // The Forge's project is building: the map shows the Forge under construction in its place.
+                  forgeBuilding: commonsPlaceOf(commonsOf(visit), 'forge')?.state === 'building',
                   // His stall follows the server (open while he is here, shuttered while he is away); the default until it has said.
                   visitorHere: visitorView === null ? DEFAULT_LOOK.visitorHere : visitorView.here,
                 }}

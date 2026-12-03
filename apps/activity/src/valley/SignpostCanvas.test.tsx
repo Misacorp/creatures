@@ -18,7 +18,6 @@ import type { ValleyVisit } from '../api';
 import { SignpostCanvas, type SignpostCanvasStart } from './SignpostCanvas';
 import type { SignpostActions } from './SignpostSeats';
 import { sampleSeat, sampleValley } from './signpost-sample';
-import { SCOUT_FLOW } from './signpost-view';
 import { trayStates } from './tray-state';
 
 let page: Page | null = null;
@@ -209,8 +208,7 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     ).not.toBeNull();
   });
 
-  it('send a scout (A): the place, the scout, then one screen whose one button posts it on the free seat with the destination', () => {
-    expect(SCOUT_FLOW).toBe('A');
+  it('send a scout: the place, the scout, then one screen whose one button posts it on the free seat with the destination', () => {
     const calls: Calls = { posts: [], kits: [], actions: [] };
     const p = draw(sampleValley(free, [sampleSeat('seat-1', 'tidepools', null, 0)]), {
       calls,
@@ -231,7 +229,7 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     expect(typeof calls.posts[0]?.creatureId).toBe('string');
   });
 
-  it('a scout that already has a seat sends on it, and a send that needs a new seat shows its price on the button (A)', () => {
+  it('a scout that already has a seat sends on it, and a send that needs a new seat shows its price on the button', () => {
     const calls: Calls = { posts: [], kits: [], actions: [] };
     const p = draw(one, { calls });
     p.click(marker(p, 'ember-caves'));

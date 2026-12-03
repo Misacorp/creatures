@@ -4,9 +4,41 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: A place's drop rule is one pure table, and the project board has one host
+
+ID: `2026-12-02-a-place-s-drop-rule-is` · Status: current
+
+**Decision.** What a creature dropped from the tray means at the School, Forge and Signpost is decided by one pure function (`valley/place-drop.ts`, `placeDrop`), with the refusal's reason as data (cancelled, already the helper, no such seat, already there, seat closed, seat taken, already seated). The canvases only act on the answer; a refused drop still shows nothing. The `CommonsBoard` `sheet` host (the Bonfire's old drawer) is removed: every canvas place hosts the project board as a panel (`projectBoardPanel`). The `page` host stays only for the workbench's old Signpost page. A logo-less place on the expedition map is named with the shared `Nameplate`, not its own plate. Valley creatures (`StandingCreature`, `CreatureSprite`) draw their worn gear.
+
+**Reasoning.** One table can be proven once with a table test instead of four canvas harnesses; the sheet host had no caller left in the game; worn gear is already on the creature the valley loads, so it costs no read.
+
+## 2026-12-02: Market dressing and the Forge under construction are drawn, each variant behind one constant
+
+ID: `2026-12-02-market-dressing-and-the-forge-under` · Status: current
+
+**Decision.** The art session's `valley-market-dressing` is drawn round the Market's stall (`valley/market-dressing.ts`) and `valley-forge-building` stands in the Forge's place on the valley map while its project builds (`valley/forge-building-art.ts`). The variants are two constants, both defaulting to the art session's pick A, for Misa to choose from pictures: `MARKET_CART` (`A` handcart, `B` fruit barrow, `C` little stall) and `FORGE_BUILDING` (`A` hearth rising, `B` new wing, `C` wrapped). A dressing piece is left out where it would cover the broker, its plate, the stall's target, the builders' corner or a side edge by more than a third, so a phone shows fewer pieces; the bunting hangs beyond the broker, not in front of it as in the preview.
+
+**Reasoning.** Pieces that are dropped, not moved, keep every tap target and plate clear at any window, and the one scene solver stays unchanged. The Forge's place is its interior (no outside to dress), so the building art goes on the map, where its sprite is drawn.
+
+## 2026-12-02: A creature in the Paddock opens its page directly; the Collection list stays quiet
+
+ID: `2026-12-02-a-creature-in-the-paddock-opens` · Status: current
+
+**Decision.** A tap on a creature in the Paddock (canvas, tray or Creatures list) opens the shared `CreaturePageStep` in the right drawer; the middle "Open its page" step and `CreatureHub` are gone. The Creatures list stays in the left drawer and its cards call `Collection`'s `openElsewhere`, so no page or evolve sheet is drawn in the list. Its cards' one action is quiet (`ActionButton quiet`, the `quiet` prop of `CreatureCard`) and a card's Evolve opens the page, where the gold Evolve is. Name button and armchair on every card are 44 px (shared with the production Creatures tab). "Help build the Paddock" left with the hub: the builders' helper seat and the drag onto it post a helper.
+
+**Reasoning.** Audit VW14: the hub was a near-empty drawer; the list had three gold Evolve buttons on one step and a 26 px open target. Quiet buttons were less code than moving the gold one, and the page already has the gold Evolve.
+
+## 2026-12-02: [Misa] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
+
+ID: `2026-12-02-the-valley-s-four-taste-picks` · Status: current · Amends: `2026-12-01-taste-variations-for-the-place-canvases`
+
+**Decision.** The four taste switches are settled and their constants and losing variants are removed. The valley map keeps scale 2 and its pan comes to rest where no place is cut (`VALLEY_PAN` A). Sending a scout is three steps: the place, the scout, one screen with the gold send button (`SCOUT_FLOW` A); the seat and kit steps remain only for changing a scout already posted. The Paddock's left drawer stays the Creatures page (`Collection`: find, sort, catches), which opens a creature in the other drawer (`PADDOCK_EVERYONE` B); the shared `EveryoneList` is gone and the Bonfire's `RestingList` draws its own `ui/CreatureList` again. The Signpost's land is centred in a wide window (`SIGNPOST_CENTRE` A, `WorldMap`'s `centre` option is now the behaviour of `fill`). `SCOUT_ICON_NAMES` stays, off, as a separate open question.
+
+**Reasoning.** Misa, 2026-12-01: "your picks are good but for 3 I want option B (it opens items on the other side)". The Paddock's Collection list opens creatures in the other drawer, which is the rule he wants, and with the Bonfire the only other user, one inline list is less code than a shared component.
+
 ## 2026-12-01: Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
 
-ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current
+ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current, amended by `2026-12-02-the-valley-s-four-taste-picks`
 
 **Decision.** Four taste calls are built as one constant each, off in production with the valley switches, for Misa to pick from pictures. Defaults are the implementer's pick. `SCOUT_FLOW` (`signpost-view.ts`): `A` sends a scout in three steps (place, scout, one screen whose gold button carries a new seat's price), `B` in two (the scout list with the gold button under it), `C` is the old five; A and B use the scout's own seat, else the first free one, else buy one with the send, leave the kit to the scout's sheet, and show what a full pack brings in whole numbers or "1 in N packs". Default `A`. `PADDOCK_EVERYONE` (`paddock-canvas.ts`): `A` makes the Paddock's left drawer the same `EveryoneList` as the Bonfire's, `B` keeps the Creatures page; default `A`. `SIGNPOST_CENTRE` (`SignpostMap.tsx`): `A` centres the land of the Signpost map in a wide window with the sea at the west edge, `B` as it was; default `A`. `VALLEY_PAN` (`valley-logic.ts`): `A` keeps scale 2 and lets a panning phone map come to rest where no place is cut by an edge, the HUD or the tray, `B` draws a phone's map at scale 1 so more fits; default `A`. The Forge Floor collect moment (VW07) is not built: floors are collected by the server's settle pass and there is no collect action to call, so a moment needs a worker change.
 

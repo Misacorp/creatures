@@ -525,6 +525,15 @@
   height: 8rem;
 }
 
+/* The canvas tools page: a stage the tools stand in, as tall as the `stageHeight` control says. */
+.wb-tools-stage {
+  position: relative;
+  width: 100%;
+  height: var(--wb-stage-h, 400px);
+  overflow: hidden;
+  background: var(--dusk);
+}
+
 /* The Valley Games art pages (entries/games-art.tsx). */
 .wb-games {
   display: flex;

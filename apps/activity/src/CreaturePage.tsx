@@ -207,6 +207,7 @@ export function CreaturePage({
   onAnswerCatch,
   flip,
   backLabel = 'Creatures',
+  hideBack = false,
   teamAction,
   loadGames,
   frame = SHEET_FRAME,
@@ -233,6 +234,8 @@ export function CreaturePage({
   flip?: FlipProps | undefined;
   /** What the Back button names: the screen it returns to. */
   backLabel?: string;
+  /** The page is a drawer's first step, whose X closes it: no Back button (Escape still calls `onBack`). */
+  hideBack?: boolean;
   /** A button for the team the page was opened from ("Remove from team"), last on the page. */
   teamAction?: { label: string; onAct: () => void } | undefined;
   /** Loads the creature's Valley Games medals and records (a block after its talents); absent: no block. */
@@ -283,9 +286,11 @@ export function CreaturePage({
   const inStep = frame !== SHEET_FRAME;
   const topBar = (
     <div class="cp-top">
-      <button type="button" class="ghost cp-back" onClick={onBack}>
-        <span aria-hidden="true">‹</span> {backLabel}
-      </button>
+      {!hideBack && (
+        <button type="button" class="ghost cp-back" onClick={onBack}>
+          <span aria-hidden="true">‹</span> {backLabel}
+        </button>
+      )}
       {flip !== undefined && <FlipNav flip={flip} />}
       {canLounge(creature, state) && (
         <button

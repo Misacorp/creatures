@@ -47,6 +47,30 @@ describe('the shared marks: spot markers', () => {
   });
 });
 
+describe('the shared marks: furniture slots', () => {
+  it('exposes the slot-* names with their sizes, a day look and a day hover look', () => {
+    const sizes = {
+      'slot-floor-left': { w: 4, h: 8 },
+      'slot-floor-mid': { w: 4, h: 8 },
+      'slot-floor-right': { w: 4, h: 8 },
+      'slot-floor-20': { w: 20, h: 8 },
+      'slot-floor-64': { w: 64, h: 8 },
+      'slot-wall': { w: 20, h: 16 },
+    } as const;
+    for (const [name, size] of Object.entries(sizes) as [
+      keyof typeof sizes,
+      { w: number; h: number },
+    ][]) {
+      const concept = art[name];
+      const day = concept?.alts?.['day'];
+      if (concept === undefined || day === undefined) throw new Error(`no art for ${name}`);
+      expect(sharedMark(name)).toEqual(swapPalette(concept.sprite, day));
+      expect(sharedMarkSize(name)).toEqual(size);
+      expect(sharedMarkHover(name)).toBe(concept.variants?.['hover-day']);
+    }
+  });
+});
+
 describe('the shared marks: shadows', () => {
   it('uses the art by sprite width, centred under the bottom row', () => {
     expect(shadowFor(12).sprite).toBe(sharedMark('shadow-s'));
@@ -97,6 +121,23 @@ describe('the shared marks: hover look', () => {
     for (const name of ['spot-creature', 'spot-seat', 'spot-anvil'] as const) {
       expect(sharedMarkHover(name).rows).toEqual(sharedMark(name).rows);
       expect(sharedMarkHover(name).palette).not.toEqual(sharedMark(name).palette);
+    }
+  });
+});
+
+describe('the shared marks: the night look', () => {
+  it('is the set’s own palette and its `hover` variant, and day stays the default', () => {
+    for (const name of [
+      'slot-floor-left',
+      'slot-floor-mid',
+      'slot-floor-right',
+      'slot-wall',
+    ] as const) {
+      expect(sharedMark(name, 'night')).toBe(art[name]?.sprite);
+      expect(sharedMarkHover(name, 'night')).toBe(art[name]?.variants?.['hover']);
+      expect(sharedMark(name)).toBe(sharedMark(name, 'day'));
+      expect(sharedMarkHover(name)).toBe(sharedMarkHover(name, 'day'));
+      expect(sharedMark(name, 'night').rows).toEqual(sharedMark(name).rows);
     }
   });
 });

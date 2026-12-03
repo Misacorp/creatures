@@ -360,23 +360,9 @@
   --wm-el: var(--mire);
 }
 
+/* A place with no logo is named by the shared plate (`ui/Nameplate`); this only seats it under the pin. */
 .wm-plate {
   margin-top: 2px;
-  padding: 2px 6px;
-  font-size: var(--fs-row);
-  line-height: 1.1;
-  white-space: nowrap;
-  color: var(--bone);
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--bevel-hi);
-}
-
-.wm-marker.selected .wm-plate {
-  color: var(--ink);
-  background: var(--gold);
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 4px var(--gold);
 }
 
 .wm-rule {
@@ -408,7 +394,7 @@
 }
 
 .world-map-wrap:not(.fill) .wm-marker:focus-visible .wm-logo .sprite,
-.world-map-wrap:not(.fill) .wm-marker:focus-visible .wm-plate {
+.world-map-wrap:not(.fill) .wm-marker:focus-visible .wm-plate .nameplate {
   outline: var(--px) solid var(--bone);
   outline-offset: 2px;
 }

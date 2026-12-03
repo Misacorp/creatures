@@ -42,6 +42,7 @@ export function CreatureCard({
   busy,
   found,
   current = false,
+  quiet = false,
   actions,
   onAnswerCatch,
   onOpen,
@@ -55,6 +56,8 @@ export function CreatureCard({
   found: boolean;
   /** The creature whose page was open last: marked so the player sees where they were. */
   current?: boolean;
+  /** The card's one action is not gold (a screen with its own gold button, the Paddock's Creatures drawer). */
+  quiet?: boolean;
   actions: Pick<CardActions, 'onRibbon' | 'onEvolve' | 'onLounge'>;
   /** Takes the player to the waiting catches at the top of the tab. */
   onAnswerCatch: () => void;
@@ -202,6 +205,7 @@ export function CreatureCard({
         <div class="cc-do">
           <ActionButton
             wide
+            quiet={quiet}
             label={first.label}
             {...(first.cost === undefined ? {} : { cost: first.cost })}
             detail={[first.detail, needs.length > 1 ? `${String(needs.length - 1)} more` : '']
