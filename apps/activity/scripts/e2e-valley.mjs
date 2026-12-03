@@ -5574,6 +5574,29 @@ try {
           `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
         );
       await shot('house-tab-shell');
+      // Every tool stands inside the box, whatever its height (a short desktop window must not clip "Books" or push the first tool
+      // against the top edge): each button and its plate lie within the host.
+      const clipped = await page.evaluate(() => {
+        const host = document
+          .querySelector('.nav-screen .house-place.pc-host')
+          .getBoundingClientRect();
+        return [...document.querySelectorAll('.pc-tools .pc-tool')]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            const plate = el.querySelector('.cv-plate')?.getBoundingClientRect() ?? r;
+            return (
+              r.top < host.top + 2 ||
+              Math.max(r.bottom, plate.bottom) > host.bottom - 2 ||
+              r.left < host.left ||
+              r.right > host.right
+            );
+          })
+          .map((el) => el.getAttribute('aria-label'));
+      });
+      if (clipped.length > 0)
+        throw new Error(
+          `at ${String(width)}x${String(height)} the House's tools leave its box: ${clipped.join(' | ')}`,
+        );
       // A drawer opens from the same tools and never leaves the box.
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
       await waitFor(leftPanel);
