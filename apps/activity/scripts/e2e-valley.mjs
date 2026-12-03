@@ -2551,10 +2551,10 @@ try {
       await page.waitForTimeout(400);
       await shot('forge-bag-card');
       {
-        // The card beside the bag has no Back head and no Prev / Next row; on a phone it keeps both.
+        // The card beside the bag has no Back head and no Prev / Next arrows; on a phone it keeps both (the arrows sit in the head's end).
         const card = page.locator('.pc-side .ps-step, .pc-page .ps-step');
         const head = await card.locator('.drill-head').count();
-        const pager = await card.locator('.ps-flip').count();
+        const pager = await card.locator('.flip-btn').count();
         if (width >= 960 && (head > 0 || pager > 0))
           throw new Error('the item card beside the bag still has its Back head or pager');
         if (width < 960 && (head === 0 || pager === 0))

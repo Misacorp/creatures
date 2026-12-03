@@ -420,7 +420,7 @@ export function SignpostSeats({
                   key={row.id}
                   label={row.name}
                   line={row.closed ?? row.line}
-                  selected={whereSeat.destination === row.id}
+                  inUse={whereSeat.destination === row.id}
                   disabled={busy || row.closed !== null}
                   onClick={() => {
                     const seatId = whereSeat.id;
@@ -466,7 +466,7 @@ export function SignpostSeats({
                         )
                       }
                       line={KIT_INFO[kind].line}
-                      selected={kitSeat.kit === kind}
+                      inUse={kitSeat.kit === kind}
                       disabled={busy}
                       onClick={() => {
                         if (!owned) {
@@ -483,7 +483,7 @@ export function SignpostSeats({
                 <ChoiceButton
                   label="No kit"
                   line="Nothing packed. Switching kit costs nothing."
-                  selected={kitSeat.kit === null}
+                  inUse={kitSeat.kit === null}
                   disabled={busy}
                   onClick={() => {
                     const seatId = kitSeat.id;

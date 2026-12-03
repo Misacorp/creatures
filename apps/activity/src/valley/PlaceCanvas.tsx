@@ -18,6 +18,10 @@
  * Which side holds what is the rule's: the right drawer acts on the one thing that was clicked in the scene (an anvil, a seat, its
  * wizard); the left drawer holds the place's collections and overviews that belong to no one spot (the bag, the floor, the plans, the
  * project board). When both are open on a phone the right one is shown.
+ *
+ * The place's root div is `pc-host` (`canvas.css`), the column that fills the place's section. A place that sits on a page that flows
+ * (the House in the Collection group's tab, valley off) adds `data-bounded="yes"` to it: the canvas then gets a box as high as the
+ * window leaves under the HUD and above the dock, instead of filling a section.
  */
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -89,7 +93,7 @@ export interface CanvasPanel {
    * go back to): a phone's page then draws the drawer's head, the title and the X, as a drawer does, not a Back that would only repeat
    * the X (Misa, 2026-11-15). Leave it off for a body that is a drill-in with a Back to somewhere.
    */
-  wizard?: boolean;
+  closeOnly?: boolean;
   /** The scene's button that opened it: a keyboard user gets the focus back there when the panel goes. */
   returnFocusTo?: Opener | null;
   /** What a phone's Back says it goes back to, said only to screen readers ("to the Forge"). */
@@ -187,7 +191,7 @@ function Page({
       tabIndex={-1}
       onKeyDown={closeOnEscape(panel)}
     >
-      {panel.wizard === true ? (
+      {panel.closeOnly === true ? (
         // The drawer's head on a phone too: the title and the X (the first step's Back would only repeat the HUD's back arrow).
         <div class="side-panel-head pc-page-head">
           <h2 class="pc-page-title">{panel.title}</h2>

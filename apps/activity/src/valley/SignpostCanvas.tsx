@@ -172,7 +172,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
     if (right.kind === 'place') {
       rightPanel = {
         title: placeName(right.id),
-        wizard: true,
+        closeOnly: true,
         returnFocusTo: from,
         backLabel: 'to the map',
         onClose: close,
@@ -208,7 +208,7 @@ export function SignpostCanvas(props: SignpostCanvasProps) {
     } else {
       rightPanel = {
         title: 'The signpost',
-        wizard: true,
+        closeOnly: true,
         returnFocusTo: from,
         onClose: close,
         children: (

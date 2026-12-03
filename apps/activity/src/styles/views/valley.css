@@ -647,6 +647,12 @@ main.card:has(.vy-frame) > .hud.hud-float {
   cursor: pointer;
 }
 
+/* The creature picked in a tray (a draft, like the House's creature in hand): the one picked ring (`--ring-picked`, tokens.css). */
+.vy-mon.vy-mon-picked,
+.vy-mon.vy-mon-picked:is(:hover, :active) {
+  box-shadow: var(--ring-picked);
+}
+
 .vy-mon-head {
   display: flex;
   align-items: end;

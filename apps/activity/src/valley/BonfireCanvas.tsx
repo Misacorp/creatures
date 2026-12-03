@@ -222,7 +222,7 @@ export function BonfireCanvas({
   } else if (right?.kind === 'helper' && post !== undefined) {
     rightPanel = {
       title: words.drawer,
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       onClose: drawers.closeRight,
       children: (

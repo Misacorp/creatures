@@ -121,7 +121,7 @@ export function VisitorCanvas({
   if (right !== null && here && right.kind === 'reroll') {
     rightPanel = {
       title: 'Reroll a piece',
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the stall',
       onClose: leave,
@@ -142,7 +142,7 @@ export function VisitorCanvas({
   } else if (right !== null && here && right.kind === 'blueprint') {
     rightPanel = {
       title: 'The visitor',
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the stall',
       onClose: leave,
@@ -163,7 +163,7 @@ export function VisitorCanvas({
   } else if (right !== null && !here && right.kind === 'sign') {
     rightPanel = {
       title: 'The stall',
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the stall',
       onClose: leave,

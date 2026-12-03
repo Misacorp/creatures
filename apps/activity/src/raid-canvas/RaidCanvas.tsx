@@ -294,7 +294,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: true,
+          closeOnly: true,
           returnFocusTo: right.from,
           backLabel: 'to the raid',
         };

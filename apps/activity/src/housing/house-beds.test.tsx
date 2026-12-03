@@ -108,6 +108,19 @@ if (creature === undefined) throw new Error('no sample creature');
 const trayCreatures = (root: FakeElement): FakeElement[] => byClass(root, 'vy-mon');
 
 describe('the beds of a room', () => {
+  it('marks its root as bounded, the shared box of a place on a page that flows (canvas.css)', async () => {
+    page = createPage();
+    page.draw(
+      <HousePlace
+        creatures={SAMPLE_STATE.creatures}
+        now={SAMPLE_NOW}
+        book={(which) => <p>The {which} page</p>}
+      />,
+    );
+    await settle(page);
+    expect(first(byClass(page.root, 'house-place')).getAttribute('data-bounded')).toBe('yes');
+  });
+
   it('shows the creature tray under a room that has a bed, and not in the cutaway or a room without one', async () => {
     page = createPage();
     page.draw(
