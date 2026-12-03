@@ -322,7 +322,15 @@ describe('WorkbenchPanel', () => {
 
 describe('CataloguePanel', () => {
   it('shows the found count and the kinds, and switches kind', () => {
-    const p = draw(<CataloguePanel catalogue={sampleCatalogue()} failed={false} onRetry={noop} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     // 212 things in the first night's nine sets, and 24 more from the tower, balcony, orchard and pond (4 parts, 13 pieces, 7 skins);
     // each set made since adds nine pieces and two skins; the room patterns, trims, ceilings and frames (housing C5) add 30
     const total = 212 + 24 + 11 * (housing.sets.length - 9) + 30;
@@ -333,17 +341,70 @@ describe('CataloguePanel', () => {
   });
 
   it('names an unknown tile Unknown and speaks its hint', () => {
-    const p = draw(<CataloguePanel catalogue={sampleCatalogue()} failed={false} onRetry={noop} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     p.click(first(byName(p.root, 'button', /Tidepool/)));
     expect(byName(p.root, 'button', /^Unknown\. /).length).toBeGreaterThan(0);
   });
 
+  it('asks its host for the tile tapped (never a popover over the list), and for none when the shown one is tapped again', () => {
+    const onTile = vi.fn();
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={onTile}
+        selectedTile={null}
+      />,
+    );
+    p.click(first(byName(p.root, 'button', /Tidepool/)));
+    p.click(first(byName(p.root, 'button', /^Unknown\. /)));
+    expect(onTile).toHaveBeenCalledTimes(1);
+    const shown = onTile.mock.calls[0]?.[0] as { id: string } | null;
+    expect(shown).not.toBeNull();
+    const again = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={onTile}
+        selectedTile={shown?.id ?? null}
+      />,
+    );
+    p.click(first(byName(again.root, 'button', /Tidepool/)));
+    expect(byRole(p.root, 'dialog')).toHaveLength(0);
+  });
+
   it('retries after a failed load', () => {
     const onRetry = vi.fn();
-    const p = draw(<CataloguePanel catalogue={null} failed onRetry={onRetry} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={null}
+        failed
+        onRetry={onRetry}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     p.click(first(byName(p.root, 'button', 'Try again')));
     expect(onRetry).toHaveBeenCalled();
-    const loading = draw(<CataloguePanel catalogue={null} failed={false} onRetry={noop} />);
+    const loading = draw(
+      <CataloguePanel
+        catalogue={null}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     expect(visibleText(loading.root)).toContain('Loading');
   });
 });

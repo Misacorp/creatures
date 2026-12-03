@@ -82,12 +82,11 @@ type Right =
     };
 
 /** What the panels a tool opens are called. */
-type Drill = 'build' | 'workbench' | 'catalogue' | 'mailbox' | 'visits';
+type Drill = 'build' | 'workbench' | 'mailbox' | 'visits';
 
 const DRILL_TITLES: Readonly<Record<Drill, string>> = {
   build: 'Build',
   workbench: 'Workbench',
-  catalogue: 'Catalogue',
   mailbox: 'Mailbox',
   visits: 'Visit',
 };
@@ -147,8 +146,8 @@ function CatalogueScreen({
   onTile,
   selectedTile,
 }: {
-  onTile?: (tile: CatalogueTile | null) => void;
-  selectedTile?: string | null;
+  onTile: (tile: CatalogueTile | null) => void;
+  selectedTile: string | null;
 }) {
   const api = useHouseApi();
   const loaded = useLoaded(api.fetchCatalogue, []);
@@ -157,7 +156,8 @@ function CatalogueScreen({
       catalogue={loaded.value}
       failed={loaded.failed}
       onRetry={loaded.reload}
-      {...(onTile === undefined ? {} : { onTile, selectedTile: selectedTile ?? null })}
+      onTile={onTile}
+      selectedTile={selectedTile}
     />
   );
 }
@@ -311,8 +311,6 @@ export function HousePlace({
             }}
           />
         );
-      case 'catalogue':
-        return <CatalogueScreen />;
       case 'mailbox':
         return (
           <MailboxPanel
@@ -530,7 +528,7 @@ export function HousePlace({
       // A phone shows one page: the card takes the list's place. A wide window keeps the list and draws the card in the other drawer.
       leftPanel = {
         ...base,
-        title: DRILL_TITLES.catalogue,
+        title: 'Catalogue',
         ...(wide || card === null
           ? { children: list }
           : {
@@ -714,6 +712,9 @@ export function HousePlace({
       title: pickerPage.title,
       returnFocusTo: picker?.from ?? null,
       onClose: drawers.closeRight,
+      // A spot's choices lead to steps of their own (the recipe of a blueprint) that draw their own Back: the page's head is then the
+      // drawer's (the title and the X), so a phone shows one head per step, as the valley's drawers do.
+      ...(picker?.kind === 'spot' ? { wizard: true, backLabel: 'to the room' } : {}),
       children: pickerPage.body,
     };
   }
