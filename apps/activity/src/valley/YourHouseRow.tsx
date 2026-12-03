@@ -1,5 +1,5 @@
 /**
- * The valley House's "Your house" row. It lives here, not with the house page's rows (`housing/HouseRows`), because the valley
+ * The valley House's "Your house" row. It lives here, not with the House's tools (`housing/house-lines`), because the valley
  * is in the first load and must not pull in the housing content (`docs/design/housing.md` 4.5).
  */
 import { PlaceRow } from './PlacesList';

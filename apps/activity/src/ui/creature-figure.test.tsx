@@ -41,6 +41,17 @@ describe('the creature figure', () => {
     expect(figureLook({ species: 'splashet' }, undefined).palette).toBeUndefined();
   });
 
+  it('hands a held frame of the life straight to the sprite (a sleeper’s shut eyes), and nothing otherwise', () => {
+    const held = CreatureFigure({
+      creature: { species: 'splashet' },
+      life: true,
+      hold: { blink: true },
+    });
+    expect((held?.props as { hold?: unknown } | undefined)?.hold).toEqual({ blink: true });
+    const free = CreatureFigure({ creature: { species: 'splashet' }, life: true });
+    expect((free?.props as { hold?: unknown } | undefined)?.hold).toBeUndefined();
+  });
+
   it('transforms the colours with a tint, over the sprite’s own, the palette or the Shiny colours', () => {
     const own = figureLook({ species: 'splashet' }).sprite.palette;
     const same = (colours: Readonly<Record<string, string>>) => colours;

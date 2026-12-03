@@ -3,13 +3,13 @@
  * three-slice stretched to the spot's width with its floor line on row 7, and `slot-wall`, 20x16, centred on the spot's x with its top
  * at the spot's y). Pure: sprites and boxes in, sprites and boxes out; no House imports beyond the spot's type, so it can be lifted.
  *
- * Wanted from the valley session: `sprites/shared-marks.ts` (`SharedMark`, `sharedMark`) to know these names; until it does the concept
- * set is read here (the same `alts.day` swap).
+ * The pictures come from `sprites/shared-marks.ts` (`sharedMark`, `sharedMarkHover`); what is kept here is the spot geometry and the
+ * three-slicing, which the shared part leaves to the place (it ships only 20 and 64 wide previews).
  */
-import { VALLEY_SHARED_MARKS_CONCEPTS } from '../sprites/concepts/valley-shared-marks';
-import { swapPalette, type SpriteDef } from '../sprites/sprite-data';
+import { sharedMark, sharedMarkHover, type MarkLook } from '../sprites/shared-marks';
+import type { SpriteDef } from '../sprites/sprite-data';
 
-export type MarkLook = 'day' | 'night';
+export type { MarkLook };
 export type MarkKind = 'floor' | 'wall';
 
 /** The spot types that stand on the ground (the mark's baseline is the floor line) and those that hang (the mark is a nail). */
@@ -36,27 +36,11 @@ const SLICE = 4;
 const FLOOR_H = 8;
 export const WALL_MARK = { w: 20, h: 16 } as const;
 
-type Concept = (typeof VALLEY_SHARED_MARKS_CONCEPTS.sprites)[string];
 const cache = new Map<string, SpriteDef>();
 
-function look(name: string, mood: MarkLook, hover: boolean): SpriteDef {
-  const key = `${name}:${mood}:${String(hover)}`;
-  const hit = cache.get(key);
-  if (hit !== undefined) return hit;
-  const concept: Concept | undefined = VALLEY_SHARED_MARKS_CONCEPTS.sprites[name];
-  if (concept === undefined) throw new Error(`valley-shared-marks has no ${name}`);
-  let sprite: SpriteDef;
-  if (hover) {
-    const variant = concept.variants?.[mood === 'day' ? 'hover-day' : 'hover'];
-    sprite = variant ?? concept.sprite;
-  } else {
-    const day = concept.alts?.['day'];
-    sprite =
-      mood === 'day' && day !== undefined ? swapPalette(concept.sprite, day) : concept.sprite;
-  }
-  cache.set(key, sprite);
-  return sprite;
-}
+type Slice = 'slot-floor-left' | 'slot-floor-mid' | 'slot-floor-right';
+const look = (name: Slice, mood: MarkLook, hover: boolean): SpriteDef =>
+  hover ? sharedMarkHover(name, mood) : sharedMark(name, mood);
 
 /** The floor mark for a spot `width` art pixels wide: left slice, as many middle tiles as fit, right slice (widths round up to 4). */
 export function floorMark(width: number, mood: MarkLook, hover: boolean): SpriteDef {
@@ -80,7 +64,7 @@ export function floorMark(width: number, mood: MarkLook, hover: boolean): Sprite
 
 /** The wall mark (one size). */
 export function wallMark(mood: MarkLook, hover: boolean): SpriteDef {
-  return look('slot-wall', mood, hover);
+  return hover ? sharedMarkHover('slot-wall', mood) : sharedMark('slot-wall', mood);
 }
 
 export interface MarkBox {

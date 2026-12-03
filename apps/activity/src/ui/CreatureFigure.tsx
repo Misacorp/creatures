@@ -1,6 +1,7 @@
 import { shinyPalette } from '../art';
 import { cssVars } from '../css-vars';
 import { Sprite } from '../sprites/Sprite';
+import type { LifeState } from '../sprites/life-clock';
 import { shadowFor } from '../sprites/creature-shadow';
 import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { spriteSize, type SpriteDef } from '../sprites/sprite-data';
@@ -50,6 +51,7 @@ export type PaletteTint = (
  *
  * - `scale`: pixel scale (default 4).
  * - `life`: `true` blinks with the creature's id as the seed; a string is the seed (a species id, say).
+ * - `hold`: shows one frame of the life and runs no timer (`{ blink: true }`: eyes shut, a sleeper). Needs `life`.
  * - `shadow`: an ellipse one row below the feet, centred under the bottom row; it adds no size to the box.
  * - `honour`: 1 to 3 draws the ribbon at the sprite's lower right (`valley/HonourRibbon`).
  * - `alt`: words for screen readers; without it the picture is decoration (the name sits beside it).
@@ -65,6 +67,7 @@ export function CreatureFigure({
   scale = 4,
   bob = false,
   life = false,
+  hold,
   shadow = false,
   honour = 0,
   palette: override,
@@ -76,6 +79,7 @@ export function CreatureFigure({
   scale?: number;
   bob?: boolean;
   life?: boolean | string;
+  hold?: Partial<LifeState> | undefined;
   shadow?: boolean;
   honour?: number;
   palette?: Readonly<Record<string, string>> | undefined;
@@ -91,6 +95,7 @@ export function CreatureFigure({
       scale={scale}
       bob={bob}
       {...(life === false ? {} : { life: { seed, shiny: creature.shiny === true } })}
+      {...(hold === undefined ? {} : { hold })}
       {...(alt === undefined ? {} : { alt })}
       {...(extra === undefined ? {} : { class: extra })}
       {...(palette === undefined ? {} : { palette })}

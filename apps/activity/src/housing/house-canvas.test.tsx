@@ -4,9 +4,9 @@ import { byClass, byName, createPage, visibleText, type FakeElement, type Page }
 import { SAMPLE_NOW, sampleCatalogue, sampleHouse, sampleList, sampleOwn } from './house-sample';
 
 /**
- * The valley's House with housing on, drawn as a place's canvas (`HousePlace` with `canvas`, "A place is a canvas"): the house is the
+ * The valley's House with housing on, drawn as a place's canvas (`HousePlace`, "A place is a canvas"): the house is the
  * scene, every room and fixture and spot wears one name plate, and every panel is a drawer (on a phone, a page over the scene). The
- * network is a stand-in; the rest is the real component. (The page layout, with no `canvas`, is `house-place.test.tsx`.)
+ * network is a stand-in; the rest is the real component. (The requests it makes are `house-place.test.tsx`.)
  */
 
 vi.mock('./housing-api', async (importOriginal) => ({
@@ -20,6 +20,7 @@ vi.mock('./housing-api', async (importOriginal) => ({
 
 const { HousePlace } = await import('./HousePlace');
 const { aroundPlace, canvasFocusScale } = await import('./RoomFocus');
+const { HouseHost } = await import('./HouseHost');
 
 let page: Page | null = null;
 
@@ -58,7 +59,7 @@ async function open(): Promise<Page> {
     <HousePlace
       creatures={SAMPLE_STATE.creatures}
       now={SAMPLE_NOW}
-      canvas={{ book: (which) => <p>The {which} page</p> }}
+      book={(which) => <p>The {which} page</p>}
     />,
   );
   await settle(page);
@@ -73,6 +74,34 @@ function first(list: FakeElement[]): FakeElement {
 
 const plateTexts = (root: FakeElement): string[] =>
   byClass(root, 'cv-plate').map((el) => visibleText(el));
+
+describe('the House tab of the Collection group (the valley off)', () => {
+  it('is the same canvas, inside the screen of the tab shell, where the stylesheet gives it a box', async () => {
+    page = createPage();
+    page.draw(
+      <div class="nav-shell">
+        <div class="nav-screen">
+          <HouseHost
+            creatures={SAMPLE_STATE.creatures}
+            now={SAMPLE_NOW}
+            book={(which) => <p>The {which} page</p>}
+          />
+        </div>
+      </div>,
+    );
+    for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 10));
+    await settle(page);
+    const screen = first(byClass(page.root, 'nav-screen'));
+    const section = first(byClass(screen, 'house-place'));
+    expect(section.getAttribute('class')).toContain('pc-host');
+    expect(byClass(section, 'pc-root')).toHaveLength(1);
+    expect(first(byClass(section, 'house-scene')).getAttribute('data-canvas')).toBe('yes');
+    // The same tools as in the valley, no rows and no postcard.
+    expect(byClass(section, 'pc-tool').length).toBeGreaterThanOrEqual(5);
+    expect(byClass(section, 'vy-row')).toHaveLength(0);
+    expect(byClass(section, 'house-postcard-band')).toHaveLength(0);
+  });
+});
 
 describe('the House place as a canvas', () => {
   it('is the house itself: the cutaway fills the view, no rows, no outside picture, no Back of its own', async () => {
@@ -247,6 +276,25 @@ describe('the House place as a canvas', () => {
     await settle(p);
     expect(byClass(p.root, 'pc-page')).toHaveLength(0);
     expect(byClass(p.root, 'house-scene')).toHaveLength(1);
+  });
+});
+
+describe('the drawers share one state (`usePlaceDrawers`)', () => {
+  it('a spot’s choices take the place of the yard’s mailbox in the right drawer', async () => {
+    const p = await open();
+    // (A phone shows one page at a time: the top drawer.)
+    p.click(first(byName(p.root, 'button', /^Mailbox, /)));
+    await settle(p);
+    expect(byName(p.root, 'button', /^Collect/)).toHaveLength(1);
+    // The page hides the scene: close it, go into a room and open a spot.
+    p.click(first(byClass(p.root, 'drill-back')));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Hearth/)));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Small floor: Cosy Chair/)));
+    await settle(p);
+    expect(byName(p.root, 'button', /^Collect/)).toHaveLength(0);
+    expect(byClass(p.root, 'hp-spot').length).toBeGreaterThan(0);
   });
 });
 

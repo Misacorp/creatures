@@ -2,7 +2,6 @@ import { useState } from 'preact/hooks';
 import { houseGrid, type RoomPhase } from '@creatures/game';
 import { housing } from '@creatures/game/housing-content';
 import { HousePhaseContext } from '../../housing/house-phase';
-import { HouseRows } from '../../housing/HouseRows';
 import { YourHouseRow } from '../../valley/YourHouseRow';
 import { HouseScene } from '../../housing/HouseScene';
 import { DEMO_HOUSES } from '../valley-demo/house-demo';
@@ -18,7 +17,6 @@ import {
   MANSION,
   THREE_FLOORS,
   sceneHouse,
-  sceneOwn,
 } from '../../housing/house-scene-sample';
 import { num, str } from '../props';
 import type { Entry, Props } from '../types';
@@ -83,7 +81,7 @@ const houseScene: Entry = {
   file: 'apps/activity/src/housing/HouseScene.tsx',
   group: 'Creatures & game pieces',
   description:
-    'The player’s house as one cutaway picture on the valley’s grass: a hut, a cottage, a three-floor house or the whole mansion, drawn at the largest whole scale at which the building fits (3 on a wide window, 2 on a phone, down to 1) in a box that pans both ways. A house that fits at no scale is centred on the building with the grass line near the bottom, and the whole house shows above it as a postcard. Every room is a button (tap to focus it, its name says who sleeps in it); the mailbox is a button in your own house and its flag is up when gifts wait. The walls skin shows as a thick band on the cut edges and as a plinth. Housemates sleep in their beds.',
+    'The player’s house as one cutaway picture on the valley’s grass: a hut, a cottage, a three-floor house or the whole mansion, drawn at the largest whole scale at which the building’s height fits the stage (never under 2) in a box that pans. Each room and the yard’s fixtures wear a name plate. Every room is a button (tap to focus it, its name says who sleeps in it); the mailbox is a button in your own house and its flag is up when gifts wait. The walls skin shows as a thick band on the cut edges and as a plinth. Housemates sleep in their beds.',
   controls: {
     ...common,
     mode: { kind: 'select', options: ['own', 'visit'] },
@@ -129,13 +127,15 @@ const houseScene: Entry = {
   ],
   render: (p) => (
     <HousePhaseContext.Provider value={phaseOf(p)}>
-      <HouseScene
-        house={houseOf(p)}
-        mode={str(p, 'mode') === 'visit' ? 'visit' : 'own'}
-        mailWaiting={p['mail'] === true}
-        onRoom={() => undefined}
-        {...(str(p, 'mode') === 'visit' ? {} : { onFixture: () => undefined })}
-      />
+      <div class="hc-stage" style="height: 36rem">
+        <HouseScene
+          house={houseOf(p)}
+          mode={str(p, 'mode') === 'visit' ? 'visit' : 'own'}
+          mailWaiting={p['mail'] === true}
+          onRoom={() => undefined}
+          {...(str(p, 'mode') === 'visit' ? {} : { onFixture: () => undefined })}
+        />
+      </div>
     </HousePhaseContext.Provider>
   ),
 };
@@ -155,14 +155,15 @@ function RoomDemo({ p }: { p: Props }) {
   const [spot, setSpot] = useState<string | null>(null);
   if (room === undefined) return null;
   return (
-    <RoomFocus
-      house={house}
-      roomId={room.id}
-      mode={str(p, 'mode') === 'visit' ? 'visit' : 'own'}
-      selectedSpot={spot}
-      onSpot={setSpot}
-      onSkin={() => undefined}
-    />
+    <div class="hc-stage" style="height: 36rem">
+      <RoomFocus
+        house={house}
+        roomId={room.id}
+        mode={str(p, 'mode') === 'visit' ? 'visit' : 'own'}
+        selectedSpot={spot}
+        onSpot={setSpot}
+      />
+    </div>
   );
 }
 
@@ -171,7 +172,7 @@ const roomFocus: Entry = {
   file: 'apps/activity/src/housing/RoomFocus.tsx',
   group: 'Creatures & game pieces',
   description:
-    'One room of the house at a larger scale (up to 4). In your own house every spot is a button over the picture (an empty one shows a small pixel plus, and a dashed outline only while hovered or focused) and the wallpaper, floor, trim and ceiling are four dropdown triggers under it (two rows of two on a phone); in a visit pieces and displays are tappable pictures that open a popover. The housemate sleeps in its bed.',
+    'One room of the house at a larger scale (as large as fits the stage). In your own house every spot is a button over the picture with a name plate while hovered or focused (an empty one shows a small mark); the wallpaper, floor, trim and ceiling are the Looks tool of the house; in a visit pieces and displays are tappable pictures that open a popover. The housemate sleeps in its bed.',
   controls: {
     room: { kind: 'select', options: ROOM_OPTIONS },
     housemates: common.housemates,
@@ -226,25 +227,6 @@ const roomFocus: Entry = {
   ),
 };
 
-const houseRows: Entry = {
-  name: 'HouseRows',
-  file: 'apps/activity/src/housing/HouseRows.tsx',
-  group: 'Creatures & game pieces',
-  description:
-    'The house page’s five rows (Build, Workbench, Catalogue, Mailbox, Visit), each a place row with the line of what is next there; the Mailbox has a gold pip while gifts wait.',
-  controls: { house: common.house },
-  defaults: { house: 'cottage' },
-  presets: [
-    { name: 'The cottage', props: {} },
-    { name: 'The hut', props: { house: 'hut' } },
-    { name: 'The mansion (everything built)', props: { house: 'mansion' } },
-  ],
-  render: (p) => {
-    const house = sceneHouse({ parts: HOUSES[str(p, 'house')] ?? HUT });
-    return <HouseRows house={house} own={sceneOwn(house)} houses={7} onOpen={() => undefined} />;
-  },
-};
-
 const yourHouseRow: Entry = {
   name: 'YourHouseRow',
   file: 'apps/activity/src/valley/YourHouseRow.tsx',
@@ -272,19 +254,21 @@ const visitHouse: Entry = {
   ],
   render: (p) => (
     <HousePhaseContext.Provider value={phaseOf(p)}>
-      <VisitHouse
-        userId="111111111111111111"
-        name="Aino"
-        house={sceneHouse({
-          parts: HOUSES[str(p, 'house')] ?? HUT,
-          housemates: num(p, 'housemates'),
-        })}
-        today={{ gifted: false, stamped: false }}
-        giftLeft
-        ownedStamps={['paw-print']}
-        now={Date.now()}
-        onBack={() => undefined}
-      />
+      <div class="hc-stage" style="height: 40rem">
+        <VisitHouse
+          userId="111111111111111111"
+          name="Aino"
+          house={sceneHouse({
+            parts: HOUSES[str(p, 'house')] ?? HUT,
+            housemates: num(p, 'housemates'),
+          })}
+          today={{ gifted: false, stamped: false }}
+          giftLeft
+          ownedStamps={['paw-print']}
+          now={Date.now()}
+          onBack={() => undefined}
+        />
+      </div>
     </HousePhaseContext.Provider>
   ),
 };
@@ -294,7 +278,7 @@ const housePlace: Entry = {
   file: 'apps/activity/src/housing/HousePlace.tsx',
   group: 'Controls',
   description:
-    'The valley’s House with housing on (the `VALLEY` and `HOUSING` flags), as a place’s canvas: the player’s own house fills the view and is the scene (drag it to pan; no page scroll), every room, the mailbox and the workbench wear a name plate, and a tap opens the thing in a drawer over the scene’s edge. Down the left edge buttons (Build, Catalogue, Visit, Journal, Stats, and Keepsakes when held) open the collections in the left drawer and pan nothing; a room (a tap) fills the stage at the largest whole scale, a spot shows its plate while looked at and opens its choices in the right drawer (a full page on a phone); the roof, walls and frame (a room’s looks inside a room) are the strip under the scene. Visit lists the houses; a tap walks into one (the guestbook is a corner button, the gift or stamp is pinned under the scene). The requests are answered from samples (`HouseApiContext`), so a spend fails as with no server. `house` picks the house; `off` is the House as it is in production (a scene with Journal and Stats under it); `page:` is the page the Collection group’s tab shows with the valley off.',
+    'The valley’s House with housing on (the `VALLEY` and `HOUSING` flags), as a place’s canvas: the player’s own house fills the view and is the scene (drag it to pan; no page scroll), every room, the mailbox and the workbench wear a name plate, and a tap opens the thing in a drawer over the scene’s edge. Down the left edge buttons (Build, Catalogue, Visit, Journal, Stats, and Keepsakes when held) open the collections in the left drawer and pan nothing; a room (a tap) fills the stage at the largest whole scale, a spot shows its plate while looked at and opens its choices in the right drawer (a full page on a phone); the roof, walls and frame (a room’s looks inside a room) are the Looks tool. Visit lists the houses; a tap walks into one (the guestbook is a corner button, the gift or stamp is pinned under the scene). The requests are answered from samples (`HouseApiContext`), so a spend fails as with no server. `house` picks the house; `off` is the House as it is in production (a scene with Journal and Stats under it); `page:` is the same canvas in the Collection group’s tab with the valley off, in a box as high as the window leaves it.',
   controls: { house: { kind: 'select', options: DEMO_HOUSES } },
   defaults: { house: 'a few weeks in' },
   presets: [
@@ -313,7 +297,6 @@ export const housingEntries: readonly Entry[] = [
   housePlace,
   houseScene,
   roomFocus,
-  houseRows,
   yourHouseRow,
   visitHouse,
 ];

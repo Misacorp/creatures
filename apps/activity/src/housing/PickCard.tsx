@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { ActionButton } from '../ui/ActionButton';
 import { CountBadge } from '../ui/CountBadge';
 import { Tag } from '../ui/Tag';
 
 /**
  * The card under a picture grid for the chosen thing (`SupplyCrafting`'s pattern): its picture, name and set, how many
- * copies are free (nothing when none are), and one main button with its reason. The spot picker and the skin picker both end in it.
+ * copies are free (nothing when none are). The one main button is not part of the card: it is the drawer's pinned action. The spot picker and
+ * the skin picker both end in it.
  */
 export function PickCard({
   picture,
@@ -13,8 +13,6 @@ export function PickCard({
   set,
   free,
   iconId,
-  between,
-  action,
 }: {
   picture: ComponentChildren;
   name: string;
@@ -23,15 +21,6 @@ export function PickCard({
   free?: number | undefined;
   /** The item id of the badge's picture. */
   iconId?: string | undefined;
-  /** Something about the chosen thing that sits above the button (a bed's sleeper). */
-  between?: ComponentChildren;
-  /** The one main button; null when there is nothing to press (the thing is already there): never a greyed gold button. */
-  action: {
-    label: string;
-    detail?: string | undefined;
-    disabled: boolean;
-    onClick: () => void;
-  } | null;
 }) {
   return (
     <div class="hp-pick-card" aria-live="polite">
@@ -52,16 +41,6 @@ export function PickCard({
           )}
         </span>
       </div>
-      {between}
-      {action !== null && (
-        <ActionButton
-          wide
-          label={action.label}
-          detail={action.detail}
-          disabled={action.disabled}
-          onClick={action.onClick}
-        />
-      )}
     </div>
   );
 }

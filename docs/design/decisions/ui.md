@@ -4,6 +4,30 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: House drawers: WizardFooter footers, the valley's creature drawer and sleeper
+
+ID: `2026-12-03-house-drawers-wizardfooter-footers-the-valley` · Status: current · Amends: `2026-12-03-one-house-the-canvas-everywhere-one`
+
+**Decision.** Amends the one-House decision on footers and the sleeper. (1) Every House drawer footer is a `ui/Wizard` `WizardFooter`; when the step cannot be done (short of materials, the look in use, nothing to collect, a part waiting on another) the reason is pinned above a disabled button instead of sitting in the scrolling body. Quiet actions ("Empty the spot", "Send home") stay quiet `ActionButton`s, and a step already what it would be (a piece already in the spot) has no button. "Move here" says where from in its label ("Move here from the Loft"). `housing/PanelFrame` stays: a panel returns body and footer to the host's frame, which wraps them in a `PanelBody` or a `StepBody`. `ui/RecipeCard` needs neither `actionLabel` nor `onStart` when `compact`. (2) A sleeper opens in the valley's `CreatureDrawer` (summary, "Asleep in the Loft", "Send home" as its footer); `SleeperPanel` is gone. (3) The sleeper is drawn by `ui/CreatureFigure` with a new `hold` prop (a held frame of the life, `{ blink: true }`) and a `palette` for the room's light; `SleeperFigure` is gone. (4) A look's picker is a wizard step like a spot's, so a phone shows one Back. (5) The tray keeps the valley's evolve, loot and ready marks on free creatures. (6) A wide window under 49 rem high lays the tools in two columns.
+
+**Reasoning.** One way to pin an action and its reason across the game (the Forge, the Bonfire and the Paddock already do); one creature drawer; no second figure for a creature. The box of the tab is the window less 15.5 rem, so a 700 or 768 px high window cannot hold seven tools in a column.
+
+## 2026-12-03: House beds are seats of the creature tray
+
+ID: `2026-12-03-house-beds-are-seats-of-the` · Status: current
+
+**Decision.** Who sleeps in a bed is chosen the way a creature is seated at a valley place: the bed is a `SeatTarget`, the roster is the shared `CanvasTray` under a room that has a bed, a drop or a tap-pick then a tap on the bed puts the creature there (same `housemate` request). A tap on a sleeper opens a seat card (`SleeperPanel`, quiet "Send home"). The spot picker no longer has a "Who sleeps here" list. The sleeper is drawn with `figureLook` and `blinkSprite` (shut eyes). A spot's picker is a wizard step so a phone shows one head per step.
+
+**Reasoning.** One way to seat a creature across the game, no second creature picker; the old slot was a drill inside a drill. `CreatureFigure` has no shut-eyed or `tint` frame yet, so `SleeperFigure` makes the frame from `figureLook` and draws it with `Sprite` until the valley's `tint` lands.
+
+## 2026-12-03: One House: the canvas everywhere, one pinned action per step
+
+ID: `2026-12-03-one-house-the-canvas-everywhere-one` · Status: current, amended by `2026-12-03-house-drawers-wizardfooter-footers-the-valley`
+
+**Decision.** Amends the House canvas decisions (2026-11-17, 2026-12-01). (1) There is one House: the canvas, in the valley and in the Collection group's tab alike. `HousePlace` takes a configuration (`book`, `keepsakes`, `overview`), never a description of its surroundings; `HouseScene`, `RoomFocus` and `VisitHouse` have no `canvas` prop. The older page (scene with chips, five rows, drill-in pages, side panel, postcard above the cutaway) and its chips, rows, tests and workbench entry are deleted. In the tab the stylesheet gives the section a box as high as the window leaves (`house-canvas.css`). (2) The left and right drawers are the valley's `usePlaceDrawers` (`right`: a spot's or a look's choices, the mailbox, the workbench; `left`: Build, Looks, Catalogue with its tile card, Visit, Books). (3) One gold action per step, pinned in the drawer's footer with `ActionButton`: Build's part "Pay in", a recipe "Make", the mailbox "Collect all", a spot "Place here" / "Move here" / "Make", a look "Use it" or "Make"; "Empty the spot" is the quiet `ActionButton`; a step with nothing to do (nothing to pay in, a recipe that cannot be made, the look in use) shows no button and says why in its body. A panel hands its body and footer to a `Frame` (`housing/PanelFrame`) that the host chooses (a plain `PanelBody`, or a `StepBody` step with Back).
+
+**Reasoning.** Misa: "the API should accept a configuration, not a description of its surroundings." Two layouts meant every House change was made, tested and looked at twice, and the old one was only reachable in local dev. The valley's drawers already follow audit VL10 (one gold action per step, pinned); the House drew its own inline buttons and a disabled gold button for "nothing to do". The frame keeps the panels data in, callbacks out, and keeps the panel that knows its state (the Workbench's chosen recipe, the spot picker's chosen tile) the one that decides its footer.
+
 ## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
 ID: `2026-12-01-the-house-room-is-filled-by` · Status: current

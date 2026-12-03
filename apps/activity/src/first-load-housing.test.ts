@@ -22,7 +22,7 @@ const FORBIDDEN_FILES = [
   './housing/HousePlace.tsx',
   './housing/house-art.ts',
   './housing/house-names.ts',
-  './housing/HouseRows.tsx',
+  './housing/house-lines.ts',
   './housing/interior-art.ts',
   './housing/house-light.ts',
   './housing/house-paint.ts',
@@ -106,6 +106,8 @@ describe('the first load of the game', () => {
         "import { A } from './a';\nimport type { B } from './b';\nconst c = () => import('./c');",
       ),
     ).toEqual(['./a']);
-    expect(join('./valley/ValleyFrame.tsx', '../housing/HouseRows')).toBe('./housing/HouseRows');
+    expect(join('./valley/ValleyFrame.tsx', '../housing/house-lines')).toBe(
+      './housing/house-lines',
+    );
   });
 });

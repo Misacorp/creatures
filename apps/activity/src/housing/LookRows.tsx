@@ -1,11 +1,16 @@
 import { GameIcon } from '../ui/GameIcon';
 import { PlaceRow } from '../valley/PlacesList';
 import { openerOf, type Opener } from '../valley/PlaceCanvas';
-import { chipName } from './house-names';
+import { chipName, itemName } from './house-names';
 import { drawnLook } from './interior-art';
-import { lookLabel } from './SkinTrigger';
 import { SKIN_KIND_NAMES } from './SkinPicker';
 import type { SkinKind } from './spot-view';
+
+/** A layer row's spoken name: "Ceiling look: Plain Ceiling, White oak", so it never reads like a spot ("Ceiling: Oak Lamp"). */
+export function lookLabel(kind: SkinKind, id: string | null): string {
+  const drawn = drawnLook(kind, id);
+  return `${SKIN_KIND_NAMES[kind]} look: ${drawn === null ? 'none' : itemName(drawn)}`;
+}
 
 /**
  * The layers of the house (or of a room) as rows, for the Looks drawer: the layer's current look as the picture, the layer's name and

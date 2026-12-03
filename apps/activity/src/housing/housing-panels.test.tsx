@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { housing } from '@creatures/game/housing-content';
-import { SAMPLE_STATE } from '../creature-card-sample';
 import {
   badgesIn,
   byClass,
@@ -153,8 +152,8 @@ describe('BuildPanel', () => {
         open="cottage"
       />,
     );
-    // Nothing to pay in: no disabled button, the line says what the player has against what the first line costs.
-    expect(byName(none.root, 'button', 'Pay in')).toHaveLength(0);
+    // Nothing to pay in: the pinned button is disabled and the line above it says what the player has against what the first line costs.
+    expect(first(byName(none.root, 'button', 'Pay in')).hasAttribute('disabled')).toBe(true);
     expect(visibleText(none.root)).toContain('You have 0; this costs 75.');
     expect(byRole(none.root, 'alert')).toHaveLength(1);
   });
@@ -199,7 +198,7 @@ describe('BuildPanel', () => {
       />,
     );
     expect(visibleText(page.root)).toContain('Needs the Garden first');
-    expect(byName(page.root, 'button', 'Pay in')).toHaveLength(0);
+    expect(first(byName(page.root, 'button', 'Pay in')).hasAttribute('disabled')).toBe(true);
     expect(byClass(page.root, 'preview-stub')).toHaveLength(1);
     expect(byClass(page.root, 'recipe-card')).toHaveLength(1);
   });
@@ -296,7 +295,7 @@ describe('WorkbenchPanel', () => {
     expect(byClass(p.root, 'supply-count').length).toBeGreaterThan(0);
   });
 
-  it('marks a recipe the player is short of and keeps its button off', () => {
+  it('marks a recipe the player is short of and has no Make button for it', () => {
     const p = draw(
       <WorkbenchPanel
         own={sampleOwn('poor')}
@@ -308,6 +307,7 @@ describe('WorkbenchPanel', () => {
     );
     expect(byClass(p.root, 'short').length).toBeGreaterThan(0);
     expect(visibleText(p.root)).toContain('Not enough yet.');
+    expect(first(byName(p.root, 'button', 'Make')).hasAttribute('disabled')).toBe(true);
   });
 
   it('says so with nothing known beyond the starters, and shows a refusal', () => {
@@ -321,7 +321,15 @@ describe('WorkbenchPanel', () => {
 
 describe('CataloguePanel', () => {
   it('shows the found count and the kinds, and switches kind', () => {
-    const p = draw(<CataloguePanel catalogue={sampleCatalogue()} failed={false} onRetry={noop} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     // 212 things in the first night's nine sets, and 24 more from the tower, balcony, orchard and pond (4 parts, 13 pieces, 7 skins);
     // each set made since adds nine pieces and two skins; the room patterns, trims, ceilings and frames (housing C5) add 30
     const total = 212 + 24 + 11 * (housing.sets.length - 9) + 30;
@@ -332,17 +340,70 @@ describe('CataloguePanel', () => {
   });
 
   it('names an unknown tile Unknown and speaks its hint', () => {
-    const p = draw(<CataloguePanel catalogue={sampleCatalogue()} failed={false} onRetry={noop} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     p.click(first(byName(p.root, 'button', /Tidepool/)));
     expect(byName(p.root, 'button', /^Unknown\. /).length).toBeGreaterThan(0);
   });
 
+  it('asks its host for the tile tapped (never a popover over the list), and for none when the shown one is tapped again', () => {
+    const onTile = vi.fn();
+    const p = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={onTile}
+        selectedTile={null}
+      />,
+    );
+    p.click(first(byName(p.root, 'button', /Tidepool/)));
+    p.click(first(byName(p.root, 'button', /^Unknown\. /)));
+    expect(onTile).toHaveBeenCalledTimes(1);
+    const shown = onTile.mock.calls[0]?.[0] as { id: string } | null;
+    expect(shown).not.toBeNull();
+    const again = draw(
+      <CataloguePanel
+        catalogue={sampleCatalogue()}
+        failed={false}
+        onRetry={noop}
+        onTile={onTile}
+        selectedTile={shown?.id ?? null}
+      />,
+    );
+    p.click(first(byName(again.root, 'button', /Tidepool/)));
+    expect(byRole(p.root, 'dialog')).toHaveLength(0);
+  });
+
   it('retries after a failed load', () => {
     const onRetry = vi.fn();
-    const p = draw(<CataloguePanel catalogue={null} failed onRetry={onRetry} />);
+    const p = draw(
+      <CataloguePanel
+        catalogue={null}
+        failed
+        onRetry={onRetry}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     p.click(first(byName(p.root, 'button', 'Try again')));
     expect(onRetry).toHaveBeenCalled();
-    const loading = draw(<CataloguePanel catalogue={null} failed={false} onRetry={noop} />);
+    const loading = draw(
+      <CataloguePanel
+        catalogue={null}
+        failed={false}
+        onRetry={noop}
+        onTile={noop}
+        selectedTile={null}
+      />,
+    );
     expect(visibleText(loading.root)).toContain('Loading');
   });
 });
@@ -353,11 +414,8 @@ describe('SpotPicker', () => {
   if (hearth === undefined || loft === undefined) throw new Error('rooms');
   const props = {
     own: sampleOwn('rich'),
-    housemates: house.housemates,
-    creatures: SAMPLE_STATE.creatures,
     busy: false,
     onPlace: noop,
-    onHousemate: noop,
     onMake: noop,
   };
 
@@ -400,25 +458,9 @@ describe('SpotPicker', () => {
     expect(byClass(p.root, 'recipe-card')).toHaveLength(0);
   });
 
-  it('shows who sleeps in a bed and lists creatures with Away as a reason', () => {
-    const onHousemate = vi.fn();
-    const creatures = SAMPLE_STATE.creatures.map((c, i) => (i === 0 ? { ...c, away: true } : c));
-    const p = draw(
-      <SpotPicker
-        {...props}
-        room={loft}
-        spotId="floor-large-a"
-        creatures={creatures}
-        onHousemate={onHousemate}
-      />,
-    );
-    p.click(first(byName(p.root, 'button', /^Who sleeps here:/)));
-    expect(visibleText(p.root)).toContain('Away');
-    const options = byRole(p.root, 'option');
-    const free = options.find(
-      (o) => !visibleText(o).includes('Away') && o.getAttribute('aria-disabled') !== 'true',
-    );
-    expect(free).toBeDefined();
+  it('has no sleeper to choose in a bed: that is done from the creature tray in the room', () => {
+    const p = draw(<SpotPicker {...props} room={loft} spotId="floor-large-a" />);
+    expect(byName(p.root, 'button', /^Who sleeps here/)).toHaveLength(0);
   });
 
   it('has no spot buttons to pick for a display, only a note', () => {
@@ -446,7 +488,7 @@ describe('SkinPicker', () => {
     expect(onPick).toHaveBeenCalledWith('cosy-wall');
   });
 
-  it('keeps Use it off for the skin in use', () => {
+  it('has no Use it for the skin in use: it says so instead', () => {
     const p = draw(
       <SkinPicker
         kind="wall"
@@ -458,6 +500,7 @@ describe('SkinPicker', () => {
       />,
     );
     expect(first(byName(p.root, 'button', /^Use it/)).hasAttribute('disabled')).toBe(true);
+    expect(visibleText(p.root)).toContain('In use');
   });
 
   it('wears a pattern in a colour picked from its colour row (one choice per pattern, a starter by rule)', () => {
@@ -485,7 +528,7 @@ describe('SkinPicker', () => {
     expect(onPick).toHaveBeenCalledWith('paper-pinstripe:rose');
   });
 
-  it('opens on the pattern and colour in use, with Use it off for that colour only', () => {
+  it('opens on the pattern and colour in use, with no Use it for that colour only', () => {
     const p = draw(
       <SkinPicker
         kind="floor"
@@ -744,4 +787,122 @@ describe('GiftButton', () => {
     busy.click(first(byName(busy.root, 'button', /^Gift/)));
     expect(onGift).not.toHaveBeenCalled();
   });
+});
+
+/** The valley's rule (audit VL10): every step has at most one gold action, and it is pinned in the drawer's footer, never in the scrolling body. */
+describe('one pinned gold action per step', () => {
+  const golds = (root: FakeElement): FakeElement[] =>
+    byClass(root, 'primary').filter((el) => el.localName === 'button');
+  const pinned = (root: FakeElement): FakeElement[] =>
+    byClass(root, 'pc-foot').flatMap((foot) => golds(foot));
+  const hearth = house.rooms.find((r) => r.id === 'hut:hearth');
+  const loft = house.rooms.find((r) => r.id === 'cottage:loft');
+  if (hearth === undefined || loft === undefined) throw new Error('rooms');
+  const spot = {
+    own: sampleOwn('rich'),
+    busy: false,
+    onPlace: noop,
+    onMake: noop,
+  };
+
+  /** One gold button in all, and it is in the footer (when `named`, with that name). */
+  function expectOnePinned(root: FakeElement, named: string | RegExp): void {
+    expect(golds(root)).toHaveLength(1);
+    expect(pinned(root)).toHaveLength(1);
+    const [button] = pinned(root);
+    expect(nameOf(button as FakeElement)).toMatch(named);
+  }
+
+  it('Build: "Pay in" on a part is the footer; the list and a part nothing can be paid into have none', () => {
+    const part = draw(
+      <BuildPanel
+        house={house}
+        own={sampleOwn('rich')}
+        busy={false}
+        error={null}
+        onPay={noop}
+        open="cellar"
+      />,
+    );
+    expectOnePinned(part.root, /^Pay in/);
+    const list = draw(
+      <BuildPanel house={house} own={sampleOwn('rich')} busy={false} error={null} onPay={noop} />,
+    );
+    expect(golds(list.root)).toHaveLength(0);
+    const short = draw(
+      <BuildPanel
+        house={house}
+        own={sampleOwn('empty')}
+        busy={false}
+        error={null}
+        onPay={noop}
+        open="cottage"
+      />,
+    );
+    // Nothing can be paid in: the one pinned button is disabled, with its reason above it.
+    expect(pinned(short.root)).toHaveLength(1);
+    expect(pinned(short.root)[0]?.hasAttribute('disabled')).toBe(true);
+    expect(visibleText(short.root)).toContain('You have 0');
+  });
+
+  it('Workbench: "Make" is the footer, for the piece picked in the set touched last', () => {
+    const onCraft = vi.fn();
+    const p = draw(
+      <WorkbenchPanel
+        own={sampleOwn('rich')}
+        busy={false}
+        error={null}
+        focus="tidepool-table"
+        onCraft={onCraft}
+      />,
+    );
+    expectOnePinned(p.root, /^Make/);
+    p.click(first(pinned(p.root)));
+    expect(onCraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mailbox: "Collect all" is the footer, the rows are plain', () => {
+    const p = draw(
+      <MailboxPanel mailbox={sampleOwn('rich').mailbox} busy={false} onCollect={noop} />,
+    );
+    expectOnePinned(p.root, /^Collect all/);
+  });
+
+  it('Spot picker: "Place here" and "Make" are gold footers, "Empty the spot" is quiet, and a recipe step has "Make"', () => {
+    const place = draw(<SpotPicker {...spot} room={hearth} spotId="floor-small-b" />);
+    p_click(place, /^Cosy Chair/);
+    expectOnePinned(place.root, /^Place here/);
+    const empty = draw(<SpotPicker {...spot} room={hearth} spotId="floor-small-a" />);
+    p_click(empty, /^Empty/);
+    expect(golds(empty.root)).toHaveLength(0);
+    const quiet = first(byName(empty.root, 'button', /^Empty the spot/));
+    expect(quiet.getAttribute('class') ?? '').not.toContain('primary');
+    const make = draw(<SpotPicker {...spot} room={loft} spotId="floor-large-a" />);
+    p_click(make, /^Hammock/);
+    expectOnePinned(make.root, /^Make/);
+    p_click(make, /^Make/);
+    expectOnePinned(make.root, /^Make/);
+  });
+
+  it('Skin picker: "Use it" is the footer, disabled with "In use" for the look in use', () => {
+    const p = draw(
+      <SkinPicker
+        kind="wall"
+        current="cosy-wall"
+        own={sampleOwn('rich')}
+        busy={false}
+        onPick={noop}
+        onMake={noop}
+      />,
+    );
+    expect(pinned(p.root)[0]?.hasAttribute('disabled')).toBe(true);
+    expect(visibleText(p.root)).toContain('In use');
+    const other = first(byName(p.root, 'button', /^Tidepool|^Damask|^Seaglass/));
+    p.click(other);
+    expectOnePinned(p.root, /^Use it/);
+  });
+
+  function p_click(p: Page, name: RegExp): void {
+    p.click(first(byName(p.root, 'button', name)));
+  }
 });

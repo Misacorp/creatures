@@ -7,7 +7,9 @@ import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { HouseThumb } from './HouseThumb';
 import { itemName } from './house-names';
 import { colourName, colourSwatch, drawnLook, gridLook } from './interior-art';
-import { MakeCard } from './MakeCard';
+import { WizardFooter } from '../ui/Wizard';
+import { MakeCard, makeFooter } from './MakeCard';
+import { panelFrame, type Frame } from './PanelFrame';
 import { PickCard } from './PickCard';
 import { skinChoices, type SkinChoice, type SkinKind } from './spot-view';
 import { recipeFor } from './workbench-view';
@@ -25,6 +27,8 @@ export interface SkinPickerProps {
   onMake: (itemId: string) => void;
   /** For a ground: the room's kind (`orchard`: which grounds fit it) and the house's built parts (which grounds it has). */
   room?: { kind: string; built: readonly string[] } | null;
+  /** How the panel is framed in its drawer (its footer holds "Use it" or "Make"); a plain drawer body when absent. */
+  frame?: Frame | undefined;
 }
 
 export const SKIN_KIND_NAMES: Readonly<Record<SkinKind, string>> = {
@@ -83,6 +87,7 @@ export function SkinPicker({
   onPick,
   onMake,
   room = null,
+  frame = panelFrame,
 }: SkinPickerProps) {
   const choices = skinChoices(kind, current, own, room);
   const [picked, setPicked] = useState<string | null>(null);
@@ -90,10 +95,11 @@ export function SkinPicker({
   const [making, setMaking] = useState(false);
   const choice = choices.find((c) => c.id === picked) ?? choices.find((c) => c.here) ?? choices[0];
   if (choice === undefined) {
-    return (
+    return frame(
       <p class="hp-empty" role="status">
         Nothing to choose from yet.
-      </p>
+      </p>,
+      null,
     );
   }
   const recipe = making ? recipeFor(choice.id, own) : undefined;
@@ -101,7 +107,7 @@ export function SkinPicker({
     const back = () => {
       setMaking(false);
     };
-    return (
+    return frame(
       <div class="hp-spot" onKeyDown={onDrillKey(back)}>
         <DrillHead
           title={recipe.name}
@@ -109,8 +115,9 @@ export function SkinPicker({
           backLabel={`to the ${SKIN_KIND_NAMES[kind].toLowerCase()}`}
           focus
         />
-        <MakeCard recipe={recipe} busy={busy} onMake={onMake} />
-      </div>
+        <MakeCard recipe={recipe} />
+      </div>,
+      makeFooter(recipe, busy, onMake),
     );
   }
   // A generated pattern is worn in one of its colours: the one picked here, else the one in use, else its first.
@@ -124,7 +131,7 @@ export function SkinPicker({
   // a ceiling or frame left as built is its starter: choosing that starter changes nothing
   const inUse = value === drawnLook(kind, current);
   const patterned = choices.some((c) => c.colours.length > 0);
-  return (
+  return frame(
     <div class="hp-spot">
       <SupplyGrid
         flat
@@ -163,26 +170,27 @@ export function SkinPicker({
         picture={value === null ? <Picture choice={choice} /> : <HouseThumb id={value} />}
         name={value === null ? choice.name : itemName(value)}
         set={choice.set}
-        action={
-          choice.kind === 'blueprint'
-            ? {
-                label: 'Make',
-                detail: choice.colours.length > 0 ? 'Every colour' : undefined,
-                disabled: busy,
-                onClick: () => {
-                  setMaking(true);
-                },
-              }
-            : {
-                label: 'Use it',
-                detail: inUse ? 'In use' : undefined,
-                disabled: busy || inUse,
-                onClick: () => {
-                  onPick(value);
-                },
-              }
-        }
       />
-    </div>
+    </div>,
+    // The one main action, pinned under the step with its reason above it: "Use it" for a look the player has (disabled, "In use", when it
+    // is the one in use), "Make" for one still to make.
+    choice.kind === 'blueprint' ? (
+      <WizardFooter
+        label={choice.colours.length > 0 ? 'Make, every colour' : 'Make'}
+        busy={busy}
+        onFinish={() => {
+          setMaking(true);
+        }}
+      />
+    ) : (
+      <WizardFooter
+        label="Use it"
+        blocked={inUse ? 'In use' : null}
+        busy={busy}
+        onFinish={() => {
+          onPick(value);
+        }}
+      />
+    ),
   );
 }

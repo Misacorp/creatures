@@ -7,7 +7,7 @@ import { ENTRIES } from './workbench/registry';
  * A guard against a flow growing a second frame (ux-patterns.md, "A flow reachable from several places": the item
  * card's Dismantle once drew its own copy of the wizard, with the gold button inside the scrolling card instead of
  * pinned). Every `WizardFooter` the workbench draws, in every preset of every page, must sit in a pinned footer slot:
- * a `Drawer`'s (`.drawer-footer`) or, on a wide screen, a `SidePanel`'s (`.side-panel-foot`), never in scrolling content. The one page that is allowed not to is the Wizard demo
+ * a `Drawer`'s (`.drawer-footer`) or, on a wide screen, a `SidePanel`'s (`.side-panel-foot`) or a canvas panel's (`PanelBody`, `.pc-foot`), never in scrolling content. The one page that is allowed not to is the Wizard demo
  * itself, whose "plain" placement shows that the pieces also work in a card; the product never uses that.
  */
 
@@ -51,7 +51,9 @@ describe('every wizard footer sits in a pinned footer slot', () => {
         for (const footer of byClass(page.root, 'wizard-footer')) {
           drawn.push(entry.name);
           expect(
-            within(footer, 'drawer-footer') || within(footer, 'side-panel-foot'),
+            within(footer, 'drawer-footer') ||
+              within(footer, 'side-panel-foot') ||
+              within(footer, 'pc-foot'),
             `${entry.name} / ${preset.name}: a WizardFooter is outside a pinned footer slot`,
           ).toBe(true);
           expect(within(footer, 'drawer-body')).toBe(false);

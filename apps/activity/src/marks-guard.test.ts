@@ -18,7 +18,8 @@ const OWNED_ELSEWHERE: Readonly<Record<string, string>> = {};
 
 /** A mark inside a row (the corner box of a bulk selection, a radio's dot) is the widget's own, not the row's ring. */
 const WIDGET_PART = /\.(select-box|find-radio)\b/;
-const PICKED_SELECTOR = /(\.on|\.selected|\.active|\.chosen|\[data-selected\])(\s|,|:|\{|\[|$)/;
+const PICKED_SELECTOR =
+  /(\.on|\.vy-mon-picked|\.selected|\.active|\.chosen|\[data-selected\])(\s|,|:|\{|\[|$)/;
 const OWN_GOLD_RING = /(inset 0 0 0 [^;]*var\(--gold\)|outline:[^;]*var\(--gold\))/;
 const OWN_DROP_LOOK = /(outline:[^;]*var\(--(good|bad)\))/;
 

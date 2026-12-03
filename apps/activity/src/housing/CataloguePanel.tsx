@@ -1,10 +1,10 @@
 import type { CatalogueView } from '@creatures/game';
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { Accordion } from '../ui/Accordion';
 import { Alert } from '../ui/Alert';
 import { CountBadge } from '../ui/CountBadge';
 import { GameIcon } from '../ui/GameIcon';
-import { Popover, PopoverCard } from '../ui/Popover';
+import { PopoverCard } from '../ui/Popover';
 import { Segmented } from '../ui/Segmented';
 import { SupplyGrid, type SupplyCell } from '../ui/SupplyGrid';
 import { Tag } from '../ui/Tag';
@@ -26,12 +26,11 @@ export interface CataloguePanelProps {
   onRetry: () => void;
   /**
    * The canvas's way (`docs/design/ux-patterns.md`, "no sheet over a drawer"): the tile picked is held by the host, which draws its card
-   * as a step (beside the list in the other drawer, or in the list's place on a phone). Absent: the card is a popover over the list
-   * (the House page of the flag-off game).
+   * as a step (beside the list in the other drawer, or in the list's place on a phone). A tap on the tile shown closes it (null).
    */
-  onTile?: (tile: CatalogueTile | null) => void;
+  onTile: (tile: CatalogueTile | null) => void;
   /** The tile the host shows the card of (its ring in the grid). */
-  selectedTile?: string | null;
+  selectedTile: string | null;
 }
 
 export function Picture({ tile }: { tile: CatalogueTile }) {
@@ -93,7 +92,7 @@ function Tiles({
   group: CatalogueGroup;
   label: string;
   open: string | null;
-  onOpen: (id: string, button: HTMLButtonElement) => void;
+  onOpen: (id: string) => void;
 }) {
   if (group.rows !== undefined) {
     // Outside and Rooms: a labelled row per layer, as the spot picker labels its sets
@@ -127,19 +126,17 @@ function Tiles({
 
 /**
  * Everything that exists, by kind (Furniture, Garden, Skins, Stamps, Materials, Parts) with a tile for each: sets in
- * accordions, what is not found yet as a silhouette. A tile opens a popover with its name, set, where it comes from
- * and the counts. Data in, callbacks out: it fetches nothing.
+ * accordions, what is not found yet as a silhouette. A tile asks its host for its card (`TileCard`: its name, set, where it
+ * comes from and the counts), which the host draws as a step. Data in, callbacks out: it fetches nothing.
  */
 export function CataloguePanel({
   catalogue,
   failed,
   onRetry,
   onTile,
-  selectedTile = null,
+  selectedTile,
 }: CataloguePanelProps) {
   const [kind, setKind] = useState<CatalogueKind>('furniture');
-  const [open, setOpen] = useState<{ id: string; tile: CatalogueTile } | null>(null);
-  const anchor = useRef<HTMLButtonElement | null>(null);
   if (catalogue === null) {
     return (
       <div class="hp-panel hp-catalogue">
@@ -158,7 +155,6 @@ export function CataloguePanel({
       </div>
     );
   }
-  const shownId = onTile === undefined ? (open?.id ?? null) : selectedTile;
   const { found, total } = catalogueTotals(catalogue);
   const groups = catalogueGroups(catalogue, kind);
   const label = CATALOGUE_KINDS.find((k) => k.id === kind)?.label ?? kind;
@@ -166,14 +162,9 @@ export function CataloguePanel({
     0,
     groups.findIndex((g) => g.found > 0),
   );
-  const choose = (id: string, button: HTMLButtonElement) => {
-    anchor.current = button;
+  const choose = (id: string) => {
     const tile = groups.flatMap((g) => g.tiles).find((t) => t.id === id);
-    if (onTile !== undefined) {
-      onTile(selectedTile === id || tile === undefined ? null : tile);
-      return;
-    }
-    setOpen(open?.id === id || tile === undefined ? null : { id, tile });
+    onTile(selectedTile === id || tile === undefined ? null : tile);
   };
   return (
     <div class="hp-panel hp-catalogue">
@@ -186,12 +177,11 @@ export function CataloguePanel({
         value={kind}
         onChange={(next) => {
           setKind(next);
-          setOpen(null);
-          onTile?.(null);
+          onTile(null);
         }}
       />
       {groups.length === 1 && groups[0] !== undefined ? (
-        <Tiles group={groups[0]} label={label} open={shownId} onOpen={choose} />
+        <Tiles group={groups[0]} label={label} open={selectedTile} onOpen={choose} />
       ) : (
         groups.map((group, index) => (
           <Accordion
@@ -203,21 +193,9 @@ export function CataloguePanel({
             headingLevel={3}
             defaultOpen={index === firstWithFinds}
           >
-            <Tiles group={group} label={group.title} open={shownId} onOpen={choose} />
+            <Tiles group={group} label={group.title} open={selectedTile} onOpen={choose} />
           </Accordion>
         ))
-      )}
-      {open !== null && (
-        <Popover
-          anchor={() => anchor.current}
-          label={open.tile.name}
-          layer="page"
-          onClose={() => {
-            setOpen(null);
-          }}
-        >
-          <TileCard tile={open.tile} />
-        </Popover>
       )}
     </div>
   );
