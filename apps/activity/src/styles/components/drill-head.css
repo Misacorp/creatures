@@ -29,8 +29,11 @@ h4.drill-title {
   min-width: 0;
 }
 
-/* A step's head in a narrow drawer: the name ends in an ellipsis rather than running under the flip arrows. */
-.drill-head[data-step-head] .drill-title {
+/*
+  A step's head with flip arrows (the creature page, an item's card) in a narrow drawer: its title ends in an ellipsis rather than
+  running under the arrows. The full name is the page's or card's own heading just below. A head without arrows wraps as before.
+*/
+.drill-head[data-step-head]:has(.flip-nav-compact) .drill-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
