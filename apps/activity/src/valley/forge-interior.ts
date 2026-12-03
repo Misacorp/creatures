@@ -42,7 +42,9 @@ export const SHORT_W = 372;
 export const SHORT_H = 146;
 /** Where the short arrangement's span starts and ends sideways, in room pixels (the bag's left edge to the sealed crate's right edge). */
 const SHORT_FROM = -56;
-const SHORT_TO = 314;
+const SHORT_TO = 294;
+/** The span's right end while no sealed crate stands there: the finished crate's right edge (the span is what is on the floor, so it stays centred). */
+const SHORT_TO_BARE = 254;
 
 /** The most background smiths (two to a bench, two benches). */
 export const BACK_SPOTS = 4;
@@ -200,12 +202,16 @@ export function isShortRoom(g: Pick<SceneGeometry, 's' | 'H'>): boolean {
   return g.s >= 2 && g.H < ESSENTIAL_H;
 }
 
-/** The layout for `slots` cells (the anvils owned, plus one for the next to buy) in a scene of `g`'s size. */
+/**
+ * The layout for `slots` cells (the anvils owned, plus one for the next to buy) in a scene of `g`'s size. `sealed`: the sealed crate is
+ * on the floor; the short arrangement stands its span (and so its middle) on what is there, so without the crate it is not left of centre.
+ */
 export function interiorLayout(
   g: Pick<SceneGeometry, 'W' | 'H' | 'cx' | 's'>,
   slots: number,
+  sealed = false,
 ): InteriorLayout {
-  if (isShortRoom(g)) return shortLayout(g, slots);
+  if (isShortRoom(g)) return shortLayout(g, slots, sealed);
   const ox = g.cx - ROOM.w / 2;
   const oy = 0;
   const at = (p: Pt): Pt => ({ x: ox + p.x, y: oy + p.y });
@@ -240,8 +246,8 @@ export function interiorLayout(
 }
 
 /** The short arrangement (`SHORT_W`): the back zone as it is, one row of anvils under it, the bag and plans left, the crates right. */
-function shortLayout(g: Pick<SceneGeometry, 'cx'>, slots: number): InteriorLayout {
-  const ox = g.cx - Math.round((SHORT_FROM + SHORT_TO) / 2);
+function shortLayout(g: Pick<SceneGeometry, 'cx'>, slots: number, sealed: boolean): InteriorLayout {
+  const ox = g.cx - Math.round((SHORT_FROM + (sealed ? SHORT_TO : SHORT_TO_BARE)) / 2);
   const oy = 0;
   const at = (p: Pt): Pt => ({ x: ox + p.x, y: oy + p.y });
   const box = (piece: InteriorPiece, p: Pt): Box => ({ ...at(p), ...PIECE_SIZE[piece] });
@@ -350,9 +356,9 @@ function across(
  * three props. The benches are not here: they stand in front of the smiths behind them, so they are drawn over those (`ForgeInside`).
  * `night` picks the palette.
  */
-export function interiorSceneDraw(owned: number, slots: number, night: boolean) {
+export function interiorSceneDraw(owned: number, slots: number, night: boolean, sealed = false) {
   return (g: SceneGeometry): Placement[] => {
-    const lay = interiorLayout(g, slots);
+    const lay = interiorLayout(g, slots, sealed);
     const sprite = (piece: InteriorPiece): ReturnType<typeof interiorSprite> =>
       interiorSprite(piece, night, DRESSING.has(piece));
     const out: Placement[] = [];

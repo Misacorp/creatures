@@ -1204,6 +1204,37 @@ const expectNoScroll = async () => {
 };
 /** The Forge opens straight on its interior (Misa, 2026-11-15): one click on the building in the valley, no outside view first. */
 const forgeCanvas = () => page.locator('.vy-in-forge .vy-canvas').first().boundingBox();
+/**
+ * How far the middle of a place's clickable cluster (the union of its scene targets) sits from the middle of its scene, in CSS px
+ * (negative: left of it). A tool column the scene reserves is not in the scene box, so the box is the stage's visible width.
+ */
+const clusterOffset = (place) =>
+  page.evaluate((id) => {
+    const scene = document.querySelector(`.vy-in-${id} .vy-scene-box`)?.getBoundingClientRect();
+    const targets = [...document.querySelectorAll(`.vy-in-${id} button.cv-target`)]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    if (!scene || targets.length === 0) return null;
+    const left = Math.min(...targets.map((r) => r.left));
+    const right = Math.max(...targets.map((r) => r.right));
+    return {
+      offset: (left + right) / 2 - (scene.left + scene.right) / 2,
+      left,
+      right,
+      scene: [scene.left, scene.right],
+    };
+  }, place);
+/** The cluster of a place's scene targets is centred in its scene, within a few CSS px (the shared look of every place). */
+// The room is a whole number of scene pixels and its targets are not symmetric inside it, so a phone's pixel scale (3 or 4) leaves up to
+// 4 scene pixels (16 CSS px at scale 4); a popout (the short room, scale 2) is held to 4 CSS px, which is where the cluster was 62 px off.
+const expectCentred = async (place, what, within = width >= 700 && width < 960 ? 4 : 16) => {
+  const c = await clusterOffset(place);
+  if (c === null) throw new Error(`${what}: no scene targets`);
+  if (Math.abs(c.offset) > within)
+    throw new Error(
+      `${what}: the cluster is ${c.offset.toFixed(1)} px off the middle of the scene`,
+    );
+};
 const goInside = async () => {
   await waitFor(sceneTarget('The furnace'));
   if ((await page.locator('button[aria-label^="The forge. Go inside"]').count()) > 0)
@@ -2386,6 +2417,7 @@ try {
       await sceneTarget("Bea's Dot").click();
       await page.locator('.nameplate-owner').waitFor({ state: 'detached', timeout: 10000 });
       await shot('forge-canvas-no-anvils');
+      await expectCentred('forge', 'the Forge without anvils');
       const restCanvas = await forgeCanvas();
       // Buy the first anvil from its outline: the buy step opens beside the canvas (a page on a phone).
       await sceneTarget('A new anvil').click();
@@ -2424,6 +2456,9 @@ try {
         await notice.first().click();
         await page.waitForTimeout(300);
       }
+      await page.waitForTimeout(300);
+      await expectCentred('forge', 'the Forge with one anvil');
+      await shot('forge-canvas-one-anvil');
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.
       await expectTopmost(sceneTarget('Anvil 1: nobody posted'), 'the empty anvil');
       await sceneTarget('Anvil 1: nobody posted').click();
@@ -2535,6 +2570,7 @@ try {
       await waitFor(sceneTarget('Anvil 2: Cindle'));
       await expectNoScroll();
       await shot('forge-canvas-two-anvils');
+      await expectCentred('forge', 'the Forge with two anvils');
       // The bag is the chest in the yard: it opens in the left drawer (a page on a phone), with its count against the cap and its filter.
       await sceneTarget('The bag').click();
       await waitFor(drawer.getByText(/Bag: \d+ \/ \d+/));
@@ -3440,6 +3476,7 @@ try {
         // The furnace is the way to the fire and the project board (the left drawer; a page on a phone).
         await waitFor(sceneTarget('The furnace'));
         await shot('commons-forge-canvas');
+        await expectCentred('forge', 'the Forge being built');
         await sceneTarget('The furnace').click();
         const fire = drawer.getByRole('button', { name: /^The fire\./ });
         await waitFor(fire);
