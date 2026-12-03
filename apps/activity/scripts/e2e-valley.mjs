@@ -1266,6 +1266,44 @@ const paddockCanvasChecks = async () => {
     throw new Error('the Paddock has its project board on the yard');
   if ((await page.locator('.vy-band').count()) > 0) throw new Error('the Paddock has a band scene');
 };
+/**
+ * With a drawer open, the name plate of every thing on the canvas that is still in sight (its box inside the stage, clear of the drawers) is
+ * still drawn: a plate is hidden only when the thing is not in view. Returns the plates it found hidden, as `[name, why]`.
+ */
+const hiddenPlates = () =>
+  page.evaluate(() => {
+    const stage = document.querySelector('.pc-stage')?.getBoundingClientRect();
+    if (!stage) return null;
+    const drawers = [...document.querySelectorAll('.pc-side, .pc-page')].map((d) =>
+      d.getBoundingClientRect(),
+    );
+    const out = [];
+    for (const at of document.querySelectorAll('.pc-stage .cv-at')) {
+      const button = at.querySelector(':scope > button.cv-target');
+      const plate = at.querySelector(':scope > .cv-plate:not([data-on-look])');
+      if (!button || !plate) continue;
+      const r = button.getBoundingClientRect();
+      if (r.width === 0 || r.left < stage.left || r.right > stage.right) continue;
+      if (drawers.some((d) => d.width > 0 && r.left < d.right && r.right > d.left)) continue;
+      const cs = getComputedStyle(plate);
+      const pr = plate.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || pr.width === 0)
+        out.push([
+          button.getAttribute('aria-label')?.slice(0, 40),
+          plate.hasAttribute('data-cut')
+            ? 'cut'
+            : plate.hasAttribute('data-clipped')
+              ? 'clipped'
+              : 'other',
+        ]);
+    }
+    return out;
+  });
+const expectPlatesKept = async (what) => {
+  const hidden = await hiddenPlates();
+  if (hidden !== null && hidden.length > 0)
+    throw new Error(`${what}: plates hidden for things in sight: ${JSON.stringify(hidden)}`);
+};
 /** The Paddock's "Creatures" button (or "+N more" when not all fit): the way into the Creatures page, the left drawer. */
 const creaturesButton = () =>
   page.locator('button.cv-target[aria-label*="your creatures"]').locator('visible=true');
@@ -1990,6 +2028,7 @@ try {
         throw new Error('the creature drawer says the name twice');
       await page.waitForTimeout(300);
       await shot('bonfire-creature');
+      await expectPlatesKept('bonfire-creature');
       await page.keyboard.press('Escape');
       await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
       if (
@@ -2008,6 +2047,7 @@ try {
           );
         await page.waitForTimeout(300);
         await shot('bonfire-all-resting');
+        await expectPlatesKept('bonfire-all-resting');
         // A row of the list opens that creature in the right drawer (a step of the list's panel on a phone).
         await leftPanel.getByRole('option').first().click();
         await waitFor(rightPanel.locator('.cs-summary'));
@@ -3513,6 +3553,7 @@ try {
         await waitFor(rightPanel.getByRole('option').first());
         await page.waitForTimeout(300);
         await shot('commons-paddock-helper-picker');
+        await expectPlatesKept('commons-paddock-helper-picker');
         await rightPanel
           .getByRole('option')
           .filter({ hasText: /Sproutle/ })
@@ -3525,6 +3566,7 @@ try {
         );
         await page.waitForTimeout(400);
         await shot('commons-paddock-helper');
+        await expectPlatesKept('commons-paddock-helper');
         await sceneTarget("The builders' table").click();
         const paddock = leftPanel.locator('section[aria-label="Paddock project"]');
         await waitFor(paddock);
@@ -3590,6 +3632,7 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creature');
+      await expectPlatesKept('paddock-creature');
       // Evolve is a step of the same drawer, not a sheet over it: its own Back returns to the creature's page.
       await rightPanel
         .getByRole('button', { name: /^Evolve/ })
@@ -3627,6 +3670,7 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
+      await expectPlatesKept('paddock-creatures');
       // The list's open targets are at least 44 px, and only one gold button is on it (the page holds the Evolve).
       const small = await leftPanel
         .locator('li.creature-card button.cc-open, li.creature-card button.cc-slot:not([disabled])')
@@ -3714,6 +3758,7 @@ try {
         await waitFor(rightPanel.getByRole('button', { name: /^Help build the hearth/ }));
         await page.waitForTimeout(300);
         await shot('commons-bonfire-creature');
+        await expectPlatesKept('commons-bonfire-creature');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         await fire.click();
@@ -3721,6 +3766,7 @@ try {
         await page.waitForTimeout(500);
         await expectTopmost(leftPanel, 'the Bonfire board');
         await shot('commons-bonfire-board');
+        await expectPlatesKept('commons-bonfire-board');
         // The give flow is a step of the same drawer: one panel at all times.
         await leftPanel.getByRole('button', { name: /^Give/ }).click();
         await waitFor(leftPanel.getByRole('button', { name: /^Bait/ }));
@@ -3747,6 +3793,7 @@ try {
         await leftPanel.waitFor({ state: 'detached', timeout: 10000 });
         await page.waitForTimeout(300);
         await shot('commons-bonfire-lamplighter');
+        await expectPlatesKept('commons-bonfire-lamplighter (the drawer has closed)');
         // The helper stands on its seat now; a tap on it picks who helps (the right drawer), and the dashed outline is gone.
         if ((await page.locator('button.cv-target.cv-slot').count()) !== 0)
           throw new Error('the helper seat is still an empty outline');
@@ -3771,6 +3818,7 @@ try {
           }
         }
         await shot('commons-bonfire-seat');
+        await expectPlatesKept('commons-bonfire-seat');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         // The creature tray stays under the scene: on a wide window a tray creature dragged onto the helper spot is posted as the
