@@ -13,15 +13,21 @@ const net = vi.hoisted(() => ({
   setHousemate: vi.fn(),
   /** Whether the sample house has its sleeper (Pip in the Loft's big bed). */
   sleeper: true,
+  /** Blueprints known on top of the sample's (a look still to make, such as the Slate roof). */
+  blueprints: [] as string[],
 }));
 
 vi.mock('./housing-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./housing-api')>()),
   fetchOwnHouse: () => {
     const house = sampleHouse();
+    const own = sampleOwn('rich');
     return Promise.resolve({
       house: net.sleeper ? house : { ...house, housemates: [] },
-      own: sampleOwn('rich'),
+      own: {
+        ...own,
+        items: { ...own.items, blueprints: [...own.items.blueprints, ...net.blueprints] },
+      },
     });
   },
   fetchHouse: () => Promise.resolve({ house: sampleHouse() }),
@@ -37,6 +43,7 @@ let page: Page | null = null;
 
 beforeEach(() => {
   net.sleeper = true;
+  net.blueprints = [];
   net.setHousemate.mockReset();
   net.setHousemate.mockResolvedValue({ housemates: [] });
   vi.stubGlobal(
@@ -199,5 +206,34 @@ describe('the beds of a room', () => {
     // The picker is the drawer's first step: its head is the title and the X, no Back.
     expect(heads()).toBe(0);
     expect(byClass(first(byClass(p.root, 'pc-page')), 'side-panel-close')).toHaveLength(1);
+  });
+
+  it('shows one head per step in a look’s recipe too: the look’s Back is not drawn twice', async () => {
+    net.blueprints = ['slate'];
+    page = createPage();
+    const p = page;
+    p.draw(
+      <HousePlace
+        creatures={SAMPLE_STATE.creatures}
+        now={SAMPLE_NOW}
+        book={(which) => <p>The {which} page</p>}
+      />,
+    );
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Looks, /)));
+    await settle(p);
+    p.click(first(byName(p.root, 'button', /^Roof look: /)));
+    await settle(p);
+    const sheet = (): FakeElement => first(byClass(p.root, 'pc-page'));
+    // The look picker is the drawer's first step: the title and the X, no Back.
+    expect(byClass(sheet(), 'drill-back')).toHaveLength(0);
+    expect(byClass(sheet(), 'side-panel-close')).toHaveLength(1);
+    p.click(first(byName(sheet(), 'button', /^Slate/)));
+    await settle(p);
+    p.click(first(byName(sheet(), 'button', /^Make/)));
+    await settle(p);
+    // The recipe step has its own Back and the page keeps the title and the X: one Back, not two.
+    expect(byClass(sheet(), 'drill-back')).toHaveLength(1);
+    expect(byClass(sheet(), 'side-panel-close')).toHaveLength(1);
   });
 });

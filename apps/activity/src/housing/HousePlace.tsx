@@ -859,9 +859,10 @@ export function HousePlace({
       title: pickerPage.title,
       returnFocusTo: picker?.from ?? null,
       onClose: drawers.closeRight,
-      // A spot's choices lead to steps of their own (the recipe of a blueprint) that draw their own Back: the page's head is then the
-      // drawer's (the title and the X), so a phone shows one head per step, as the valley's drawers do.
-      ...(picker?.kind === 'spot' ? { wizard: true, backLabel: 'to the room' } : {}),
+      // A spot's or a look's choices lead to steps of their own (the recipe of a blueprint) that draw their own Back: the page's head is
+      // then the drawer's (the title and the X), so a phone shows one head per step, as the valley's drawers do.
+      wizard: true,
+      backLabel: picker?.kind === 'spot' ? 'to the room' : 'to the looks',
       children: pickerPage.body,
     };
   }
