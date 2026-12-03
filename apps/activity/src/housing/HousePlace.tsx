@@ -1030,6 +1030,9 @@ export function HousePlace({
             focusRoom={builtRooms[0] ?? null}
             reveal={builtRooms}
             bring={rightPanel?.returnFocusTo?.el ?? leftPanel?.returnFocusTo?.el ?? null}
+            bringFixture={
+              right?.kind === 'mailbox' || right?.kind === 'workbench' ? right.kind : null
+            }
             onRoom={(id) => {
               setMoment(null);
               setView({ kind: 'room', roomId: id });

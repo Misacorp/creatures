@@ -192,9 +192,65 @@ export function scrollToClear(
   return Math.min(Math.max(0, scrollLeft - pan), Math.max(0, max));
 }
 
+/** What the scroller remembers of a drawer's visit: where it was before the scene moved for it, and where the scene was moved to. */
+interface Visit {
+  before: number | null;
+  moved: number | null;
+  token: number;
+}
+const visits = new WeakMap<HTMLElement, Visit>();
+
+function visitOf(view: HTMLElement): Visit {
+  let v = visits.get(view);
+  if (v === undefined) {
+    v = { before: null, moved: null, token: 0 };
+    visits.set(view, v);
+  }
+  return v;
+}
+
+const reachOf = (view: HTMLElement): number =>
+  Number.parseFloat(view.style.getPropertyValue('--reach-r')) || 0;
+
+/** Sets the room kept past the scene's end for the right drawer, and tells the scroller's watchers (`ui/PanHint`) its range changed. */
+function setReach(view: HTMLElement, px: number): void {
+  const value = `${String(px)}px`;
+  if (view.style.getPropertyValue('--reach-r') === value) return;
+  view.style.setProperty('--reach-r', value);
+  view.dispatchEvent(new Event('scroll'));
+}
+
+/** Scrolls to `left` the way the drawers slide (smooth; at once with reduced motion), then calls `then`, once, when it has got there. */
+function glide(view: HTMLElement, left: number, then?: () => void): void {
+  const visit = visitOf(view);
+  const token = ++visit.token;
+  let done = false;
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    view.removeEventListener('scrollend', finish);
+    if (visit.token === token) then?.();
+  };
+  const reduced =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (Math.abs(left - view.scrollLeft) < 1 || reduced || typeof view.scrollTo !== 'function') {
+    view.scrollLeft = left;
+    finish();
+    return;
+  }
+  view.addEventListener('scrollend', finish);
+  // A browser without `scrollend`: the slide is a few hundred ms at most.
+  setTimeout(finish, 700);
+  view.scrollTo({ left, behavior: 'smooth' });
+}
+
 /**
- * Scrolls `view` (the cutaway's own scroller) so the thing a drawer belongs to (`opener`, with its plate) is clear of the drawers. The
- * drawers lie over the scene and never move it. An opener that is not in the scene (a tool button) is left alone.
+ * Keeps the thing a drawer belongs to (`opener`, with its plate) clear of the drawers by scrolling `view`, the cutaway's own scroller:
+ * the drawers lie over the scene and never pan it. A scene that already has it clear does not move at all. Otherwise, while the right
+ * drawer is open the scroller keeps that drawer's width past the scene's end (`--reach-r`, `house-canvas.css`), so the scene's end can
+ * meet the drawer's edge and a mailbox at the end of the yard can be reached; the scene slides there. When the drawer goes the scene
+ * slides back to where it was (when nobody moved it meanwhile) and only then is the room past its end taken away, so nothing snaps.
+ * An opener that is not in the scene (a tool button) is left alone.
  */
 export function bringIntoSight(view: HTMLElement, opener: HTMLElement | null): void {
   const stage = view.closest<HTMLElement>('.pc-stage');
@@ -202,28 +258,42 @@ export function bringIntoSight(view: HTMLElement, opener: HTMLElement | null): v
   const box = stage.getBoundingClientRect();
   const left = stage.querySelector<HTMLElement>(':scope > .pc-left');
   const right = stage.querySelector<HTMLElement>(':scope > .pc-right');
-  // The scene may scroll until its right end meets the right drawer's left edge (`--reach-r`, `house-canvas.css`): what the drawer
-  // covers is empty room past the scene's end, never a band between them.
-  const reach = right === null ? 0 : Math.max(0, box.right - right.getBoundingClientRect().left);
-  if (view.style.getPropertyValue('--reach-r') !== `${String(reach)}px`) {
-    view.style.setProperty('--reach-r', `${String(reach)}px`);
+  const visit = visitOf(view);
+  const had = reachOf(view);
+  if (right === null) {
+    if (had === 0) return;
+    // The range the scene will have without the room past its end.
+    const max = Math.max(0, view.scrollWidth - view.clientWidth - had);
+    const back =
+      visit.before !== null && visit.moved !== null && Math.abs(view.scrollLeft - visit.moved) < 2
+        ? visit.before
+        : view.scrollLeft;
+    visit.before = null;
+    visit.moved = null;
+    glide(view, Math.min(back, max), () => {
+      setReach(view, 0);
+    });
+    return;
   }
   if (opener === null || !opener.isConnected || !view.contains(opener)) return;
+  const reach = Math.max(0, box.right - right.getBoundingClientRect().left);
   const span = {
     from: left === null ? box.left : left.getBoundingClientRect().right,
-    to: right === null ? box.right : right.getBoundingClientRect().left,
+    to: right.getBoundingClientRect().left,
   };
   const r = opener.getBoundingClientRect();
   const plateEl = opener.querySelector<HTMLElement>('.cv-plate');
   const plate = plateEl?.getBoundingClientRect();
   const nudge = Number.parseFloat(plateEl?.style.getPropertyValue('--nudge') ?? '0') || 0;
-  const from = Math.min(r.left, plate === undefined ? r.left : plate.left - nudge);
-  const to = Math.max(r.right, plate === undefined ? r.right : plate.right - nudge);
-  const next = scrollToClear(
-    { from, to },
-    span,
-    view.scrollLeft,
-    view.scrollWidth - view.clientWidth,
-  );
-  if (next !== view.scrollLeft) view.scrollLeft = next;
+  const target = {
+    from: Math.min(r.left, plate === undefined ? r.left : plate.left - nudge),
+    to: Math.max(r.right, plate === undefined ? r.right : plate.right - nudge),
+  };
+  // Already clear: the scene stays where it is.
+  if (panFor(target.from, target.to, span.from, span.to, 12) === 0) return;
+  if (had === 0) visit.before = view.scrollLeft;
+  setReach(view, reach);
+  const next = scrollToClear(target, span, view.scrollLeft, view.scrollWidth - view.clientWidth);
+  visit.moved = next;
+  glide(view, next);
 }

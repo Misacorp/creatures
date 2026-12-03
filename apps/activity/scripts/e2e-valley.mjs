@@ -5126,12 +5126,30 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A right drawer (the mailbox's, the workbench's) covers the scene's right: no plate is cut by it or by the pan's edge.
       if (width >= 960) {
+        // The scene slides (smooth scroll) when a drawer needs the room: wait until it stops, not a fixed time.
+        const scrollSettled = () =>
+          page.evaluate(
+            () =>
+              new Promise((done) => {
+                const view = document.querySelector('.house-scene .house-view');
+                let last = -1;
+                let still = 0;
+                const tick = () => {
+                  still = view.scrollLeft === last ? still + 1 : 0;
+                  last = view.scrollLeft;
+                  if (still >= 8) done(last);
+                  else requestAnimationFrame(tick);
+                };
+                tick();
+              }),
+          );
         for (const kind of ['mailbox', 'workbench']) {
+          const startedAt = await scrollSettled();
           await page
             .locator(`.house-scene button.house-fixture[data-kind="${kind}"]`)
             .click({ force: true });
           await waitFor(rightPanel);
-          await page.waitForTimeout(500);
+          await scrollSettled();
           const found = await plateProblems();
           if (found.length > 0)
             throw new Error(`name plates with the ${kind}'s drawer open: ${found.join(' | ')}`);
@@ -5158,7 +5176,20 @@ try {
             .first()
             .click();
           await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
-          await page.waitForTimeout(300);
+          const backAt = await scrollSettled();
+          // The scene goes back to exactly where it was, and the room kept for the drawer is gone.
+          if (Math.abs(backAt - startedAt) > 1)
+            throw new Error(
+              `after the ${kind}'s drawer closed the scene is at ${String(backAt)}, not ${String(startedAt)}`,
+            );
+          const reach = await page.evaluate(
+            () =>
+              document
+                .querySelector('.house-scene .house-view')
+                ?.style.getPropertyValue('--reach-r') ?? '',
+          );
+          if (reach !== '0px' && reach !== '')
+            throw new Error(`the room kept for the ${kind}'s drawer is still there: ${reach}`);
         }
       }
       // A room fills the stage at a whole scale; its looks are the strip under it.
