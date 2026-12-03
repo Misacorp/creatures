@@ -33,11 +33,11 @@ export { CARD_BESIDE, CARD_IN_PLACE, type CardChrome };
 export type StepList = 'bag' | 'board';
 
 export interface ForgeSteps {
-  /** A left panel's list with its step in place of it (or the list alone); `wizard` says the body has its own Back. */
+  /** A left panel's list with its step in place of it (or the list alone); `closeOnly` says the body has its own Back. */
   hold: (
     kind: StepList,
     list: ComponentChildren,
-  ) => { children: ComponentChildren; wizard: boolean };
+  ) => { children: ComponentChildren; closeOnly: boolean };
   /** The right drawer's panel when a step opens beside the list (wide window), else null. */
   side: CanvasPanel | null;
   openFire: () => void;
@@ -86,12 +86,12 @@ export function useForgeSteps({
     if (cardOn) {
       side = {
         title: card.title,
-        wizard: true,
+        closeOnly: true,
         onClose: card.onClose,
         children: card.node(CARD_BESIDE),
       };
     } else if (fireOn) {
-      side = { title: 'The fire', wizard: true, onClose: closeFire, children: fireNode };
+      side = { title: 'The fire', closeOnly: true, onClose: closeFire, children: fireNode };
     }
   }
 
@@ -108,7 +108,7 @@ export function useForgeSteps({
             : null;
       return {
         children: <StepHold list={list} step={step} />,
-        wizard: step !== null,
+        closeOnly: step !== null,
       };
     },
     side,

@@ -324,7 +324,7 @@ describe('the Market canvas once it is built', () => {
     expect(visibleText(p.root)).toMatch(/Rate/);
     // The orders' own row is already the chosen one: choosing it again sends nothing.
     p.click(button(p, /Trades toward: What the orders need/));
-    p.click(button(p, /^What the orders need/));
+    p.click(button(p, /^(In use)?\s*What the orders need/));
     expect(calls.toward).toHaveLength(1);
   });
 

@@ -315,7 +315,7 @@ function Fair({
     rightPanel = {
       title: stallEvent.name,
       // The panel's first step has its own Back, so a phone's page draws no second head over it.
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the fair',
       onClose: closeRight,

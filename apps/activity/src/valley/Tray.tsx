@@ -135,6 +135,7 @@ export function TrayCreature({
   drag,
   mark,
   partner,
+  picked,
   tapLabel = 'Opens the Paddock.',
 }: {
   creature: Creature;
@@ -147,6 +148,11 @@ export function TrayCreature({
   mark?: TrayMark | undefined;
   /** Given: the creature shows the reaction-partner highlight (`paint`) and tells the screen when it is touched (`touch`). */
   partner?: TrayPartner | undefined;
+  /**
+   * The creature is the one picked (a draft, not yet sent: the House's creature in hand): the gold ring (`--ring-picked`) and
+   * `aria-pressed`. Leave it out where the tray's creatures are not a pick; `false` is a pick that is another creature.
+   */
+  picked?: boolean;
   /** What a tap does, said after the valley's label (the places where it is not the Paddock say so). */
   tapLabel?: string;
 }) {
@@ -164,8 +170,10 @@ export function TrayCreature({
         `vy-mon vy-mon-${mark === undefined ? badge.state : mark.state}`,
         ...(cue === undefined ? [] : partnerClasses(cue)),
         ...(paint?.dim === true ? ['partner-dim'] : []),
+        ...(picked === true ? ['vy-mon-picked'] : []),
       ].join(' ')}
       data-creature={creature.id}
+      {...(picked === undefined ? {} : { 'aria-pressed': picked })}
       aria-label={cue === undefined ? label : `${label} ${partnerWords(cue, elementName)}`}
       {...partnerTouchProps(partner?.touch, creature.id)}
       onClick={(e) => {
@@ -239,6 +247,7 @@ export function Tray({
   dropId,
   oneRow = false,
   partner,
+  picked,
   tapLabel,
   note,
 }: {
@@ -256,6 +265,8 @@ export function Tray({
   dropId?: string;
   /** Always one row, scrolling sideways behind the arrow when they do not fit (the Cave on a phone, which keeps its scene tall). */
   oneRow?: boolean;
+  /** Given: the id of the creature that is picked (a draft): it wears the gold ring (`TrayCreature.picked`), the rest are unpressed. */
+  picked?: string | null;
   /** Given: touching a creature (the pointer over it, the keyboard focus on it) lights its reaction partners here and on the scene. */
   partner?: TrayPartner | undefined;
   /** What a tap on a creature does, for the spoken label of the valley's own marks (default: "Opens the Paddock."). */
@@ -310,6 +321,7 @@ export function Tray({
               {...(tapLabel === undefined ? {} : { tapLabel })}
               {...(marks === undefined ? {} : { mark: marks(c) })}
               {...(partner === undefined ? {} : { partner })}
+              {...(picked === undefined ? {} : { picked: picked === c.id })}
             />
           ))}
         </div>
@@ -469,6 +481,7 @@ export function CanvasTray({
   marks,
   dropId,
   partner,
+  picked,
   tapLabel,
   live,
   onPick,
@@ -483,6 +496,8 @@ export function CanvasTray({
   marks?: (creature: Creature) => TrayMark;
   dropId?: string;
   partner?: TrayPartner | undefined;
+  /** The id of the creature that is picked (the House's creature in hand): see `Tray`. */
+  picked?: string | null;
   tapLabel?: string;
   /** Text for assistive technology, announced politely when it changes (the Market's broker line). */
   live?: ComponentChildren;
@@ -506,6 +521,7 @@ export function CanvasTray({
         {...(marks === undefined ? {} : { marks })}
         {...(dropId === undefined ? {} : { dropId })}
         {...(partner === undefined ? {} : { partner })}
+        {...(picked === undefined ? {} : { picked })}
         {...(tapLabel === undefined ? {} : { tapLabel })}
       />
       {drag !== undefined && (

@@ -597,7 +597,7 @@ export function HousePlace({
         ...(part === null || part === undefined
           ? { children: drillBody('build', left.focus) }
           : {
-              wizard: true,
+              closeOnly: true,
               backLabel: 'to the parts',
               children: drillBody('build', left.focus, (body, footer) => (
                 <StepBody
@@ -640,7 +640,7 @@ export function HousePlace({
         ...(wide || card === null
           ? { children: list }
           : {
-              wizard: true,
+              closeOnly: true,
               backLabel: 'to the catalogue',
               children: <StepHold list={list} step={card} />,
             }),
@@ -735,7 +735,7 @@ export function HousePlace({
           : {
               ...base,
               title: 'Books',
-              wizard: true,
+              closeOnly: true,
               backLabel: 'to the books',
               children: (
                 <StepBody
@@ -783,7 +783,7 @@ export function HousePlace({
         ...(backTo === null
           ? { children: drillBody('workbench', side.focus) }
           : {
-              wizard: true,
+              closeOnly: true,
               backLabel: 'to the choices',
               keepBack: true,
               children: drillBody('workbench', side.focus, (body, footer) => (
@@ -860,7 +860,7 @@ export function HousePlace({
       onClose: drawers.closeRight,
       // A spot's or a look's choices lead to steps of their own (the recipe of a blueprint) that draw their own Back: the page's head is
       // then the drawer's (the title and the X), so a phone shows one head per step, as the valley's drawers do.
-      wizard: true,
+      closeOnly: true,
       backLabel: picker?.kind === 'spot' ? 'to the room' : 'to the looks',
       children: pickerPage.body,
     };
@@ -1042,7 +1042,13 @@ export function HousePlace({
     </div>
   );
   return (
-    <div class="house-place pc-host" role="region" aria-label="Your house" {...drop.host}>
+    <div
+      class="house-place pc-host"
+      data-bounded="yes"
+      role="region"
+      aria-label="Your house"
+      {...drop.host}
+    >
       <PlaceCanvas
         label="Your house"
         scene={stage}
@@ -1058,6 +1064,7 @@ export function HousePlace({
               filterBusy
               drag={drop.drag}
               marks={trayMarks}
+              picked={picked}
               live={
                 pickedCreature === undefined
                   ? undefined

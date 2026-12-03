@@ -171,7 +171,7 @@ export function MarketCanvas({
   if (right?.kind === 'stall' && built) {
     rightPanel = {
       title: 'The shard stall',
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: words.back,
       onClose: drawers.closeRight,
@@ -193,7 +193,7 @@ export function MarketCanvas({
   } else if (right?.kind === 'broker' && seat !== null) {
     rightPanel = {
       title: 'The broker',
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: words.back,
       onClose: drawers.closeRight,
@@ -213,7 +213,7 @@ export function MarketCanvas({
   } else if (right?.kind === 'helper' && post !== undefined) {
     rightPanel = {
       title: words.drawer,
-      wizard: true,
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: words.back,
       onClose: drawers.closeRight,

@@ -114,7 +114,7 @@ export function BrokerPanel({
               <ChoiceButton
                 label="What the orders need"
                 line="Trades only for the shards your anvils wait on."
-                selected={seat.toward === null}
+                inUse={seat.toward === null}
                 disabled={busy}
                 onClick={() => {
                   wizard.goTo('broker');
@@ -125,7 +125,7 @@ export function BrokerPanel({
                 <ChoiceButton
                   key={element}
                   label={<CountBadge {...shardMark(element)} size="inline" />}
-                  selected={seat.toward === element}
+                  inUse={seat.toward === element}
                   disabled={busy}
                   onClick={() => {
                     wizard.goTo('broker');

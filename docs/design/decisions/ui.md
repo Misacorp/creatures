@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: A panel's close-only flag, the picked ring on tray creatures and a bounded place root
+
+ID: `2026-12-03-a-panel-s-close-only-flag` · Status: current
+
+**Decision.** `CanvasPanel.wizard` is now `closeOnly` (a drawer whose first step shows only its title and the X). `ChoiceButton selected` is the gold ring only, with no inline check; what is saved on the server (an anvil's or seat's kit, a seat's destination or direction) uses `inUse`, the corner tick. `TrayCreature` and `Tray` take `picked` (the ring `--ring-picked`, `aria-pressed`), so the House no longer styles its own. A place on a flowing page sets `data-bounded="yes"` on its `pc-host` root and gets the window-filling box from `canvas.css`.
+
+**Reasoning.** The old name said "wizard" for something about Back, which `ui/Wizard` is not. The picked and in-use rule (2026-12-02) left `selected` drawing a ring plus a check, which read as both. The House's ring and its box were private copies of what other places will need. The House box measures the same at 390x844 (704 px) and 1366x768 (520 px) before and after.
+
 ## 2026-12-03: CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
 
 ID: `2026-12-03-cg08-equip-beat-and-new-mark` · Status: current

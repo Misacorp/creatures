@@ -43,7 +43,7 @@ describe('the ChoiceButton picture', () => {
 });
 
 describe('the ChoiceButton in-use tick and padlock', () => {
-  function draw(props: { inUse?: boolean; locked?: boolean }) {
+  function draw(props: { inUse?: boolean; selected?: boolean; locked?: boolean }) {
     page = createPage();
     page.draw(
       <ChoiceList label="Knacks">
@@ -59,6 +59,16 @@ describe('the ChoiceButton in-use tick and padlock', () => {
     expect(byClass(root, 'in-use-mark')).toHaveLength(1);
     expect(button?.getAttribute('aria-pressed')).toBe('true');
     expect(button?.getAttribute('class')).not.toContain('selected');
+  });
+
+  it('shows a picked choice as the ring class only: no tick, no check mark', () => {
+    const root = draw({ selected: true });
+    const [button] = byClass(root, 'choice');
+    expect(button?.getAttribute('class')).toContain('selected');
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+    expect(byClass(root, 'in-use-mark')).toHaveLength(0);
+    expect(byClass(root, 'check-mark')).toHaveLength(0);
+    expect(byClass(root, 'choice-check')).toHaveLength(0);
   });
 
   it('greys a locked choice with the slots padlock and announces it as unavailable, still tappable', () => {
