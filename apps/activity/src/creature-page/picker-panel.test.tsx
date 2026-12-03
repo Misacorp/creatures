@@ -73,7 +73,7 @@ describe('the item picker sheet', () => {
     );
     const empty = first(byClass(page.root, 'ip-empty'));
     expect(byClass(empty, 'empty-slot')).toHaveLength(1);
-    expect(visibleText(empty)).toBe('No spare scarf.Smiths make them.');
+    expect(visibleText(empty)).toBe('No spare scarf.Craft one at the Workshop.');
     expect(byClass(page.root, 'item-grid')).toHaveLength(0);
   });
 

@@ -203,7 +203,7 @@ export function ItemPickerContent({
                 <SlotIcon slot={slot} />
               </span>
               <p class="pix">{`No spare ${slotName(slot).toLowerCase()}.`}</p>
-              <p class="muted">Smiths make them.</p>
+              <p class="muted">Craft one at the Workshop.</p>
             </div>
           ) : (
             <>

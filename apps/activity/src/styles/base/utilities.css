@@ -4,12 +4,6 @@
 */
 
 /*
-  A 44 px tap target around something drawn smaller (a plate, a chip, a label): `tap-44` on the element, or a selector added to this rule.
-  An invisible box centred on the element answers the tap, at least 44 px each way (a pixel over, so a half-pixel rounding never leaves it short), and the picture does not change or move. On a phone-sized window or a touch
-  screen (`pointer: coarse`) only, where a finger needs it; a mouse on a wide window keeps the drawn size. Use it for a control that stands on its own in a scene
-  or a line; the HUD's buttons do the same with their own strip (`main-nav.css`). Glossary tag chips (`gtag-chip`) are on this rule.
-*/
-/*
   A 32 px tap target on ANY pointer (`tap-32`; two pixels over, so a rounding never leaves it short): Misa's floor for a thing clicked in a big scene ("I can barely click" under 32 px; WCAG 2.2's
   minimum is 24). The same invisible box as `tap-44`, drawn nowhere: the picture does not change. A phone's 44 px (`tap-44`, below) comes
   after this rule and wins where both are on one element. Use it with `tap-44` on a scene's plates.
@@ -29,6 +23,12 @@
   translate: -50% -50%;
 }
 
+/*
+  A 44 px tap target around something drawn smaller (a plate, a chip, a label): `tap-44` on the element, or a selector added to this rule.
+  An invisible box centred on the element answers the tap, at least 44 px each way (a pixel over, so a half-pixel rounding never leaves it short), and the picture does not change or move. On a phone-sized window or a touch
+  screen (`pointer: coarse`) only, where a finger needs it; a mouse on a wide window keeps the drawn size. Use it for a control that stands on its own in a scene
+  or a line; the HUD's buttons do the same with their own strip (`main-nav.css`). Glossary tag chips (`gtag-chip`) are on this rule.
+*/
 @media (max-width: 45rem), (pointer: coarse) {
   .tap-44,
   .gtag-chip,
