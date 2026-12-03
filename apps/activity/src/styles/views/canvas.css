@@ -32,6 +32,28 @@
   flex-direction: column;
 }
 
+/*
+  `data-bounded="yes"` on a place's root (`pc-host`, the one option of the shared shell for a place on a page that flows), such as the House in the Collection group's tab
+  with the valley off, where the window scrolls. The canvas is given a box as high as the window leaves under the HUD and above the dock (a phone), or
+  under the HUD and the living-room band beside the rail (a wide window). The 15.5 rem there is what sits above the box: the HUD and the
+  living-room band (about 14.75 rem together, measured: the box starts 236 px down at 1366x768) and 0.75 rem under it. On a window shorter
+  than about 49 rem the House's seven tools no longer fit one column in what is left, so `CanvasTools` `overflow: 'more'` puts the last
+  ones behind its More tool; the e2e scenario checks every tool stays inside the box.
+*/
+.nav-screen .pc-host[data-bounded] {
+  height: calc(
+    100dvh - var(--discord-safe-area-inset-top, 0px) - var(--hud-h) - var(--dock-h) -
+      var(--dock-safe) - 2.5rem
+  );
+  min-height: 24rem;
+}
+
+@media (min-width: 60rem) {
+  .nav-screen .pc-host[data-bounded] {
+    height: calc(100dvh - 15.5rem);
+  }
+}
+
 .vy-page > div:not([hidden]):has(> .pc-host) {
   flex: 1;
   min-height: 0;

@@ -18,6 +18,10 @@
  * Which side holds what is the rule's: the right drawer acts on the one thing that was clicked in the scene (an anvil, a seat, its
  * wizard); the left drawer holds the place's collections and overviews that belong to no one spot (the bag, the floor, the plans, the
  * project board). When both are open on a phone the right one is shown.
+ *
+ * The place's root div is `pc-host` (`canvas.css`), the column that fills the place's section. A place that sits on a page that flows
+ * (the House in the Collection group's tab, valley off) adds `data-bounded="yes"` to it: the canvas then gets a box as high as the
+ * window leaves under the HUD and above the dock, instead of filling a section.
  */
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';

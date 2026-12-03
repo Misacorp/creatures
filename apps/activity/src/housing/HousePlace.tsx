@@ -1042,7 +1042,13 @@ export function HousePlace({
     </div>
   );
   return (
-    <div class="house-place pc-host" role="region" aria-label="Your house" {...drop.host}>
+    <div
+      class="house-place pc-host"
+      data-bounded="yes"
+      role="region"
+      aria-label="Your house"
+      {...drop.host}
+    >
       <PlaceCanvas
         label="Your house"
         scene={stage}
