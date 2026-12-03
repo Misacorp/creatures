@@ -3819,8 +3819,28 @@ try {
         }
         await shot('commons-bonfire-seat');
         await expectPlatesKept('commons-bonfire-seat');
-        await page.keyboard.press('Escape');
+        // Picking another helper closes the drawer (UX walker, `bonfire/level3-helper-seated`: the creature that stood where the scene
+        // had slid to would keep a plate the pan had cut): the scene settles back and every creature in sight has its plate again.
+        await rightPanel
+          .getByRole('option')
+          .filter({ hasNotText: /Sproutle/ })
+          .first()
+          .click();
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
+        await page.waitForTimeout(700);
+        await expectPlatesKept('commons-bonfire-seat (the drawer has closed after a pick)');
+        const creaturesInSight = await page
+          .locator('button.cv-target[aria-label*="level"]')
+          .count();
+        const platesDrawn = await page
+          .locator(
+            '.cv-at:has(> button.cv-target[aria-label*="level"]) > .cv-plate:not([data-cut])',
+          )
+          .count();
+        if (platesDrawn !== creaturesInSight)
+          throw new Error(
+            `${String(platesDrawn)} plates for ${String(creaturesInSight)} creatures`,
+          );
         // The creature tray stays under the scene: on a wide window a tray creature dragged onto the helper spot is posted as the
         // helper, and a drag opens no drawer (a phone's tray creature needs a hold, which the mouse here does not give).
         await waitFor(page.locator('section[aria-label="Creatures to post"]'));
