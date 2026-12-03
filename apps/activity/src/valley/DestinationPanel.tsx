@@ -375,6 +375,7 @@ export function DestinationPanel({
         }}
         placedNote="Scouting · moves here"
         showEffects={false}
+        chips={false}
         reasonSide
         class="flat"
       />

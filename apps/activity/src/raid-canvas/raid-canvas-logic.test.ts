@@ -4,11 +4,19 @@ import { gridRowsV2 } from '../raid-board-v2';
 import { laneStates, ownLaneSpan } from '../raid-board';
 import { raidV2Sample } from '../workbench/raid-v2-sample';
 import { defaultConfig, resolveConfig } from './config';
+import { finalePlaying, finaleRound } from './finale-feed';
 import { balanceMayMove, heldView } from './hold';
 import { nowInput, nowLine, type NowInput } from './now-line';
 import { isHeld, nextFetchIn, playingOf, roundAt, type Playing } from './playing';
 import { TRAY_TARGET } from '../valley/tray-drop';
-import { foreignLaneOwner, resolveCanvasDrop, tapOutcome, type DropContext } from './taps';
+import {
+  foreignLaneOwner,
+  markedSeats,
+  resolveCanvasDrop,
+  tapOutcome,
+  teamFullFor,
+  type DropContext,
+} from './taps';
 
 const NOTHING: NowInput = {
   incoming: null,
@@ -67,6 +75,10 @@ describe('the now line: the first message that applies wins', () => {
   });
   it('with nothing left it says when the next raid is', () => {
     expect(nowLine({ ...NOTHING, nextBoss: 'Monday 13:37' }).text).toBe('Next raid Monday 13:37');
+    // With no raid this week the line counts down to the next one.
+    expect(nowLine({ ...NOTHING, nextBoss: 'Monday 13:37', nextBossIn: '3 d 4 h' }).text).toBe(
+      'Next raid Monday 13:37 · in 3 d 4 h',
+    );
     expect(nowLine(NOTHING).text).toBe('No raid right now');
   });
   it('is read from a real week: nothing placed asks to place', () => {
@@ -316,18 +328,24 @@ describe('the config props', () => {
     expect(defaultConfig(true)).toEqual({
       seatPlates: 'mine',
       creatureTap: 'popover-first',
+      fightScale: 'A',
+      seatCues: 'A',
     });
   });
   it('a wide window opens the drawer at once', () => {
     expect(defaultConfig(false)).toEqual({
       seatPlates: 'mine',
       creatureTap: 'drawer',
+      fightScale: 'A',
+      seatCues: 'A',
     });
   });
   it('a caller’s value wins, a missing one takes the default', () => {
     expect(resolveConfig(true, { seatPlates: 'all' })).toEqual({
       seatPlates: 'all',
       creatureTap: 'popover-first',
+      fightScale: 'A',
+      seatCues: 'A',
     });
     expect(resolveConfig(true, { creatureTap: 'drawer' }).creatureTap).toBe('drawer');
     expect(resolveConfig(false, undefined)).toEqual(defaultConfig(false));
@@ -369,5 +387,62 @@ describe('where the board opens on a phone', () => {
   it('opens on your own column, wherever it is', () => {
     expect(ownLaneSpan(lanes(0, 6))).toEqual({ first: 0, last: 0 });
     expect(ownLaneSpan(lanes(4, 6))).toEqual({ first: 4, last: 4 });
+  });
+});
+
+describe('the finale clock', () => {
+  const clocked = {
+    status: 'live',
+    startsAt: 1_000,
+    roundMs: 30_000,
+    nextRoundAt: 91_000,
+    rounds: 8,
+    round: 1,
+  } as const;
+
+  it("the round is the clock's, never behind the snapshot's own", () => {
+    expect(finaleRound(clocked, 1_000 + 65_000)).toBe(3);
+    expect(finaleRound({ ...clocked, round: 5 }, 1_000 + 65_000)).toBe(5);
+  });
+
+  it('there is no window before the fight is live', () => {
+    expect(finalePlaying({ ...clocked, status: 'lobby' }, 0)).toBeNull();
+    expect(finalePlaying(null, 0)).toBeNull();
+  });
+
+  it("the now line names the move the order bar holds, not the week view's", () => {
+    const view = raidV2Sample({
+      slot: 1,
+      players: 4,
+      stagesPlayed: 2,
+      mine: 3,
+      bestShareBp: 0,
+      knockedOut: false,
+      swaps: 'none',
+    }).view;
+    const next = { title: 'Finale', when: 'Sat 13:37', finale: true };
+    const input = nowInput(view, null, view.serverNow, 3, 8, 'Shield Wall');
+    expect(input.order).toBe('Shield Wall');
+    const text = nowLine({ ...input, toPlace: null, incoming: null, fell: null, next }).text;
+    expect(text).toContain('Shield Wall');
+  });
+});
+
+describe('a creature lifted from the tray over a full team', () => {
+  const board = new Set(['a', 'b', 'c']);
+
+  it('is "full" only for a creature that is not on the board, while the board can change and every seat is used', () => {
+    expect(teamFullFor('d', board, 3, true)).toBe(true);
+    expect(teamFullFor('a', board, 3, true)).toBe(false);
+    expect(teamFullFor('d', new Set(['a', 'b']), 3, true)).toBe(false);
+    expect(teamFullFor('d', board, 3, false)).toBe(false);
+    expect(teamFullFor(null, board, 3, true)).toBe(false);
+  });
+
+  it('keeps the board calm: only the seat under the pointer wears a drop mark', () => {
+    const seats = [0, 1, 2, 3, 4, 5];
+    expect(markedSeats(seats, false, 4)).toEqual(seats);
+    expect(markedSeats(seats, true, 4)).toEqual([4]);
+    expect(markedSeats(seats, true, null)).toEqual([]);
   });
 });

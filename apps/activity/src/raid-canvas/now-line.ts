@@ -14,7 +14,7 @@ import { incomingText } from '../raid-board-v2';
 import { eventTitle } from '../raid-time';
 import { earlyKillStage } from '../raid-timeline';
 import { needsPlacement } from '../raid-now';
-import { formatZoned } from '../time-format';
+import { formatCountdown, formatZoned } from '../time-format';
 import { phaseOfStage, roundAt, type Playing } from './playing';
 
 /** What a tap on the line opens: the thing it names. */
@@ -47,6 +47,8 @@ export interface NowInput {
   next: { title: string; when: string; finale: boolean } | null;
   /** When the next boss comes ("Monday 13:37"), for a week with nothing left. */
   nextBoss: string | null;
+  /** How long until then ("3 d 4 h"); null once the time has passed. */
+  nextBossIn?: string | null;
   /** Your finale action by name ("Shield Wall"), when you have one. */
   order: string | null;
 }
@@ -87,7 +89,10 @@ export function nowLine(i: NowInput): NowLine {
   }
   return {
     id: 'none',
-    text: i.nextBoss === null ? 'No raid right now' : `Next raid ${i.nextBoss}`,
+    text:
+      i.nextBoss === null
+        ? 'No raid right now'
+        : `Next raid ${i.nextBoss}${i.nextBossIn == null ? '' : ` · in ${i.nextBossIn}`}`,
     tap: null,
   };
 }
@@ -100,6 +105,8 @@ export function nowInput(
   owned: number = RULES.raid.teamSize,
   /** The stage's round count (the boss's); the round shows only when it is known. */
   rounds: number | null = view.boss.finaleRounds,
+  /** Your finale action by name when the live fight holds it (the order bar's own); undefined reads the week's view. */
+  orderOverride?: string | null,
 ): NowInput {
   const v2 = view.v2;
   const grid = v2 === undefined ? { rows: 1, cols: 1 } : { rows: v2.rows, cols: v2.cols };
@@ -118,7 +125,11 @@ export function nowInput(
   const stage = fell === null ? null : fell === 'phase1' ? 1 : 2;
   const ability = view.you.ability;
   const order =
-    ability !== null && isActionId(ability.abilityId) ? ACTION_NAME[ability.abilityId] : null;
+    orderOverride !== undefined
+      ? orderOverride
+      : ability !== null && isActionId(ability.abilityId)
+        ? ACTION_NAME[ability.abilityId]
+        : null;
   const next =
     view.next === null
       ? null
@@ -143,6 +154,10 @@ export function nowInput(
       : null,
     next,
     nextBoss: formatZoned(view.schedule.weekStart, view.timezone, 'long'),
+    nextBossIn:
+      view.schedule.weekStart > now
+        ? formatCountdown(view.schedule.weekStart - now, 'short')
+        : null,
     order,
   };
 }

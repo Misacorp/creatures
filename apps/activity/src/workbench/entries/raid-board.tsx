@@ -430,7 +430,7 @@ const rosterPicker: Entry = {
   file: 'apps/activity/src/ui/RosterPicker.tsx',
   group: 'Slots',
   description:
-    'The creature picker of the Raid Roster: a bottom drawer listing everything you own with its level, element, role and, optionally, one quiet line led by a bold "In this slot:" about what it would do there. Your three strongest creatures carry a small "Recommended" tag (no reason given). Creatures already on the board say they move here; at 3 / 3 the new ones are disabled with the reason. The dungeon team uses the same drawer. A short status ("1 / 3 placed") sits beside the title; a sentence goes on its own line under it.',
+    'The creature picker of the Raid Roster: a bottom drawer listing everything you own with its level, element, role and, optionally, one quiet line led by a bold "In this slot:" about what it would do there. Your three strongest creatures carry a small "Recommended" mark as the right-hand badge of the row (no reason given). Creatures already on the board wear the tick badge (in use; picking one moves it); at 3 / 3 the new ones are disabled with the reason. The dungeon team uses the same drawer. A short status ("1 / 3 placed") sits beside the title; a sentence goes on its own line under it.',
   controls: {
     effects: { kind: 'toggle' },
     placed: { kind: 'number', min: 0, max: 3 },
@@ -553,7 +553,7 @@ const creatureList: Entry = {
   file: 'apps/activity/src/ui/CreatureList.tsx',
   group: 'Slots',
   description:
-    'The one list of creatures to choose from, used wherever the player picks one creature: the raid and dungeon drawer (RosterPicker), the dungeon camp swap, the lounge swap, the Workshop item drawer\'s "Equip on" view, a Workshop job\'s worker and an expedition\'s explorer. The row is fixed (sprite, name and level, in the pixel font); every other part is a switch: element and role chips, an XP track, the Rested tag, the Recommended tag, a worn item tile, a quiet note, the effect preview, why a row cannot be picked (under the name, or at the right with reasonSide; busy rows get the status badge), a right-end detail (the clock badge) and an extra block under the name. "pick" is a listbox for pick-and-close views (Up, Down, Home, End, Enter); "choose" is native radios in a fieldset for a choice that stays.',
+    'The one list of creatures to choose from, used wherever the player picks one creature: the raid and dungeon drawer (RosterPicker), the dungeon camp swap, the lounge swap, the Workshop item drawer\'s "Equip on" view, a Workshop job\'s worker and an expedition\'s explorer. The row is fixed (sprite, name and level, in the pixel font); every other part is a switch: element and role chips, an XP track, the Rested tag, the one right-hand badge (the Recommended mark, a Crafting level), the tick badge of a row in use, a worn item tile, a quiet note, the effect preview, why a row cannot be picked (under the name, or at the right with reasonSide; busy rows get the status badge), a right-end detail (the clock badge) and an extra block under the name. "pick" is a listbox for pick-and-close views (Up, Down, Home, End, Enter); "choose" is native radios in a fieldset for a choice that stays.',
   controls: {
     mode: { kind: 'select', options: ['pick', 'choose'] },
     chips: { kind: 'toggle' },

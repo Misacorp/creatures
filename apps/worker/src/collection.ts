@@ -152,6 +152,8 @@ export interface CreatureView {
    * `creature-v2.ts`.
    */
   knack?: string | null;
+  /** True once the creature has fought this weekend: its Knack is locked (the server still refuses a save). */
+  knackLocked?: boolean;
   knownKnacks?: KnackView[];
   talentsV2?: CreatureTalentsV2View;
   stats: Stats;

@@ -4,6 +4,30 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
+
+ID: `2026-12-03-cg08-equip-beat-and-new-mark` · Status: current
+
+**Decision.** `EQUIP_BEAT` in `creature-page/taste.ts` is `A` (today) or `B`. B ends putting a piece on with a short beat (the tile drops into a well, the changed stats tick up, end state at once with reduced motion, a tap skips it, it is a line in the page and never blocks a tap) and marks a found piece "New" in the bag until it is opened once. The default is A and the choice is Misa's.
+
+**Reasoning.** The "new" state is client-only (localStorage `creatures:gear-seen`: the first look and the opened ids), so it never reaches the server or affects anything authoritative; the bag had no seen state before. The beat shows on the creature page (the bag's "Equip on" list has no creature view to show it in).
+
+## 2026-12-03: CG03 slot shape is a taste switch: SLOT_SHAPE, default A
+
+ID: `2026-12-03-cg03-slot-shape-is-a-taste` · Status: current
+
+**Decision.** `SLOT_SHAPE` in `creature-page/taste.ts` is `A` (today) or `B`. B draws the Knack, gear and talents as one tile with an icon (`ui/SlotTile`): dashed plus when empty, padlock and level when locked, the description in the shared popover on a tap with a Change button. The default is A and the choice is Misa's.
+
+**Reasoning.** The audit found three looks for one idea. The popover is the existing `openCustom` pattern, so no new overlay was built; an empty tile goes straight to its picker.
+
+## 2026-12-03: CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
+
+ID: `2026-12-03-cg02-creature-page-layout-is-a` · Status: current
+
+**Decision.** `PAGE_LAYOUT` in `creature-page/taste.ts` is `A` (today) or `B`. B leads with a large `CreatureFigure` in whole-pixel scale, the name once, the Creatures card's loadout part (`CreatureLoadout`, now shared, plus a Knack tile) as one strip, no outer frame, and Stats, Valley Games and About behind `ui/Accordion`. It applies to the page and the drawer step. The default is A and the choice is Misa's.
+
+**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once. With CG02 B and CG03 B together the loadout strip repeats the Knack, Gear and Talents tiles right under it; Misa can pick one or both.
+
 ## 2026-12-03: House drawers: WizardFooter footers, the valley's creature drawer and sleeper
 
 ID: `2026-12-03-house-drawers-wizardfooter-footers-the-valley` · Status: current · Amends: `2026-12-03-one-house-the-canvas-everywhere-one`
@@ -27,6 +51,66 @@ ID: `2026-12-03-one-house-the-canvas-everywhere-one` · Status: current, amended
 **Decision.** Amends the House canvas decisions (2026-11-17, 2026-12-01). (1) There is one House: the canvas, in the valley and in the Collection group's tab alike. `HousePlace` takes a configuration (`book`, `keepsakes`, `overview`), never a description of its surroundings; `HouseScene`, `RoomFocus` and `VisitHouse` have no `canvas` prop. The older page (scene with chips, five rows, drill-in pages, side panel, postcard above the cutaway) and its chips, rows, tests and workbench entry are deleted. In the tab the stylesheet gives the section a box as high as the window leaves (`house-canvas.css`). (2) The left and right drawers are the valley's `usePlaceDrawers` (`right`: a spot's or a look's choices, the mailbox, the workbench; `left`: Build, Looks, Catalogue with its tile card, Visit, Books). (3) One gold action per step, pinned in the drawer's footer with `ActionButton`: Build's part "Pay in", a recipe "Make", the mailbox "Collect all", a spot "Place here" / "Move here" / "Make", a look "Use it" or "Make"; "Empty the spot" is the quiet `ActionButton`; a step with nothing to do (nothing to pay in, a recipe that cannot be made, the look in use) shows no button and says why in its body. A panel hands its body and footer to a `Frame` (`housing/PanelFrame`) that the host chooses (a plain `PanelBody`, or a `StepBody` step with Back).
 
 **Reasoning.** Misa: "the API should accept a configuration, not a description of its surroundings." Two layouts meant every House change was made, tested and looked at twice, and the old one was only reachable in local dev. The valley's drawers already follow audit VL10 (one gold action per step, pinned); the House drew its own inline buttons and a disabled gold button for "nothing to do". The frame keeps the panels data in, callbacks out, and keeps the panel that knows its state (the Workbench's chosen recipe, the spot picker's chosen tile) the one that decides its footer.
+
+## 2026-12-02: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
+
+ID: `2026-12-02-taste-rc08-one-shared-result-layout` · Status: current
+
+**Decision.** `RESULT_LAYOUT` (`ui/ResultCard.tsx`), default `A` (today's three looks). `B`: one component, `ResultCard`, used by the raid stage and finale cards (`RaidSummaryCardV2`, `RaidSummaryCard`) and the Cave's result (`DungeonResultBody`): the boss (or the room's foe) with its name and the outcome once, one line, then the rewards as the shared tiles (`Rewards` with `big` and `noZero`, `CountBadge size="big"`, `LootList scale`, no zero, none when nothing was won), then the scoreboard or the route behind one `ui/Accordion` with no frame inside it. Reachable in the workbench: RaidSummaryCard, StageV2 (results) and DungeonResults controls, presets "Taste RC08". The choice is Misa's.
+
+**Reasoning.** The audit (RC08) found each result drawn a different way, with the reward the least visible part. One layout means one reward look to learn, and the reveal's tiles from the finale are reused rather than redrawn.
+
+## 2026-12-02: Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
+
+ID: `2026-12-02-taste-rc13-fewer-cues-on-a` · Status: current
+
+**Decision.** `SEAT_CUES` (`ui/slot-cue.ts`), default `A` (as it is today). `B`: a raid seat shows its element only as a small icon beside the role icon (`SlotButton`'s `elementIcon`), has an outline only when it is yours (one bone one), its owner's initial sits in a neutral badge, and selected (the gold ring), hit (the red ring) and boss-target are one mark each with no fill added. Misa's 2026-11-27 rule for reaction partners is untouched: the partner seat keeps v1's reaction ring in the mark's colour and everything else is dimmed. Reachable in the workbench: RaidCanvas control `seatCues` and presets "Taste RC13". The choice is Misa's.
+
+**Reasoning.** Fifteen frames in four colours made the board busy, and a blue outline (Tide) read like a blue badge (player 1). B drops one colour channel (the element moves to an icon, the owner to a neutral initial) and keeps the others, so the rings that remain mean one thing each. Trade-off for Misa: an element is no longer visible from across the board in colour, and other players' creatures lose their colour identity (their initial remains).
+
+## 2026-12-02: One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
+
+ID: `2026-12-02-one-head-per-step-the-item` · Status: current
+
+**Decision.** Three rules from the UX audit (CG04, CG07, CG10), each in one shared part.
+
+- **One head per step (CG04).** A step inside a panel (an item's card, "Equip on", a creature's page, the pickers) draws its own head, `ui/DrillHead`: "‹ Back" at the left with the step's name, and at the right of the same row the flip arrows (`FlipNav compact`, two 44 px buttons and the position, passed as the head's `children`; `StepBody` takes them as `end`). The panel's own title row is then not drawn: on a phone's page it is left out, in a wide drawer only its X stays, at the head's right end (`canvas.css`, `:has(.drill-head)`). An earlier step's head is never shown with it (the item card's head goes while "Equip on" shows, `ItemStep showHeader`). Only a head marked `step` (`DrillHead step`, set by `StepBody`, the creature page, "Equip on" and the dismantle wizard) does this: a DrillHead nested in a panel for another reason (a house room, the project board, the Signpost seats, the spot and skin pickers) leaves the panel's title and Back alone (`data-step-head`). A first step that only leaves the drawer (`data-leaves`) keeps the panel's title and X, as before (Misa, 2026-11-15). A step head sticks to the top of its scrolling body, so Back never scrolls away (the body keeps `scroll-padding-top` so focus and anchors stop below it). The creature page's head says "Creature" (the page's own heading is the name, so the name is said once); Lounge moved from the head row to the buttons under the name.
+- **Dismantle is red and last, Equip is the card's gold action (CG07).** Every Dismantle is the `danger` button: the bag's bulk bar, "Dismantle anyway", the confirmation (`WizardFooter danger`) and the item card. The item card's dropdown ("Equip on") is replaced by its pinned footer: the gold Equip (a worn item: Take off) and, after it, the red Dismantle (`ItemDetail`'s `frame` hands the body and footer to the step, `ItemStep footer`). Equip opens the same creature list as before; nothing else about the flow, the idempotency keys or the server checks changed. The "Worn by / Change" row was weighed against `ui/CreatureList` in `show` mode (a creature row with its picture, name and level) and not built from it: that list is a list of rows for a pick or a plain view, while this is one line inside a card that needs a Change button at its end and a 16 px label, so it draws the shared `CreatureFigure` and the ghost button instead. The dropdown's two other jobs are kept: a worn item shows "Worn by" its creature with a "Change" button that opens the same list (to move it), and Take off from the footer is greyed with the picker's reason while the wearer is away or on a job.
+- **44 px on phones (CG10).** Pads, not bigger drawings: `tap-44` (`utilities.css`) now also covers the Compare switch, the gear picker's and Talent Book's action buttons, the bag's bulk bar buttons and the lounge corner; the bag's select box has a 40 px pad of its own that reaches 4 px out of the tile's corner and stops short of the tile's middle (44 px would cover it, and a tap there must open the tile); the tip's X has one (the alert stops clipping it on a phone); the Prev / Next arrows are 44 px buttons; a modifier line of an item card is one target for its whole line, 32 px tall (the lines are about 20 px apart, so the 36 px cap of the chip rows would cover the line above); on a Creatures list card the name button's hit area is the whole card on a phone. Where a pad would be covered by what sits under it (the trial pips, a compact accordion head) the control is 44 px tall instead.
+
+**Reasoning.** Up to three Backs and three rows of chrome stacked on a 360 px phone, and the same destroying action was gold in one place and red in another, so gold did not mean "the safe next step". One head per step is the valley's rule ("A drawer's first step has only the X") carried to every step. A pinned gold Equip is the item card's main action; a dropdown hid it. The 36 px cap and the select box's reach are the largest pads that do not cover a neighbour's centre (the UX walker's `not-clipped` rule). Restored on the way: `bulk-bar.css` had been emptied by #156, which left the bulk bar unstyled; it is back as it was.
+
+## 2026-12-02: Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
+
+ID: `2026-12-02-creature-pickers-work-one-way-a` · Status: current · Amends: `2026-12-01-one-look-each-for-picked-drop`
+
+**Decision.** Every "which creature" list is `ui/CreatureList` (picture, name in rarity colour, level; no element chips in the pickers) with at most one right-hand `badge(option)` for the one thing that matters to that pick: the `SuggestMark` for the Cave and raid roster, the Crafting level for Dismantle, the worn tile for Equip on. A tap picks on every list. Where a pick spends or destroys (Dismantle), the tap only picks and opens the confirmation step, whose gold footer button is the single action (no radios, no Next on the who step). "In use" (worn, slotted, saved, in the team now) is always `ui/InUseMark`, the `CheckMark` on a small badge in the corner of its row, tile or choice (a slot number may sit beside it as plain text); it replaces the word "Worn", "Wears it now", "In the team", the Talent Book's tinted row and boxed "Slot 1" chip, and the gold ring with a tick on the saved Knack. "Picked" is only `--ring-picked` (the shown item tile uses `--outline-picked` in place of its pale inner frame). The bag's green ticked box is the multi-select checkbox control itself and stays. A Knack that is locked for the weekend (the creature view carries `knackLocked`, read once per roster load) greys its rows with the slots' padlock (`ChoiceButton locked`, still readable, `aria-disabled`); a talent that does nothing for the creature has a greyed Learn button and goes last. The Cave picker no longer shows "In this slot:" lines.
+
+**Reasoning.** The audit (CG05, CG06, CG13) found five ways of asking "which creature", six looks for "in use" and a locked or useless choice that looked live: a mark learned in one picker did not carry to the next. Misa's rule is to learn a mark once. The server already refuses a locked Knack (`knackLocked`) and a talent not in the line's book; it does not refuse learning an idle talent (it may work after a role change), so the greying is a presentation only and no rule moved to the client.
+
+## 2026-12-02: Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
+
+ID: `2026-12-02-canvas-drawers-in-the-raid-and` · Status: current · Amends: `2026-11-15-drawers-lie-over-a-canvas-place`
+
+**Decision.** Every canvas drawer of the raid and the Cave sets `CanvasPanel.wizard: true`, so a phone's page draws the drawer's head (title and X) on a drawer's first step, never a Back that only repeats the X. The 2026-11-15 rule said a phone's full-page panels keep their Back; for these two places they no longer do. `wizard` is the valley's `PlaceCanvas` contract and keeps its name; its meaning is now "no Back to show", and a body that is a drill-in with a Back to somewhere leaves it off. The rename is for the valley's owners to raise.
+
+**Reasoning.** The raid and Cave drawers are mostly one-step bodies; a Back there and an X both close the same thing. One head on drawer and page keeps the X where the player expects it.
+
+## 2026-12-02: Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
+
+ID: `2026-12-02-cave-and-raid-drawers-are-built` · Status: current
+
+**Decision.** Cave and raid drawers take their actions at the foot (`PanelBody footer`): Descend / Head home, a mystery room's choices, Rest / keepsake / Swap / Head home at the camp, Try again / Watch again, Accept / Decline. One gold action per step, the leave action plain and last. The inner gold card and repeated titles are gone (the pieces are split: `EventScene`/`EventChoices`, `DescendBody`/`DescendChoices`, `DungeonResultBody`/`ResultActions`, `CampStage`/`CampActions`; the page's cards compose the same ones). A step with an empty title draws no head (`DrillHead`). Your creature and another's share `CreatureHead` (it takes a plain `HeadCreature`). The way down shows Kept / At risk badges and one line per choice, the Undercroft rules behind the glossary "?". A swap request is two `CreatureList` rows with the swap mark, and its two seats wear the picked ring on the board. A stage's card under its row says the share, stage and Cleared once. The Cave closed for today draws the barred mouth (the Fairground's slat look), no start arrows, the map receded, and "Closed today · Opens in 5 h 12 min" (from `today.resetsAt`); a blocked day opens no drawer by itself. No raid: the boss rests centred and receded, with a countdown. A full team lifting a tray creature keeps the board calm and the tray says "Team full · 3 / 3" (`Tray` `note`, drawn only, the refused drop is announced by the screen). The raid news box was already shown only to those who may manage (`canManage`, server refuses others with 403, tested).
+
+**Reasoning.** Misa's priorities are light, fun and predictable: the player finds the action in the same place in every drawer, and a closed or empty place says so with a picture and a time, not a page of one sentence.
+
+## 2026-12-02: Fight side elements: centred, pips, overlays above the head
+
+ID: `2026-12-02-fight-side-elements-centred-order-bar` · Status: current
+
+**Decision.** (Combat UX round, RC15 and the raid leftovers.) (1) The finale's order bar and its Auto fire switch are centred under the board. The bar's round and its move come from the same source as the now line: `finalePlaying` / `finaleRound` (`raid-canvas/finale-feed.ts`) turn the live snapshot into the playing window the line reads, and the line takes the move's name from the snapshot's own action (`nowInput`'s `orderOverride`) instead of the week view. (2) `TurnStrip` takes `pips`: the fight stage draws one small pip per step (current one lit, label for a screen reader and, on tap, hover or focus, in a line under the pips), centred; the Boss card keeps its labelled chips with the moves' icons. The dungeon room's "Team, Foe" strip keeps its chips. (3) The swap badge sits under the owner's initial, beside the head. Hit numbers, a boost and a Guard's save start just above a seat's top edge and rise into the gap over it (the seat clips its other three sides with `clip-path`, not `overflow`; several numbers stack upward; the stage's board scroller has 0.75 rem more room on top); the Guard's burst is a 1.5 rem shield growing to 1.5 times, just above the Guard's top edge; the boost's arrow pattern fills only the upper part of the tile, never under the name and Knack; a number on the boss rises 0.75 rem on the canvas. (4) A Knack is not drawn (`data-knack='off'`, as before) when the arithmetic says the seat is too short (a stage seat has its HP line, `CARRIED_HP_H`) or when any seat's content is taller than its box (`seatsCut`, measured); stage and desktop seats are a line taller to begin with. The Silenced mark stays. A word wider than the seat still ends in an ellipsis, as before.
+
+**Reasoning.** The bar read the poll's round (`snapshot.round`, as old as the last answer) while the line read the clock, so the two disagreed in the middle of a round; one clock fixes it, and a test fails on the old code. Pips keep the track small and centred without losing the words. Effects over a face and a name hid what a player needs to read; the strip above the head is free. The Knack check by arithmetic alone missed a two-line Knack on a 3x seat and the HP line of a stage seat; measuring the seat is the rule that cannot be wrong for new content, and hiding all Knacks together keeps the board even. The pips are small unframed marks (the tap box is `tap-44`'s invisible one) and one tab stop (roving tabindex, arrow keys) and use `TurnStrip`'s own line under them for the tapped label; no `ux-patterns.md` row covers tap-to-show labels, so this is the one place that does it. Late fonts re-run the seat fit once `document.fonts.ready` resolves.
 
 ## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
@@ -60,7 +144,7 @@ ID: `2026-12-01-the-creature-page-is-one-drawer` · Status: current
 
 ## 2026-12-01: One look each for picked, drop here and recommended
 
-ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current
+ID: `2026-12-01-one-look-each-for-picked-drop` · Status: current, amended by `2026-12-02-creature-pickers-work-one-way-a`
 
 **Decision.** Three more states have one look each. Picked: `--ring-picked` (a gold ring, one pixel unit, inside the edge), `--outline-picked`, and the class `.is-picked` in `styles/components/marks.css`; every list uses the token in its own rule. The item tile keeps its two meanings, shown (`--fill-shown`) and ticked (`--ring-ticked`), named in the same file. Drop here: `.drop-over` (solid green outline) and `.drop-refused` (dashed red, hatched), from the `--drop-*` tokens and set by `ui/drop-props`; the raid board's outlines are the model, and the raid tray and the Cave's mouth and places now use them instead of a gold ring. Recommended: `ui/SuggestMark` (`Good fit` or `Recommended`, an optional glossary entry), the green tick pill of the Fairground's Good fit, which `CreatureList`'s `recommended` now uses. `marks-guard.test.ts` fails on a stylesheet's own gold ring in a picked rule.
 
@@ -156,7 +240,7 @@ ID: `2026-11-15-one-cue-for-every-clickable-thing` · Status: current
 
 ## 2026-11-15: Drawers lie over a canvas place; the scene never moves or rescales, and a drawer's first step has only the X **[Misa]**
 
-ID: `2026-11-15-drawers-lie-over-a-canvas-place` · Status: current · Amends: `2026-11-11-a-place-is-a-canvas-the`
+ID: `2026-11-15-drawers-lie-over-a-canvas-place` · Status: current, amended by `2026-12-02-canvas-drawers-in-the-raid-and` · Amends: `2026-11-11-a-place-is-a-canvas-the`
 
 **Decision.** Misa (2026-11-15): "At least on Desktop I remember the view jumping around when the drawers opened." The drawers (24 rem each) now lie over the scene's edges and the scene keeps one size and position for the whole visit. Only when a drawer would cover the thing that was clicked is the scene panned sideways (a CSS transform, `panFor`, 12 px clear), and back when it goes; it is never rescaled. The expedition map scrolls on its own, so it turns the pan off and centres the picked place in what the drawers leave clear. A canvas drawer's first wizard step shows only the X, no Back (`Wizard.exits`, `DrillHead` `data-leaves`, hidden in `canvas.css`); a step whose Back goes to another panel (an order opened from an anvil) keeps it (`CanvasPanel.keepBack`). A phone's full-page panels keep their Back.
 
@@ -449,7 +533,7 @@ ID: `2026-10-31-creatures-blink-and-shiny-creatures-twinkle` · Status: current
 
 ## 2026-10-31: Creatures wear their gear on their sprite
 
-ID: `2026-10-31-creatures-wear-their-gear-on-their` · Status: current
+ID: `2026-10-31-creatures-wear-their-gear-on-their` · Status: current, amended by `2026-12-02-a-stored-fight-keeps-which-creatures`
 
 **Decision.** A creature's sprite shows the hat, scarf and charm it wears, on the creature page header, the creature list rows (pickers) and the living room. It is drawn on the client by a pure function, `wearing(sprite, looks)` (`src/sprites/wearing.ts`), which returns a new 16x16 sprite, so no layout changes. Each of the 60 item looks maps to one of ten worn shape classes in `src/sprites/data/worn-sprites.ts` (hats: cap, hood, crown, pointed, brimmed; scarves: scarf, mantle; charms: pendant, bell, token); the class is painted in the item's own tint, with gold trim for set pieces. Anchors come from the creature's own pixels: the hat sits on the first row where x 5 to 10 are all filled (so between ears, antlers and flames), centred on x 7.5 and moved down if it would pass row 0; the scarf covers rows 11 and 12 inside the body outline; the charm's bottom row sits on the body's bottom outline. Rows 8 to 10, x 3 to 12 (the face) are never painted. Worn colours live under their own palette keys (hat `1 2 3`, scarf `4 5 6`, charm `7 8 9`, shared `K G W C`), so a shiny body palette never touches them. Small icons (`CreatureIcon`), the dungeon and the raid stage stay bare.
 

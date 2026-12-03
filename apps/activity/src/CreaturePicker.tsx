@@ -6,7 +6,7 @@ import { CreatureList } from './ui/CreatureList';
 import { baseOption, type PickerOption as Row } from './roster-picker';
 
 /** A worker row: the list's row plus how long the job takes with this creature. */
-export type WorkerRow = Row & { durationMs: number };
+export type WorkerRow = Row & { durationMs: number; craftLevel: number };
 
 /**
  * One creature of a job's list as a `CreatureList` row: its Crafting level as the note, the reason it cannot
@@ -16,15 +16,22 @@ export type WorkerRow = Row & { durationMs: number };
 export function workerRow(
   { creature, level, busy, durationMs }: PickerOption,
   plainReason = false,
+  quiet = true,
 ): WorkerRow {
   const kind = plainReason ? null : busyKind(creature);
   return {
     ...baseOption(creature),
-    note: `Crafting level ${String(level)}`,
+    ...(quiet ? { note: `Crafting level ${String(level)}` } : {}),
     disabled: busy,
     ...(kind === null ? {} : { busy: kind }),
     durationMs,
+    craftLevel: level,
   };
+}
+
+/** The right-hand badge of a worker row that says its Crafting level (the dismantle list, which has no clock). */
+export function workerLevelBadge(row: WorkerRow) {
+  return <span class="ro-craft">Crafting level {row.craftLevel}</span>;
 }
 
 /** The clock badge at the right of a row that can do the job. */

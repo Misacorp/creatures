@@ -383,6 +383,7 @@ function SmithStep({
         selection={{ mode: 'pick', onPick, label: `Who smiths at ${title.toLowerCase()}` }}
         placedNote="Posted · swaps here"
         showEffects={false}
+        chips={false}
         reasonSide
         class="flat"
       />

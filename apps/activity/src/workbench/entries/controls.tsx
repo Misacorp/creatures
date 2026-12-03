@@ -7,6 +7,7 @@ import { ItemTile } from '../../ItemTile';
 import { ActionButton } from '../../ui/ActionButton';
 import { BulkBar } from '../../ui/BulkBar';
 import { CheckMark } from '../../ui/CheckMark';
+import { InUseMark } from '../../ui/InUseMark';
 import { ChoiceButton, ChoiceList } from '../../ui/ChoiceList';
 import { CountStepper } from '../../ui/CountStepper';
 import { KeywordText } from '../../ui/KeywordText';
@@ -401,7 +402,13 @@ const choiceList: Entry = {
   controls: {
     choices: {
       kind: 'select',
-      options: ['A mystery room', 'The camp', 'Who goes home', 'The Knack picker'],
+      options: [
+        'A mystery room',
+        'The camp',
+        'Who goes home',
+        'The Knack picker',
+        'The Knack picker, locked',
+      ],
     },
     disabled: { kind: 'toggle' },
   },
@@ -412,8 +419,12 @@ const choiceList: Entry = {
     { name: 'Who goes home (one knocked out)', props: { choices: 'Who goes home' } },
     { name: 'While an act is running', props: { disabled: true } },
     {
-      name: 'The Knack picker (one picked, keyword chips in the lines)',
+      name: 'The Knack picker (the saved one in use, keyword chips in the lines)',
       props: { choices: 'The Knack picker' },
+    },
+    {
+      name: 'The Knack picker, locked for the weekend (greyed, a padlock)',
+      props: { choices: 'The Knack picker, locked' },
     },
   ],
   covers: ['ChoiceButton'],
@@ -424,20 +435,29 @@ const choiceList: Entry = {
       line: ComponentChildren;
       class?: string;
       selected?: boolean;
+      inUse?: boolean;
+      locked?: boolean;
     }[] =
-      str(p, 'choices') === 'The Knack picker'
+      str(p, 'choices') === 'The Knack picker' || str(p, 'choices') === 'The Knack picker, locked'
         ? [
             {
               label: 'Brand',
               line: <KeywordText text={combatV2.knacks['steady-mark']?.text ?? ''} />,
-              selected: true,
+              inUse: true,
+              locked: str(p, 'choices') !== 'The Knack picker',
             },
             {
               label: 'Lead the Way',
               line: <KeywordText text={combatV2.knacks['lead-the-way']?.text ?? ''} />,
-              selected: false,
+              inUse: false,
+              locked: str(p, 'choices') !== 'The Knack picker',
             },
-            { label: 'None', line: 'It fights without a Knack.', selected: false },
+            {
+              label: 'None',
+              line: 'It fights without a Knack.',
+              inUse: false,
+              locked: str(p, 'choices') !== 'The Knack picker',
+            },
           ]
         : str(p, 'choices') === 'The camp'
           ? [
@@ -467,6 +487,8 @@ const choiceList: Entry = {
               onClick={() => undefined}
               {...(row.class === undefined ? {} : { class: row.class })}
               {...(row.selected === undefined ? {} : { selected: row.selected })}
+              {...(row.inUse === undefined ? {} : { inUse: row.inUse })}
+              {...(row.locked === true ? { locked: true } : {})}
             />
           ))}
         </ChoiceList>
@@ -759,15 +781,33 @@ const checkMark: Entry = {
   file: 'apps/activity/src/ui/CheckMark.tsx',
   group: 'Controls',
   description:
-    'The game\'s pixel check mark in the good green: "this one is picked" after a Knack\'s name, "in use" in the Talent Book. Never a text check character, which every device draws differently.',
+    "The game's pixel check mark in the good green: the tick of the in-use badge (InUseMark) and of the multi-select checkbox in the bag. Never a text check character, which every device draws differently.",
   controls: { scale: { kind: 'number', min: 1, max: 6 } },
   defaults: { scale: 2 },
   presets: [{ name: 'Normal size', props: {} }],
   render: (p) => <CheckMark scale={num(p, 'scale')} />,
 };
 
+const inUseMark: Entry = {
+  name: 'InUseMark',
+  file: 'apps/activity/src/ui/InUseMark.tsx',
+  group: 'Controls',
+  description:
+    'The one mark for "in use": the thing worn, slotted, saved or in the team now. A pixel check on a small dark badge in the corner of its row or tile (the container is positioned). The words are for screen readers; a slot number sits beside it as plain text. Never the "picked" mark, which is the gold ring.',
+  controls: {},
+  defaults: {},
+  presets: [{ name: 'In the corner of a row', props: {} }],
+  render: () => (
+    <div class="pix-panel" style={{ position: 'relative', minHeight: '3rem', padding: '0.75rem' }}>
+      A row that is in use now
+      <InUseMark label="In use" />
+    </div>
+  ),
+};
+
 export const controlEntries: readonly Entry[] = [
   checkMark,
+  inUseMark,
   actionButton,
   bulkBar,
   selectCheck,

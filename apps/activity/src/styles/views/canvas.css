@@ -279,6 +279,47 @@
   display: none;
 }
 
+/* A first step with no title of its own and no Back to draw: nothing is left of its head. */
+.pc-side:not([data-keepback]) .drill-head-bare[data-leaves],
+.pc-page:not([data-keepback]) .drill-head-bare[data-leaves] {
+  display: none;
+}
+
+/*
+  One head per step: a step inside a panel (an item's card, "Equip on", a creature's page, a picker) draws its own head, `ui/DrillHead` marked `step`
+  (`data-step-head`; a DrillHead nested in a panel for another reason, such as a house room or the project board, is not one and leaves the panel's title alone)
+  (Back at the left with the step's name, flip arrows at the right). The panel's own head (its title and X) is then not drawn: on a
+  phone's page it is left out; in a wide drawer only the X stays, at the head's right end (the step's head keeps room for it). A
+  first step's head that only leaves the drawer (`data-leaves`) is not a step head: the panel's title and X stay.
+*/
+.pc-page:has(.pc-page-body .drill-head[data-step-head]:not([data-leaves])) > .pc-page-head,
+.pc-page:has(.pc-page-body .drill-head[data-step-head]:not([data-leaves])) > .drill-head {
+  display: none;
+}
+
+.pc-side:has(.side-panel-body .drill-head[data-step-head]:not([data-leaves])) .side-panel-head {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 4;
+  padding: 0;
+}
+
+.pc-side:has(.side-panel-body .drill-head[data-step-head]:not([data-leaves])) .side-panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pc-side:has(.side-panel-body .drill-head[data-step-head]:not([data-leaves]))
+  .side-panel-body
+  .drill-head[data-step-head] {
+  padding-right: 3.5rem;
+}
+
 /* A phone's page. */
 .pc-page {
   flex: 1;
@@ -301,6 +342,11 @@
 .pc-page-head .pc-page-title {
   flex: 1;
   min-width: 0;
+}
+
+/* The X's 44 px box stays inside the page (the drawer's X pokes 8 px out of its panel's padding; a page has none to spare). */
+.pc-page-head button.side-panel-close {
+  margin: 0;
 }
 
 /* What the page is about, above a wizard's own head (the drawer's heading on a wide window). */
@@ -340,6 +386,8 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* What is scrolled or focused into view stops below the step's sticky head (`drill-head.css`), never under it. */
+  scroll-padding-top: 3.5rem;
   padding: 0.5rem 0.75rem 0.75rem;
 }
 
@@ -363,11 +411,6 @@
 
 .ps-step {
   min-width: 0;
-}
-
-/* An item's flip arrows under the step's Back. */
-.ps-flip {
-  display: flex;
 }
 
 /* --- Targets in the scene --- */

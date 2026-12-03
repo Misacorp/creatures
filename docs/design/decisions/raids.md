@@ -4,6 +4,22 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
+
+ID: `2026-12-02-taste-rc04-the-fight-grows-to` · Status: current
+
+**Decision.** `FIGHT_SCALE` (`raid-canvas/fit.ts`), default `A` (as it is today, nothing changes for players until Misa picks). `B`: the boss and the seats of a fight grow in whole-pixel steps while the window has the room (`useGrow` and `growStep`: the boss gains one sprite scale per step and the seats one for every second step (16 px of sprite and box), up to eight steps), the fit (`fitTiles`, `chooseLayout`) stays the judge of what fits, and the fight stands in the middle of the scene. It covers the raid's placing board, a stage playing and the finale, and the Cave's fight (`StageV2`, `RaidBoard` `grow`). It is measured when the scene's size changes, never when a drawer opens. `C`: B and a floor under the Arena, the Cave's floor tile from the art library (`valley-cave-canvas`) turned to a brighter blue-violet with a CSS filter on a layer of its own under an isolated scene; no new art was drawn, a drawn Arena floor would need the art studio. The Cave already has its floor, so there C is B. Reachable in the workbench: RaidCanvas controls `fightScale` and presets "Taste RC04", CaveCanvas control `fightScale`. The choice is Misa's.
+
+**Reasoning.** A window much bigger than the phone layout left the boss at about 90 px in a 79 to 87% empty dark window (audit RC04). Whole steps keep the pixels square; measuring the fit instead of guessing a size keeps the rules of the scene (it never rescales for a drawer). Each branch sits behind one constant and `data-fill` rules, so the losing one is deleted in one edit.
+
+## 2026-12-02: The finale reveal is a moment on the Arena, and the Log is in player words
+
+ID: `2026-12-02-the-finale-reveal-is-a-moment` · Status: current
+
+**Decision.** On the Arena (the raid canvas) the finale's result is `FinaleReveal`, built on `ui/RevealShell`: the card centred over the board with the boss in it (beaten if cleared, standing if it held), the rewards large (`Rewards big`: count badges with a scale-6 icon, finds at scale 6), one gold "Watch replay" and the X to close (no "Got it"). A stats line appears only when the numbers are in; the card never says they are not available. `FinaleReveal` is what players see for v2 weeks (the canvas branch of `Raid.tsx`); the shipped-rules Raid page, `Live` and `LiveV2` keep `RevealCard`. It is a real dialog: `RevealShell`'s new `dialog` option gives it `role="dialog"`, `aria-modal`, focus moved in and restored, Tab kept inside, the scene behind inert, and Escape handled only while the focus is inside the card (a drawer's Escape never marks it seen). On a short scene it scrolls inside itself, the boss shrinks in whole-pixel steps, and the gold action sticks to the card's foot. The Log drawer is the fight in player words: lines from the pure `raid-canvas/log-view` grouped by round, each a `DataTable` row with the actor's picture, the words (content names, "Row n, lane n" as the board says it), the element icon and the number; bookkeeping events leave no line. The engine's own text is folded under it in a dev build only (`__DEV_TOOLS_BUILD__`, the gate other dev-only views use), not in the DEV panel, which has no view of a fight in play.
+
+**Reasoning.** The finale is the moment the week builds to and read like an error notice (UX audit RC09); the Log was developer text on the one screen meant to explain what happened (RC12). Reusing the shared reveal parts keeps its motion and reduced-motion handling in one place. The raw log sits behind the existing dev-build gate instead of a new one because the DEV panel is a separate lazy module with no access to the scene's fight.
+
 ## 2026-12-01: The wide raid layout is centred as a pair; a cut seat drops its Knack line
 
 ID: `2026-12-01-the-wide-raid-layout-is-centred` · Status: current · Amends: `2026-12-01-the-raid-canvas-tightens-its-gaps`

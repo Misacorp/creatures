@@ -8,6 +8,7 @@ import {
   createPage,
   find,
   nameOf,
+  visibleText,
   type FakeElement,
   type Page,
 } from '../test-dom';
@@ -42,10 +43,6 @@ function isHidden(el: FakeElement): boolean {
   }
   return false;
 }
-
-/** The page's own Back (a step's Back head is a `cp-back` too, but has `drill-back`). */
-const pageBacks = (root: FakeElement): FakeElement[] =>
-  shown(root, 'cp-back').filter((e) => !String(e.getAttribute('class')).includes('drill-back'));
 
 const shown = (root: FakeElement, cls: string): FakeElement[] =>
   byClass(root, cls).filter((e) => !isHidden(e));
@@ -86,10 +83,11 @@ function draw(Step: typeof CreaturePageStep = CreaturePageStep) {
 }
 
 describe('CreaturePageStep', () => {
-  it('draws the page with its one Back, and no sheet', () => {
+  it('draws the page with its one head and Back, and no sheet', () => {
     const { p } = draw();
     expect(shown(p.root, 'creature-page')).toHaveLength(1);
-    expect(pageBacks(p.root)).toHaveLength(1);
+    expect(shown(p.root, 'drill-back')).toHaveLength(1);
+    expect(shown(p.root, 'drill-head')).toHaveLength(1);
     expect(byRole(p.root, 'dialog')).toHaveLength(0);
   });
 
@@ -99,12 +97,12 @@ describe('CreaturePageStep', () => {
       p.click(button(p.root, slot));
       expect(byRole(p.root, 'dialog')).toHaveLength(0);
       expect(byClass(p.root, 'drawer-head')).toHaveLength(0);
-      // The page's own top row goes with the card, so the step's Back is the only one (no stacked Backs).
-      expect(pageBacks(p.root)).toHaveLength(0);
+      // The page's head goes with the card, so the step's head is the only one (no stacked Backs).
       expect(shown(p.root, 'drill-back')).toHaveLength(1);
+      expect(shown(p.root, 'drill-head')).toHaveLength(1);
       p.click(first(shown(p.root, 'drill-back')));
-      expect(pageBacks(p.root)).toHaveLength(1);
-      expect(shown(p.root, 'drill-back')).toHaveLength(0);
+      expect(shown(p.root, 'drill-back')).toHaveLength(1);
+      expect(visibleText(first(shown(p.root, 'drill-head')))).toContain('Creature');
     }
   });
 
@@ -113,7 +111,7 @@ describe('CreaturePageStep', () => {
     p.click(button(p.root, /^Knack: /));
     p.click(first(shown(p.root, 'drill-back')));
     expect(onBack).not.toHaveBeenCalled();
-    p.click(first(pageBacks(p.root)));
+    p.click(first(shown(p.root, 'drill-back')));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -127,6 +125,33 @@ describe('CreaturePageStep', () => {
     p.click(button(p.root, new RegExp(other.name)));
     expect(actions.onKnack).toHaveBeenCalledWith(expect.anything(), other.id, 'page');
     await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it('names where Back really goes: the creature card of the drawer, never the creature itself', () => {
+    const { p } = draw();
+    const back = first(shown(p.root, 'drill-back'));
+    expect(nameOf(back)).toBe("‹ Back to the creature's card");
+  });
+
+  it("as a drawer's first step draws no head of its own: the drawer's title and X are the head", () => {
+    page = createPage();
+    const scene = teamSample();
+    const creature = withV2(scene.team[0] as Creature, { knack: 0, learned: [0, 1] });
+    page.draw(
+      <CreaturePageStep
+        creature={creature}
+        state={scene.state}
+        gear={scene.gear}
+        busy={false}
+        actions={actionsWith()}
+        onBack={() => undefined}
+        onAnswerCatch={() => undefined}
+        hideBack
+      />,
+    );
+    expect(shown(page.root, 'drill-head')).toHaveLength(0);
+    expect(shown(page.root, 'drill-back')).toHaveLength(0);
+    expect(shown(page.root, 'cp-flip-row')).toHaveLength(0);
   });
 
   it('is what the Paddock imports as CreatureStep', () => {

@@ -111,6 +111,7 @@ function within(node: FakeElement, className: string): boolean {
 
 /** What the frame looks like from outside: the drawer, where the head and the footer sit, and what they say. */
 function frameOf(p: Page): {
+  whoHasFooter: boolean;
   dialogs: number;
   panelClass: string;
   head: string;
@@ -119,9 +120,23 @@ function frameOf(p: Page): {
   footerText: string;
   wizards: number;
 } {
+  // The "who" step has no footer: a tap on a creature is its forward action and opens the confirmation.
+  const whoHasFooter = byClass(p.root, 'send-button').length > 0;
+  p.click(
+    first(
+      find(
+        p.root,
+        (e) =>
+          e.localName === 'li' &&
+          (e.getAttribute('class') ?? '').includes('roster-option') &&
+          e.getAttribute('aria-disabled') !== 'true',
+      ),
+    ),
+  );
   const dialog = first(byRole(p.root, 'dialog'));
   const footer = first(byClass(p.root, 'send-button'));
   return {
+    whoHasFooter,
     dialogs: byRole(p.root, 'dialog').length,
     panelClass: (dialog.getAttribute('class') ?? '').replace(' drawer-swap', ''),
     head: visibleText(first(byClass(dialog, 'drill-head'))).replace(
@@ -165,10 +180,11 @@ describe('dismantling is one component in one frame, whichever way it is opened'
     expect(fromCard.dialogs).toBe(1);
     expect(fromCard.wizards).toBe(1);
     expect(fromCard.panelClass).toContain('dismantle-drawer');
-    expect(fromCard.head).toContain('Who dismantles');
-    // The creature step's button is in the drawer's pinned footer, never in the scrolling body.
+    expect(fromCard.whoHasFooter).toBe(false);
+    expect(fromCard.head).toContain('Dismantle');
+    // The confirmation's button is in the drawer's pinned footer, never in the scrolling body.
     expect(fromCard.footerInDrawerFooter).toBe(true);
     expect(fromCard.footerInBody).toBe(false);
-    expect(fromCard.footerText).toBe('Next');
+    expect(fromCard.footerText).toBe('Dismantle');
   });
 });

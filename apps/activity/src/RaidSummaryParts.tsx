@@ -13,6 +13,7 @@ import { LootList } from './LootList';
 import type { AfterActionStats } from './raid-api';
 import { festivalFind } from './find-view';
 import type { GrantLoot } from './gear-types';
+import { lootIsEmpty } from './gear-view';
 import { rankChangeText } from './raid-progress';
 import { FindCreature } from './ui/FindCreature';
 import {
@@ -209,18 +210,40 @@ export function SectionHead({ children, note }: { children: ComponentChildren; n
 
 // --- Rewards ---
 
+/** Whether a stage paid anything worth a tile: Essence, gear, parts, blueprints, a creature, a rank change or season progress. */
+export function paidAnything(rewards: SummaryRewards): boolean {
+  const loot = rewardLoot(rewards);
+  return (
+    rewards.essence > 0 ||
+    (loot !== null && !lootIsEmpty(loot)) ||
+    rewards.festivalGrant !== null ||
+    rewards.rankChange !== null ||
+    rewards.progress !== null
+  );
+}
+
 /**
  * What the stage paid the caller, all in one place with the finds every screen uses: Essence and each kind
  * of part as count badges (no pile picture), then one list of finds: the gear pieces (`FindItem`), the
  * blueprints (`FindBlueprint`) and the Festival creature (`FindCreature`); then the server's rank with the
  * season pips. Raids pay no experience today, so there is no XP row (the shared `XpGain` has nothing to show).
  */
-export function Rewards({ rewards }: { rewards: SummaryRewards }) {
+export function Rewards({
+  rewards,
+  big = false,
+  noZero = false,
+}: {
+  rewards: SummaryRewards;
+  /** The moment's size (the finale's reveal): count badges with a large icon and the finds' pictures larger. */
+  big?: boolean;
+  /** Leave out the Essence count when it is 0 (the shared result card, `RESULT_LAYOUT` B): no zero rewards. */
+  noZero?: boolean;
+}) {
   const loot = rewardLoot(rewards);
   const counts = [
-    essenceCount(rewards.essence, { entry: true }),
+    ...(noZero && rewards.essence === 0 ? [] : [essenceCount(rewards.essence, { entry: true })]),
     ...partCountItems(loot?.parts ?? {}),
-  ];
+  ].map((item) => (big ? { ...item, size: 'big' as const } : item));
   const festival = rewards.festivalGrant === null ? null : festivalFind(rewards.festivalGrant);
   const empty: GrantLoot = { gear: [], converted: [], parts: {}, blueprints: [] };
   return (
@@ -232,7 +255,12 @@ export function Rewards({ rewards }: { rewards: SummaryRewards }) {
         counts={counts}
         pile={false}
       >
-        <LootList loot={loot ?? empty} counted label="Gear, blueprints and creatures">
+        <LootList
+          loot={loot ?? empty}
+          counted
+          scale={big ? 6 : 4}
+          label="Gear, blueprints and creatures"
+        >
           {festival === null ? undefined : (
             <FindCreature creature={festival.creature}>
               {festival.note !== null && <p class="muted find-answered">{festival.note}</p>}

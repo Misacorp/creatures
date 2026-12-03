@@ -24,12 +24,121 @@ export const MIN_TILE_H = 74;
  * rather than cut it in half; the popover and the page have the Knack.
  */
 export const KNACK_MIN_H = 108;
+/** A stage state's seat carries the creature's HP line (`slot-carried`, 14 px with its gap) under the Knack: the Knack needs this much more. */
+export const CARRIED_HP_H = 14;
 /** The boss's sprite is 24 px; its height in the scene is 24 px per whole scale. */
 export const BOSS_PX = 24;
 /** A scene at least this wide (px) may put the boss beside the board when stacking does not fit (`wide`): a landscape pop-out. */
 export const WIDE_MIN = 576;
 /** The boss column's width beside the board (`raid-canvas.css`, 14 rem). */
 export const WIDE_BOSS_COL = 224;
+
+/**
+ * How big the fight is drawn (RC04, a taste call that is Misa's, audit 2026-12-01): `A`, as it was (the boss and the seats at their
+ * phone size, however much room the window leaves); `B`, the boss and the seats grow in whole-pixel steps (`growStep`) while the room
+ * lasts, and the fight stands in the middle of the scene; `C`, B and a floor under the Arena (the Cave's floor tile, recoloured). One switch
+ * for the raid's scene and the Cave's fight.
+ */
+export type FightScale = 'A' | 'B' | 'C';
+export const FIGHT_SCALE = 'A' as FightScale;
+
+/**
+ * The most steps the fight grows. Each step is one more sprite scale for the boss (24 px); every second step is also one more for the seats
+ * (`seatGrow`: 16 px of sprite and box), so the boss stays clearly larger than a seat and a step is small enough to use the room left.
+ */
+export const GROW_MAX = 8;
+
+/** The boss's picture scale at a growth step. */
+export const grownBossScale = (scale: number, grow: number): number => scale + grow;
+
+/** The steps the seats have grown at a growth step: one for every two (`RaidBoard`'s `grow`). */
+export const seatGrow = (grow: number): number => Math.floor(grow / 2);
+
+/**
+ * The next growth step. The fight grows one step while what it has fits at the current one (`fits`) and the step above is not known not to
+ * fit (`ceiling`); it goes back one step, and learns the ceiling, when it does not fit. Pure: `useGrow` measures and applies it.
+ */
+export function growStep(
+  now: { grow: number; ceiling: number },
+  fits: boolean,
+  max = GROW_MAX,
+): { grow: number; ceiling: number } {
+  if (!fits && now.grow > 0) return { grow: now.grow - 1, ceiling: now.grow - 1 };
+  if (fits && now.grow < Math.min(max, now.ceiling))
+    return { grow: now.grow + 1, ceiling: now.ceiling };
+  return now;
+}
+
+/**
+ * Whether a stage box (the Cave's `.rc-stage`) holds everything it draws at the current step: nothing taller than the box, no seat wider
+ * or taller than its box, and the strip of seats not wider than its own box. The raid's scene has the fit's own `data-squeezed` instead.
+ */
+export function stageFits(stage: HTMLElement): boolean {
+  if (stage.scrollHeight > stage.clientHeight + 1) return false;
+  const strip = stage.querySelector<HTMLElement>('.party-strip');
+  if (strip !== null && strip.scrollWidth > strip.clientWidth + 1) return false;
+  for (const seat of stage.querySelectorAll<HTMLElement>('.board-row .party-slot:not(.empty)')) {
+    if (seat.scrollHeight > seat.clientHeight + 1 || seat.scrollWidth > seat.clientWidth + 1)
+      return false;
+  }
+  return true;
+}
+
+/**
+ * Moves the growth step of a scene (`FightScale` B and C; A never grows): the caller holds `grow` (it draws with it) and `fits` measures the scene as drawn at the current step. It is
+ * measured after each render and when the scene's size changes (the ceiling is then forgotten); a drawer opening does not change the
+ * scene's size, so nothing rescales then. The step changes before the browser paints.
+ */
+export function useGrow(
+  scene: RefObject<HTMLElement | null>,
+  on: boolean,
+  fits: (scene: HTMLElement) => boolean,
+  key: string,
+  grow: number,
+  setGrow: (grow: number) => void,
+): () => void {
+  const ceiling = useRef(GROW_MAX);
+  const size = useRef('');
+  const latest = useRef<() => void>(() => undefined);
+  latest.current = () => {
+    const el = scene.current;
+    if (el === null || !on) return;
+    const next = growStep({ grow, ceiling: ceiling.current }, fits(el));
+    ceiling.current = next.ceiling;
+    if (next.grow !== grow) setGrow(next.grow);
+  };
+  useLayoutEffect(() => {
+    const el = scene.current;
+    if (el === null || !on) return;
+    const now = `${String(el.clientWidth)}x${String(el.clientHeight)}/${key}`;
+    if (now !== size.current) {
+      size.current = now;
+      ceiling.current = GROW_MAX;
+    }
+    latest.current();
+  });
+  useLayoutEffect(() => {
+    const el = scene.current;
+    if (el === null || !on || typeof ResizeObserver === 'undefined') return undefined;
+    let frame = 0;
+    const resize = new ResizeObserver(() => {
+      const now = `${String(el.clientWidth)}x${String(el.clientHeight)}`;
+      if (!size.current.startsWith(`${now}/`)) ceiling.current = GROW_MAX;
+      if (frame !== 0) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        latest.current();
+      });
+    });
+    resize.observe(el);
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame);
+      resize.disconnect();
+    };
+  }, [on]);
+  return () => {
+    latest.current();
+  };
+}
 
 /**
  * How the scene is laid out. `stacked` is the usual one: the boss over the board, centred. `compact` is the same with the vertical gaps
@@ -82,9 +191,9 @@ export function lanesThatFit(width: number): number {
   return Math.max(1, Math.floor((width - BOARD_PAD + TILE_GAP) / (MIN_TILE_W + TILE_GAP)));
 }
 
-/** Whether a seat `tileH` tall has room for its Knack line. */
-export function showsKnack(tileH: number): boolean {
-  return tileH >= KNACK_MIN_H;
+/** Whether a seat `tileH` tall has room for its Knack line; `carried` says the seat also has the HP line (between and after stages). */
+export function showsKnack(tileH: number, carried = false): boolean {
+  return tileH >= KNACK_MIN_H + (carried ? CARRIED_HP_H : 0);
 }
 
 export function fitTiles(i: FitInput): Fit {
@@ -107,6 +216,14 @@ export function isTight(fit: Fit): boolean {
   return fit.short > 0;
 }
 
+/** Whether a seat of the scene holds more than it shows (its content is taller than its box, which clips it). */
+function seatsCut(scene: HTMLElement): boolean {
+  for (const seat of scene.querySelectorAll<HTMLElement>('.board-row .party-slot:not(.empty)')) {
+    if (seat.scrollHeight > seat.clientHeight + 1) return true;
+  }
+  return false;
+}
+
 const px = (el: Element, name: 'paddingLeft' | 'paddingRight'): number =>
   Number.parseFloat(getComputedStyle(el)[name]) || 0;
 
@@ -123,6 +240,8 @@ export function useFitScene(
   setSmall: (small: boolean) => void,
   bossGrow: number,
   stageOn: boolean,
+  grow = 0,
+  after?: () => void,
 ): void {
   const latest = useRef<() => void>(() => undefined);
   latest.current = () => {
@@ -138,6 +257,7 @@ export function useFitScene(
         grid.style.removeProperty('--tile-h');
       }
       el.removeAttribute('data-tight');
+      el.removeAttribute('data-squeezed');
       el.removeAttribute('data-knack');
       if (layout === 'stacked') el.removeAttribute('data-layout');
       else el.setAttribute('data-layout', layout);
@@ -167,12 +287,19 @@ export function useFitScene(
       };
       const needSmall = bossGrow > 0 && fitTiles({ ...input, excess }).short > 0;
       const used = fitTiles({ ...input, excess: excess - (needSmall ? bossGrow : 0) });
-      if (showsKnack(used.tileH)) el.removeAttribute('data-knack');
+      // `useGrow` reads this: whatever the fit had to cut (a seat's width or height, the boss) says the fight is as big as the room allows.
+      if (used.tileW < tileW || used.tileH < tileH || needSmall || isTight(used))
+        el.setAttribute('data-squeezed', '');
+      if (showsKnack(used.tileH, el.querySelector('.slot-carried') !== null))
+        el.removeAttribute('data-knack');
       else el.setAttribute('data-knack', 'off');
       for (const grid of grids) {
         grid.style.setProperty('--tile-w', `${String(used.tileW)}px`);
         grid.style.setProperty('--tile-h', `${String(used.tileH)}px`);
       }
+      // The arithmetic above is for the usual seat; a seat whose Knack wraps to two lines, or that carries an HP line, can need more. If any
+      // seat's content is taller than the seat (so the box would cut it), no seat draws its Knack: the rule is the same for all.
+      if (!el.hasAttribute('data-knack') && seatsCut(el)) el.setAttribute('data-knack', 'off');
       return { needSmall, tight: isTight(used) };
     };
     const canWide = el.clientWidth >= WIDE_MIN;
@@ -182,6 +309,7 @@ export function useFitScene(
     if (final === null) return;
     if (final.tight) el.setAttribute('data-tight', '');
     if (final.needSmall !== small) setSmall(final.needSmall);
+    after?.();
   };
   // After a render: only when the shape of the board, the stage or the boss's scale changed.
   const last = useRef('');
@@ -189,7 +317,7 @@ export function useFitScene(
     const el = scene.current;
     if (el === null) return;
     const lanes = el.querySelectorAll('.board-lane').length;
-    const shape = `${String(el.querySelectorAll('.board-row').length)}/${String(lanes)}/${String(stageOn)}/${String(small)}`;
+    const shape = `${String(el.querySelectorAll('.board-row').length)}/${String(lanes)}/${String(stageOn)}/${String(small)}/${String(grow)}`;
     if (shape === last.current) return;
     last.current = shape;
     latest.current();
@@ -205,12 +333,20 @@ export function useFitScene(
         latest.current();
       });
     };
+    // A font that arrives late can wrap a Knack: measure again once the fonts are in (`document.fonts` is missing in a test DOM).
+    let gone = false;
+    if (typeof document !== 'undefined' && document.fonts !== undefined) {
+      void document.fonts.ready.then(() => {
+        if (!gone) again();
+      });
+    }
     const resize = new ResizeObserver(again);
     resize.observe(el);
     for (const head of [el.querySelector('.stage-boss'), el.querySelector('.rc-boss')]) {
       if (head !== null) resize.observe(head);
     }
     return () => {
+      gone = true;
       if (frame !== 0) cancelAnimationFrame(frame);
       resize.disconnect();
     };

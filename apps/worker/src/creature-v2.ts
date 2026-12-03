@@ -30,7 +30,7 @@ import type { WornBySlot } from './gear-store';
 import { keyTaken, settleSpend } from './keyed-action';
 import { lookupSpend, spend, type LedgerStorage } from './ledger';
 import { GameError, atomically, type Outcome } from './outcome';
-import { creatureInPlayingStage, hasFoughtThisWeekend } from './raid-v2-core';
+import { creatureInPlayingStage, fightersThisWeekend, hasFoughtThisWeekend } from './raid-v2-core';
 import { fighterOf, gearLinesOf } from './raid-v2-fighters';
 import { speciesOf } from './species';
 import {
@@ -122,6 +122,8 @@ export interface StatsV2View {
 export interface CreatureV2View {
   /** The saved Knack (an id), or null for none. */
   knack: string | null;
+  /** True once the creature has fought this weekend: its Knack (and talent slots) cannot change until the next week opens. The server still refuses a save. */
+  knackLocked: boolean;
   /** The Knacks it knows, in order. */
   knownKnacks: KnackView[];
   talentsV2: CreatureTalentsV2View;
@@ -132,6 +134,8 @@ export interface CreatureV2View {
 export interface PlayerV2 {
   books: Map<string, BookEntry[]>;
   learned: Map<string, LearnedTalent[]>;
+  /** The creatures that have fought this weekend (their Knack and talents are locked): read once for the whole roster. */
+  fought: ReadonlySet<string>;
 }
 
 export interface LearnResult {
@@ -234,7 +238,11 @@ export class CreatureV2 {
 
   /** One player's books and learned talents: two queries, whatever the number of creatures. */
   load(userId: string): PlayerV2 {
-    return { books: booksByLine(this.sql, userId), learned: learnedByCreature(this.sql, userId) };
+    return {
+      books: booksByLine(this.sql, userId),
+      learned: learnedByCreature(this.sql, userId),
+      fought: fightersThisWeekend(this.sql),
+    };
   }
 
   /**
@@ -301,6 +309,7 @@ export class CreatureV2 {
     return {
       // A saved Knack the form no longer knows (content changed) reads as none.
       knack: row.knack !== null && known.some((k) => k.id === row.knack) ? row.knack : null,
+      knackLocked: data.fought.has(row.id),
       knownKnacks: known,
       talentsV2: { slots, book: bookView, learnBait: this.learnPrice(row.species, learned.length) },
       statsV2: statsV2Of({

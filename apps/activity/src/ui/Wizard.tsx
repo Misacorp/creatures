@@ -42,12 +42,15 @@ export function WizardHead<Id extends string>({
   level = 3,
   focus = false,
   disabled = false,
+  step = false,
 }: {
   wizard: Wizard<Id>;
   level?: 3 | 4;
   focus?: boolean;
   /** Back is disabled while a request is out (the camp's acts). */
   disabled?: boolean;
+  /** The head is a step's own in a panel (`DrillHead` `step`). */
+  step?: boolean;
 }) {
   return (
     <DrillHead
@@ -58,6 +61,7 @@ export function WizardHead<Id extends string>({
       focus={focus}
       disabled={disabled || !wizard.canBack}
       leaves={wizard.exits}
+      step={step}
     />
   );
 }
@@ -72,6 +76,7 @@ export function WizardView<Id extends string>({
   level = 3,
   focus = false,
   disabled = false,
+  step = false,
   class: className,
 }: {
   wizard: Wizard<Id>;
@@ -80,6 +85,8 @@ export function WizardView<Id extends string>({
   focus?: boolean;
   /** Back and Escape do nothing (a request is out). */
   disabled?: boolean;
+  /** The head is a step's own in a panel (`DrillHead` `step`). */
+  step?: boolean;
   /** An extra class on the wrapper (where it is used). */
   class?: string | undefined;
 }) {
@@ -88,7 +95,7 @@ export function WizardView<Id extends string>({
       class={className === undefined ? 'wizard dr-stack' : `wizard dr-stack ${className}`}
       onKeyDown={disabled ? undefined : onDrillKey(wizard.back)}
     >
-      <WizardHead wizard={wizard} level={level} focus={focus} disabled={disabled} />
+      <WizardHead wizard={wizard} level={level} focus={focus} disabled={disabled} step={step} />
       {children}
     </div>
   );
@@ -111,6 +118,7 @@ export function WizardFooter<Id extends string>({
   extra,
   badge,
   reasonShown = true,
+  danger = false,
 }: {
   wizard?: Wizard<Id> | undefined;
   /** Why the current step cannot go on; null when it can. Disables the button and is said above it. */
@@ -131,6 +139,8 @@ export function WizardFooter<Id extends string>({
   badge?: ComponentChildren;
   /** False when `before` already says the reason: it is then not repeated, the button stays disabled. */
   reasonShown?: boolean;
+  /** The button destroys something (dismantling): the red danger look, so gold keeps meaning the safe next step. */
+  danger?: boolean;
 }) {
   const words = label ?? wizard?.current.next ?? 'Next';
   const go = (): void => {
@@ -151,7 +161,7 @@ export function WizardFooter<Id extends string>({
       {extra}
       <button
         type="button"
-        class="primary send-button"
+        class={danger ? 'danger send-button' : 'primary send-button'}
         disabled={busy || disabled || blocked !== null}
         onClick={go}
       >

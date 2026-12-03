@@ -15,10 +15,11 @@ import {
   type Page,
 } from '../test-dom';
 import { canvasSample, type CanvasSample, type CanvasState } from '../workbench/raid-canvas-sample';
+import { nowInput, nowLine } from './now-line';
 import { RaidCanvas, type RaidCanvasProps } from './RaidCanvas';
 import type { RaidCanvasConfig } from './config';
 import type { RaidView } from '../raid-api';
-import { RevealCard } from '../Reveal';
+import { FinaleReveal } from '../FinaleReveal';
 import { summaryBoss } from '../raid-summary-view';
 
 let page: Page | null = null;
@@ -198,6 +199,44 @@ describe('the raid canvas', () => {
     expect(text).toMatch(/Decline/);
   });
 
+  it('a swap request shows the two creatures as rows with the swap mark between, and lights its two seats on the board', () => {
+    const sample = sampleOf('placing');
+    const p = draw(sample);
+    expect(byClass(p.root, 'selected')).toHaveLength(0);
+    p.click(seat(p, 0));
+    const drawer = byClass(p.root, 'pc-page')[0] as FakeElement;
+    expect(byClass(drawer, 'ro-name')).toHaveLength(2);
+    expect(byClass(drawer, 'rc-swap-mark')).toHaveLength(1);
+    // No second paragraph of prose: the seats are the rows' notes.
+    expect(visibleText(drawer)).not.toMatch(/Seats:/);
+    const swaps = sample.view.v2?.swaps;
+    const request = [...(swaps?.incoming ?? []), ...(swaps?.outgoing ?? [])][0];
+    const lit = byClass(p.root, 'selected').map((el) => el.getAttribute('data-slot'));
+    expect(lit.sort()).toEqual([String(request?.slotA), String(request?.slotB)].sort());
+  });
+
+  it('with no raid this week the boss rests alone: no moves or board, and the now line counts down to the next raid', () => {
+    const sample = sampleOf('no raid');
+    const p = draw(sample, {
+      now: sample.view.schedule.weekStart - (3 * 24 + 4) * 3_600_000,
+    });
+    const scene = byClass(p.root, 'rc-scene')[0] as FakeElement;
+    expect(scene.getAttribute('data-state')).toBe('resting');
+    expect(byClass(p.root, 'rc-moves')).toHaveLength(0);
+    expect(byClass(p.root, 'rc-board')).toHaveLength(0);
+    expect(visibleText(byClass(p.root, 'rc-now')[0] as FakeElement)).toMatch(
+      /^Next raid .+ · in 3 d 4 h$/,
+    );
+  });
+
+  it('the no-raid countdown goes down as the server clock runs (Raid.tsx ticks the clock it hands the canvas every second)', () => {
+    const { view } = sampleOf('no raid');
+    const start = view.schedule.weekStart - (3 * 24 + 4) * 3_600_000;
+    const text = (now: number): string => nowLine(nowInput(view, null, now)).text;
+    expect(text(start)).toMatch(/in 3 d 4 h$/);
+    expect(text(start + 3_600_000)).toMatch(/in 3 d 3 h$/);
+  });
+
   it('opens an empty seat as a picker for your creatures', () => {
     const p = draw(sampleOf('before the weekend'));
     p.click(seat(p, 0));
@@ -301,7 +340,7 @@ describe("the reveal's Replay plays the fight on the canvas", () => {
     const reveal = sample.reveal;
     if (reveal === undefined) throw new Error('no reveal');
     const card: RaidCanvasProps['reveal'] = (watch) => (
-      <RevealCard
+      <FinaleReveal
         reveal={reveal}
         busy={false}
         season={{ weekId: sample.view.weekId, season: sample.view.season }}
@@ -323,5 +362,47 @@ describe("the reveal's Replay plays the fight on the canvas", () => {
     p.click(replay as FakeElement);
     expect(byName(p.root, 'button', /close replay/i).length).toBeGreaterThan(0);
     expect(byClass(p.root, 'rc-reveal')).toHaveLength(0);
+  });
+});
+
+describe('the finale order bar and the now line speak of one round and one move', () => {
+  beforeAll(async () => {
+    await loadCombatPack();
+  });
+
+  it('a snapshot that lags the clock does not make the bar name an earlier round than the now line', () => {
+    const sample = sampleOf('live finale');
+    const snapshot = sample.feed?.snapshot;
+    if (snapshot === null || snapshot === undefined) throw new Error('no snapshot');
+    // The poll is two rounds behind the clock (the snapshot says round 1, the clock is in round 3).
+    const stale = { ...snapshot, round: 1 };
+    const p = createPage();
+    page = p;
+    p.draw(
+      <RaidCanvas
+        view={sample.view}
+        serverNow={sample.now}
+        finale="live"
+        feed={{ snapshot: stale, busy: false, actionError: null, act: noop }}
+        creatures={sample.creatures}
+        configure={sample.configure}
+        busy={false}
+        trayInput={{ trips: [], jobs: null, now: sample.now }}
+        config={{ creatureTap: 'drawer', seatPlates: 'mine' }}
+        actions={{
+          intent: noop,
+          askSwap: noop,
+          answerSwap: noop,
+          cancelSwap: noop,
+          setAbility: noop,
+          setAutofire: noop,
+        }}
+      />,
+    );
+    const nowText = visibleText(byClass(p.root, 'rc-now')[0] as FakeElement);
+    expect(nowText).toMatch(/round 3 \/ 8/);
+    const bar = visibleText(byClass(p.root, 'finale-input')[0] as FakeElement);
+    expect(bar).toMatch(/Acts in round 4/);
+    expect(bar).not.toMatch(/Acts in round 2/);
   });
 });

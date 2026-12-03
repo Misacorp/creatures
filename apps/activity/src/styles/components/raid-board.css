@@ -20,7 +20,11 @@
   height: var(--tile-h);
   min-height: 0;
   padding: 0.125rem;
-  overflow: hidden;
+  /*
+    The seat clips its content at its edges (a 4 px margin keeps its own ring), but not above: the fight's numbers rise out of its top edge
+    into the gap over it (`fight-v2.css`, `.slot-fx`), so they never sit on a face. (`clip-path`, not `overflow`, which would clip all sides.)
+  */
+  clip-path: inset(-2.5rem -4px -4px -4px);
 }
 
 .board-row .party-slot:focus-visible {
@@ -206,8 +210,8 @@
   edge never cuts a tile in half. Lanes snap to the left edge as the board is swiped.
 */
 .raid-board.large:not(.single) {
-  --tile-w: 4.5rem;
-  --tile-h: 7.5rem;
+  --tile-w: calc(4.5rem + var(--grow, 0) * 1rem);
+  --tile-h: calc(7.5rem + var(--grow, 0) * 1rem);
   --lane-h: 1.5rem;
   --label-w: 3rem;
 }
@@ -253,14 +257,14 @@
   the level and the HP it carries between stages (a tiny bar at the foot). The tile is a little taller to hold them.
 */
 .raid-board.v2 {
-  --tile-h: 6.75rem;
+  --tile-h: calc(6.75rem + var(--grow, 0) * 1rem);
 }
 
 /* The dungeon room's row of v2 tiles: the single row's large tile, a little taller for the role, the Knack and the carried HP. */
 .raid-board.single.large.v2 {
   /* Three tiles with their gaps and rings always fit the width they are given (a 320 px phone in a padded card). */
-  --tile-w: min(4.75rem, calc((100cqw - 1.5rem) / 3));
-  --tile-h: 8rem;
+  --tile-w: min(calc(4.75rem + var(--grow, 0) * 1rem), calc((100cqw - 1.5rem) / 3));
+  --tile-h: calc(8rem + var(--grow, 0) * 1rem);
   container-type: inline-size;
 }
 
@@ -302,14 +306,13 @@
   padding-bottom: 1px;
 }
 
-/* A swap request on a creature: two arrows circling on a dark disc, top centre (the role icon is left, the owner's initial right). */
+/* A swap request on a creature: two arrows circling on a small dark tile in the top right corner under the owner's initial, beside the head, never over it or the name. */
 .party-slot .slot-swap {
   position: absolute;
-  top: 2px;
-  left: 50%;
+  top: 1.375rem;
+  right: 2px;
   display: block;
-  margin-left: -0.625rem;
-  padding: 2px;
+  padding: 1px;
   background: var(--ink);
   line-height: 0;
   pointer-events: none;

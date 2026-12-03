@@ -38,6 +38,7 @@ export function EquipChoices({
       selection={{ mode: 'pick', onPick }}
       placedNote={WEARS_IT_NOTE}
       showEffects={false}
+      chips={false}
       reasonSide
     />
   );

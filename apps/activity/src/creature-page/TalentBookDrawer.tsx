@@ -4,7 +4,7 @@ import { TalentChip } from '../TalentChip';
 import { bookRows } from '../talent-view';
 import { resourceCount, resourceMark } from '../resource-count';
 import { CountBadge } from '../ui/CountBadge';
-import { CheckMark } from '../ui/CheckMark';
+import { InUseMark } from '../ui/InUseMark';
 import { StepBody } from '../valley/PanelStep';
 import { SHEET_FRAME, type PickerSlot } from './picker-frame';
 import { resourceName } from '@creatures/game';
@@ -28,6 +28,8 @@ export interface TalentBookDrawerProps {
 type Where = 'here' | 'free' | 'elsewhere';
 
 const ORDER: Readonly<Record<Where, number>> = { here: 0, free: 1, elsewhere: 2 };
+
+const idleAtEnd = (idle: boolean, where: Where): number => (idle && where === 'free' ? 1 : 0);
 
 /** Where a book talent that sits in slot `inSlot` (null: in none) stands against the tapped slot. */
 function whereOf(inSlot: number | null, tapped: number): Where {
@@ -57,8 +59,13 @@ export function TalentBookContent({
       row,
       where: whereOf(row.slot, slot),
     }))
-    // This slot's own talent first, then the free ones, then those that sit in another slot.
-    .sort((a, b) => ORDER[a.where] - ORDER[b.where]);
+    // This slot's own talent first, then the free ones, then those that sit in another slot; a talent that does
+    // nothing for this creature goes last of all (its button is greyed).
+    .sort(
+      (a, b) =>
+        idleAtEnd(a.row.entry.idle, a.where) - idleAtEnd(b.row.entry.idle, b.where) ||
+        ORDER[a.where] - ORDER[b.where],
+    );
   const afford = bait >= bookSlotBait;
   const anyFree = rows.some((r) => r.where === 'free');
   return (
@@ -85,13 +92,10 @@ export function TalentBookContent({
                 </div>
                 {row.slot !== null && (
                   <span class="book-slot-mark">
-                    <span class="visually-hidden">
-                      {where === 'here' ? 'In use, ' : 'Already in '}
-                    </span>
-                    {where === 'here' && (
-                      <>
-                        <CheckMark />{' '}
-                      </>
+                    {where === 'here' ? (
+                      <InUseMark label="In use, " />
+                    ) : (
+                      <span class="visually-hidden">Already in </span>
                     )}
                     Slot {row.slot}
                   </span>
@@ -100,7 +104,7 @@ export function TalentBookContent({
                   <button
                     type="button"
                     class="book-use"
-                    disabled={busy || !afford}
+                    disabled={busy || !afford || entry.idle}
                     aria-label={`Put ${entry.name} in slot ${String(slot)} for ${String(bookSlotBait)} ${resourceName('bait')}`}
                     onClick={() => {
                       onSlot(creature, entry.id, entry.golden, slot);

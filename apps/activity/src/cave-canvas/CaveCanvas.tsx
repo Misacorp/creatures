@@ -11,6 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Creature } from '../api';
 import { creatureName } from '../game';
+import { useServerNow } from '../hooks';
 import { placeTotal } from '../dungeon-playback';
 import { placedCount, type Slots } from '../dungeon-team';
 import { blockedText, isRetryOffer } from '../dungeon-text';
@@ -24,20 +25,19 @@ import type {
 import type { TeamConfigure } from '../TeamCreaturePage';
 import { NowText, type ScenePlate } from '../raid-canvas/RaidScene';
 import { PlaceCanvas, openerOf, type CanvasPanel, type Opener } from '../valley/PlaceCanvas';
-import { CanvasTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
+import { CanvasTray, FoldedTray, useCanvasDrop, type TrayMark } from '../valley/Tray';
 import { usePlaceDrawers } from '../valley/use-place-drawers';
 import type { TrayInput } from '../valley/tray-state';
 import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
 import { useDungeonSetup } from '../use-dungeon-setup';
+import { FIGHT_SCALE, type FightScale } from '../raid-canvas/fit';
 import { CavePlayback } from './CavePlayback';
 import { CaveScene, type CaveMouth, type SceneCreature } from './CaveScene';
 import { shownRun, type CaveView } from './hold';
-import { nowLine, playingRoom, type NowLine, type PlayingRoom } from './now-line';
+import { nowLine, opensIn, playingRoom, type NowLine, type PlayingRoom } from './now-line';
 import {
   LeftPanelBody,
-  leftIsWizard,
-  rightIsWizard,
   RightPanelBody,
   leftTitle,
   rightTitle,
@@ -45,6 +45,7 @@ import {
   type SetupModel,
 } from './panels';
 import { sceneCreatureOf, sceneMapOf } from './scene-model';
+import { CAVE_TRAY_FOLD, TRAY_GIVE, useTrayOpen, type TrayFold } from './tray-fold';
 import {
   MOUTH_SEAT,
   TRAY_SEAT,
@@ -85,8 +86,12 @@ export interface CaveCanvasProps {
   onSeeLast: () => void;
   configure?: TeamConfigure | undefined;
   trayInput: TrayInput;
+  /** The tray before a run folds to a handle where the map does not fit (`tray-fold.ts`); default the taste switch. */
+  trayFold?: TrayFold | undefined;
   /** Starts with these drawers open (the workbench shows each). */
   start?: { right?: RightPanel; left?: LeftPanel; closed?: true; touch?: string } | undefined;
+  /** How big the fight is drawn (RC04, `raid-canvas/fit.ts`); default the switch `FIGHT_SCALE`. */
+  fightScale?: FightScale | undefined;
 }
 
 /** The mark of a tray creature: the tray's own check when it is on the team, else none. */
@@ -99,6 +104,7 @@ function trayMark(c: Creature, onTeam: boolean): TrayMark {
 
 export function CaveCanvas(props: CaveCanvasProps) {
   const { today, view, creatures, busy } = props;
+  const fightScale = props.fightScale ?? FIGHT_SCALE;
   const setupState = useDungeonSetup({
     today,
     creatures,
@@ -115,6 +121,10 @@ export function CaveCanvas(props: CaveCanvasProps) {
     blockedText(today) ??
     (creatures.length < 3 ? blockedText({ blocked: 'need_creatures', canRun: false }) : null);
   const isSetup = view.kind === 'setup';
+  // The Cave is closed for today when the run is used (not when the team is too small: that is a different thing to fix).
+  const closed =
+    isSetup && blocked !== null && today.blocked !== 'need_creatures' && creatures.length >= 3;
+  const serverNow = useServerNow(props.offset, closed);
   const retry = isRetryOffer(today);
   const auto = { view, blocked: isSetup && blocked !== null, retry };
 
@@ -130,12 +140,15 @@ export function CaveCanvas(props: CaveCanvasProps) {
     };
   });
   const { right, left, setRight, setLeft } = drawers;
+  const trayState = useTrayOpen(right !== null || left !== null);
   const [hint, setHint] = useState<string | null>(null);
-  // A picker is open as a step of the creature drawer: a phone's page then has no head of its own, the step has its Back.
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
+  // The tray under the scene: folded to a handle where the map needs the room (taste switch `b`), opened over the scene by a tap.
+  const variant = props.trayFold ?? CAVE_TRAY_FOLD;
+  const [needFold, setNeedFold] = useState(false);
+  const folded = variant === 'b' && needFold;
 
   // What stands open by itself follows the screen: a choice the run waits on, the result, the reason of a blocked day.
   const key = autoKey(auto);
@@ -211,12 +224,12 @@ export function CaveCanvas(props: CaveCanvasProps) {
     treatsOff: props.treatsOff,
     setup: isSetup ? setup : null,
     blocked,
+    closed,
     log,
     onAct: props.onAct,
     onWatch: props.onWatch,
     onRetry: props.onRetry,
     onSeeLast: props.onSeeLast,
-    onPickerOpen: setPickerOpen,
     closeRight,
     closeLeft: drawers.closeLeft,
     openRight: (panel) => {
@@ -231,8 +244,9 @@ export function CaveCanvas(props: CaveCanvasProps) {
     view.kind === 'setup'
       ? nowLine({
           screen: 'setup',
-          blocked: blocked !== null,
+          blocked: closed ? 'closed' : blocked !== null ? 'need_creatures' : null,
           placed: placedCount(setupState.slots),
+          ...(closed ? { opensIn: opensIn(today.resetsAt - serverNow) } : {}),
         })
       : view.kind === 'results'
         ? nowLine({ screen: 'results' })
@@ -287,6 +301,8 @@ export function CaveCanvas(props: CaveCanvasProps) {
       const result = resolveCaveDrop(setupState.slots, creatureId, seatTarget(seat), nameOf, busy);
       setHint(result.outcome.hint);
       announce(result.outcome.announce);
+      // The creature is placed: the tray folds away again.
+      trayState.close();
       if (result.outcome.status === 'valid') setupState.change(result.slots);
       return result.outcome;
     },
@@ -312,8 +328,22 @@ export function CaveCanvas(props: CaveCanvasProps) {
     ...sceneCreatureOf(c),
     shiny: creatures.find((x) => x.id === c.id)?.shiny === true,
   });
-  const mouth: CaveMouth | null =
-    isSetup && blocked === null
+  const mouth: CaveMouth | null = closed
+    ? {
+        mode: 'closed',
+        slots: [],
+        dragging: false,
+        over: false,
+        overSlot: null,
+        drag: null,
+        disabled: true,
+        onCreature: () => undefined,
+        onEnter: (button) => {
+          openRight({ kind: 'blocked' }, openerOf(button));
+        },
+        enterOpen: right?.panel.kind === 'blocked',
+      }
+    : isSetup && blocked === null
       ? {
           mode: 'setup',
           slots: setupState.slots.map(sceneCreatureOfOwned),
@@ -357,10 +387,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard:
-            rightIsWizard(right.panel) ||
-            right.panel.kind === 'page' ||
-            (right.panel.kind === 'mine' && pickerOpen),
+          wizard: true,
           returnFocusTo: right.from,
           backLabel: 'to the cave',
         };
@@ -371,7 +398,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
           title: leftTitle(left.panel),
           children: <LeftPanelBody ctx={ctx} panel={left.panel} />,
           onClose: drawers.closeLeft,
-          wizard: leftIsWizard(left.panel),
+          wizard: true,
           returnFocusTo: left.from,
           backLabel: 'to the cave',
         };
@@ -398,6 +425,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onFightDone}
         onRoom={setPlaying}
         onLog={setLog}
+        fightScale={fightScale}
       />
     ) : view.kind === 'playback' ? (
       <CavePlayback
@@ -406,31 +434,45 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onPlaybackDone}
         onRoom={setPlaying}
         onLog={setLog}
+        fightScale={fightScale}
       />
     ) : undefined;
 
   // --- The strip under the scene: the creature tray, before a run ---
   const onTeam = new Set(setupState.slots.filter((s): s is string => s !== null));
+  const hasTray = isSetup && blocked === null && creatures.length > 0;
+  const tray: ComponentChildren = hasTray ? (
+    <div class="rc-tray cave-tray">
+      <CanvasTray
+        creatures={creatures}
+        input={props.trayInput}
+        label="Your creatures. Drag one to the cave mouth to add it, or onto this tray to take it off the team."
+        dropId={TRAY_SEAT}
+        drag={dragDrop}
+        oneRow
+        partner={partner}
+        marks={(c) => trayMark(c, onTeam.has(c.id))}
+        live={folded ? undefined : announcement}
+        onPick={(id) => {
+          const el = document.querySelector<HTMLElement>(`.cave-tray [data-creature="${id}"]`);
+          openRight({ kind: 'mine', creatureId: id }, el === null ? null : openerOf(el));
+        }}
+      />
+    </div>
+  ) : null;
   const below: ComponentChildren =
-    isSetup && blocked === null && creatures.length > 0 ? (
-      <div class="rc-tray cave-tray">
-        <CanvasTray
-          creatures={creatures}
-          input={props.trayInput}
-          label="Your creatures. Drag one to the cave mouth to add it, or onto this tray to take it off the team."
-          dropId={TRAY_SEAT}
-          drag={dragDrop}
-          oneRow
-          partner={partner}
-          marks={(c) => trayMark(c, onTeam.has(c.id))}
-          live={announcement}
-          onPick={(id) => {
-            const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
-            openRight({ kind: 'mine', creatureId: id }, el === null ? null : openerOf(el));
-          }}
-        />
-      </div>
-    ) : null;
+    hasTray && folded ? (
+      <FoldedTray
+        label="Your creatures"
+        open={trayState.open}
+        onToggle={trayState.setOpen}
+        live={announcement}
+      >
+        {tray}
+      </FoldedTray>
+    ) : (
+      tray
+    );
 
   return (
     <div class="pc-host" {...hand.host}>
@@ -446,7 +488,15 @@ export function CaveCanvas(props: CaveCanvasProps) {
         scene={
           <CaveScene
             state={
-              isSetup ? 'setup' : fighting ? 'playing' : view.kind === 'results' ? 'over' : 'run'
+              closed
+                ? 'closed'
+                : isSetup
+                  ? 'setup'
+                  : fighting
+                    ? 'playing'
+                    : view.kind === 'results'
+                      ? 'over'
+                      : 'run'
             }
             plates={plates}
             map={scene.map}
@@ -465,7 +515,13 @@ export function CaveCanvas(props: CaveCanvasProps) {
             mouth={mouth}
             partner={partner}
             stage={stage}
+            fightScale={fightScale}
             hint={hint ?? (right === null ? props.error : null)}
+            trayFold={
+              hasTray && variant === 'b'
+                ? { variant, give: folded ? TRAY_GIVE : 0, onNeed: setNeedFold }
+                : undefined
+            }
           />
         }
         below={below}

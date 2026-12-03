@@ -243,6 +243,8 @@ export interface ReplayRowEntry {
   hp?: { start: number; max: number } | null;
   /** The base ids of the items it wears, to draw it in its gear; absent when none (or an older server). */
   worn?: string[];
+  /** The creature is shiny, to draw its Shiny colours; absent when not (or an older server, or a fight stored before it was kept). */
+  shiny?: boolean;
 }
 
 /**
@@ -653,7 +655,8 @@ export function isReplayRow(value: unknown): value is ReplayRowEntry {
     (value['hp'] === undefined ||
       value['hp'] === null ||
       (isRecord(value['hp']) && isCount(value['hp']['start']) && isCount(value['hp']['max']))) &&
-    isWornIds(value['worn'])
+    isWornIds(value['worn']) &&
+    (value['shiny'] === undefined || isBool(value['shiny']))
   );
 }
 

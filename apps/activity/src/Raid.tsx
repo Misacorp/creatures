@@ -15,6 +15,7 @@ import { raidLiveOffered } from './live-flags';
 import { useRaidBoardLive } from './use-raid-board-live';
 import { Replay } from './Replay';
 import { RevealCard } from './Reveal';
+import { FinaleReveal } from './FinaleReveal';
 import { RaidSummary } from './RaidSummary';
 import { StageResultRow } from './StageResultRow';
 import { summaryBoss } from './raid-summary-view';
@@ -441,7 +442,7 @@ export function Raid({
             reveal === null
               ? undefined
               : (watch) => (
-                  <RevealCard
+                  <FinaleReveal
                     reveal={reveal}
                     busy={busy}
                     season={{ weekId: view.weekId, season: view.season }}

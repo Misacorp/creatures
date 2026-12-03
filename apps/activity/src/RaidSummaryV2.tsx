@@ -7,7 +7,7 @@
 import { removedPercent } from './fight-v2';
 import type { StatsV2 } from './fight-v2-api';
 import { grouped, type SummaryRewards } from './raid-summary-view';
-import { Rewards, SectionHead, SummaryActions } from './RaidSummaryParts';
+import { paidAnything, Rewards, SectionHead, SummaryActions } from './RaidSummaryParts';
 import { SummaryFrame, type SummaryMode } from './RaidSummaryCard';
 import { phaseName } from './raid-text';
 import { compactPair } from './number-format';
@@ -15,6 +15,7 @@ import { stageTicks } from './BossCardV2';
 import { bossSprite } from './sprites/creature-sprites';
 import { Sprite } from './sprites/Sprite';
 import { Accordion } from './ui/Accordion';
+import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
 import { DataTable, type DataRow } from './ui/DataTable';
 import { OutcomeBadge } from './ui/RevealShell';
 import { SegmentBar } from './ui/SegmentBar';
@@ -64,6 +65,44 @@ export function heroLineV2(stats: Pick<StatsV2, 'kill' | 'boss' | 'rounds'>): st
   return `${String(removed)}% of the boss's HP came off this stage.`;
 }
 
+/** The creatures of a stage and the fight's own numbers, as tables (the fold's body in `RESULT_LAYOUT` B, the two accordions' in A). */
+const creatureTableV2 = (stats: StatsV2) => (
+  <DataTable
+    tabular
+    headings={{ label: 'Creature', value: 'Damage', extra: 'HP left' }}
+    label="Creatures"
+    rows={[...stats.creatures]
+      .sort((a, b) => b.damage - a.damage)
+      .map((c) => ({
+        label: (
+          <span class="rs-creature-name">
+            <CreatureFigure creature={c} scale={2} />
+            <span class="rs-stack">
+              <span class="rs-name">{c.name}</span>
+              <span class="rs-share">{c.you ? 'You' : (c.owner ?? 'Guest')}</span>
+            </span>
+          </span>
+        ),
+        value: grouped(c.damage),
+        extra: c.out ? 'Out' : `${String(c.hp)} / ${String(c.maxHp)}`,
+        mine: c.you,
+      }))}
+  />
+);
+
+const fightTableV2 = (stats: StatsV2) => (
+  <DataTable
+    tabular
+    rows={[
+      { label: 'Rounds', value: String(stats.rounds) },
+      { label: 'Blocked hits', value: String(stats.blocked) },
+      { label: 'Dodges', value: String(stats.dodges) },
+      { label: 'Hits taken for others', value: String(stats.intercepts) },
+      { label: 'Healed', value: grouped(stats.healed) },
+    ]}
+  />
+);
+
 /** The raid summary of one v2 stage, drawn from its numbers. */
 export function RaidSummaryCardV2({
   stats,
@@ -73,7 +112,10 @@ export function RaidSummaryCardV2({
   onReplay,
   onDismiss,
   busy = false,
+  layout = RESULT_LAYOUT,
 }: {
+  /** `RESULT_LAYOUT`: A, the card as it was; B, the shared `ResultCard`. */
+  layout?: ResultLayout;
   stats: StatsV2;
   rewards: SummaryRewards;
   mode: SummaryMode;
@@ -87,12 +129,57 @@ export function RaidSummaryCardV2({
 }) {
   const { boss } = stats;
   const sprite = bossSprite(boss.id);
+  if (layout === 'B') {
+    return (
+      <SummaryFrame
+        mode={mode}
+        id={id}
+        title={stageTitle(stats)}
+        titleShown={false}
+        footer={
+          <SummaryActions
+            onReplay={onReplay}
+            onDismiss={onDismiss}
+            busy={busy}
+            watchLabel="Watch"
+          />
+        }
+      >
+        <ResultCard
+          hero={{ name: boss.name, sprite, fell: stats.kill }}
+          outcome={<OutcomeBadge cleared={stats.cleared} />}
+          line={heroLineV2(stats)}
+          rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
+          fold={{
+            title: 'Scoreboard',
+            meta: String(stats.players.length),
+            children: (
+              <>
+                <DataTable
+                  rows={scoreRowsV2(stats)}
+                  tabular
+                  headings={{ label: 'Player', value: 'Damage', extra: 'Out' }}
+                  label="Scoreboard"
+                />
+                <SectionHead>Creatures</SectionHead>
+                {creatureTableV2(stats)}
+                <SectionHead>The fight</SectionHead>
+                {fightTableV2(stats)}
+              </>
+            ),
+          }}
+        />
+      </SummaryFrame>
+    );
+  }
   return (
     <SummaryFrame
       mode={mode}
       id={id}
       title={stageTitle(stats)}
       badge={<OutcomeBadge cleared={stats.cleared} />}
+      // A stage's card opens under its row, which says the stage, its share of the boss's HP and whether it was cleared: said once.
+      titleShown={mode === 'reveal'}
       footer={
         <SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} watchLabel="Watch" />
       }
@@ -105,7 +192,7 @@ export function RaidSummaryCardV2({
             </div>
           )}
           <p class={stats.kill ? 'rs-hero-title' : 'rs-hero-title held'}>{boss.name}</p>
-          <p class="rs-hero-line prose">{heroLineV2(stats)}</p>
+          {mode === 'reveal' && <p class="rs-hero-line prose">{heroLineV2(stats)}</p>}
           <SegmentBar
             size="boss"
             current={boss.hpEnd}
@@ -134,39 +221,10 @@ export function RaidSummaryCardV2({
         <Accordion title="More numbers" variant="compact">
           <div class="rs-more">
             <Accordion title="Creatures" meta={String(stats.creatures.length)} variant="compact">
-              <DataTable
-                tabular
-                headings={{ label: 'Creature', value: 'Damage', extra: 'HP left' }}
-                label="Creatures"
-                rows={[...stats.creatures]
-                  .sort((a, b) => b.damage - a.damage)
-                  .map((c) => ({
-                    label: (
-                      <span class="rs-creature-name">
-                        <CreatureFigure creature={c} scale={2} />
-                        <span class="rs-stack">
-                          <span class="rs-name">{c.name}</span>
-                          <span class="rs-share">{c.you ? 'You' : (c.owner ?? 'Guest')}</span>
-                        </span>
-                      </span>
-                    ),
-                    value: grouped(c.damage),
-                    extra: c.out ? 'Out' : `${String(c.hp)} / ${String(c.maxHp)}`,
-                    mine: c.you,
-                  }))}
-              />
+              {creatureTableV2(stats)}
             </Accordion>
             <Accordion title="The fight" variant="compact">
-              <DataTable
-                tabular
-                rows={[
-                  { label: 'Rounds', value: String(stats.rounds) },
-                  { label: 'Blocked hits', value: String(stats.blocked) },
-                  { label: 'Dodges', value: String(stats.dodges) },
-                  { label: 'Hits taken for others', value: String(stats.intercepts) },
-                  { label: 'Healed', value: grouped(stats.healed) },
-                ]}
-              />
+              {fightTableV2(stats)}
             </Accordion>
           </div>
         </Accordion>

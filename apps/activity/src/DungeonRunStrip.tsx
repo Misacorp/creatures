@@ -50,7 +50,7 @@ export function TeamFace({
   return (
     <SmallCreature id={id} info={info} class="tm-face" label={label}>
       <span class="tm-art">
-        <CreatureFigure creature={{ species: speciesId }} scale={4} />
+        <CreatureFigure creature={{ species: speciesId, shiny: info.shiny === true }} scale={4} />
         {ko && (
           <span class="ko-mark">
             <Sprite sprite={glyphOrUnknown('skull')} scale={2} />
@@ -91,6 +91,7 @@ export function RunTile({
             level: creature.level,
             element: creature.element,
             role: creature.role,
+            ...(creature.shiny === true ? { shiny: true } : {}),
           }),
           // What it wears in this run (frozen when it joined): the popover lists it, locked.
           ...(creature.gear.length === 0 ? {} : { gear: creature.gear }),

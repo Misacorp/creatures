@@ -10,6 +10,8 @@ import type { FlipProps } from '../ui/flip-logic';
 import { StepBody, StepHold } from '../valley/PanelStep';
 import { stepFrame } from './picker-frame';
 
+type CreaturePageProps = Parameters<typeof CreaturePage>[0];
+
 /**
  * A creature's own page as a step of a canvas drawer (the Paddock's, the raid's, the Cave's): the page with its pickers (gear, Talent
  * Book, Knack) and the evolve screen as further steps of the same drawer, never a sheet over it. Back on the page calls `onBack`
@@ -26,7 +28,9 @@ export function CreaturePageStep({
   loadGames,
   onBack,
   onAnswerCatch,
+  backLabel = "the creature's card",
   flip,
+  taste,
   focus = null,
   startEvolving = false,
   hideBack = false,
@@ -41,6 +45,10 @@ export function CreaturePageStep({
   /** "Answer a waiting catch" on the page: the gate. */
   onAnswerCatch: () => void;
   flip?: FlipProps | undefined;
+  /** Where Back goes, said to screen readers ("Back to the creature's card"): the drawer's own step before the page. */
+  backLabel?: string;
+  /** The taste variations to show (the workbench's); absent: the game's own (`creature-page/taste`). */
+  taste?: Pick<CreaturePageProps, 'layout' | 'slotShape' | 'equipBeat'> | undefined;
   /** A part of the page to open on (a gear slot or the talents), when the page was opened from a card's icon. */
   focus?: PageFocus;
   /** Open on the evolve step (a card's Evolve took the player here). */
@@ -92,12 +100,13 @@ export function CreaturePageStep({
             },
           }}
           focus={focus}
-          backLabel="Back"
+          backLabel={backLabel}
           hideBack={hideBack}
           onBack={onBack}
           onAnswerCatch={onAnswerCatch}
           loadGames={loadGames}
           flip={flip}
+          {...taste}
           // A new frame each render is fine: it places the same `PickerSteps`, so a picker's step keeps its place.
           frame={stepFrame()}
         />

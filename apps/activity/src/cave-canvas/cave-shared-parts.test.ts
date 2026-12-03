@@ -46,7 +46,6 @@ describe('the creature drawers use the shared panels', () => {
     for (const file of ['cave-canvas/panels.tsx', 'raid-canvas/panels.tsx']) {
       const src = read(file);
       expect(src, file).toContain('<TeamCreaturePanel');
-      expect(src, file).toContain('onPickerOpen={ctx.onPickerOpen}');
       expect(src, file).not.toContain('<CreatureConfigurator');
     }
   });
@@ -58,9 +57,12 @@ describe('the creature drawers use the shared panels', () => {
     expect(src).not.toContain('<TalentChip');
   });
 
-  it('puts the wizard mark on a phone page only while a picker step is open', () => {
-    expect(read('raid-canvas/RaidCanvas.tsx')).toContain("kind === 'mine' && pickerOpen");
-    expect(read('cave-canvas/CaveCanvas.tsx')).toContain("kind === 'mine' && pickerOpen");
+  it("shows a drawer's head (title and X) on a phone's first step, in both canvases", () => {
+    for (const file of ['raid-canvas/RaidCanvas.tsx', 'cave-canvas/CaveCanvas.tsx']) {
+      const src = read(file);
+      expect(src, file).toContain('wizard: true');
+      expect(src, file).not.toContain('pickerOpen');
+    }
   });
 });
 

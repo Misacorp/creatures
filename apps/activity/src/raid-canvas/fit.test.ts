@@ -9,6 +9,7 @@ import {
   chooseLayout,
   fitTileWidth,
   fitTiles,
+  CARRIED_HP_H,
   KNACK_MIN_H,
   isTight,
   lanesThatFit,
@@ -165,6 +166,13 @@ describe('showsKnack', () => {
     expect(showsKnack(TILE.tileH)).toBe(true);
     expect(showsKnack(KNACK_MIN_H)).toBe(true);
     expect(showsKnack(KNACK_MIN_H - 1)).toBe(false);
+  });
+
+  it("wants the HP line's room too in a stage state, where the seat carries it", () => {
+    expect(showsKnack(KNACK_MIN_H, true)).toBe(false);
+    expect(showsKnack(KNACK_MIN_H + CARRIED_HP_H - 1, true)).toBe(false);
+    expect(showsKnack(KNACK_MIN_H + CARRIED_HP_H, true)).toBe(true);
+    expect(showsKnack(KNACK_MIN_H, false)).toBe(true);
   });
 
   it('drops the line before the seat is as short as it goes, and not for a seat the fit left alone', () => {

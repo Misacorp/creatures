@@ -164,8 +164,8 @@ describe('read budget: combat v2', () => {
 /** Budgets of a stage that plays as it happens, rows read per call (the measured value is in the comment). */
 const BUDGET_PLAYING = {
   '/api/raid': 920, // measured 614: the same week view as the open one (the stage's input is read once more for the board as it stood) in the 15-player party of 45 creatures
-  replay: 190, // measured 128 (90 of them the shiny check of the stage's 45 fighters, 15 the players' names); no query for the clock: the window comes from the stored row
-  afterReplay: 190, // measured 128: the played stage's replay is the same call
+  replay: 60, // measured 45 (was 128: 90 of them were the shiny check of the stage's 45 fighters, now stored with the stage, `shinyKept`); 15 are the players' names; no query for the clock: the window comes from the stored row
+  afterReplay: 60, // measured 45: the played stage's replay is the same call
 } as const;
 
 describe('read budget: a stage that plays as it happens', () => {

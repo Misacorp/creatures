@@ -252,13 +252,31 @@ button.danger {
 }
 
 /*
-  The item drawer's last row: the red "Dismantle", centred and apart from the rest (the destructive action comes
-  last; it runs the same flow as dismantling from the bag, behind its own confirmation).
+  The item card's actions, its pinned footer (CG07): the gold Equip (a worn item: Take off) with the red "Dismantle" after it
+  (the destructive action comes last; it runs the same flow as dismantling from the bag, behind its own confirmation). Gold is for
+  the safe action, red for the one that destroys; one gold button per step.
 */
 .item-actions {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.item-foot-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.item-foot-row > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+.item-foot-row > button.item-dismantle {
+  flex: 0 1 40%;
 }
 
 .item-actions .actions {
@@ -282,8 +300,8 @@ button.danger {
 
 /* The warning step is the creature list in its `show` mode; the list sits in the body, so it has no gutter. */
 /*
-  The "Equip on" row of the Workshop item drawer: the label, then a trigger that looks like a dropdown (the
-  wearer's sprite and name, or "Choose a creature", and a chevron). It opens the creature picker sheet.
+  Who wears the item, on its card: the label, the wearer's sprite and name, and "Change" (opens the "Equip on" list to move
+  it). Only a worn item has the row; the gold Equip or Take off is in the card's footer.
 */
 .equip-on {
   display: flex;
@@ -297,6 +315,19 @@ button.danger {
   font-size: var(--fs-row);
 }
 
+.equip-wearer {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.equip-wearer canvas.sprite {
+  flex: none;
+}
+
+/* The dropdown look of a trigger that opens a creature or part list (the depth picker, a house's skin choice): a sprite or name and a chevron. */
 button.equip-trigger {
   display: flex;
   margin-right: var(--px);
@@ -312,6 +343,11 @@ button.equip-trigger {
 
 button.equip-trigger canvas.sprite {
   flex: none;
+}
+
+button.equip-change {
+  flex: none;
+  font-size: var(--fs-row);
 }
 
 .equip-name {

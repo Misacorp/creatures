@@ -7,6 +7,7 @@ import { partnerWords } from '../reaction-partners';
 import { cssVars } from '../css-vars';
 import { percent } from '../progress-math';
 import { Sprite } from '../sprites/Sprite';
+import { elementIcon } from '../sprites/element-icons';
 import type { DropStatus } from '../slot-outcome';
 import type { DragDrop } from '../use-drag-drop';
 import { cueClasses, type SlotCue } from './slot-cue';
@@ -145,6 +146,8 @@ export interface SlotStripProps {
   cues?: ReadonlyMap<number, SlotCue>;
   /** The mouse is over a slot, or a slot has the keyboard focus (null: neither). */
   onHoverSlot?: (slot: number | null) => void;
+  /** Each seat's element as a small icon beside its role (`SEAT_CUES` B, `slot-cue.ts`); absent: not drawn (the element is the seat's ring). */
+  elementIcon?: boolean;
   onTap: SlotTap;
 }
 
@@ -165,6 +168,7 @@ export interface SlotButtonProps {
   cue: SlotCue | undefined;
   /** Reports the mouse or the keyboard focus entering (the slot) or leaving (null) the tile. */
   onHover: ((slot: number | null) => void) | undefined;
+  elementIcon?: boolean | undefined;
   onPointerDown: (creatureId: string, event: PointerEvent) => void;
   onTap: SlotTap;
 }
@@ -346,6 +350,13 @@ export function SlotButton(props: SlotButtonProps) {
               <Sprite sprite={glyphOrUnknown(roleIcon)} scale={1} />
             </span>
           )}
+          {props.elementIcon === true &&
+            c.element !== undefined &&
+            elementIcon(c.element) !== undefined && (
+              <span class="slot-element" aria-hidden="true">
+                <Sprite sprite={elementIcon(c.element) ?? glyphOrUnknown('unknown')} scale={2} />
+              </span>
+            )}
           {c.owner !== undefined && (
             <span class="slot-owner" aria-hidden="true">
               {c.owner.initial}

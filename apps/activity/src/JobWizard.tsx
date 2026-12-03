@@ -2,7 +2,7 @@ import { GLOSSARY_IDS, resourceName } from '@creatures/game';
 import { useState } from 'preact/hooks';
 import type { Creature } from './api';
 import type { ReachId } from './gear-types';
-import { workerRow, workerSide } from './CreaturePicker';
+import { workerLevelBadge, workerRow, workerSide, type WorkerRow } from './CreaturePicker';
 import { CreatureList } from './ui/CreatureList';
 import { baitCount } from './count-items';
 import { creatureName } from './game';
@@ -149,6 +149,7 @@ export function JobWhoStep({
   legend = 'Who crafts',
   groupName = WHO_GROUP,
   time = true,
+  onTap,
 }: {
   who: JobWho;
   value: string | null;
@@ -161,8 +162,26 @@ export function JobWhoStep({
   groupName?: string;
   /** Each row that can do it shows the clock badge with its time; false for a job with no time (dismantling a pile). */
   time?: boolean;
+  /**
+   * A tap picks and goes on at once (a listbox, no radios and no Next): for a step whose next step is the confirmation that
+   * spends or destroys something (dismantling a pile). Its rows say the Crafting level as their right-hand badge. It has no
+   * clock and no folded rows (dismantling has no level rule).
+   */
+  onTap?: ((creatureId: string) => void) | undefined;
 }) {
   const [open, setOpen] = useState(startOpen);
+  if (onTap !== undefined) {
+    return (
+      <CreatureList<WorkerRow>
+        options={[...who.able, ...who.busy].map((o) => workerRow(o, false, false))}
+        selection={{ mode: 'pick', label: legend, onPick: onTap }}
+        class="flat"
+        chips={false}
+        reasonSide
+        badge={workerLevelBadge}
+      />
+    );
+  }
   const rows = [...who.able, ...who.busy].map((o) => workerRow(o));
   const folded = who.tooLow.map((o) => workerRow(o, true));
   return (

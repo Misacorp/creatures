@@ -240,11 +240,14 @@ export function Tray({
   oneRow = false,
   partner,
   tapLabel,
+  note,
 }: {
   creatures: readonly Creature[];
   input: TrayInput;
   onPick: (id: string) => void;
   label: string;
+  /** A short note the tray wears on its top edge ("Team full · 3 / 3" while a creature is carried and every seat is used). Drawn only: the refused drop is announced by the screen, so a drag never repeats it. */
+  note?: string | undefined;
   /** Given: each creature can be picked up and carried (what a drop means is the screen's own business). */
   drag?: TrayDrag;
   /** Given: the screen's own mark for each creature (state `free` and a null `mark`: none), in place of the valley's. */
@@ -312,7 +315,92 @@ export function Tray({
         </div>
       </div>
       {more && <span class="vy-tray-more" aria-hidden="true" />}
+      {note !== undefined && (
+        <span class="vy-tray-note" aria-hidden="true">
+          <Nameplate size="sm" tone="gold">
+            {note}
+          </Nameplate>
+        </span>
+      )}
     </section>
+  );
+}
+
+/** An upward drag of this many px on a folded tray's handle opens it (a finger pulling the tray up). */
+const PULL_OPEN = 8;
+
+/**
+ * A tray that folds away to a handle until it is wanted: the handle is a slim wooden tab under the scene, the tray (its `children`) opens
+ * over the foot of the scene, lying on the handle, so the scene does not move or change size. A tap on the handle, or a drag started on it
+ * and pulled up, opens it; the handle closes it again. The tray stays mounted while folded (a hand carrying a creature, or a line for
+ * assistive technology, lives in it) and is only hidden.
+ */
+export function FoldedTray({
+  label,
+  open,
+  onToggle,
+  live,
+  children,
+}: {
+  /** The handle's plate ("Your creatures"). */
+  label: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  /** Text for assistive technology (the drop's "Added X"): kept outside the hidden tray, so it is heard while the tray is folded. */
+  live?: ComponentChildren;
+  children: ComponentChildren;
+}) {
+  const pulled = useRef<number | null>(null);
+  const swallow = useRef(false);
+  return (
+    <div
+      class="vy-tray-fold"
+      data-open={open ? 'yes' : undefined}
+      onKeyDown={(event) => {
+        // Escape (with the focus in the tray or on its handle) folds an open tray away.
+        if (open && event.key === 'Escape') onToggle(false);
+      }}
+    >
+      {live !== undefined && live !== null && <LiveRegion>{live}</LiveRegion>}
+      <div class="vy-tray-over" hidden={!open}>
+        {children}
+      </div>
+      <button
+        type="button"
+        class="vy-tray-handle tap-44"
+        aria-expanded={open}
+        aria-label={`${label}. ${open ? 'Folds them away.' : 'Opens them.'}`}
+        onPointerDown={(event) => {
+          pulled.current = event.clientY;
+        }}
+        onPointerMove={(event) => {
+          if (pulled.current === null || open) return;
+          if (pulled.current - event.clientY >= PULL_OPEN) {
+            pulled.current = null;
+            swallow.current = true;
+            onToggle(true);
+          }
+        }}
+        onPointerUp={() => {
+          pulled.current = null;
+        }}
+        onPointerCancel={() => {
+          pulled.current = null;
+        }}
+        onClick={() => {
+          if (swallow.current) {
+            swallow.current = false;
+            return;
+          }
+          onToggle(!open);
+        }}
+      >
+        <Nameplate size="sm" tone="bone">
+          {label}
+        </Nameplate>
+        <span class="vy-tray-chevron" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 

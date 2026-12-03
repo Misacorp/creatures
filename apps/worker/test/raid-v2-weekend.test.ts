@@ -95,6 +95,11 @@ describe('a combat v2 raid weekend', () => {
           ctx.core.collection.setKnack(a.id, a.creatureIds[0] as string, knacks[0] ?? null, 'raid'),
         ).toMatchObject({ ok: true });
 
+        // The creature view says up front that nobody has fought yet: no Knack is locked.
+        const lockedOf = (userId: string, id: string): boolean | undefined =>
+          ctx.core.collection.state(userId).creatures.find((c) => c.id === id)?.knackLocked;
+        expect(lockedOf(a.id, a.creatureIds[0] as string)).toBe(false);
+
         // --- Stage 1, Saturday 13:37: the players lock and each party plays a stage ---
         ctx.clock.t = V2_WEEK.stage1 + 30_000;
         ctx.core.raid.runDue(HELSINKI);
@@ -171,6 +176,9 @@ describe('a combat v2 raid weekend', () => {
           ok: false,
           error: 'locked',
         });
+        // The view says so up front (the same lock), and for the fresh one it does not.
+        expect(lockedOf(owner, fought)).toBe(true);
+        expect(lockedOf(a.id, spare)).toBe(false);
         expect(ctx.core.collection.setKnack(a.id, spare, null, 'raid')).toMatchObject({ ok: true });
 
         // --- Between the stages: a knocked-out creature cannot come back; a fresh one takes an empty slot ---

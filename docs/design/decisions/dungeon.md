@@ -4,6 +4,24 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
+
+ID: `2026-12-02-the-cave-map-never-scrolls-it` · Status: current
+
+**Decision.**
+
+- The Cave's map is laid out to fit the window, first fit wins (`cave-canvas/map-layout.ts`, `planCave`, the raid's `chooseLayout` style): `down` (today's map), `compact` (rows 71 units apart, arch at scale 1), `trimmed` (compact, plates dropped, phones only), and `across` in a short landscape window.
+- `across` (landscape, room under 560 px high): entrance and arch at the left, floor boss at the right, one floor per column. Paths bend left to right, the green arrows point right, an Undercroft level follows to the right behind a vertical seam, and a map still too wide is dragged sideways, opening on the team. At 800 x 480 it fits with no dragging, rooms 44 to 53 px.
+- `trimmed`: drops the name plates of rooms beyond the next choice. Kept: the rooms to pick from now, the room the team stands on, every floor boss. Icons stay; a tap names a room in its drawer. The plates' height goes back into the row pitch (52 units after a bare floor). Day map only; the plan is made again when the team moves (`runKey`).
+- Desktop, tall phones and any window that fits keep the vertical map; a desktop that does not fit keeps it dragged. Rooms are always 44 px or more (drawn at 96% of the space at the least).
+- 360 x 640: fits at the entrance and mid-run. Before a run with the tray open it is about 67 px short and is dragged.
+- At the half-size arch (compact and trimmed) the three creatures are 16 px, so they are drawn but are not taps; the Enter plate is the arch's one target. **Dragging a creature off the arch to remove it is gone at 360**: remove it through the tray creature's drawer. Dragging from the tray onto the arch still works.
+- Taste switch `CAVE_TRAY_FOLD` (`cave-canvas/tray-fold.ts`, `a` as it is, `b` folded), default `a`. With `b`, before a run on a portrait window where no layout fits with the tray open, the tray folds to a 28 px handle (`FoldedTray`, `valley/Tray.tsx`) and the 68 px it frees go to the map; with trimmed plates 360 x 640 then fits (with every plate it would be about 91 px short).
+- The folded tray opens on a tap or a pull up on the handle, over the foot of the scene (the scene does not move). It folds again on Escape, after a drop onto the mouth, and when a drawer opens. It stays mounted; the announcement ("Added X") is a live region outside the hidden wrapper, so it is heard while folded.
+- The scene's hint line is an overlay on its foot, not a row of the flow, so a drawer never changes the layout.
+
+**Reasoning.** Misa: a place never scrolls. Across uses the 800 px width and puts the arch beside the map, so the map gets the scene's whole height. The compact pitch is the smallest that keeps a room, its 23 px plate and the gap apart (46 / 2 + 2 + 23 + 46 / 2 = 71); the across column pitch (82) is set by the widest plate. The arch stays at scale 2 across and halves only where height is missing. Beside the map the arch makes the walker's "centred" rule inapplicable in the across layout (the group is centred, not its parts). Folding is judged by the room with the tray open, so it cannot flip itself back. The default stays `a` because `b` hides the team's source until tapped; Misa picks from the pictures.
+
 ## 2026-12-01: The Cave holds still under a drawer; its walls stand at the map; no second camp fire
 
 ID: `2026-12-01-the-cave-holds-still-under-a` · Status: current · Amends: `2026-11-20-the-cave-canvas-native-drag-for`

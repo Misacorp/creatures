@@ -73,6 +73,17 @@
   display: block;
 }
 
+/* On a phone the X's 44 px tap area (`close-button.css`) may reach past the alert's edge; only the closing fold clips again. */
+@media (max-width: 45rem), (pointer: coarse) {
+  .alert-body {
+    overflow: visible;
+  }
+
+  .alert.leaving .alert-body {
+    overflow: hidden;
+  }
+}
+
 /* A button in a message (the full bag's "Workshop") sits on its own line under the words. */
 .alert-message > button {
   display: inline-flex;

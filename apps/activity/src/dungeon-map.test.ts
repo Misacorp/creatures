@@ -750,3 +750,86 @@ describe('room marks', () => {
     expect(nodeAriaLabel(node('f2l1'), 'reachable')).not.toContain('Sealed Vault');
   });
 });
+
+describe('the map that runs across (a short landscape window)', () => {
+  const across = { orientation: 'across' } as const;
+  const laid = mapLayout(SAMPLE_MAP, across);
+  const at = (id: string) => laid.nodes.find((n) => n.id === id) as (typeof laid.nodes)[number];
+
+  it('puts the entrance at the left and each floor in its own column, the boss at the right', () => {
+    expect(laid.orientation).toBe('across');
+    const xs = SAMPLE_MAP.nodes.map((n) => at(n.id).x);
+    for (const node of SAMPLE_MAP.nodes) {
+      const same = SAMPLE_MAP.nodes.filter((n) => n.floor === node.floor);
+      for (const other of same) expect(at(other.id).x).toBe(at(node.id).x);
+    }
+    const first = at(SAMPLE_MAP.nodes.find((n) => n.floor === 0)?.id ?? '');
+    const last = at(SAMPLE_MAP.nodes.find((n) => n.kind === 'boss')?.id ?? '');
+    expect(first.x).toBe(Math.min(...xs));
+    expect(last.x).toBe(Math.max(...xs));
+  });
+
+  it('stacks the rooms of a floor in their lanes, a lone room in the middle, and keeps every room on the picture', () => {
+    for (const node of laid.nodes) {
+      expect(node.x - node.size / 2).toBeGreaterThanOrEqual(0);
+      expect(node.x + node.size / 2).toBeLessThanOrEqual(laid.width);
+      expect(node.y - node.size / 2).toBeGreaterThanOrEqual(0);
+      expect(node.y + node.size / 2).toBeLessThanOrEqual(laid.height);
+    }
+    const boss = laid.nodes.find((n) => n.kind === 'boss');
+    expect(boss?.y).toBe(laid.height / 2);
+    const floor = SAMPLE_MAP.nodes.filter((n) => n.floor === 1).sort((a, b) => a.lane - b.lane);
+    const ys = floor.map((n) => at(n.id).y);
+    expect(new Set(ys).size).toBe(ys.length);
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+  });
+
+  it('keeps a room and its name plate clear of the next room: columns 80 units apart or rows 70', () => {
+    for (const a of laid.nodes) {
+      for (const b of laid.nodes) {
+        if (a.id >= b.id) continue;
+        expect(Math.abs(a.x - b.x) >= 80 || Math.abs(a.y - b.y) >= 70).toBe(true);
+      }
+    }
+  });
+
+  it('bends the paths left to right, and the start markers point right into the entrance rooms', () => {
+    const edge = laid.edges[0] as (typeof laid.edges)[number];
+    const mid = Math.round(((edge.x1 + edge.x2) / 2) * 10) / 10;
+    expect(edge.x1).toBeLessThan(edge.x2);
+    expect(edgePath(edge, 'across')).toContain(` C ${String(mid)} `);
+    const marks = startMarkers(laid, 0);
+    expect(marks).toHaveLength(SAMPLE_MAP.nodes.filter((n) => n.floor === 0).length);
+    for (const mark of marks) {
+      const room = at(mark.id);
+      const pts = mark.points.split(' ').map((p) => p.split(',').map(Number) as [number, number]);
+      const tip = pts[0] as [number, number];
+      // The tip touches the room's left side and the base is further left.
+      expect(tip[0]).toBeLessThan(room.x - room.size / 2);
+      expect(tip[1]).toBe(room.y);
+      for (const [px] of pts.slice(1)) expect(px).toBeLessThan(tip[0]);
+    }
+  });
+
+  it('follows the Undercroft along: each level after the floor boss, its seam a vertical band start', () => {
+    const levelMap = undercroftState('entrance').undercroft?.maps[0] as DungeonMapView;
+    const both = stackLayout(SAMPLE_MAP, [levelMap], across);
+    const own = mapLayout(SAMPLE_MAP, across);
+    const lvl = mapLayout(levelMap, across);
+    expect(both.height).toBe(own.height);
+    expect(both.width).toBe(own.width + lvl.width + LEVEL_SEAM);
+    const [band] = both.bands;
+    expect(band?.x).toBeGreaterThan(own.width - 1);
+    expect(band?.height).toBe(both.height);
+    expect(band?.labelX).toBeGreaterThan(band?.x ?? 0);
+    expect(band?.labelX).toBeLessThan(both.nodes.find((n) => n.level === 1)?.x ?? 0);
+    const day = both.nodes.filter((n) => n.level === 0).map((n) => n.x);
+    const under = both.nodes.filter((n) => n.level === 1).map((n) => n.x);
+    expect(Math.max(...day)).toBeLessThan(Math.min(...under));
+  });
+
+  it('leaves the standard map as it was', () => {
+    expect(mapLayout(SAMPLE_MAP).orientation).toBe('down');
+    expect(startMarkers(mapLayout(SAMPLE_MAP), 0)[0]?.points.split(' ')[0]).toMatch(/,/);
+  });
+});

@@ -30,6 +30,8 @@
 @import './views/finale-progress.css';
 @import './components/reveal.css';
 @import './components/raid-summary.css';
+@import './components/finale-reveal.css';
+@import './components/result-card.css';
 @import './components/pixel.css';
 @import './components/pixel-heading.css';
 @import './components/element-chip.css';
@@ -137,6 +139,7 @@
 @import './components/drill-head.css';
 @import './components/creature-page.css';
 @import './components/item-tile.css';
+@import './components/creature-taste.css';
 @import './components/select-grid.css';
 @import './components/bulk-bar.css';
 @import './components/evolve.css';

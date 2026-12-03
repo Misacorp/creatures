@@ -1,6 +1,13 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Creature } from './api';
-import { CampArrange, CampChoices, CampKeepsakes, CampOut, useCampSwap } from './DungeonCampSteps';
+import {
+  CampActions,
+  CampArrange,
+  CampKeepsakes,
+  CampOut,
+  CampStage,
+  useCampSwap,
+} from './DungeonCampSteps';
 import { keepsakeAct, restAct, swapAct, swapOptions } from './dungeon-run';
 import { CAMP_TITLE } from './dungeon-text';
 import type {
@@ -91,30 +98,37 @@ export function DungeonCamp({
       footer={<></>}
     >
       {step === 'menu' && (
-        <CampChoices
-          team={team}
-          creatures={creatures}
-          pack={pack}
-          offers={camp.offers}
-          restBp={camp.restBp}
-          order={swap.order}
-          busy={busy}
-          rules={rules}
-          onOrder={swap.setOrder}
-          onRest={() => {
-            onAct(restAct(swap.order));
-          }}
-          onKeepsake={() => {
-            wizard.goTo('keepsake');
-          }}
-          onSwap={() => {
-            setPicking(true);
-          }}
-          onHome={() => {
-            onAct({ type: 'home' });
-          }}
-          swapRef={swapButton}
-        />
+        <>
+          <CampStage
+            team={team}
+            creatures={creatures}
+            order={swap.order}
+            busy={busy}
+            rules={rules}
+            onOrder={swap.setOrder}
+          />
+          <CampActions
+            creatures={creatures}
+            pack={pack}
+            offers={camp.offers}
+            restBp={camp.restBp}
+            order={swap.order}
+            busy={busy}
+            onRest={() => {
+              onAct(restAct(swap.order));
+            }}
+            onKeepsake={() => {
+              wizard.goTo('keepsake');
+            }}
+            onSwap={() => {
+              setPicking(true);
+            }}
+            onHome={() => {
+              onAct({ type: 'home' });
+            }}
+            swapRef={swapButton}
+          />
+        </>
       )}
 
       {step !== 'menu' && (

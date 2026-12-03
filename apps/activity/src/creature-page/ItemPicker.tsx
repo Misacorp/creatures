@@ -219,7 +219,7 @@ export function ItemPickerContent({
                     selected={cell.item.id === shown?.item.id}
                     pressed={cell.item.id === selected?.item.id}
                     blocked={dimmed(cell)}
-                    flag={cell.worn ? 'Worn' : null}
+                    inUse={cell.worn}
                     wearer={cell.wornBySpecies}
                     onSelect={() => {
                       setPicked(cell.item.id);

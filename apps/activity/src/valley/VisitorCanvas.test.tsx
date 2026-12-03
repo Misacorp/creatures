@@ -326,9 +326,9 @@ describe('the visitor canvas: the reroll (V-VIS-2, 3, 4)', () => {
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
     const tiles = byClass(p.root, 'item-tile');
     expect(tiles).toHaveLength(items.length);
-    // Worn first: the first tiles carry the Worn flag, and then the bag's pieces by item level.
+    // Worn first: the first tiles carry the tick, and then the bag's pieces by item level.
     const worn = items.filter((i) => i.equippedOn !== null).length;
-    expect(byClass(p.root, 'item-tile-flag')).toHaveLength(worn);
+    expect(byClass(p.root, 'in-use-mark')).toHaveLength(worn);
     expect(
       tiles.slice(0, worn).every((t) => /, worn/.test(t.getAttribute('aria-label') ?? '')),
     ).toBe(true);

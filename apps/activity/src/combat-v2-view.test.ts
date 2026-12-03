@@ -118,6 +118,10 @@ describe('the v2 part of a creature', () => {
     void _s;
     expect(isCreatureV2Part(partial)).toBe(false);
     expect(isCreatureV2Part({ ...full, knack: 3 })).toBe(false);
+    expect(isCreatureV2Part({ ...full, knackLocked: 'yes' })).toBe(false);
+    const { knackLocked: _k, ...noLock } = full;
+    void _k;
+    expect(isCreatureV2Part(noLock)).toBe(false);
     expect(isCreatureV2Part({ ...full, knownKnacks: [{ id: 'x' }] })).toBe(false);
     expect(isCreatureV2Part({ ...full, statsV2: { hp: 1 } })).toBe(false);
     const badBook = {

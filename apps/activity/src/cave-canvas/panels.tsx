@@ -13,15 +13,23 @@ import type { ConfiguratorParts } from '../CreatureConfigurator';
 import { TeamCreaturePageStep, TeamCreaturePanel } from '../creature-page/TeamCreaturePanel';
 import { DepthList, DepthPicker } from '../DepthPicker';
 import { DepthProgress } from '../DepthProgress';
-import { DungeonDescend } from '../DungeonDescend';
-import { DungeonEvent } from '../DungeonEvent';
+import { DescendBody, DescendChoices } from '../DungeonDescend';
+import { EventChoices, EventScene } from '../DungeonEvent';
 import { nodeSheet } from '../DungeonNodeDrawer';
-import { DungeonResults } from '../DungeonResults';
+import { DungeonResultBody, ResultActions, ResultTitle } from '../DungeonResults';
+import { RESULT_LAYOUT } from '../ui/ResultCard';
 import { DungeonRunStrip, KEEPSAKE_ONLY_LINE, RunTile } from '../DungeonRunStrip';
 import { DungeonTreats } from '../DungeonTreats';
 import { GlossaryTag } from '../Glossary';
 import { place, ROW_PLACES, slotIndexOf, unplace, type Slots } from '../dungeon-team';
-import { blockedText, landmarkLine, RETRY_TEXT, streakLabel, streakPips } from '../dungeon-text';
+import {
+  blockedText,
+  descendTitle,
+  landmarkLine,
+  RETRY_TEXT,
+  streakLabel,
+  streakPips,
+} from '../dungeon-text';
 import type {
   DungeonAct,
   DungeonKeepsakeView,
@@ -30,6 +38,7 @@ import type {
   DungeonToday,
 } from '../dungeon-types';
 import { creatureName } from '../game';
+import { formatZoned } from '../time-format';
 import type { TeamConfigure } from '../TeamCreaturePage';
 import type { PreviewStatusName } from '../use-job-preview';
 import { Alert } from '../ui/Alert';
@@ -96,14 +105,14 @@ export interface PanelCtx {
   setup: SetupModel | null;
   /** A blocked day: why (null: not blocked). */
   blocked: string | null;
+  /** The Cave is closed for today (the run is used), as against too few creatures. */
+  closed: boolean;
   /** The fight's text so far (the Log). */
   log: readonly string[];
   onAct: (act: DungeonAct) => void;
   onWatch: (run: DungeonRunSummary) => void;
   onRetry: () => void;
   onSeeLast: () => void;
-  /** A picker (a step of the creature drawer) opens or closes: a phone's page then leaves its Back to the step. */
-  onPickerOpen: (open: boolean) => void;
   closeRight: () => void;
   closeLeft: () => void;
   openRight: (panel: RightPanel) => void;
@@ -131,19 +140,11 @@ export const rightTitle = (ctx: PanelCtx, panel: RightPanel): string => {
     case 'result':
       return 'The run';
     case 'blocked':
-      return 'Not today';
+      return ctx.closed ? 'Closed today' : 'Not today';
     case 'retry':
       return 'One more try';
   }
 };
-
-/**
- * The panels whose body is a wizard (`CanvasPanel.wizard`): the head with Back is the body's own, so the drawer and the phone's page
- * draw no second one. The camp (who comes in is a step), the cave mouth (the depth list is a step) and the Pack (a keepsake is a step).
- */
-export const rightIsWizard = (panel: RightPanel): boolean =>
-  panel.kind === 'camp' || panel.kind === 'enter';
-export const leftIsWizard = (panel: LeftPanel): boolean => panel === 'pack';
 
 export const leftTitle = (panel: LeftPanel): string =>
   ({ pack: 'Pack and team', route: 'The route so far', log: 'Fight log' })[panel];
@@ -188,15 +189,18 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       const pending = ctx.run?.pending;
       if (ctx.run === null || pending?.kind !== 'event') return <Gone />;
       return (
-        <PanelBody>
-          <DungeonEvent
-            key={ctx.run.step}
-            event={pending.event}
-            busy={ctx.busy}
-            onPick={(option) => {
-              ctx.onAct({ type: 'event', option });
-            }}
-          />
+        <PanelBody
+          footer={
+            <EventChoices
+              event={pending.event}
+              busy={ctx.busy}
+              onPick={(option) => {
+                ctx.onAct({ type: 'event', option });
+              }}
+            />
+          }
+        >
+          <EventScene key={ctx.run.step} event={pending.event} />
         </PanelBody>
       );
     }
@@ -204,34 +208,28 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       const pending = ctx.run?.pending;
       if (ctx.run === null || pending?.kind !== 'camp') return <Gone />;
       return (
-        <PanelBody>
-          <CampPanel
-            onExit={ctx.closeRight}
-            key={ctx.run.step}
-            team={ctx.run.team}
-            pack={ctx.run.pack}
-            camp={pending}
-            creatures={ctx.creatures}
-            busy={ctx.busy}
-            rules={ctx.run.rules}
-            onAct={ctx.onAct}
-          />
-        </PanelBody>
+        <CampPanel
+          onExit={ctx.closeRight}
+          key={ctx.run.step}
+          team={ctx.run.team}
+          pack={ctx.run.pack}
+          camp={pending}
+          creatures={ctx.creatures}
+          busy={ctx.busy}
+          rules={ctx.run.rules}
+          onAct={ctx.onAct}
+        />
       );
     }
     case 'descend': {
       const pending = ctx.run?.pending;
       if (ctx.run === null || pending?.kind !== 'descend') return <Gone />;
       return (
-        <PanelBody>
-          <DungeonDescend
-            key={ctx.run.step}
-            descent={pending}
-            pack={ctx.run.pack}
-            depth={ctx.run.depth}
-            busy={ctx.busy}
-            onAct={ctx.onAct}
-          />
+        <PanelBody footer={<DescendChoices busy={ctx.busy} onAct={ctx.onAct} />}>
+          <div key={ctx.run.step} class="dr-stack">
+            <p class="descend-title pix">{descendTitle(pending)}</p>
+            <DescendBody descent={pending} pack={ctx.run.pack} depth={ctx.run.depth} />
+          </div>
         </PanelBody>
       );
     }
@@ -239,8 +237,22 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
       if (ctx.view.kind !== 'results') return <Gone />;
       const run = ctx.view.run;
       return (
-        <PanelBody>
-          <DungeonResults
+        <PanelBody
+          footer={
+            <ResultActions
+              canRetry={ctx.today.canRun}
+              busy={ctx.busy}
+              onWatch={() => {
+                ctx.onWatch(run);
+              }}
+              onRetry={ctx.onRetry}
+            />
+          }
+        >
+          <h3 class={RESULT_LAYOUT === 'B' ? 'result-heading visually-hidden' : 'result-heading'}>
+            <ResultTitle run={run} />
+          </h3>
+          <DungeonResultBody
             run={run}
             today={ctx.today}
             offset={ctx.offset}
@@ -259,7 +271,11 @@ export function RightPanelBody({ ctx, panel }: { ctx: PanelCtx; panel: RightPane
     case 'blocked':
       return (
         <PanelBody>
-          <p role="status">{ctx.blocked ?? blockedText(ctx.today) ?? 'The cave is closed.'}</p>
+          <p role="status">
+            {ctx.closed
+              ? `You already went in today. The Cave opens again ${formatZoned(ctx.today.resetsAt, ctx.today.timezone, 'short')}.`
+              : (ctx.blocked ?? blockedText(ctx.today) ?? 'The Cave is closed.')}
+          </p>
         </PanelBody>
       );
     case 'retry':
@@ -304,7 +320,8 @@ function RoomPanel({ ctx, id }: { ctx: PanelCtx; id: string }) {
 /** The cave mouth: today in a line, the depth to play, the treats, and Enter pinned. */
 type EnterStep = 'enter' | 'depth';
 const ENTER_STEPS: readonly WizardStep<EnterStep>[] = [
-  { id: 'enter', title: 'Today', backLabel: 'to the cave' },
+  // No title of its own: the drawer is called Enter the cave.
+  { id: 'enter', title: '', backLabel: 'to the cave' },
   { id: 'depth', title: 'Depth to play', backLabel: 'to the cave mouth', back: 'enter' },
 ];
 
@@ -500,7 +517,6 @@ function MinePanel({ ctx, creatureId }: { ctx: PanelCtx; creatureId: string }) {
       parts={setup === null ? RUN_PARTS : SETUP_PARTS}
       buttons={buttons}
       notes={notes}
-      onPickerOpen={ctx.onPickerOpen}
     />
   );
 }

@@ -16,12 +16,15 @@ export function LootList({
   loot: given,
   label,
   counted = false,
+  scale = 4,
   children,
 }: {
   loot: GrantLoot;
   label: string;
   /** True when the parts and supplies are shown as count badges beside it, so they are left out here. */
   counted?: boolean;
+  /** The pixel scale of each find's picture (the finale's reveal shows them larger). */
+  scale?: number;
   /** More finds after the gear and blueprints, in the same list (a creature's card). */
   children?: ComponentChildren;
 }) {
@@ -39,6 +42,7 @@ export function LootList({
               baseId={g.baseId}
               rarity={g.rarity}
               level={g.itemLevel}
+              scale={scale}
               motion
             />
           ))}
@@ -48,6 +52,7 @@ export function LootList({
               baseId={b.baseId}
               duplicate={b.duplicate}
               marks={b.marks}
+              scale={scale}
             />
           ))}
           {children}

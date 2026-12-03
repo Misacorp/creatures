@@ -15,10 +15,10 @@ import type { Creature } from '../api';
 import { TOUCH_HOLD_MS } from '../dnd-core';
 import { hitTest } from '../dnd-core';
 import { FinaleInputV2 } from '../FinaleInputV2';
-import { ownInput, type ActionId } from '../finale-v2';
+import { ACTION_NAME, isActionId, ownInput, type ActionId } from '../finale-v2';
 import type { fetchReplayStateV2 } from '../fight-v2-api';
 import { creatureName } from '../game';
-import type { FinaleFeed } from './finale-feed';
+import { finalePlaying, finaleRound, type FinaleFeed } from './finale-feed';
 import { useLiveFinaleV2 } from '../LiveV2';
 import type { FinaleWindow } from '../live';
 import { usePopoverHost } from '../PopoverHost';
@@ -58,6 +58,7 @@ import { heldView } from './hold';
 import { nowInput, nowLine, type NowLine, type NowTap } from './now-line';
 import { phaseName } from '../raid-text';
 import { LeftPanelBody, RightPanelBody, leftTitle, rightTitle, type PanelCtx } from './panels';
+import type { FightLog } from './log-feed';
 import { isHeld, playingOf } from './playing';
 import {
   ScenePlayer,
@@ -71,8 +72,10 @@ import { NowText, RaidScene, type ScenePlate } from './RaidScene';
 import {
   firstFreeSeat,
   foreignLaneOwner,
+  markedSeats,
   resolveCanvasDrop,
   tapOutcome,
+  teamFullFor,
   type LeftPanel,
   type RightPanel,
 } from './taps';
@@ -155,12 +158,10 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     props.start?.left === undefined ? null : { panel: props.start.left, from: null },
   );
   const [litId, setLitId] = useState<string | null>(null);
-  // A picker is open as a step of the creature drawer: a phone's page then has no head of its own, the step has its Back.
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [litSlot, setLitSlot] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [announcement, announce] = useState('');
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<FightLog | null>(null);
   const [watch, setWatch] = useState<{ week: string; party: number; phase: RaidPhaseId } | null>(
     null,
   );
@@ -218,7 +219,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   }, [finaleDone]);
   // Watching ends with the stage; so does the log of a stage that is no longer on.
   useEffect(() => {
-    if (play === null) setLog([]);
+    if (play === null) setLog(null);
   }, [play === null]);
 
   const grid = { rows: v2.rows, cols: v2.cols };
@@ -258,7 +259,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           cancelSwap: actions.cancelSwap,
           setAbility: actions.setAbility,
           setAutofire: actions.setAutofire,
-          onPickerOpen: setPickerOpen,
           openRight: (panel) => {
             setRight(panel === null ? null : { panel, from: null });
             if (panel?.kind === 'move') setLitId(panel.moveId);
@@ -294,7 +294,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
           title: rightTitle(ctx, right.panel),
           children: <RightPanelBody ctx={ctx} panel={right.panel} />,
           onClose: closeRight,
-          wizard: right.panel.kind === 'page' || (right.panel.kind === 'mine' && pickerOpen),
+          wizard: true,
           returnFocusTo: right.from,
           backLabel: 'to the raid',
         };
@@ -312,22 +312,23 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         };
 
   // --- The now line ---
+  // The finale's order is the one the live fight holds for you (the order bar's own), so the line and the bar always name the same move.
+  const ownOrder = snapshot === null ? null : ownInput(snapshot);
+  const orderName =
+    ownOrder === null
+      ? undefined
+      : isActionId(ownOrder.abilityId)
+        ? ACTION_NAME[ownOrder.abilityId]
+        : null;
   const rounds = play?.rounds ?? view.boss.finaleRounds;
   const lineNow = nowLine(
     nowInput(
       view,
-      finaleOn && snapshot !== null && snapshot.status === 'live'
-        ? {
-            stage: 3,
-            startsAt: snapshot.startsAt ?? serverNow,
-            roundMs: snapshot.roundMs,
-            nextRoundAt: snapshot.nextRoundAt,
-            endsAt: (snapshot.startsAt ?? serverNow) + snapshot.roundMs * snapshot.rounds,
-          }
-        : playing,
+      (finaleOn ? finalePlaying(snapshot, serverNow) : null) ?? playing,
       serverNow,
       creatures.length,
       rounds,
+      orderName,
     ),
   );
   // Watching a played stage from the Weekend drawer: the line says so, and a plate puts the board back.
@@ -416,14 +417,21 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     if (dragging !== null) popovers?.close();
   }, [dragging === null]);
   const overTray = dragDrop.drag?.over?.slot === TRAY_SLOT;
+  // A creature lifted off the tray while all the seats are used: no seat could take it, so the board stays calm and the tray says "3 / 3".
+  // The refused look is only on the seat under the pointer, the one the player is trying.
+  const teamFull = teamFullFor(dragging, onBoardIds, v2.seats, canEdit);
+  const overSeat = dragDrop.drag?.over?.slot ?? null;
   const statuses =
     dragging === null
       ? null
       : new Map(
-          (party?.row ?? []).map((s) => [
-            s.slot,
-            resolveCanvasDrop(dropCtx, dragging, nameOf(dragging), { kind: 'slot', slot: s.slot })
-              .status,
+          markedSeats(
+            (party?.row ?? []).map((s) => s.slot),
+            teamFull,
+            overSeat,
+          ).map((slot) => [
+            slot,
+            resolveCanvasDrop(dropCtx, dragging, nameOf(dragging), { kind: 'slot', slot }).status,
           ]),
         );
 
@@ -491,6 +499,11 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     if (paint !== undefined) seatCues.set(s.slot, { ...seatCues.get(s.slot), ...paint });
   }
   const swaps = swapMarks(v2.swaps, party?.row ?? []);
+  const openPanel = right?.panel;
+  const swapOpen =
+    openPanel?.kind === 'swap'
+      ? [...v2.swaps.incoming, ...v2.swaps.outgoing].find((r) => r.id === openPanel.id)
+      : undefined;
   const bySlot = new Map((party?.row ?? []).map((s) => [s.slot, s]));
   const boardModels: BoardRowModel[] = gridRowsV2(grid).map((row, rowIndex) => ({
     zone: row.zone,
@@ -507,9 +520,12 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
       );
       const occupant = model.occupant;
       const bare = config.seatPlates === 'mine' && occupant !== null && !occupant.mine;
+      // The seats of a swap request lit while its drawer is open, with the picked ring a tapped creature's seat has.
+      const asked = swapOpen !== undefined && (swapOpen.slotA === n || swapOpen.slotB === n);
       const selected =
-        (right?.panel.kind === 'mine' || right?.panel.kind === 'page') &&
-        slot.creature?.creatureId === right.panel.creatureId
+        asked ||
+        ((right?.panel.kind === 'mine' || right?.panel.kind === 'page') &&
+          slot.creature?.creatureId === right.panel.creatureId)
           ? true
           : right?.panel.kind === 'theirs' && right.panel.slot === n
             ? true
@@ -580,7 +596,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
     snapshot !== null && ability !== null && snapshot.status !== 'done' ? (
       <div class="rc-strip">
         <FinaleInputV2
-          snapshot={snapshot}
+          snapshot={{ ...snapshot, round: finaleRound(snapshot, serverNow) }}
           ability={ability}
           busy={feed.busy}
           error={feed.actionError}
@@ -602,6 +618,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         oneRow
         drag={dragDrop}
         marks={(c) => trayMark(c, onBoardIds, outIds)}
+        note={teamFull ? `Team full · ${String(onBoardIds.size)} / ${String(v2.seats)}` : undefined}
         partner={{ paint: partners.paint, touch: partners.touch }}
         onPick={(id) => {
           const el = document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
@@ -620,9 +637,11 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
         : 'playing'
       : finaleOn
         ? 'finale'
-        : canEdit
-          ? 'placing'
-          : 'idle';
+        : party === null
+          ? 'resting'
+          : canEdit
+            ? 'placing'
+            : 'idle';
   const plates: ScenePlate[] = [
     ...(watch === null
       ? []
@@ -633,7 +652,7 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
             open: false,
             onOpen: () => {
               setWatch(null);
-              setLog([]);
+              setLog(null);
             },
           },
         ]),
@@ -678,13 +697,15 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   const stage =
     play === null
       ? undefined
-      : (bossScale: number) => (
+      : (bossScale: number, grow: number) => (
           <ScenePlayer
             key={play.id}
             data={play}
             onLog={setLog}
             bareOthers={config.seatPlates === 'mine'}
             bossScale={bossScale}
+            grow={grow}
+            elementIcon={config.seatCues === 'B'}
           />
         );
   const board =
@@ -724,12 +745,14 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
             armour: v2.card.armour,
           }}
           hp={party?.bossHp ?? null}
+          fightScale={config.fightScale}
+          seatCues={config.seatCues}
           fallen={fell}
           {...(wide ? {} : { bossScale: 3 })}
           onBoss={(b) => {
             openLeft('boss', openerOf(b));
           }}
-          moves={canEdit && play === null ? v2.card.moves : null}
+          moves={canEdit && play === null && state !== 'resting' ? v2.card.moves : null}
           litMove={litId}
           onMove={(move, button) => {
             openRight({ kind: 'move', moveId: move.id }, openerOf(button));

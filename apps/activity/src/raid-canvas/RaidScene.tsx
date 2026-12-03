@@ -8,7 +8,8 @@
  * Built from the game's own pieces: `Sprite` and `bossArt`, `SegmentBar`, `RaidBoard`/`SlotButton`, `PanHint`, `Nameplate`, `BossHead`.
  */
 import type { ComponentChildren, RefObject } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { caveVars } from '../cave-canvas/cave-art';
 import { bossArt } from '../art';
 import { combatGlyph, moveGlyphId } from '../combat-glyphs';
 import { glyphOrUnknown } from '../glyphs';
@@ -18,11 +19,20 @@ import { Sprite } from '../sprites/Sprite';
 import { BossHead } from '../ui/BossHead';
 import { Nameplate } from '../ui/Nameplate';
 import { PanHint } from '../ui/PanHint';
+import { SEAT_CUES, type SeatCues } from '../ui/slot-cue';
 import { RaidBoard, type BoardRowModel } from '../ui/RaidBoard';
 import { SegmentBar } from '../ui/SegmentBar';
 import type { SlotStripProps } from '../ui/SlotButton';
 import { stageTicks } from '../BossCardV2';
-import { BOSS_PX, useFitScene } from './fit';
+import {
+  BOSS_PX,
+  FIGHT_SCALE,
+  grownBossScale,
+  seatGrow,
+  useFitScene,
+  useGrow,
+  type FightScale,
+} from './fit';
 
 /** One plate on the scene's frame: it opens a left drawer. */
 export interface ScenePlate {
@@ -40,7 +50,7 @@ export interface SceneBoard extends Omit<SlotStripProps, 'emptyLabel'> {
 }
 
 export interface RaidSceneProps {
-  /** `placing`, `playing`, `finale`, `idle` or `over`: the state the scene is in (a hook for its look and for tests). */
+  /** `placing`, `playing`, `finale`, `idle`, `resting` (no raid this week) or `over`: the state the scene is in (a hook for its look and for tests). */
   state: string;
   plates: readonly ScenePlate[];
   boss: { id: string; name: string; element: string; armour: number };
@@ -57,7 +67,11 @@ export interface RaidSceneProps {
   /** The board (null: no party to show, as in a Festival week with nobody in). */
   board: SceneBoard | null;
   /** A stage playing takes the place of the boss and the board; it is given the boss's picture scale, so it is as big as while placing. */
-  stage?: ((bossScale: number) => ComponentChildren) | undefined;
+  stage?: ((bossScale: number, grow: number) => ComponentChildren) | undefined;
+  /** How big the fight is drawn (`fit.ts`, `FIGHT_SCALE`); default: the switch. */
+  fightScale?: FightScale;
+  /** How many cues a seat wears (`slot-cue.ts`, `SEAT_CUES`); default: the switch. */
+  seatCues?: SeatCues;
   /** The reveal card over the scene (after the finale). */
   reveal?: ComponentChildren;
   /** Hints under the board (a refused drop). */
@@ -125,15 +139,42 @@ export function RaidScene(p: RaidSceneProps) {
   const sceneRef = useRef<HTMLDivElement>(null);
   const [small, setSmall] = useState(false);
   // The boss's picture: the screen's scale (smaller on a phone), and the smallest whole scale (2) when the seats would not fit otherwise.
-  const bigScale = p.bossScale === undefined ? art.scale : Math.min(art.scale, p.bossScale);
+  const fightScale = p.fightScale ?? FIGHT_SCALE;
+  const seatCues = p.seatCues ?? SEAT_CUES;
+  const [grow, setGrow] = useState(0);
+  const baseScale = p.bossScale === undefined ? art.scale : Math.min(art.scale, p.bossScale);
+  const bigScale = grownBossScale(baseScale, grow);
   const scale = small ? Math.min(2, bigScale) : bigScale;
   const playing = p.stage !== undefined;
-  useFitScene(sceneRef, small, setSmall, Math.max(0, bigScale - 2) * BOSS_PX, playing);
+  const recheck = useRef<() => void>(() => undefined);
+  useFitScene(sceneRef, small, setSmall, Math.max(0, bigScale - 2) * BOSS_PX, playing, grow, () => {
+    recheck.current();
+  });
+  recheck.current = useGrow(
+    sceneRef,
+    fightScale !== 'A',
+    (el) => !el.hasAttribute('data-squeezed'),
+    String(playing),
+    grow,
+    setGrow,
+  );
+  // C: the Arena's floor is the Cave's floor tile (`raid-canvas.css`, `data-fill='C'`).
+  useLayoutEffect(() => {
+    const el = sceneRef.current;
+    if (el === null || fightScale !== 'C') return;
+    for (const [name, value] of Object.entries(caveVars(2))) el.style.setProperty(name, value);
+  }, [fightScale]);
   return (
-    <div class="rc-scene" data-state={p.state} ref={sceneRef}>
+    <div
+      class="rc-scene"
+      data-state={p.state}
+      {...(fightScale === 'A' ? {} : { 'data-fill': fightScale })}
+      {...(seatCues === 'A' ? {} : { 'data-cues': seatCues })}
+      ref={sceneRef}
+    >
       <SceneTop label="Raid overviews" plates={p.plates} />
       {p.stage !== undefined ? (
-        <div class="rc-stage">{p.stage(scale)}</div>
+        <div class="rc-stage">{p.stage(scale, seatGrow(grow))}</div>
       ) : (
         <>
           <div class="rc-boss">
@@ -189,6 +230,8 @@ export function RaidScene(p: RaidSceneProps) {
             <div class="rc-board">
               <RaidBoard
                 v2
+                grow={seatGrow(grow)}
+                {...(seatCues === 'B' ? { elementIcon: true } : {})}
                 rows={p.board.rows}
                 stripRef={p.board.stripRef}
                 emptyLabel={p.board.emptyLabel}

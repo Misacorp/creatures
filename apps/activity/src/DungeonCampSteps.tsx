@@ -29,6 +29,7 @@ import {
 import type { DungeonKeepsakeView, DungeonPack, DungeonRunCreature } from './dungeon-types';
 import { creatureName, getSpecies } from './game';
 import { IN_TEAM_NOTE } from './roster-picker';
+import { ActionButton } from './ui/ActionButton';
 import { ChoiceButton, ChoiceList } from './ui/ChoiceList';
 import { CountBadgeList } from './ui/CountBadge';
 import { CreatureList } from './ui/CreatureList';
@@ -116,42 +117,22 @@ export function CampBoard({
   );
 }
 
-/** The camp's choices: Rest, a keepsake, Swap, or head home (asks once more). The row sits above them. */
-export function CampChoices({
+/** The camp's row, with the one hint (drag to swap places): what the choices act on. */
+export function CampStage({
   team,
   creatures,
-  pack,
-  offers,
-  restBp,
   order,
   busy,
   rules,
   onOrder,
-  onRest,
-  onKeepsake,
-  onSwap,
-  onHome,
-  swapRef,
 }: {
   team: readonly DungeonRunCreature[];
   creatures: readonly Creature[];
-  pack: DungeonPack;
-  offers: readonly DungeonKeepsakeView[];
-  restBp: number;
   order: readonly string[];
   busy: boolean;
   rules?: 2 | undefined;
   onOrder: (order: string[]) => void;
-  onRest: () => void;
-  onKeepsake: () => void;
-  onSwap: () => void;
-  onHome: () => void;
-  /** The Swap button (a sheet that opens from it returns the focus there). */
-  swapRef?: Ref<HTMLButtonElement>;
 }) {
-  const [confirmHome, setConfirmHome] = useState(false);
-  const lines = campChoiceLines(restBp);
-  const swappable = canSwapIn(creatures, order);
   return (
     <>
       <p class="muted prose">{CAMP_INTRO}</p>
@@ -163,27 +144,69 @@ export function CampChoices({
         rules={rules}
         onChange={onOrder}
       />
-      <ChoiceList label="Pick one">
-        <ChoiceButton
-          label={lines.rest.label}
-          line={lines.rest.line}
-          disabled={busy}
-          onClick={onRest}
-        />
-        <ChoiceButton
-          label={lines.keepsake.label}
-          line={lines.keepsake.line}
-          disabled={busy || offers.length === 0}
-          onClick={onKeepsake}
-        />
-        <ChoiceButton
-          {...(swapRef === undefined ? {} : { buttonRef: swapRef })}
-          label={lines.swap.label}
-          line={swappable ? lines.swap.line : NO_SWAP_LINE}
-          disabled={busy || !swappable}
-          onClick={onSwap}
-        />
-      </ChoiceList>
+    </>
+  );
+}
+
+/**
+ * The camp's choices: Rest (the gold one), a keepsake, Swap, then heading home (plain, last; asks once more). Each says in one line what
+ * it does. They are buttons that take what to do, so the page's card and the Cave's drawer (at its foot) draw the same ones.
+ */
+export function CampActions({
+  creatures,
+  pack,
+  offers,
+  restBp,
+  order,
+  busy,
+  onRest,
+  onKeepsake,
+  onSwap,
+  onHome,
+  swapRef,
+}: {
+  creatures: readonly Creature[];
+  pack: DungeonPack;
+  offers: readonly DungeonKeepsakeView[];
+  restBp: number;
+  order: readonly string[];
+  busy: boolean;
+  onRest: () => void;
+  onKeepsake: () => void;
+  onSwap: () => void;
+  onHome: () => void;
+  /** The Swap button (a sheet that opens from it returns the focus there). */
+  swapRef?: Ref<HTMLButtonElement>;
+}) {
+  const [confirmHome, setConfirmHome] = useState(false);
+  const lines = campChoiceLines(restBp);
+  const swappable = canSwapIn(creatures, order);
+  return (
+    <div class="camp-actions">
+      <ActionButton
+        label={lines.rest.label}
+        detail={lines.rest.line}
+        wide
+        disabled={busy}
+        onClick={onRest}
+      />
+      <ActionButton
+        label={lines.keepsake.label}
+        detail={lines.keepsake.line}
+        wide
+        quiet
+        disabled={busy || offers.length === 0}
+        onClick={onKeepsake}
+      />
+      <ActionButton
+        {...(swapRef === undefined ? {} : { buttonRef: swapRef })}
+        label={lines.swap.label}
+        detail={swappable ? lines.swap.line : NO_SWAP_LINE}
+        wide
+        quiet
+        disabled={busy || !swappable}
+        onClick={onSwap}
+      />
       <div class="camp-home">
         {confirmHome ? (
           <div class="confirm" role="group" aria-label="Head home">
@@ -223,7 +246,7 @@ export function CampChoices({
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

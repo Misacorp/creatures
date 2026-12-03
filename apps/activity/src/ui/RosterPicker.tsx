@@ -1,6 +1,7 @@
 import type { PickerOption } from '../roster-picker';
 import { CreatureList } from './CreatureList';
 import { Drawer } from './Drawer';
+import { recommendedBadge } from './SuggestMark';
 
 interface RosterPickerProps {
   /** The dialog's name, which also heads it ("Choose a creature for Middle, lane 3"). */
@@ -48,6 +49,8 @@ export function RosterPicker(props: RosterPickerProps) {
         options={props.options}
         selection={{ mode: 'pick', onPick: props.onPick }}
         placedNote={props.placedNote}
+        badge={recommendedBadge}
+        chips={false}
         showEffects={props.showEffects}
         {...(props.reasonSide === true ? { reasonSide: true } : {})}
       />

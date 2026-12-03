@@ -82,9 +82,12 @@ export function FoeFace({ info, children }: { info: FoeInfo; children: Component
 }
 
 /** The sprite of a creature on the stage: its species wearing what it wears, kept when it is knocked out. */
-export function unitSprite(c: Pick<ReplayRowEntry, 'species' | 'worn'>) {
-  return figureLook({ species: c.species, gear: (c.worn ?? []).map((baseId) => ({ baseId })) })
-    .sprite;
+export function unitSprite(c: Pick<ReplayRowEntry, 'species' | 'worn' | 'shiny'>) {
+  return figureLook({
+    species: c.species,
+    gear: (c.worn ?? []).map((baseId) => ({ baseId })),
+    shiny: c.shiny === true,
+  }).sprite;
 }
 
 export interface UnitProps {
@@ -156,6 +159,7 @@ export function StageUnit(props: UnitProps) {
           creature={{
             species: c.species,
             gear: (c.worn ?? []).map((baseId) => ({ baseId })),
+            shiny: c.shiny === true,
           }}
           scale={props.scale}
           life={props.scale >= 3 && !ko ? c.id : false}

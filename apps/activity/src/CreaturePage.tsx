@@ -13,6 +13,14 @@ import type { KnackWhere } from './combat-v2-api';
 import { creatureNeeds, evolveShortfall } from './creature-needs';
 import type { KnackSaved } from './creature-page/KnackPicker';
 import { SHEET_FRAME, type PickerFrame } from './creature-page/picker-frame';
+import {
+  EQUIP_BEAT,
+  PAGE_LAYOUT,
+  SLOT_SHAPE,
+  type EquipBeatLook,
+  type PageLayout,
+  type SlotShape,
+} from './creature-page/taste';
 import { expeditionRow } from './creature-page/stats-rows';
 import {
   CreatureConfigurator,
@@ -25,7 +33,13 @@ import type { CreatureGames } from './games-types';
 import type { GearSlot, GearState } from './gear-types';
 import { RibbonLine } from './CreatureProgress';
 import { scrollAndFocus, scrollToTop } from './scroll-to';
-import { fusionProgressText, fusionStars, personalityLine, speciesAbout } from './game';
+import {
+  fusionProgressText,
+  fusionStars,
+  personalityLine,
+  speciesAbout,
+  speciesName,
+} from './game';
 import { GlossaryTag } from './Glossary';
 import { Accordion } from './ui/Accordion';
 import { ActionButton } from './ui/ActionButton';
@@ -35,6 +49,7 @@ import { ArmchairIcon } from './ui/ArmchairIcon';
 import { DataTable } from './ui/DataTable';
 import { handleFlipKey } from './ui/flip-keys';
 import type { FlipProps } from './ui/flip-logic';
+import { DrillHead } from './ui/DrillHead';
 import { FlipArea, FlipNav } from './ui/Flipper';
 
 /** What a creature's buttons do; the screen that owns the cards supplies it (one action at a time). */
@@ -187,7 +202,7 @@ export function startingDrawer(
 
 /**
  * A creature's page: everything about it in one place that takes the list's spot on the Creatures tab.
- * Back (top left, or Escape) returns to the list; Lounge sits at the top right of the same row. Top to
+ * One head (`DrillHead`): Back at the top left with "Creature", the flip arrows at its right; Escape goes back too. Lounge is one of the buttons under the name. Top to
  * bottom: who it is (one row of name, element and level; the name in its rarity colour;
  * the experience bar; tags) with the buttons for what is ready (the ribbon once the creature waits for
  * one, evolution, a waiting catch), stats with the gear's share, the finale ability (once unlocked), gear
@@ -211,6 +226,9 @@ export function CreaturePage({
   teamAction,
   loadGames,
   frame = SHEET_FRAME,
+  layout = PAGE_LAYOUT,
+  slotShape = SLOT_SHAPE,
+  equipBeat = EQUIP_BEAT,
 }: {
   creature: Creature;
   state: GameState;
@@ -232,7 +250,7 @@ export function CreaturePage({
    * The owner draws the next creature's page anew, so scroll, drawers and expansions start clean.
    */
   flip?: FlipProps | undefined;
-  /** What the Back button names: the screen it returns to. */
+  /** Where Back returns to ("Creatures"): said to screen readers ("Back to Creatures"); the head shows only "Back". */
   backLabel?: string;
   /** The page is a drawer's first step, whose X closes it: no Back button (Escape still calls `onBack`). */
   hideBack?: boolean;
@@ -246,6 +264,12 @@ export function CreaturePage({
    * page's list, so an open picker replaces it and only the picker's Back shows.
    */
   frame?: PickerFrame;
+  /** Taste CG02 (`PAGE_LAYOUT`): `B` leads with a big picture and one loadout strip, has no frame of its own and folds Stats, Valley Games and About. */
+  layout?: PageLayout;
+  /** Taste CG03 (`SLOT_SHAPE`): `B` draws the Knack, gear and talents as one tile with an icon. */
+  slotShape?: SlotShape;
+  /** Taste CG08 (`EQUIP_BEAT`): `B` ends putting a piece on with a short beat. */
+  equipBeat?: EquipBeatLook;
 }) {
   const id = `${cardDomId(creature.id)}-page`;
   const rootRef = useRef<HTMLElement>(null);
@@ -284,35 +308,30 @@ export function CreaturePage({
   }, [id, focus]);
 
   const inStep = frame !== SHEET_FRAME;
-  const topBar = (
-    <div class="cp-top">
-      {!hideBack && (
-        <button type="button" class="ghost cp-back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> {backLabel}
-        </button>
-      )}
-      {flip !== undefined && <FlipNav flip={flip} />}
-      {canLounge(creature, state) && (
-        <button
-          type="button"
-          class="lounge-button"
-          disabled={busy}
-          onClick={() => {
-            actions.onLounge(creature);
-          }}
-        >
-          <ArmchairIcon /> Lounge
-        </button>
-      )}
-    </div>
+  // The page's one head: Back at the top left with the step's name, the flip arrows at the right of the same row. The creature's own
+  // name is the page's heading below it, so the head says what the page is, not who.
+  // As a drawer's first step (`hideBack`) the drawer's own title and X are the head, so the page draws only its flip arrows, if any.
+  const topBar = hideBack ? (
+    flip === undefined ? null : (
+      <div class="cp-flip-row">
+        <FlipNav flip={flip} compact />
+      </div>
+    )
+  ) : (
+    <DrillHead title="Creature" backLabel={`to ${backLabel}`} onBack={onBack} step>
+      {flip !== undefined && <FlipNav flip={flip} compact />}
+    </DrillHead>
   );
+  const lounges = canLounge(creature, state);
   // What follows the card: the games, About, Rename, the note and the team button. In a step frame they are part of the list, so an
   // open picker replaces them with the card.
   const rest = (
     <>
-      {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
+      {loadGames !== undefined && (
+        <CreatureGamesRow creatureId={creature.id} load={loadGames} fold={layout === 'B'} />
+      )}
 
-      <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
+      <Accordion title="About" headingLevel={3} defaultOpen={layout !== 'B'} class="cp-block">
         {about !== null && (
           <>
             <p class="prose">{about.description}</p>
@@ -329,6 +348,8 @@ export function CreaturePage({
         <DataTable
           class="sheet-facts"
           rows={[
+            // Layout B's head says the name once; the species is here.
+            ...(layout === 'B' ? [{ label: 'Species', value: speciesName(creature.species) }] : []),
             {
               label: <GlossaryTag entry="fusion">Fusion</GlossaryTag>,
               value: (
@@ -379,7 +400,7 @@ export function CreaturePage({
     <section
       id={id}
       ref={rootRef}
-      class={inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}
+      class={`${inStep ? 'creature-page cp-stepped pix-panel' : 'creature-page pix-panel'}${layout === 'B' ? ' cp-b' : ''}`}
       tabIndex={-1}
       aria-labelledby={`${id}-name`}
       onKeyDown={(event) => {
@@ -409,8 +430,11 @@ export function CreaturePage({
           initialOpen={start}
           focusFallback={rootRef.current}
           statsExtra={[expeditionRow(creature)]}
+          layout={layout}
+          slotShape={slotShape}
+          equipBeat={equipBeat}
           headExtra={
-            hasActions && (
+            (hasActions || lounges) && (
               <div class="cp-actions">
                 <RibbonLine creature={creature} busy={busy} onRibbon={actions.onRibbon} large />
                 {evolveNeed !== undefined && evolveShort === null && (
@@ -456,6 +480,18 @@ export function CreaturePage({
                     disabled={busy}
                     onClick={onAnswerCatch}
                   />
+                )}
+                {lounges && (
+                  <button
+                    type="button"
+                    class="lounge-button"
+                    disabled={busy}
+                    onClick={() => {
+                      actions.onLounge(creature);
+                    }}
+                  >
+                    <ArmchairIcon /> Lounge
+                  </button>
                 )}
               </div>
             )

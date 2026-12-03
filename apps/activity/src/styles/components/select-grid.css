@@ -57,6 +57,21 @@
   transition: none;
 }
 
+/*
+  On a phone the box answers a 40 px square around its own middle, reaching 4 px out of the tile's corner and stopping short of the tile's middle (a tap there opens the tile, never toggles; 44 px would reach it); the drawn box
+  does not grow (Misa, 2026-10-28: 44 px drawn took too much of the tile).
+*/
+@media (max-width: 45rem), (pointer: coarse) {
+  .select-check::before {
+    content: '';
+    position: absolute;
+    top: -0.25rem;
+    left: -0.25rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
 .select-check:focus {
   outline: none;
 }

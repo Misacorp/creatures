@@ -18,8 +18,9 @@ export const KNACK_LOCKED_TEXT = 'This creature has fought this weekend, so its 
 
 /**
  * The Knack picker's content: the Knacks the creature knows, each with its name and its text (keywords as chips), then "None". The saved
- * one is ringed and checked. A pick saves right away (a free choice, no confirm): `onClose` is called when it is saved, and the content
- * stays with a plain line when the creature is locked or the save failed. Built on `ChoiceList`, the pattern of the camp's keepsakes.
+ * one wears the tick badge (in use). A pick saves right away (a free choice, no confirm): `onClose` is called when it is saved, and the
+ * content stays with a plain line when the creature is locked or the save failed. Once the server has said it is locked, the rows are
+ * greyed with the slots' padlock and a tap says why again; the server decides every save. Built on `ChoiceList`, the pattern of the camp's keepsakes.
  * It is a step (`StepBody`); whoever places it frames it (`picker-frame`): `backHead` draws its Back head, a sheet leaves it to its own
  * heading.
  */
@@ -56,6 +57,7 @@ export function KnackChoices({
   }
 
   const off = busy || saving;
+  const locked = v2.knackLocked || note === 'locked';
   return (
     <StepBody
       title="Knack"
@@ -71,20 +73,24 @@ export function KnackChoices({
               key={knack.id}
               label={knack.name}
               line={<KeywordText text={knack.text} help={false} />}
-              selected={v2.knack === knack.id}
+              inUse={v2.knack === knack.id}
+              locked={locked}
               disabled={off}
               onClick={() => {
-                void pick(knack.id);
+                if (locked) setNote('locked');
+                else void pick(knack.id);
               }}
             />
           ))}
           <ChoiceButton
             label="None"
             line="It fights without a Knack."
-            selected={savedKnack(v2) === null}
+            inUse={savedKnack(v2) === null}
+            locked={locked}
             disabled={off}
             onClick={() => {
-              void pick(null);
+              if (locked) setNote('locked');
+              else void pick(null);
             }}
           />
         </ChoiceList>

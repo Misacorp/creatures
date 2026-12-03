@@ -85,8 +85,9 @@ export interface CanvasPanel {
   /** The X, the page's Back and Escape (when the body is not a wizard that takes Escape one step back first). */
   onClose: () => void;
   /**
-   * The body is a wizard whose head already has the Back (its first step's Back is `onClose`): a phone's page then draws no head of
-   * its own, so there is one Back, not two.
+   * The panel's first step has no Back of its own to show (a wizard's first Back is `onClose`, or the body is one step with nothing to
+   * go back to): a phone's page then draws the drawer's head, the title and the X, as a drawer does, not a Back that would only repeat
+   * the X (Misa, 2026-11-15). Leave it off for a body that is a drill-in with a Back to somewhere.
    */
   wizard?: boolean;
   /** The scene's button that opened it: a keyboard user gets the focus back there when the panel goes. */

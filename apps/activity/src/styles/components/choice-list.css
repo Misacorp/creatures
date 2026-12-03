@@ -9,6 +9,7 @@
 }
 
 .choice {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -47,6 +48,23 @@
   flex-direction: column;
   gap: 0.125rem;
   min-width: 0;
+}
+
+/* Locked (a Knack that cannot change this weekend): greyed and unpressable-looking, with the slots' padlock after the name. */
+.choice.choice-locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.choice.choice-locked:active:not(:disabled) {
+  transform: none;
+  filter: none;
+}
+
+.choice .choice-lock {
+  display: inline-block;
+  margin-left: 0.5rem;
+  vertical-align: middle;
 }
 
 .choice.selected {

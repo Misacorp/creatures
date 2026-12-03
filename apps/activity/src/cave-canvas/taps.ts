@@ -53,7 +53,10 @@ export function pendingPanel(state: Pick<DungeonRunState, 'pending'>): RightPane
   }
 }
 
-/** What stands open by itself on the screen as it is: a reason ("Not today"), the first-day retry card, a choice, the result. */
+/**
+ * What stands open by itself on the screen as it is: the first-day retry card, a choice, the result. A blocked day opens nothing: the scene
+ * shows the Cave closed with the time it opens in the now line, and a tap on that line opens the reason.
+ */
 export function autoPanel(input: {
   view: CaveView;
   blocked: boolean;
@@ -62,7 +65,7 @@ export function autoPanel(input: {
   const { view } = input;
   switch (view.kind) {
     case 'setup':
-      return input.blocked ? { kind: 'blocked' } : input.retry ? { kind: 'retry' } : null;
+      return input.blocked ? null : input.retry ? { kind: 'retry' } : null;
     case 'run':
       return pendingPanel(view.state);
     case 'results':

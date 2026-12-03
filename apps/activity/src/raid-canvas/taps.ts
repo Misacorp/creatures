@@ -144,3 +144,25 @@ export function firstFreeSeat(
   if (inMine !== undefined) return inMine;
   return empty.find((slot) => foreignLaneOwner(row, grid, slot) === null) ?? null;
 }
+
+/**
+ * A creature lifted off the tray while every seat of yours is used: no seat could take it. Then the board stays calm (no refused look on
+ * each empty seat, which said nothing of why) and the tray says "3 / 3"; the refused look is left to the seat under the pointer only.
+ */
+export function teamFullFor(
+  held: string | null,
+  onBoard: ReadonlySet<string>,
+  seats: number,
+  canEdit: boolean,
+): boolean {
+  return held !== null && canEdit && !onBoard.has(held) && onBoard.size >= seats;
+}
+
+/** The seats that wear a drop mark while a creature is carried: all of them, or (a full team) only the one under the pointer. */
+export function markedSeats(
+  slots: readonly number[],
+  full: boolean,
+  over: number | null,
+): readonly number[] {
+  return full ? slots.filter((slot) => slot === over) : slots;
+}

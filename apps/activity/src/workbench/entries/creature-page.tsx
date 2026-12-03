@@ -6,7 +6,18 @@ import { CreatureCard } from '../../CreatureCard';
 import { CreaturePage, type CardActions, type PageOpen } from '../../CreaturePage';
 import { ItemPickerDrawer } from '../../creature-page/ItemPicker';
 import { sampleCreature } from '../../creature-card-sample';
+import { EquipBeat } from '../../creature-page/EquipBeat';
 import { PageHeader } from '../../creature-page/PageHeader';
+import { GearTiles } from '../../creature-page/slot-tiles';
+import {
+  EQUIP_BEAT,
+  PAGE_LAYOUT,
+  SLOT_SHAPE,
+  type EquipBeatLook,
+  type PageLayout,
+  type SlotShape,
+} from '../../creature-page/taste';
+import { GEAR_SEEN_KEY } from '../../gear-seen';
 import { TalentSlots } from '../../creature-page/PageSlots';
 import { GearList } from '../../GearList';
 import { sampleItem, wornFromBag } from '../../creature-page/bag-sample';
@@ -61,7 +72,9 @@ interface SceneDef {
     | 'menu'
     | 'hint'
     | 'pile'
-    | 'compare';
+    | 'compare'
+    | 'beat'
+    | 'newbag';
   /** `item`: the bag item the card shows (its slot and index in the sample bag). `compare`: the id of the item the picker starts on. */
   pick?: string;
   /** `compare`: the Compare switch starts off (default on). */
@@ -80,9 +93,11 @@ interface SceneDef {
   /** The gear view has not loaded yet. */
   loading?: boolean;
   bait?: number;
+  /** `beat`: the frame the equip beat is held at (taste CG08 B). */
+  frame?: number;
 }
 
-const SCENE_LIST: readonly SceneDef[] = [
+const BASE_SCENES: readonly SceneDef[] = [
   { id: 'H1', label: 'H1 · Header', kind: 'level 15', show: 'header' },
   { id: 'H2', label: 'H2 · Header, long name', kind: 'long name', show: 'header' },
   { id: 'G1', label: 'G1 · Gear list (level 2)', kind: 'level 2', show: 'gear' },
@@ -457,6 +472,38 @@ const SCENE_LIST: readonly SceneDef[] = [
   },
 ];
 
+const TASTE_SCENES: readonly SceneDef[] = [
+  {
+    id: 'E1',
+    label: 'E1 · Taste CG08 B: the equip beat, middle frame (the tile is still dropping)',
+    kind: 'level 15',
+    show: 'beat',
+    frame: 2,
+  },
+  {
+    id: 'E2',
+    label: 'E2 · Taste CG08 B: the equip beat, the stats ticking up',
+    kind: 'level 15',
+    show: 'beat',
+    frame: 6,
+  },
+  {
+    id: 'E3',
+    label: 'E3 · Taste CG08 B: the equip beat, end',
+    kind: 'level 15',
+    show: 'beat',
+    frame: 8,
+  },
+  {
+    id: 'E4',
+    label: 'E4 · Taste CG08 B: the bag with the New mark on found pieces',
+    kind: 'level 15',
+    show: 'newbag',
+  },
+];
+
+const SCENE_LIST: readonly SceneDef[] = [...BASE_SCENES, ...TASTE_SCENES];
+
 const SCENE_IDS = SCENE_LIST.map((s) => s.id);
 
 function sceneOf(id: string): SceneDef {
@@ -493,7 +540,29 @@ function replaceCreature(current: PageScene, creature: Creature): PageScene {
 }
 
 /** The page with local state: wearing and taking off change the bag, using a book talent fills the slot. */
-function LivePage({ def, kind, bait }: { def: SceneDef; kind: SceneKind; bait: number }) {
+/** The taste values the workbench shows (creature-page/taste.ts); each defaults to the game's own. */
+interface Taste {
+  layout: PageLayout;
+  slotShape: SlotShape;
+  equipBeat: EquipBeatLook;
+}
+
+function tasteOf(p: Props): Taste {
+  const pick = (name: string): 'A' | 'B' => (str(p, name) === 'B' ? 'B' : 'A');
+  return { layout: pick('layout'), slotShape: pick('slots'), equipBeat: pick('beat') };
+}
+
+function LivePage({
+  def,
+  kind,
+  bait,
+  taste,
+}: {
+  def: SceneDef;
+  kind: SceneKind;
+  bait: number;
+  taste: Taste;
+}) {
   const [scene, setScene] = useState<PageScene>(() => pageScene(kind, { bait }));
   const actions: CardActions = {
     ...NO_ACTIONS,
@@ -596,6 +665,7 @@ function LivePage({ def, kind, bait }: { def: SceneDef; kind: SceneKind; bait: n
       initialOpen={def.open ?? null}
       onBack={() => undefined}
       onAnswerCatch={() => undefined}
+      {...taste}
     />
   );
   // A drawer is `position: fixed`: the phone-sized frame holds it, so it stays inside the scene.
@@ -941,6 +1011,59 @@ function LootScene() {
 }
 
 /** The Workshop's bag grid. */
+/** CG08 B, stills: the Gear block as tiles with the beat held at one frame (the numbers are the sample's, a piece's worth of change). */
+function BeatScene({ def }: { def: SceneDef }) {
+  const { creature, gear } = pageScene(def.kind);
+  const worn = creature.gear.map((g) => wornItemOf(g, gear.items));
+  const piece = worn[0];
+  const stats = creature.statsWithGear;
+  return (
+    <div class="v3-bleed">
+      <section class="creature-page" aria-label="The equip beat">
+        <div class="cp-block">
+          <h3 class="cp-title">Gear</h3>
+          <GearTiles creature={creature} worn={worn} slotOpens={gear.slotOpens} openSlot={null} />
+          {piece !== undefined && (
+            <EquipBeat
+              piece={piece}
+              changes={[
+                { label: 'HP', from: stats.hp - 14, to: stats.hp },
+                { label: 'Attack', from: stats.atk - 6, to: stats.atk },
+              ]}
+              onDone={() => undefined}
+              startFrame={def.frame ?? 8}
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** CG08 B: the bag as a player who has just found pieces sees it (the first look was long ago). */
+function NewBagScene({ def }: { def: SceneDef }) {
+  const { gear, state } = pageScene(def.kind);
+  // Four pieces were found since the first look (one of them already opened); the rest were in the bag before.
+  const items = gear.items
+    .slice(0, 18)
+    .map((item, index) => ({ ...item, createdAt: index < 4 ? 1000 + index : 0 }));
+  useState(() => {
+    try {
+      localStorage.setItem(
+        GEAR_SEEN_KEY,
+        JSON.stringify({ since: 0, opened: [items[1]?.id ?? ''] }),
+      );
+    } catch {
+      // No storage: the scene shows no marks.
+    }
+  });
+  return (
+    <div class="workshop">
+      <PlainBag items={items} creatures={state.creatures} equipBeat="B" />
+    </div>
+  );
+}
+
 function BagScene({ def }: { def: SceneDef }) {
   const { gear, state } = pageScene(def.kind);
   return (
@@ -962,8 +1085,10 @@ function PlainBag({
   creatures,
   start = [],
   hover = false,
+  equipBeat,
   children,
 }: {
+  equipBeat?: EquipBeatLook;
   items: readonly GearItem[];
   creatures: readonly Creature[];
   /** The first tile has the focus, which shows its checkbox as a mouse over it does. */
@@ -988,6 +1113,7 @@ function PlainBag({
         openId={items[0]?.id ?? null}
         selection={selection}
         onOpen={() => undefined}
+        {...(equipBeat === undefined ? {} : { equipBeat })}
       />
       {children?.(selection)}
     </section>
@@ -1141,6 +1267,7 @@ function PileScene({ def }: { def: SceneDef }) {
 }
 
 function Scene({ p }: { p: Props }) {
+  const taste = tasteOf(p);
   const def = sceneOf(str(p, 'scene'));
   const banner = bool(p, 'banner');
   const kind = sceneKindOf(str(p, 'creature') === 'scene' ? def.kind : str(p, 'creature'));
@@ -1156,6 +1283,10 @@ function Scene({ p }: { p: Props }) {
         <ItemScene def={{ ...def, kind }} />
       ) : def.show === 'loot' ? (
         <LootScene />
+      ) : def.show === 'beat' ? (
+        <BeatScene def={{ ...def, kind }} />
+      ) : def.show === 'newbag' ? (
+        <NewBagScene def={{ ...def, kind }} />
       ) : def.show === 'bag' ? (
         <BagScene def={{ ...def, kind }} />
       ) : def.show === 'select' ? (
@@ -1173,7 +1304,7 @@ function Scene({ p }: { p: Props }) {
       ) : def.show === 'rarities' ? (
         <Rarities def={{ ...def, kind }} />
       ) : (
-        <LivePage key={`${def.id}-${kind}`} def={def} kind={kind} bait={bait} />
+        <LivePage key={`${def.id}-${kind}`} def={def} kind={kind} bait={bait} taste={taste} />
       )}
     </div>
   );
@@ -1189,9 +1320,37 @@ const creaturePage: Entry = {
     scene: { kind: 'select', options: SCENE_IDS },
     banner: { kind: 'toggle' },
     creature: { kind: 'select', options: ['scene', ...SCENE_KINDS] },
+    layout: { kind: 'select', options: ['A', 'B'] },
+    slots: { kind: 'select', options: ['A', 'B'] },
+    beat: { kind: 'select', options: ['A', 'B'] },
   },
-  defaults: { scene: 'F1', banner: true, creature: 'scene' },
-  presets: SCENE_LIST.map((s) => ({ name: s.label, props: { scene: s.id } })),
+  defaults: {
+    scene: 'F1',
+    banner: true,
+    creature: 'scene',
+    layout: PAGE_LAYOUT,
+    slots: SLOT_SHAPE,
+    beat: EQUIP_BEAT,
+  },
+  presets: [
+    ...SCENE_LIST.map((s) => ({ name: s.label, props: { scene: s.id } })),
+    {
+      name: 'Taste CG02 B: a big picture, one loadout strip, folded Stats and About',
+      props: { scene: 'F1', layout: 'B' },
+    },
+    {
+      name: 'Taste CG03 B: Knack, gear and talents as one tile (page)',
+      props: { scene: 'V1', slots: 'B' },
+    },
+    {
+      name: 'Taste CG02 B and CG03 B together',
+      props: { scene: 'V1', layout: 'B', slots: 'B' },
+    },
+    {
+      name: 'Taste CG08 B: wear a piece to see the beat (live page, tiles)',
+      props: { scene: 'F1', slots: 'B', beat: 'B' },
+    },
+  ],
   render: (p) => <Scene p={p} />,
 };
 

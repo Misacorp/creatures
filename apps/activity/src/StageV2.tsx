@@ -98,7 +98,7 @@ function GuardBurst({
   strip: () => HTMLElement | null;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  // Place the shield's centre on the Guard tile's centre, in the overlay layer's own coordinates; follow a sideways scroll of the board.
+  // Place the shield's centre just above the Guard's top edge (never over its face), in the overlay layer's own coordinates; follow a sideways scroll of the board.
   useLayoutEffect(() => {
     const el = ref.current;
     const layer = el?.parentElement;
@@ -109,7 +109,7 @@ function GuardBurst({
       const at = layer.getBoundingClientRect();
       if (box === undefined) return;
       el.style.setProperty('--bx', `${String(box.left + box.width / 2 - at.left)}px`);
-      el.style.setProperty('--by', `${String(box.top + box.height / 2 - at.top)}px`);
+      el.style.setProperty('--by', `${String(box.top - 10 - at.top)}px`);
     };
     el.style.setProperty('--fx-ms', `${String(ms)}ms`);
     place();
@@ -168,6 +168,10 @@ interface StageV2Props {
   bareOthers?: boolean;
   /** The boss's picture scale; absent: the boss's own (4). The raid canvas gives the scale its placing scene draws, so the two match. */
   bossScale?: number;
+  /** Steps the seats are drawn bigger (`RaidBoard`'s `grow`; the raid canvas's and the Cave's `FIGHT_SCALE`). Absent: none. */
+  grow?: number;
+  /** Draws each seat's element as an icon (`SEAT_CUES` B); absent: no. */
+  elementIcon?: boolean;
 }
 
 /** The slot of a creature of the fight on the boss's grid (a slot is `col * rows + row`). */
@@ -198,6 +202,8 @@ export function StageV2({
   canvas = false,
   bareOthers = false,
   bossScale,
+  grow,
+  elementIcon,
 }: StageV2Props) {
   const popovers = usePopoverHost();
   const reduced = usePrefersReducedMotion();
@@ -568,12 +574,16 @@ export function StageV2({
         )}
       </div>
 
-      {!canvas && <TurnStrip chips={strip} label="One round: the rows and the boss" />}
+      {!canvas && (
+        <TurnStrip chips={strip} label="One round: the rows and the boss" pips={!single} />
+      )}
 
       <RaidBoard
         stripRef={stripRef}
         rows={boardRows}
         v2
+        {...(grow === undefined ? {} : { grow })}
+        {...(elementIcon === true ? { elementIcon } : {})}
         {...(single
           ? { single: { label: 'Your team, left to right' }, size: 'large' as const }
           : {})}
