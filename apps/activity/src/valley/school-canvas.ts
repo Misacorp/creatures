@@ -158,11 +158,21 @@ export function freeSeatBox(index: number): TargetBox | null {
 }
 
 /**
- * The lectern and the teacher beside it, one target. The teacher stands left of the lectern, not over it, and the first student's seat
+ * The lectern and the teacher beside it, one target (`away`: with no teacher, a cue on the middle of the yard instead). The teacher stands left of the lectern, not over it, and the first student's seat
  * ends where the teacher's box begins, so no two of the three overlap.
  */
-export function lecternBox(): TargetBox {
+export function lecternBox(away = false): TargetBox {
   const lectern = lecternTopLeft();
+  // No teacher: no lectern or teacher is drawn, so the cue ("No teacher") stands where the yard's middle is, and the yard's few targets
+  // (this one and the stage under it) are centred on it, not pulled to the right by the lectern's empty place.
+  if (away) {
+    return {
+      x: Math.round((YARD_LEFT + YARD_RIGHT - LECTERN_SIZE.w) / 2),
+      y: lectern.y,
+      w: LECTERN_SIZE.w,
+      h: LECTERN_SIZE.h,
+    };
+  }
   const teacher = teacherTopLeft();
   const seat = seatBox(0);
   const x = Math.max(Math.min(lectern.x, teacher.x), seat === null ? 0 : seat.x + seat.w);
