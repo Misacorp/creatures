@@ -10,6 +10,7 @@ import {
   PanelBody,
   PlaceCanvas,
   SeatTarget,
+  clearCutPlates,
   panFor,
   plateIsCut,
   panWith,
@@ -169,6 +170,20 @@ describe('plateIsCut', () => {
     expect(plateIsCut({ from: 30, to: 90 }, -40, 900)).toBe(true);
     expect(plateIsCut({ from: 800, to: 860 }, 50, 900)).toBe(true);
     expect(plateIsCut({ from: 800, to: 860 }, 40, 900)).toBe(false);
+  });
+});
+
+describe('clearCutPlates', () => {
+  it('makes every plate the pan had cut whole again once no drawer is open', () => {
+    const cut = new Set(['a', 'b']);
+    const plate = (id: string) => ({
+      removeAttribute: (name: string) => {
+        if (name === 'data-cut') cut.delete(id);
+      },
+    });
+    const root = { querySelectorAll: () => [plate('a'), plate('b')] } as unknown as ParentNode;
+    clearCutPlates(root);
+    expect(cut.size).toBe(0);
   });
 });
 

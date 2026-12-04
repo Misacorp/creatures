@@ -193,9 +193,11 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   const owned = visit.anvils.length;
   const nextPrice = visit.anvilPrices.next;
   const slots = owned + (nextPrice === null ? 0 : 1);
+  // The sealed crate takes its place on the floor only while it holds pieces (or is being opened): the short room centres what stands.
+  const sealed = visit.forge.crate.count > 0 || run !== null;
   const drawInside = useMemo(
-    () => interiorSceneDraw(owned, slots, visit.night),
-    [owned, slots, visit.night],
+    () => interiorSceneDraw(owned, slots, visit.night, sealed),
+    [owned, slots, visit.night, sealed],
   );
   const marketBuilt = visit.market?.open === true;
   const waiting = floorTotal(visit.anvils);

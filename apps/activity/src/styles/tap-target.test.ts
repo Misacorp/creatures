@@ -46,10 +46,14 @@ describe('the 44 px tap target', () => {
     expect(css).toMatch(/\.line > \.gtag \{\s*position: static;/);
   });
 
-  it("gives the bag's select box a 40 px box (never reaching the tile's middle), the tip's X and the flip arrows theirs, on a phone only", () => {
+  it("gives the bag's select box a box up to 40 px (never reaching the tile's middle), the tip's X and the flip arrows theirs, on a phone only", () => {
     const select = read('src/styles/components/select-grid.css');
+    // The button is at most 40% of its tile and its phone box 8 px more, so the box ends before the middle of any tile over 40 px.
     expect(select).toMatch(
-      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: 2\.5rem/s,
+      /\.select-check \{[^}]*width: min\(2rem, 40%\);[^}]*height: min\(2rem, 40%\);/s,
+    );
+    expect(select).toMatch(
+      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: min\(2\.5rem, calc\(100% \+ 0\.5rem\)\);[^}]*height: min\(2\.5rem, calc\(100% \+ 0\.5rem\)\);/s,
     );
     const close = read('src/styles/components/close-button.css');
     expect(close).toMatch(/button\.close-inline::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s);

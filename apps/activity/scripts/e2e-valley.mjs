@@ -1204,6 +1204,37 @@ const expectNoScroll = async () => {
 };
 /** The Forge opens straight on its interior (Misa, 2026-11-15): one click on the building in the valley, no outside view first. */
 const forgeCanvas = () => page.locator('.vy-in-forge .vy-canvas').first().boundingBox();
+/**
+ * How far the middle of a place's clickable cluster (the union of its scene targets) sits from the middle of its scene, in CSS px
+ * (negative: left of it). A tool column the scene reserves is not in the scene box, so the box is the stage's visible width.
+ */
+const clusterOffset = (place) =>
+  page.evaluate((id) => {
+    const scene = document.querySelector(`.vy-in-${id} .vy-scene-box`)?.getBoundingClientRect();
+    const targets = [...document.querySelectorAll(`.vy-in-${id} button.cv-target`)]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    if (!scene || targets.length === 0) return null;
+    const left = Math.min(...targets.map((r) => r.left));
+    const right = Math.max(...targets.map((r) => r.right));
+    return {
+      offset: (left + right) / 2 - (scene.left + scene.right) / 2,
+      left,
+      right,
+      scene: [scene.left, scene.right],
+    };
+  }, place);
+/** The cluster of a place's scene targets is centred in its scene, within a few CSS px (the shared look of every place). */
+// The room is a whole number of scene pixels and its targets are not symmetric inside it, so a phone's pixel scale (3 or 4) leaves up to
+// 4 scene pixels (16 CSS px at scale 4); a popout (the short room, scale 2) is held to 4 CSS px, which is where the cluster was 62 px off.
+const expectCentred = async (place, what, within = width >= 700 && width < 960 ? 4 : 16) => {
+  const c = await clusterOffset(place);
+  if (c === null) throw new Error(`${what}: no scene targets`);
+  if (Math.abs(c.offset) > within)
+    throw new Error(
+      `${what}: the cluster is ${c.offset.toFixed(1)} px off the middle of the scene`,
+    );
+};
 const goInside = async () => {
   await waitFor(sceneTarget('The furnace'));
   if ((await page.locator('button[aria-label^="The forge. Go inside"]').count()) > 0)
@@ -1234,6 +1265,44 @@ const paddockCanvasChecks = async () => {
   if ((await page.locator('.vy-page section[aria-label="Paddock project"]').count()) > 0)
     throw new Error('the Paddock has its project board on the yard');
   if ((await page.locator('.vy-band').count()) > 0) throw new Error('the Paddock has a band scene');
+};
+/**
+ * With a drawer open, the name plate of every thing on the canvas that is still in sight (its box inside the stage, clear of the drawers) is
+ * still drawn: a plate is hidden only when the thing is not in view. Returns the plates it found hidden, as `[name, why]`.
+ */
+const hiddenPlates = () =>
+  page.evaluate(() => {
+    const stage = document.querySelector('.pc-stage')?.getBoundingClientRect();
+    if (!stage) return null;
+    const drawers = [...document.querySelectorAll('.pc-side, .pc-page')].map((d) =>
+      d.getBoundingClientRect(),
+    );
+    const out = [];
+    for (const at of document.querySelectorAll('.pc-stage .cv-at')) {
+      const button = at.querySelector(':scope > button.cv-target');
+      const plate = at.querySelector(':scope > .cv-plate:not([data-on-look])');
+      if (!button || !plate) continue;
+      const r = button.getBoundingClientRect();
+      if (r.width === 0 || r.left < stage.left || r.right > stage.right) continue;
+      if (drawers.some((d) => d.width > 0 && r.left < d.right && r.right > d.left)) continue;
+      const cs = getComputedStyle(plate);
+      const pr = plate.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || pr.width === 0)
+        out.push([
+          button.getAttribute('aria-label')?.slice(0, 40),
+          plate.hasAttribute('data-cut')
+            ? 'cut'
+            : plate.hasAttribute('data-clipped')
+              ? 'clipped'
+              : 'other',
+        ]);
+    }
+    return out;
+  });
+const expectPlatesKept = async (what) => {
+  const hidden = await hiddenPlates();
+  if (hidden !== null && hidden.length > 0)
+    throw new Error(`${what}: plates hidden for things in sight: ${JSON.stringify(hidden)}`);
 };
 /** The Paddock's "Creatures" button (or "+N more" when not all fit): the way into the Creatures page, the left drawer. */
 const creaturesButton = () =>
@@ -1959,6 +2028,7 @@ try {
         throw new Error('the creature drawer says the name twice');
       await page.waitForTimeout(300);
       await shot('bonfire-creature');
+      await expectPlatesKept('bonfire-creature');
       await page.keyboard.press('Escape');
       await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
       if (
@@ -1977,6 +2047,7 @@ try {
           );
         await page.waitForTimeout(300);
         await shot('bonfire-all-resting');
+        await expectPlatesKept('bonfire-all-resting');
         // A row of the list opens that creature in the right drawer (a step of the list's panel on a phone).
         await leftPanel.getByRole('option').first().click();
         await waitFor(rightPanel.locator('.cs-summary'));
@@ -2386,6 +2457,7 @@ try {
       await sceneTarget("Bea's Dot").click();
       await page.locator('.nameplate-owner').waitFor({ state: 'detached', timeout: 10000 });
       await shot('forge-canvas-no-anvils');
+      await expectCentred('forge', 'the Forge without anvils');
       const restCanvas = await forgeCanvas();
       // Buy the first anvil from its outline: the buy step opens beside the canvas (a page on a phone).
       await sceneTarget('A new anvil').click();
@@ -2424,6 +2496,9 @@ try {
         await notice.first().click();
         await page.waitForTimeout(300);
       }
+      await page.waitForTimeout(300);
+      await expectCentred('forge', 'the Forge with one anvil');
+      await shot('forge-canvas-one-anvil');
       // Click the anvil: an anvil nobody smiths at opens on who smiths. Post a smith from the list.
       await expectTopmost(sceneTarget('Anvil 1: nobody posted'), 'the empty anvil');
       await sceneTarget('Anvil 1: nobody posted').click();
@@ -2535,6 +2610,7 @@ try {
       await waitFor(sceneTarget('Anvil 2: Cindle'));
       await expectNoScroll();
       await shot('forge-canvas-two-anvils');
+      await expectCentred('forge', 'the Forge with two anvils');
       // The bag is the chest in the yard: it opens in the left drawer (a page on a phone), with its count against the cap and its filter.
       await sceneTarget('The bag').click();
       await waitFor(drawer.getByText(/Bag: \d+ \/ \d+/));
@@ -3440,6 +3516,7 @@ try {
         // The furnace is the way to the fire and the project board (the left drawer; a page on a phone).
         await waitFor(sceneTarget('The furnace'));
         await shot('commons-forge-canvas');
+        await expectCentred('forge', 'the Forge being built');
         await sceneTarget('The furnace').click();
         const fire = drawer.getByRole('button', { name: /^The fire\./ });
         await waitFor(fire);
@@ -3476,6 +3553,7 @@ try {
         await waitFor(rightPanel.getByRole('option').first());
         await page.waitForTimeout(300);
         await shot('commons-paddock-helper-picker');
+        await expectPlatesKept('commons-paddock-helper-picker');
         await rightPanel
           .getByRole('option')
           .filter({ hasText: /Sproutle/ })
@@ -3488,6 +3566,7 @@ try {
         );
         await page.waitForTimeout(400);
         await shot('commons-paddock-helper');
+        await expectPlatesKept('commons-paddock-helper');
         await sceneTarget("The builders' table").click();
         const paddock = leftPanel.locator('section[aria-label="Paddock project"]');
         await waitFor(paddock);
@@ -3553,6 +3632,7 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creature');
+      await expectPlatesKept('paddock-creature');
       // Evolve is a step of the same drawer, not a sheet over it: its own Back returns to the creature's page.
       await rightPanel
         .getByRole('button', { name: /^Evolve/ })
@@ -3590,6 +3670,7 @@ try {
       await expectNoScroll();
       await page.waitForTimeout(300);
       await shot('paddock-creatures');
+      await expectPlatesKept('paddock-creatures');
       // The list's open targets are at least 44 px, and only one gold button is on it (the page holds the Evolve).
       const small = await leftPanel
         .locator('li.creature-card button.cc-open, li.creature-card button.cc-slot:not([disabled])')
@@ -3677,6 +3758,7 @@ try {
         await waitFor(rightPanel.getByRole('button', { name: /^Help build the hearth/ }));
         await page.waitForTimeout(300);
         await shot('commons-bonfire-creature');
+        await expectPlatesKept('commons-bonfire-creature');
         await page.keyboard.press('Escape');
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
         await fire.click();
@@ -3684,6 +3766,7 @@ try {
         await page.waitForTimeout(500);
         await expectTopmost(leftPanel, 'the Bonfire board');
         await shot('commons-bonfire-board');
+        await expectPlatesKept('commons-bonfire-board');
         // The give flow is a step of the same drawer: one panel at all times.
         await leftPanel.getByRole('button', { name: /^Give/ }).click();
         await waitFor(leftPanel.getByRole('button', { name: /^Bait/ }));
@@ -3710,6 +3793,7 @@ try {
         await leftPanel.waitFor({ state: 'detached', timeout: 10000 });
         await page.waitForTimeout(300);
         await shot('commons-bonfire-lamplighter');
+        await expectPlatesKept('commons-bonfire-lamplighter (the drawer has closed)');
         // The helper stands on its seat now; a tap on it picks who helps (the right drawer), and the dashed outline is gone.
         if ((await page.locator('button.cv-target.cv-slot').count()) !== 0)
           throw new Error('the helper seat is still an empty outline');
@@ -3734,8 +3818,29 @@ try {
           }
         }
         await shot('commons-bonfire-seat');
-        await page.keyboard.press('Escape');
+        await expectPlatesKept('commons-bonfire-seat');
+        // Picking another helper closes the drawer (UX walker, `bonfire/level3-helper-seated`: the creature that stood where the scene
+        // had slid to would keep a plate the pan had cut): the scene settles back and every creature in sight has its plate again.
+        await rightPanel
+          .getByRole('option')
+          .filter({ hasNotText: /Sproutle/ })
+          .first()
+          .click();
         await rightPanel.waitFor({ state: 'detached', timeout: 10000 });
+        await page.waitForTimeout(700);
+        await expectPlatesKept('commons-bonfire-seat (the drawer has closed after a pick)');
+        const creaturesInSight = await page
+          .locator('button.cv-target[aria-label*="level"]')
+          .count();
+        const platesDrawn = await page
+          .locator(
+            '.cv-at:has(> button.cv-target[aria-label*="level"]) > .cv-plate:not([data-cut])',
+          )
+          .count();
+        if (platesDrawn !== creaturesInSight)
+          throw new Error(
+            `${String(platesDrawn)} plates for ${String(creaturesInSight)} creatures`,
+          );
         // The creature tray stays under the scene: on a wide window a tray creature dragged onto the helper spot is posted as the
         // helper, and a drag opens no drawer (a phone's tray creature needs a hold, which the mouse here does not give).
         await waitFor(page.locator('section[aria-label="Creatures to post"]'));
@@ -4798,6 +4903,7 @@ try {
         if ((await lecternAway.count()) !== 1)
           throw new Error('the lectern does not say there is no teacher');
         if ((await schoolSeats().count()) > 0) throw new Error('a seat to use with no teacher');
+        await expectCentred('school', 'the School with no teacher');
         await shot('school-away');
         await sceneTarget('The graduation stage').click();
         await waitFor(rightPanel.getByText('No teacher at the School right now.'));
@@ -5677,6 +5783,30 @@ try {
       run,
     );
   const fairStall = (name) => sceneTarget(name);
+  /** No two chips' boxes intersect: each box is the chip's own, widened to its 44 px tap box (the `::before`) where it has one. */
+  const expectNoChipOverlap = async (chips, what) => {
+    const boxes = await chips.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const b = getComputedStyle(el, '::before');
+        const w = Math.max(r.width, b.content === 'none' ? 0 : Number.parseFloat(b.width) || 0);
+        const h = Math.max(r.height, b.content === 'none' ? 0 : Number.parseFloat(b.height) || 0);
+        const cx = r.x + r.width / 2;
+        const cy = r.y + r.height / 2;
+        return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+      }),
+    );
+    if (boxes.length < 2) throw new Error(`${what}: only ${String(boxes.length)} chips`);
+    for (let i = 0; i < boxes.length; i += 1)
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const [a, b] = [boxes[i], boxes[j]];
+        // Half a pixel of rounding is no overlap.
+        if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5)
+          throw new Error(
+            `${what}: chips ${String(i)} and ${String(j)} overlap ${JSON.stringify(boxes)}`,
+          );
+      }
+  };
   const fairIn = (eventId) => page.locator(`.fg-stall[data-event="${eventId}"] .vy-creature`);
   const fairCount = (eventId, n) =>
     page.waitForFunction(
@@ -5759,10 +5889,13 @@ try {
       await waitFor(rightPanel.getByText('A giant watermelon is rolling down the hill'));
       await page.waitForTimeout(300);
       await shot('fair-stall-drawer');
+      // The favour chips keep their own hit boxes (the drawn chip, or its 44 px tap box on a phone): no two intersect.
+      await expectNoChipOverlap(rightPanel.locator('.ge-favour'), 'the favours of Melon Run');
       await rightPanel.locator('button.ge-slot').first().click();
       await waitFor(rightPanel.locator('[role="option"]'));
       await waitFor(rightPanel.locator('.ps-step .drill-back'));
       await shot('fair-stall-picker');
+      await expectNoChipOverlap(rightPanel.locator('.ge-favour'), 'the favours in the picker');
       // Back returns to the event; the slot again, then a creature enters.
       await rightPanel.locator('.ps-step .drill-back').first().click();
       await waitFor(rightPanel.locator('button.ge-slot'));
