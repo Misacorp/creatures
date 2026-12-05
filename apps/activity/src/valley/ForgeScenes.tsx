@@ -173,7 +173,7 @@ export function ForgeInside({
   onOut: (opener: Opener) => void;
 }) {
   const [peek, setPeek] = useState<number | null>(null);
-  const lay = interiorLayout(g, slots);
+  const lay = interiorLayout(g, slots, crate.count > 0 || crateRun !== null);
   const owned = visit.anvils.length;
   const nextPrice = visit.anvilPrices.next;
   const night = visit.night;

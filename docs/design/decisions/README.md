@@ -647,6 +647,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-03 Valley clusters centre on what is drawn; a small tile's select square scales with it
 - 2026-12-02 A place's drop rule is one pure table, and the project board has one host
 - 2026-12-02 Market dressing and the Forge under construction are drawn, each variant behind one constant
 - 2026-12-02 A creature in the Paddock opens its page directly; the Collection list stays quiet

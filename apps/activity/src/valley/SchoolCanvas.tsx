@@ -458,7 +458,7 @@ function SchoolInside({
   onHelper: (opener: Opener) => void;
 }) {
   const teachingNow = teaching(view);
-  const lectern = placed(box, lecternBox());
+  const lectern = placed(box, lecternBox(view.phase === 'away'));
   const stage = placed(box, STAGE_BOX);
   const readyText = ready === null ? null : (readyLine(ready) ?? 'nobody is ready to graduate yet');
   return (

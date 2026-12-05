@@ -159,6 +159,13 @@ describe('the School canvas: the targets', () => {
     expect(lectern.y + lectern.h).toBeLessThanOrEqual(YARD_BOTTOM);
   });
 
+  it('with no teacher the cue stands on the yard’s middle, in line with the stage, and clear of it', () => {
+    const cue = lecternBox(true);
+    expect(cue.x + cue.w / 2).toBeCloseTo((YARD_LEFT + YARD_RIGHT) / 2, 0);
+    expect(Math.abs(cue.x + cue.w / 2 - (STAGE_BOX.x + STAGE_BOX.w / 2))).toBeLessThanOrEqual(1);
+    expect(cue.y + cue.h).toBeLessThanOrEqual(STAGE_BOX.y);
+  });
+
   it('the teacher stands beside the lectern, not over it, and clear of the first student’s seat', () => {
     const lectern = lecternTopLeft();
     const teacher = teacherTopLeft();
