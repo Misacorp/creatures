@@ -5135,7 +5135,7 @@ try {
       {
         const overlaps = await page.evaluate(() => {
           const plates = [...document.querySelectorAll('.house-scene .cv-plate')]
-            .filter((p) => p.getAttribute('data-clipped') === null)
+            .filter((p) => p.getAttribute('data-out') === null)
             .map((p) => [p.textContent, p.getBoundingClientRect()]);
           const found = [];
           for (let i = 0; i < plates.length; i += 1)
@@ -5163,6 +5163,58 @@ try {
         });
         if (cut.length > 0) throw new Error(`a fixture's plate is cut off: ${cut.join(', ')}`);
       }
+      // A plate is never cut (by the scene's edge or a drawer's), and every room that shows enough of itself to hold its plate wears one.
+      const plateProblems = () =>
+        page.evaluate(() => {
+          const view = document.querySelector('.house-scene .house-view')?.getBoundingClientRect();
+          if (view === undefined) return ['no view'];
+          const stage = (
+            document.querySelector('.pc-stage') ?? document.body
+          ).getBoundingClientRect();
+          let from = Math.max(view.left, stage.left);
+          let to = Math.min(view.right, stage.right);
+          for (const d of document.querySelectorAll('.pc-stage > .pc-left'))
+            from = Math.max(from, d.getBoundingClientRect().right);
+          for (const d of document.querySelectorAll('.pc-stage > .pc-right'))
+            to = Math.min(to, d.getBoundingClientRect().left);
+          const top = Math.max(view.top, stage.top);
+          const bottom = Math.min(view.bottom, stage.bottom);
+          const shown = (el) => {
+            const cs = getComputedStyle(el);
+            return cs.visibility !== 'hidden' && cs.display !== 'none';
+          };
+          const found = [];
+          for (const p of document.querySelectorAll('.house-scene .cv-plate')) {
+            if (!shown(p)) continue;
+            const r = p.getBoundingClientRect();
+            const across =
+              r.right > from + 0.5 && r.left < to - 0.5 && r.bottom > top && r.top < bottom;
+            const whole =
+              r.left >= from - 0.5 &&
+              r.right <= to + 0.5 &&
+              r.top >= top - 1 &&
+              r.bottom <= bottom + 1;
+            if (across && !whole)
+              found.push(
+                `${p.textContent} is cut (${String(Math.round(r.left))}..${String(Math.round(r.right))} of ${String(Math.round(from))}..${String(Math.round(to))})`,
+              );
+          }
+          for (const room of document.querySelectorAll('.house-scene button.house-room')) {
+            const plate = room.querySelector('.cv-plate');
+            if (plate === null) continue;
+            const r = room.getBoundingClientRect();
+            const w = plate.getBoundingClientRect().width || 80;
+            const seenAcross = Math.min(r.right, to) - Math.max(r.left, from);
+            const seenDown = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+            if (seenAcross > w + 16 && seenDown > 40 && !shown(plate))
+              found.push(`${room.getAttribute('aria-label')} has no plate`);
+          }
+          return found;
+        });
+      {
+        const found = await plateProblems();
+        if (found.length > 0) throw new Error(`name plates: ${found.join(' | ')}`);
+      }
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -5173,8 +5225,79 @@ try {
           throw new Error('a corner button moved the house');
       }
       await shot('house-build-drawer');
-      await drawer.locator('button.side-panel-close, button.drill-back').first().click();
+      await drawer
+        .locator('button.side-panel-close:visible, button.drill-back:visible')
+        .first()
+        .click();
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
+      // A right drawer (the mailbox's, the workbench's) covers the scene's right: no plate is cut by it or by the pan's edge.
+      if (width >= 960) {
+        // The scene slides (smooth scroll) when a drawer needs the room: wait until it stops, not a fixed time.
+        const scrollSettled = () =>
+          page.evaluate(
+            () =>
+              new Promise((done) => {
+                const view = document.querySelector('.house-scene .house-view');
+                let last = -1;
+                let still = 0;
+                const tick = () => {
+                  still = view.scrollLeft === last ? still + 1 : 0;
+                  last = view.scrollLeft;
+                  if (still >= 8) done(last);
+                  else requestAnimationFrame(tick);
+                };
+                tick();
+              }),
+          );
+        for (const kind of ['mailbox', 'workbench']) {
+          const startedAt = await scrollSettled();
+          await page
+            .locator(`.house-scene button.house-fixture[data-kind="${kind}"]`)
+            .click({ force: true });
+          await waitFor(rightPanel);
+          await scrollSettled();
+          const found = await plateProblems();
+          if (found.length > 0)
+            throw new Error(`name plates with the ${kind}'s drawer open: ${found.join(' | ')}`);
+          // The scene fills the stage up to the drawer (no band of nothing beside it) and what the drawer is about is in sight.
+          const seen = await page.evaluate((k) => {
+            const view = document
+              .querySelector('.house-scene .house-view')
+              ?.getBoundingClientRect();
+            const side = document.querySelector('.pc-stage > .pc-right')?.getBoundingClientRect();
+            const thing = document
+              .querySelector(`.house-scene .house-fixture[data-kind="${k}"]`)
+              ?.getBoundingClientRect();
+            if (!view || !side || !thing) return 'missing';
+            if (view.right < side.left - 1)
+              return `a band of ${String(Math.round(side.left - view.right))} px between the scene and the drawer`;
+            if (thing.right > side.left + 1 || thing.left < view.left - 1)
+              return `the ${k} is not in sight (${String(Math.round(thing.left))}..${String(Math.round(thing.right))}, drawer from ${String(Math.round(side.left))})`;
+            return '';
+          }, kind);
+          if (seen !== '') throw new Error(`with the ${kind}'s drawer open: ${seen}`);
+          await shot(`house-${kind}-drawer`);
+          await drawer
+            .locator('button.side-panel-close:visible, button.drill-back:visible')
+            .first()
+            .click();
+          await rightPanel.first().waitFor({ state: 'detached', timeout: 10000 });
+          const backAt = await scrollSettled();
+          // The scene goes back to exactly where it was, and the room kept for the drawer is gone.
+          if (Math.abs(backAt - startedAt) > 1)
+            throw new Error(
+              `after the ${kind}'s drawer closed the scene is at ${String(backAt)}, not ${String(startedAt)}`,
+            );
+          const reach = await page.evaluate(
+            () =>
+              document
+                .querySelector('.house-scene .house-view')
+                ?.style.getPropertyValue('--reach-r') ?? '',
+          );
+          if (reach !== '0px' && reach !== '')
+            throw new Error(`the room kept for the ${kind}'s drawer is still there: ${reach}`);
+        }
+      }
       // A room fills the stage at a whole scale; its looks are the strip under it.
       await room.first().click();
       await waitFor(page.locator('.pc-host .house-focus[data-canvas]'));
@@ -5346,7 +5469,7 @@ try {
         while ((await drawer.count()) > 0) {
           await drawer
             .first()
-            .locator('button.side-panel-close, button.drill-back')
+            .locator('button.side-panel-close:visible, button.drill-back:visible')
             .first()
             .click();
           await page.waitForTimeout(150);
@@ -5433,7 +5556,7 @@ try {
         while ((await drawer.count()) > 0) {
           await drawer
             .first()
-            .locator('button.side-panel-close, button.drill-back')
+            .locator('button.side-panel-close:visible, button.drill-back:visible')
             .first()
             .click();
           await page.waitForTimeout(150);
@@ -5448,7 +5571,11 @@ try {
         throw new Error('the catalogue opened a popover or a sheet over its drawer');
       await shot('house-catalogue-card');
       while ((await drawer.count()) > 0) {
-        await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
+        await drawer
+          .first()
+          .locator('button.side-panel-close:visible, button.drill-back:visible')
+          .first()
+          .click();
         await page.waitForTimeout(150);
       }
       // One gold action per step (audit VL10): in every drawer, on every step, there is at most one gold button and it is pinned in the
@@ -5458,7 +5585,7 @@ try {
           while ((await drawer.count()) > 0) {
             await drawer
               .first()
-              .locator('button.side-panel-close, button.drill-back')
+              .locator('button.side-panel-close:visible, button.drill-back:visible')
               .first()
               .click();
             await page.waitForTimeout(150);
@@ -5823,7 +5950,11 @@ try {
   /** Closes whatever drawer (or phone page) is open. */
   const closeDrawers = async () => {
     while ((await drawer.count()) > 0) {
-      await drawer.first().locator('button.side-panel-close, button.drill-back').first().click();
+      await drawer
+        .first()
+        .locator('button.side-panel-close:visible, button.drill-back:visible')
+        .first()
+        .click();
       await page.waitForTimeout(150);
     }
   };

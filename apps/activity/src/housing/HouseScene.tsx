@@ -19,7 +19,7 @@ import { useSize } from '../valley/parts';
 import { useDragScroll } from '../ui/use-drag-scroll';
 import { keepsakeArt } from './house-art';
 import { useHousePhase } from './house-phase';
-import { nudgePlates } from './plate-nudge';
+import { bringIntoSight, nudgePlates } from './plate-nudge';
 import { paintPlacements } from './house-paint';
 import type { Lighting } from './house-light';
 import {
@@ -101,6 +101,10 @@ export interface HouseSceneProps {
   reveal?: readonly string[];
   /** Dev only (the workbench): the canvas is drawn at scale 1 whatever the size (the other pick for a phone). */
   overview?: boolean;
+  /** The thing in the scene the open drawer belongs to: the scene scrolls just far enough to show it clear of the drawers. */
+  bring?: HTMLElement | null;
+  /** The yard's fixture whose drawer is open (it may be opened from a tool button, which is not in the scene): that one is brought. */
+  bringFixture?: 'mailbox' | 'workbench' | null;
 }
 
 /**
@@ -128,6 +132,8 @@ export function HouseScene({
   focusRoom = null,
   reveal = [],
   overview = false,
+  bring = null,
+  bringFixture = null,
 }: HouseSceneProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
@@ -189,6 +195,10 @@ export function HouseScene({
       return undefined;
     }
     let frame = 0;
+    const wanted = (): HTMLElement | null =>
+      bringFixture === null
+        ? bring
+        : view.querySelector<HTMLElement>(`.house-fixture[data-kind="${bringFixture}"]`);
     const again = (): void => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -197,11 +207,27 @@ export function HouseScene({
     };
     nudgePlates(view);
     view.addEventListener('scroll', again, { passive: true });
+    view.addEventListener('scrollend', again);
+    // A drawer that opens or closes changes what the stage shows without moving the view's box: the scene scrolls to keep what the drawer
+    // belongs to clear of it (`bringIntoSight`; the drawers never pan this scene), and the plates are placed again. Watch the stage's
+    // children (the drawers), not the scene (the plates' own style would loop).
+    const stage = view.closest('.pc-stage');
+    let watch: MutationObserver | undefined;
+    if (typeof MutationObserver === 'function' && stage !== null) {
+      watch = new MutationObserver(() => {
+        bringIntoSight(view, wanted());
+        again();
+      });
+      watch.observe(stage, { childList: true });
+    }
+    bringIntoSight(view, wanted());
     return () => {
       cancelAnimationFrame(frame);
       view.removeEventListener('scroll', again);
+      view.removeEventListener('scrollend', again);
+      watch?.disconnect();
     };
-  }, [model, scale, boxWidth, boxHeight]);
+  }, [model, scale, boxWidth, boxHeight, bring, bringFixture]);
   // The scene is composed a little wider than the box (the stepped width); the stage shows the box's width of it, centred, so a
   // house that fits is not scrolled by the rounding. `shift` is the hidden strip left of the stage, in CSS px (whole scene px).
   const fullW = model.width * scale;
