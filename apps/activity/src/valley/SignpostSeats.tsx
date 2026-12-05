@@ -386,7 +386,6 @@ export function SignpostSeats({
       {pickedSeat !== undefined && (
         <RosterPicker
           title={`Who scouts from seat ${String(numberOf(pickedSeat))}?`}
-          status="A scout at another seat swaps places with this one."
           options={pickerOptions(pickedSeat)}
           placedNote="Scouting · swaps here"
           showEffects={false}

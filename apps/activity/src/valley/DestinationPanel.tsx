@@ -355,7 +355,6 @@ export function DestinationPanel({
 
   const whoStep = (
     <div class="dr-stack">
-      <p class="sp-note">A scout at another seat swaps places with this one.</p>
       <CreatureList
         options={whoOptions()}
         selection={{

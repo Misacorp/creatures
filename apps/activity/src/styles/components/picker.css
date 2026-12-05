@@ -86,3 +86,16 @@ label.pick input[type='radio'] {
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* The item picker with nothing to pick: the empty slot's picture over a line and a pointer, centred (not a thin strip). */
+.ip-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.375rem;
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+}
+
+.ip-empty p {
+  margin: 0;
+}

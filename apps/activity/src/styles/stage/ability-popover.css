@@ -46,6 +46,15 @@
   font-size: var(--fs-small);
 }
 
+/* The toggle's name and its state ("on", "off") are two lines wherever it stands (the finale strip, the popover, the Raid tab's card): never one run-on word ("Auto fireon"). */
+button.ab-auto-toggle {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.0625rem;
+}
+
 /* The Auto fire toggle is not gold like Fire: on is a green bar and the word "on", off is plain. */
 button.ab-auto-toggle.on {
   background: var(--dusk-2);

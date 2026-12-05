@@ -4,6 +4,14 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: The cave mouth stands above the map box so Enter keeps its 44 px tap
+
+ID: `2026-12-03-the-cave-mouth-stands-above-the` · Status: current
+
+**Decision.** `.cave-mouth` has `z-index: 2`, above the map box (`.cave-sheet`, `.cave-map`) that starts under it.
+
+**Reasoning.** The Enter and Closed plates are 32 px tall; on a phone `tap-44` pads them to 44 px with a `::before`. The map box was drawn over the lower 6 px of that padding, so the tap answered 36 to 40 px (the UX walker's tap-size rule). Stacking the mouth above the map restores the full box without changing the drawing.
+
 ## 2026-12-02: The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
 
 ID: `2026-12-02-the-cave-map-never-scrolls-it` · Status: current

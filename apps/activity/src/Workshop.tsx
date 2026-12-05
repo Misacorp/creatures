@@ -219,11 +219,17 @@ export function Workshop({
 
   /** The bag: its count, hint, grid, bulk bar and the item card and dismantle drawers. */
   const gearSection = (
-    <section class="ws-section" aria-labelledby="ws-gear">
+    <section
+      class="ws-section"
+      {...(forge === undefined ? { 'aria-labelledby': 'ws-gear' } : { 'aria-label': 'Your bag' })}
+    >
       <div class="ws-head">
-        <h3 id="ws-gear">
-          Gear <GlossaryTag entry="gear" look="help" />
-        </h3>
+        {/* The valley's bag is a drawer titled "Bag": no second label under it. */}
+        {forge === undefined && (
+          <h3 id="ws-gear">
+            Gear <GlossaryTag entry="gear" look="help" />
+          </h3>
+        )}
         <span class={bagFull(bag) ? 'bag-count over' : 'bag-count muted'}>Bag: {bagText(bag)}</span>
       </div>
       {hintOpen && gear.items.length > 0 && (

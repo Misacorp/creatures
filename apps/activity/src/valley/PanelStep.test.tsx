@@ -37,7 +37,7 @@ function flip(picks: string[] = []) {
 }
 
 describe('ItemStep', () => {
-  it('has one head: Back, the step name and the flip arrows in the same row, none under it', () => {
+  it('has one head: Back and the flip arrows (no title) in the same row, none under it', () => {
     page = createPage();
     const onBack = vi.fn();
     page.draw(
@@ -48,7 +48,7 @@ describe('ItemStep', () => {
     const heads = byClass(page.root, 'drill-head');
     expect(heads).toHaveLength(1);
     const head = first(heads);
-    expect(visibleText(first(byClass(head, 'drill-title')))).toBe('Item');
+    expect(byClass(head, 'drill-title')).toHaveLength(0);
     // Marked as a step's own head: only such a head takes the panel's title row's place (canvas.css).
     expect(head.getAttribute('data-step-head')).toBe('yes');
     const end = first(byClass(head, 'drill-head-end'));

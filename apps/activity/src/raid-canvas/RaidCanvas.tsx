@@ -20,6 +20,7 @@ import type { fetchReplayStateV2 } from '../fight-v2-api';
 import { creatureName } from '../game';
 import { finalePlaying, finaleRound, type FinaleFeed } from './finale-feed';
 import { useLiveFinaleV2 } from '../LiveV2';
+import { CloseButton } from '../ui/CloseButton';
 import type { FinaleWindow } from '../live';
 import { usePopoverHost } from '../PopoverHost';
 import type { RaidPhaseId, RaidView } from '../raid-api';
@@ -643,19 +644,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
             ? 'placing'
             : 'idle';
   const plates: ScenePlate[] = [
-    ...(watch === null
-      ? []
-      : [
-          {
-            id: 'close',
-            label: 'Close replay',
-            open: false,
-            onOpen: () => {
-              setWatch(null);
-              setLog(null);
-            },
-          },
-        ]),
     {
       id: 'weekend',
       label: 'Weekend',
@@ -727,6 +715,21 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   return (
     <PlaceCanvas
       label="Raid"
+      {...(watch === null
+        ? {}
+        : {
+            // The replay's own way out: the shared X at the top right of the canvas (over the scene, not a plate among the drawers').
+            overlay: (
+              <CloseButton
+                label="Close replay"
+                class="rc-close"
+                onClick={() => {
+                  setWatch(null);
+                  setLog(null);
+                }}
+              />
+            ),
+          })}
       caption={
         <div class="rc-now" data-now={now.id}>
           <NowText now={now} onNow={onNow} />

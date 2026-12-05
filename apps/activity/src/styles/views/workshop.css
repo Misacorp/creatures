@@ -25,6 +25,11 @@
   margin: 0;
 }
 
+/* The valley's bag has no heading (its drawer is titled "Bag"): the count stays at the right. */
+.ws-head > .bag-count:only-child {
+  margin-left: auto;
+}
+
 .ws-head + * {
   margin-top: 0.5rem;
 }

@@ -63,63 +63,65 @@ export function Blueprints({
       {views.length === 0 ? (
         <p class="empty muted">No blueprints yet.</p>
       ) : (
-        <ul class="stack-list">
-          {views.map((bp) => (
-            <li key={bp.baseId} class="blueprint card-item">
-              <div class="bp-row">
-                <ItemFrame rarity="common">
-                  <ItemSprite baseId={bp.baseId} scale={3} />
-                </ItemFrame>
-                <div class="bp-text">
-                  <p class="pix bp-name">{bp.name}</p>
-                  <p class="tags">
-                    <span class="slot-tag">{slotName(bp.slot)}</span>
-                    {bp.element !== null && <ElementChip element={bp.element} context="gear" />}
-                  </p>
-                  {order === undefined && bp.needsCraftingLevel > 1 && (
-                    <p class="muted">Needs Crafting level {bp.needsCraftingLevel}</p>
-                  )}
-                  <p class="bp-meta muted">
-                    {order === undefined && (
-                      <CountBadge {...nominalDurationCountItem(nominalHours() * 3_600_000)} />
+        <>
+          {order?.reason != null && <p class="muted">{order.reason}</p>}
+          <ul class="stack-list">
+            {views.map((bp) => (
+              <li key={bp.baseId} class="blueprint card-item">
+                <div class="bp-row">
+                  <ItemFrame rarity="common">
+                    <ItemSprite baseId={bp.baseId} scale={3} />
+                  </ItemFrame>
+                  <div class="bp-text">
+                    <p class="pix bp-name">{bp.name}</p>
+                    <p class="tags">
+                      <span class="slot-tag">{slotName(bp.slot)}</span>
+                      {bp.element !== null && <ElementChip element={bp.element} context="gear" />}
+                    </p>
+                    {order === undefined && bp.needsCraftingLevel > 1 && (
+                      <p class="muted">Needs Crafting level {bp.needsCraftingLevel}</p>
                     )}
-                    {bp.patchwork !== undefined && order !== undefined ? (
-                      // V-FORGE-12: no quality; what a piece takes, as icons (the shard icon is the pile held most now).
-                      <>
-                        <CostLine
-                          items={[
-                            scrapCount(bp.patchwork.scrap),
-                            shardCount(mostHeldElement(order.shards), bp.patchwork.shards),
-                          ]}
-                        />
-                      </>
-                    ) : (
-                      <span>
-                        <GlossaryTag entry="blueprint-quality">Quality</GlossaryTag>{' '}
-                        {marksText(bp.marks)}
-                      </span>
-                    )}
-                  </p>
+                    <p class="bp-meta muted">
+                      {order === undefined && (
+                        <CountBadge {...nominalDurationCountItem(nominalHours() * 3_600_000)} />
+                      )}
+                      {bp.patchwork !== undefined && order !== undefined ? (
+                        // V-FORGE-12: no quality; what a piece takes, as icons (the shard icon is the pile held most now).
+                        <>
+                          <CostLine
+                            items={[
+                              scrapCount(bp.patchwork.scrap),
+                              shardCount(mostHeldElement(order.shards), bp.patchwork.shards),
+                            ]}
+                          />
+                        </>
+                      ) : (
+                        <span>
+                          <GlossaryTag entry="blueprint-quality">Quality</GlossaryTag>{' '}
+                          {marksText(bp.marks)}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="bp-act"
+                    disabled={order?.reason != null}
+                    {...(order?.reason == null ? {} : { title: order.reason })}
+                    onClick={(event) => {
+                      if (order === undefined)
+                        setOpen({ baseId: bp.baseId, opener: event.currentTarget });
+                      else order.onOrder(bp.baseId, event.currentTarget);
+                    }}
+                  >
+                    {order === undefined ? 'Craft' : 'Order'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  class="bp-act"
-                  disabled={order?.reason != null}
-                  {...(order?.reason == null ? {} : { title: order.reason })}
-                  onClick={(event) => {
-                    if (order === undefined)
-                      setOpen({ baseId: bp.baseId, opener: event.currentTarget });
-                    else order.onOrder(bp.baseId, event.currentTarget);
-                  }}
-                >
-                  {order === undefined ? 'Craft' : 'Order'}
-                </button>
-              </div>
-              {order === undefined && <CostList cost={bp.cost} have={gear.parts} />}
-              {order?.reason != null && <p class="muted">{order.reason}</p>}
-            </li>
-          ))}
-        </ul>
+                {order === undefined && <CostList cost={bp.cost} have={gear.parts} />}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {job !== null && open !== null && (
         <JobDrawer
