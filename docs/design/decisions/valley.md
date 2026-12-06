@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: Valley UX audit rule findings, re-checked on current code
+
+ID: `2026-12-06-valley-ux-audit-rule-findings-re` · Status: current
+
+**Decision.** The UX walker (main 4bbcd55b audit) was re-run on session code f39dc496 for the 18 valley rule findings; 6 small ones were fixed, the rest are left, with what each would take. Fixed: a phone's first panel step has title and X, no Back (`closeOnly`) for the Fair's Prize Stall, Rules, The show, Last show, Medals and Standings, the Bonfire's creature and resting list, and the Paddock gate (VL12); a cost on any `ActionButton` is the normal dark count badge, not a gold coin on gold (VL14); the Bonfire creature drawer drops the "Resting at the fire" line the scene already shows, and the Signpost helper list drops the sentence its rows repeat (VL13); the Signpost place drawer no longer repeats its name as a second heading and says "closed" once, not twice (VW10); the sealed crate's tap is at least 44 px (VW03, the one tap-size fail left at 360). Largely or wholly fixed since the audit (by #162 to #164 and the combat pass): VL02, VW01 partly, VW04 mostly, VW06, VW08 on the Forge, VW09's plate words ("Project board" everywhere, the level on every creature plate). Left, each a re-layout or a shared rule: the stage floating in a void on the live show (VL03), the drawer pan of the Bonfire, School, House, Paddock and Market scenes (VL06, VW05), the School's targets packed in one strip (VL08), the Signpost map's crop on a phone and its pin to the left on a wide window (VW01, VW02), the Forge's phone arrangement (VW03), a date on the School's empty plate (VL11, needs the server to say when a teacher comes), the second right drawer for the fire and the buy-a-seat step (VW08), prose-to-badge rewrites of drawers (VL13, VW10 rest) and pictures in place of text rows (VW11).
+
+**Reasoning.** The audit ran before three PRs changed the same screens, so each finding was checked by eye on current code before any change; a fix was taken only where it is a rule or a shared part already (`closeOnly`, the count badge, `DrillHead`'s empty title, `CanvasTarget`'s box) and a guard fits (`panel-heads-guard.test.ts`, `action-button-cost.test.ts`, Signpost and Commons board tests, the Bonfire test). Nothing was redrawn and the drawer-pan rule is untouched. The walker's totals on the six re-walked screens went from 56 failing checks to 54 with none new.
+
 ## 2026-12-06: The Forge's collect moment: pieces home since the last look, client only (coordinator's pick, Misa delegated 2026-12-06)
 
 ID: `2026-12-06-the-forge-s-collect-moment-pieces` · Status: current
