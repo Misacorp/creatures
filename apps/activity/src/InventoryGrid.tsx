@@ -3,8 +3,6 @@ import { creatureName } from './game';
 import type { GearItem } from './gear-types';
 import { gearName, itemLabel, slotName, sortItems } from './gear-view';
 import { cssVars } from './css-vars';
-import { EQUIP_BEAT, type EquipBeatLook } from './creature-page/taste';
-import { useGearSeen } from './gear-seen';
 import { ItemTile } from './ItemTile';
 import type { MultiSelect } from './ui/multi-select';
 import type { SelectHint } from './ui/select-hint';
@@ -41,7 +39,6 @@ export function InventoryGrid({
   selection,
   inOrder = false,
   columns,
-  equipBeat = EQUIP_BEAT,
 }: {
   items: readonly GearItem[];
   creatures: readonly Creature[];
@@ -54,10 +51,7 @@ export function InventoryGrid({
   inOrder?: boolean;
   /** A fixed number of tiles in a row (the tiles share the width); else as many as fit at a comfortable size. */
   columns?: number;
-  /** Taste CG08 (`EQUIP_BEAT`): `B` marks a found piece "New" until it has been opened once (kept in this browser only). */
-  equipBeat?: EquipBeatLook;
 }) {
-  const seen = useGearSeen(equipBeat === 'B');
   const ordered = inOrder ? [...items] : sortItems(items);
   const nameOf = (id: string): string => {
     const item = ordered.find((i) => i.id === id);
@@ -66,10 +60,7 @@ export function InventoryGrid({
   const grid = useSelectGrid({
     order: ordered.map((i) => i.id),
     selection,
-    onOpen: (id) => {
-      seen.open(id);
-      onOpen(id);
-    },
+    onOpen,
     label: 'Gear in your bag',
     nameOf,
   });
@@ -83,11 +74,9 @@ export function InventoryGrid({
       >
         {ordered.map((item, index) => {
           const wearer = creatures.find((c) => c.id === item.equippedOn);
-          const fresh = seen.isNew(item);
           const label = [
             itemLabel(item),
             slotName(item.slot),
-            fresh ? 'new' : null,
             wearer === undefined ? null : `worn by ${creatureName(wearer)}`,
           ]
             .filter((part) => part !== null)
@@ -99,7 +88,6 @@ export function InventoryGrid({
               label={label}
               selected={item.id === openId}
               wearer={wearer?.species ?? null}
-              fresh={fresh}
               choice={{
                 chosen: selection.has(item.id),
                 holding: grid.holding === item.id,

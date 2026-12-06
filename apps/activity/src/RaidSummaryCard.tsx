@@ -9,18 +9,7 @@
  * with sample data. `RaidSummary` fetches them for the game.
  */
 import type { ComponentChildren } from 'preact';
-import { BossIconList } from './BossIcons';
-import { hpLeftText } from './after-action';
-import { compactPair } from './number-format';
-import {
-  grouped,
-  heroHeadline,
-  heroLine,
-  pickHighlights,
-  summaryTitle,
-  yourPlace,
-  type SummaryInput,
-} from './raid-summary-view';
+import { heroLine, pickHighlights, summaryTitle, type SummaryInput } from './raid-summary-view';
 import {
   HighlightCards,
   MoreNumbers,
@@ -32,10 +21,8 @@ import {
   SummaryActions,
 } from './RaidSummaryParts';
 import { bossSprite } from './sprites/creature-sprites';
-import { Sprite } from './sprites/Sprite';
 import { OutcomeBadge, RevealShell } from './ui/RevealShell';
-import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
-import { SegmentBar } from './ui/SegmentBar';
+import { ResultCard } from './ui/ResultCard';
 import { Tag } from './ui/Tag';
 
 /**
@@ -98,46 +85,6 @@ export function SummaryFrame({
   );
 }
 
-/** The boss and how the stage ended: its picture, a headline, the HP bar, your place, and its moves. */
-function Hero({ input }: { input: SummaryInput }) {
-  const { stats, boss } = input;
-  const sprite = boss === null ? undefined : bossSprite(boss.id);
-  const place = yourPlace(stats);
-  return (
-    <div class="rs-hero">
-      {sprite !== undefined && (
-        <div class="rs-hero-art" aria-hidden="true">
-          <Sprite sprite={sprite} scale={4} />
-        </div>
-      )}
-      <p class={stats.outcome === 'cleared' ? 'rs-hero-title' : 'rs-hero-title held'}>
-        {heroHeadline(input)}
-      </p>
-      <p class="rs-hero-line prose">{heroLine(stats)}</p>
-      <SegmentBar
-        size="boss"
-        current={stats.boss.hpEnd}
-        max={stats.boss.hpMax}
-        label={hpLeftText(stats.boss)}
-        text={stats.boss.hpEnd === 0 ? 'Down' : compactPair(stats.boss.hpEnd, stats.boss.hpMax)}
-      />
-      {place !== null && (
-        <p class="rs-yours">
-          <Tag kind="chip">{`Place ${String(place.row.rank)} / ${String(place.of)}`}</Tag>
-          <Tag kind="chip">{`${grouped(place.row.damage)} damage`}</Tag>
-          <Tag kind="chip">{`${grouped(place.row.score)} score`}</Tag>
-        </p>
-      )}
-      {boss !== null && boss.turnOrder !== null && (
-        <BossIconList
-          boss={{ id: boss.id, turnOrder: boss.turnOrder, gimmicks: boss.gimmicks }}
-          compact
-        />
-      )}
-    </div>
-  );
-}
-
 /** The raid summary, drawn from the numbers in `input`. */
 export function RaidSummaryCard({
   input,
@@ -147,10 +94,7 @@ export function RaidSummaryCard({
   onDismiss,
   busy = false,
   detailsOpen = false,
-  layout = RESULT_LAYOUT,
 }: {
-  /** `RESULT_LAYOUT`: A, the card as it was; B, the shared `ResultCard`. */
-  layout?: ResultLayout;
   input: SummaryInput;
   mode: SummaryMode;
   /** The title's id (the card is named by it); one per card on the page. */
@@ -164,73 +108,40 @@ export function RaidSummaryCard({
   detailsOpen?: boolean;
 }) {
   const { stats, rewards } = input;
-  if (layout === 'B') {
-    const sprite = input.boss === null ? undefined : bossSprite(input.boss.id);
-    return (
-      <SummaryFrame
-        mode={mode}
-        id={id}
-        title={summaryTitle(stats)}
-        titleShown={false}
-        footer={<SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} />}
-      >
-        <ResultCard
-          hero={{ name: input.boss?.name ?? 'The boss', sprite, fell: stats.outcome === 'cleared' }}
-          outcome={
-            <>
-              <OutcomeBadge cleared={stats.outcome === 'cleared'} />{' '}
-              <CloseTag close={stats.close} />
-            </>
-          }
-          line={heroLine(stats)}
-          rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
-          fold={{
-            title: 'Scoreboard',
-            meta: String(stats.players.length),
-            children: (
-              <>
-                <ScoreboardHead />
-                <ScoreTable stats={stats} total />
-                <SectionHead>Highlights</SectionHead>
-                <HighlightCards
-                  items={pickHighlights(stats, 3, ['hardest-hitter', 'star-creature', 'backbone'])}
-                />
-                <MoreNumbers stats={stats} open={detailsOpen} />
-              </>
-            ),
-          }}
-        />
-      </SummaryFrame>
-    );
-  }
+  const sprite = input.boss === null ? undefined : bossSprite(input.boss.id);
   return (
     <SummaryFrame
       mode={mode}
       id={id}
       title={summaryTitle(stats)}
-      badge={
-        <>
-          <OutcomeBadge cleared={stats.outcome === 'cleared'} /> <CloseTag close={stats.close} />
-        </>
-      }
+      titleShown={false}
       footer={<SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} />}
     >
-      <div class="rs">
-        <Hero input={input} />
-
-        <ScoreboardHead />
-        <ScoreTable stats={stats} total />
-
-        <SectionHead>Highlights</SectionHead>
-        <HighlightCards
-          items={pickHighlights(stats, 3, ['hardest-hitter', 'star-creature', 'backbone'])}
-        />
-
-        <SectionHead>Your rewards</SectionHead>
-        <Rewards rewards={rewards} />
-
-        <MoreNumbers stats={stats} open={detailsOpen} />
-      </div>
+      <ResultCard
+        hero={{ name: input.boss?.name ?? 'The boss', sprite, fell: stats.outcome === 'cleared' }}
+        outcome={
+          <>
+            <OutcomeBadge cleared={stats.outcome === 'cleared'} /> <CloseTag close={stats.close} />
+          </>
+        }
+        line={heroLine(stats)}
+        rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
+        fold={{
+          title: 'Scoreboard',
+          meta: String(stats.players.length),
+          children: (
+            <>
+              <ScoreboardHead />
+              <ScoreTable stats={stats} total />
+              <SectionHead>Highlights</SectionHead>
+              <HighlightCards
+                items={pickHighlights(stats, 3, ['hardest-hitter', 'star-creature', 'backbone'])}
+              />
+              <MoreNumbers stats={stats} open={detailsOpen} />
+            </>
+          ),
+        }}
+      />
     </SummaryFrame>
   );
 }

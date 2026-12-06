@@ -26,24 +26,23 @@ function draw(mode: 'reveal' | 'result'): string {
 }
 
 describe("a stage's summary says how it went once", () => {
-  it('opened from its row (result): the row has the stage, the share and Cleared, so the card repeats none of them', () => {
+  it('opened from its row (result): the title is for assistive technology only and the outcome shows once', () => {
     const text = draw('result');
     expect(text).not.toContain('of the boss');
-    // The title stays for assistive technology only, with no badge.
+    // The title stays for assistive technology only.
     const title = find(
       page?.root as FakeElement,
       (e) => e.localName === 'h4' && (e.getAttribute('class') ?? '').includes('visually-hidden'),
     );
     expect(title).toHaveLength(1);
-    expect(text).not.toMatch(/Cleared|Not cleared/);
+    expect(text.match(/Cleared|Not cleared/g)).toHaveLength(1);
     // What only the card has stays: the scoreboard.
     expect(text).toContain('Scoreboard');
   });
 
-  it('standing alone (the finale reveal): the title, the badge and the headline stay', () => {
+  it('standing alone (the finale reveal): the outcome shows once, with the line on how it went', () => {
     const text = draw('reveal');
-    expect(text).toMatch(/Stage 1 result/);
-    expect(text).toMatch(/Cleared|Not cleared/);
+    expect(text.match(/Cleared|Not cleared/g)).toHaveLength(1);
     expect(text).toMatch(/of the boss's HP came off this stage|fell in round/);
   });
 });

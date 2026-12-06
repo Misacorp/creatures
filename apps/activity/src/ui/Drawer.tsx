@@ -204,7 +204,7 @@ function DrawerSheet({
         <div class="drawer-top">
           <button
             type="button"
-            class="drawer-handle"
+            class="drawer-handle tap-44"
             ref={handle}
             tabIndex={-1}
             aria-hidden="true"

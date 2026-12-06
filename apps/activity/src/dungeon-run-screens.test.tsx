@@ -43,6 +43,7 @@ import {
   byName,
   byRole,
   createPage,
+  openFold,
   FakeElement,
   find,
   visibleText,
@@ -638,6 +639,7 @@ describe('the results of a path run', () => {
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     return page.root;
   }
 
@@ -658,6 +660,7 @@ describe('the results of a path run', () => {
         />
       </PopoverHost>,
     );
+    openFold(page, 'Route');
     return page.root;
   }
 
@@ -732,9 +735,9 @@ describe('the results of a path run', () => {
     expect(text).not.toContain('Your creatures crit 5 points more often.');
   });
 
-  it('does not repeat the title in a badge, and says nothing about an empty pack beyond the rewards note', () => {
+  it('says the outcome in one badge, and nothing about an empty pack beyond the line', () => {
     const root = results(sampleSummary('cleared'));
-    expect(byClass(root, 'badge')).toHaveLength(0);
+    expect(byClass(root, 'badge')).toHaveLength(1);
     const empty = results(
       sampleSummary('defeat', {
         pack: {
@@ -1002,7 +1005,7 @@ describe('the results of a path run', () => {
     expect(lost[0]?.getAttribute('aria-label')).toMatch(/^Fierce Flicker Swarm/);
   });
 
-  it('says no rewards kindly, with a small sad picture and a hint', () => {
+  it('draws no reward box for a run that paid nothing', () => {
     const none = {
       bait: 0,
       essence: 0,
@@ -1015,11 +1018,8 @@ describe('the results of a path run', () => {
     const base = sampleSummary('defeat');
     const root = results({ ...base, rewards: { ...base.rewards, ...none } });
     const text = visibleText(root);
-    expect(text).toContain('No rewards this time.');
-    expect(text).toContain('Beat at least one room next time.');
+    expect(byClass(root, 'result-rewards')).toHaveLength(0);
     expect(text).not.toContain('Nothing this time');
-    expect(byClass(root, 'no-rewards')).toHaveLength(1);
-    expect(byClass(root, 'no-rewards-art')[0]?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('says when the day resets and in how long, without naming the timezone', () => {
@@ -1115,7 +1115,7 @@ describe('the results of a path run', () => {
     expect(visibleText(root)).toContain('You cleared all 4 rooms and went from depth 3 to 4.');
     expect(visibleText(root)).not.toContain('Pack');
     expect(byName(root, 'button', 'Map')).toHaveLength(0);
-    expect(byClass(root, 'badge')).toHaveLength(0);
+    expect(byClass(root, 'badge')).toHaveLength(1);
     expect(byClass(root, 'path')).toHaveLength(0);
   });
 });
@@ -1687,6 +1687,7 @@ describe('the Blue Chasm', () => {
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     return page.root;
   };
 
@@ -1770,6 +1771,7 @@ describe('the Cursed Idol curse on the run', () => {
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     const chip = byClass(root, 'run-curse')[0] as FakeElement;
     expect(chip.getAttribute('aria-label')).toBe(
       `Curse, ${SAMPLE_CURSE.name}: ${SAMPLE_CURSE.description}`,
@@ -1849,6 +1851,7 @@ describe('the Hungry Door', () => {
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     page?.click(button(root, /Rooms/));
     const text = visibleText(root);
     expect(text).toContain('Hungry Door');

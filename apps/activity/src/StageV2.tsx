@@ -168,9 +168,7 @@ interface StageV2Props {
   bareOthers?: boolean;
   /** The boss's picture scale; absent: the boss's own (4). The raid canvas gives the scale its placing scene draws, so the two match. */
   bossScale?: number;
-  /** Steps the seats are drawn bigger (`RaidBoard`'s `grow`; the raid canvas's and the Cave's `FIGHT_SCALE`). Absent: none. */
-  grow?: number;
-  /** Draws each seat's element as an icon (`SEAT_CUES` B); absent: no. */
+  /** Draws each seat's element as an icon (the raid's scene); absent: no. */
   elementIcon?: boolean;
 }
 
@@ -202,7 +200,6 @@ export function StageV2({
   canvas = false,
   bareOthers = false,
   bossScale,
-  grow,
   elementIcon,
 }: StageV2Props) {
   const popovers = usePopoverHost();
@@ -582,7 +579,6 @@ export function StageV2({
         stripRef={stripRef}
         rows={boardRows}
         v2
-        {...(grow === undefined ? {} : { grow })}
         {...(elementIcon === true ? { elementIcon } : {})}
         {...(single
           ? { single: { label: 'Your team, left to right' }, size: 'large' as const }

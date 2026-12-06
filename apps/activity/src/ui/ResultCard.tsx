@@ -3,15 +3,6 @@ import type { SpriteDef } from '../sprites/sprite-data';
 import { Sprite } from '../sprites/Sprite';
 import { Accordion } from './Accordion';
 
-/**
- * How a result reads (RC08, a taste call that is Misa's, audit 2026-12-01). `A`: as it was, three looks (a raid stage's four boxes, the
- * finale's scoreboard-first summary, the Cave's gold card with stamps). `B`: one layout for all three (`ResultCard`): the outcome and the
- * boss (or the room) on top, then the rewards as the shared reward tiles (no zero rewards, items as item tiles), then the scoreboard or the
- * route behind one fold, in no frame of its own. One switch for the three places (`RaidSummaryV2`, `RaidSummaryCard`, `DungeonResults`).
- */
-export type ResultLayout = 'A' | 'B';
-export const RESULT_LAYOUT = 'A' as ResultLayout;
-
 /** What the card is about: the boss of the stage, or the foe of the room the run ended in. */
 export interface ResultHero {
   name: string;

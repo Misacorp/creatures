@@ -46,7 +46,6 @@ export function ItemTile({
   blocked = false,
   inUse = false,
   wearer = null,
-  fresh = false,
   choice,
   buttonProps,
   focusRef,
@@ -64,8 +63,6 @@ export function ItemTile({
   inUse?: boolean;
   /** The species of another creature that wears it: its small picture at the top right. Decoration: say who in `label`. */
   wearer?: string | null;
-  /** A found piece not opened yet (taste CG08 B): the "New" mark at the top right. Say it in `label` too. */
-  fresh?: boolean;
   /** The bag's multi-select; absent for a plain grid. */
   choice?: TileChoice | undefined;
   /** Extra attributes of the tile button (pointer, key and focus handlers, `tabIndex`). */
@@ -120,11 +117,6 @@ export function ItemTile({
         )}
         {wearer !== null && (
           <CreatureFigure creature={{ species: wearer }} scale={2} class="item-tile-wearer" />
-        )}
-        {fresh && !inUse && wearer === null && (
-          <span class="item-tile-new pix" aria-hidden="true">
-            New
-          </span>
         )}
         <ItemCorners level={item.itemLevel} baseId={item.baseId} />
       </button>

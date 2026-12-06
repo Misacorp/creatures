@@ -1,5 +1,5 @@
 /*
-  One result (`ui/ResultCard.tsx`, `RESULT_LAYOUT` B): the boss or the room with the outcome, the rewards, then one fold. No frames of its
+  One result (`ui/ResultCard.tsx`): the boss or the room with the outcome, the rewards, then one fold. No frames of its
   own: the card it sits in is the only frame, and the fold's body is plain content.
 */
 .result-card {

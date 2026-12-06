@@ -10,16 +10,10 @@ import { grouped, type SummaryRewards } from './raid-summary-view';
 import { paidAnything, Rewards, SectionHead, SummaryActions } from './RaidSummaryParts';
 import { SummaryFrame, type SummaryMode } from './RaidSummaryCard';
 import { phaseName } from './raid-text';
-import { compactPair } from './number-format';
-import { stageTicks } from './BossCardV2';
 import { bossSprite } from './sprites/creature-sprites';
-import { Sprite } from './sprites/Sprite';
-import { Accordion } from './ui/Accordion';
-import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
+import { ResultCard } from './ui/ResultCard';
 import { DataTable, type DataRow } from './ui/DataTable';
 import { OutcomeBadge } from './ui/RevealShell';
-import { SegmentBar } from './ui/SegmentBar';
-import { Tag } from './ui/Tag';
 import type { RaidPhaseId } from './raid-api';
 import { CreatureFigure } from './ui/CreatureFigure';
 
@@ -65,7 +59,7 @@ export function heroLineV2(stats: Pick<StatsV2, 'kill' | 'boss' | 'rounds'>): st
   return `${String(removed)}% of the boss's HP came off this stage.`;
 }
 
-/** The creatures of a stage and the fight's own numbers, as tables (the fold's body in `RESULT_LAYOUT` B, the two accordions' in A). */
+/** The creatures of a stage and the fight's own numbers, as tables (the fold's body). */
 const creatureTableV2 = (stats: StatsV2) => (
   <DataTable
     tabular
@@ -112,10 +106,7 @@ export function RaidSummaryCardV2({
   onReplay,
   onDismiss,
   busy = false,
-  layout = RESULT_LAYOUT,
 }: {
-  /** `RESULT_LAYOUT`: A, the card as it was; B, the shared `ResultCard`. */
-  layout?: ResultLayout;
   stats: StatsV2;
   rewards: SummaryRewards;
   mode: SummaryMode;
@@ -129,106 +120,40 @@ export function RaidSummaryCardV2({
 }) {
   const { boss } = stats;
   const sprite = bossSprite(boss.id);
-  if (layout === 'B') {
-    return (
-      <SummaryFrame
-        mode={mode}
-        id={id}
-        title={stageTitle(stats)}
-        titleShown={false}
-        footer={
-          <SummaryActions
-            onReplay={onReplay}
-            onDismiss={onDismiss}
-            busy={busy}
-            watchLabel="Watch"
-          />
-        }
-      >
-        <ResultCard
-          hero={{ name: boss.name, sprite, fell: stats.kill }}
-          outcome={<OutcomeBadge cleared={stats.cleared} />}
-          line={heroLineV2(stats)}
-          rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
-          fold={{
-            title: 'Scoreboard',
-            meta: String(stats.players.length),
-            children: (
-              <>
-                <DataTable
-                  rows={scoreRowsV2(stats)}
-                  tabular
-                  headings={{ label: 'Player', value: 'Damage', extra: 'Out' }}
-                  label="Scoreboard"
-                />
-                <SectionHead>Creatures</SectionHead>
-                {creatureTableV2(stats)}
-                <SectionHead>The fight</SectionHead>
-                {fightTableV2(stats)}
-              </>
-            ),
-          }}
-        />
-      </SummaryFrame>
-    );
-  }
   return (
     <SummaryFrame
       mode={mode}
       id={id}
       title={stageTitle(stats)}
-      badge={<OutcomeBadge cleared={stats.cleared} />}
-      // A stage's card opens under its row, which says the stage, its share of the boss's HP and whether it was cleared: said once.
-      titleShown={mode === 'reveal'}
+      titleShown={false}
       footer={
         <SummaryActions onReplay={onReplay} onDismiss={onDismiss} busy={busy} watchLabel="Watch" />
       }
     >
-      <div class="rs">
-        <div class="rs-hero">
-          {sprite !== undefined && (
-            <div class="rs-hero-art" aria-hidden="true">
-              <Sprite sprite={sprite} scale={4} />
-            </div>
-          )}
-          <p class={stats.kill ? 'rs-hero-title' : 'rs-hero-title held'}>{boss.name}</p>
-          {mode === 'reveal' && <p class="rs-hero-line prose">{heroLineV2(stats)}</p>}
-          <SegmentBar
-            size="boss"
-            current={boss.hpEnd}
-            max={boss.hpMax}
-            ticks={stageTicks()}
-            label={`${boss.name} HP left: ${String(boss.hpEnd)} / ${String(boss.hpMax)}`}
-            text={boss.hpEnd === 0 ? 'Down' : compactPair(boss.hpEnd, boss.hpMax)}
-          />
-          <p class="rs-yours">
-            <Tag kind="chip">{`${grouped(stats.reactions.total)} reactions`}</Tag>
-            <Tag kind="chip">{`${grouped(stats.knockouts)} knocked out`}</Tag>
-          </p>
-        </div>
-
-        <SectionHead>Scoreboard</SectionHead>
-        <DataTable
-          rows={scoreRowsV2(stats)}
-          tabular
-          headings={{ label: 'Player', value: 'Damage', extra: 'Out' }}
-          label="Scoreboard"
-        />
-
-        <SectionHead>Your rewards</SectionHead>
-        <Rewards rewards={rewards} />
-
-        <Accordion title="More numbers" variant="compact">
-          <div class="rs-more">
-            <Accordion title="Creatures" meta={String(stats.creatures.length)} variant="compact">
+      <ResultCard
+        hero={{ name: boss.name, sprite, fell: stats.kill }}
+        outcome={<OutcomeBadge cleared={stats.cleared} />}
+        line={heroLineV2(stats)}
+        rewards={paidAnything(rewards) ? <Rewards rewards={rewards} big noZero /> : null}
+        fold={{
+          title: 'Scoreboard',
+          meta: String(stats.players.length),
+          children: (
+            <>
+              <DataTable
+                rows={scoreRowsV2(stats)}
+                tabular
+                headings={{ label: 'Player', value: 'Damage', extra: 'Out' }}
+                label="Scoreboard"
+              />
+              <SectionHead>Creatures</SectionHead>
               {creatureTableV2(stats)}
-            </Accordion>
-            <Accordion title="The fight" variant="compact">
+              <SectionHead>The fight</SectionHead>
               {fightTableV2(stats)}
-            </Accordion>
-          </div>
-        </Accordion>
-      </div>
+            </>
+          ),
+        }}
+      />
     </SummaryFrame>
   );
 }
