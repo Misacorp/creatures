@@ -146,7 +146,7 @@ export interface SlotStripProps {
   cues?: ReadonlyMap<number, SlotCue>;
   /** The mouse is over a slot, or a slot has the keyboard focus (null: neither). */
   onHoverSlot?: (slot: number | null) => void;
-  /** Each seat's element as a small icon beside its role (`SEAT_CUES` B, `slot-cue.ts`); absent: not drawn (the element is the seat's ring). */
+  /** Each seat's element as a small icon beside its role (the raid's scene); absent: not drawn (the element is the seat's ring). */
   elementIcon?: boolean;
   onTap: SlotTap;
 }

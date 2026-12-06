@@ -31,16 +31,6 @@ import {
 } from '@creatures/engine';
 import type { PartnerCue, PartnerPaint } from '../reaction-partners';
 
-/**
- * How many cues a raid seat wears (RC13, a taste call that is Misa's, audit 2026-12-01). `A`, as it was: a thick outline in the
- * creature's element colour, a corner badge in the owner's colour, and a ring, fill or hatch each for selected, partner, held and hit.
- * `B`: the element is only a small icon beside the role icon, an outline only on your own creatures (one neutral one), and one mark each
- * for selected (the gold ring), partner (v1's reaction ring with the others dimmed, Misa's 2026-11-27 rule, unchanged) and hit (the red
- * ring), none with a fill. The owner's initial stays, in a neutral badge. One switch for the raid's scene (`.rc-scene[data-cues]`).
- */
-export type SeatCues = 'A' | 'B';
-export const SEAT_CUES = 'A' as SeatCues;
-
 /** What a reaction cue says about a tile. */
 export interface ReactionCue {
   /** The reaction's content id. */

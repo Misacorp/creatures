@@ -31,7 +31,6 @@ import type { TrayInput } from '../valley/tray-state';
 import { kitsOf } from '../reaction-partner-kits';
 import { useReactionPartners } from '../use-reaction-partners';
 import { useDungeonSetup } from '../use-dungeon-setup';
-import { FIGHT_SCALE, type FightScale } from '../raid-canvas/fit';
 import { CavePlayback } from './CavePlayback';
 import { CaveScene, type CaveMouth, type SceneCreature } from './CaveScene';
 import { shownRun, type CaveView } from './hold';
@@ -45,7 +44,7 @@ import {
   type SetupModel,
 } from './panels';
 import { sceneCreatureOf, sceneMapOf } from './scene-model';
-import { CAVE_TRAY_FOLD, TRAY_GIVE, useTrayOpen, type TrayFold } from './tray-fold';
+import { TRAY_GIVE, useTrayOpen } from './tray-fold';
 import {
   MOUTH_SEAT,
   TRAY_SEAT,
@@ -86,12 +85,8 @@ export interface CaveCanvasProps {
   onSeeLast: () => void;
   configure?: TeamConfigure | undefined;
   trayInput: TrayInput;
-  /** The tray before a run folds to a handle where the map does not fit (`tray-fold.ts`); default the taste switch. */
-  trayFold?: TrayFold | undefined;
   /** Starts with these drawers open (the workbench shows each). */
   start?: { right?: RightPanel; left?: LeftPanel; closed?: true; touch?: string } | undefined;
-  /** How big the fight is drawn (RC04, `raid-canvas/fit.ts`); default the switch `FIGHT_SCALE`. */
-  fightScale?: FightScale | undefined;
 }
 
 /** The mark of a tray creature: the tray's own check when it is on the team, else none. */
@@ -104,7 +99,6 @@ function trayMark(c: Creature, onTeam: boolean): TrayMark {
 
 export function CaveCanvas(props: CaveCanvasProps) {
   const { today, view, creatures, busy } = props;
-  const fightScale = props.fightScale ?? FIGHT_SCALE;
   const setupState = useDungeonSetup({
     today,
     creatures,
@@ -145,10 +139,8 @@ export function CaveCanvas(props: CaveCanvasProps) {
   const [announcement, announce] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [playing, setPlaying] = useState<PlayingRoom | null>(null);
-  // The tray under the scene: folded to a handle where the map needs the room (taste switch `b`), opened over the scene by a tap.
-  const variant = props.trayFold ?? CAVE_TRAY_FOLD;
-  const [needFold, setNeedFold] = useState(false);
-  const folded = variant === 'b' && needFold;
+  // The tray under the scene: folded to a handle where the map needs the room (`tray-fold.ts`), opened over the scene by a tap.
+  const [folded, setFolded] = useState(false);
 
   // What stands open by itself follows the screen: a choice the run waits on, the result, the reason of a blocked day.
   const key = autoKey(auto);
@@ -425,7 +417,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onFightDone}
         onRoom={setPlaying}
         onLog={setLog}
-        fightScale={fightScale}
       />
     ) : view.kind === 'playback' ? (
       <CavePlayback
@@ -434,7 +425,6 @@ export function CaveCanvas(props: CaveCanvasProps) {
         onDone={props.onPlaybackDone}
         onRoom={setPlaying}
         onLog={setLog}
-        fightScale={fightScale}
       />
     ) : undefined;
 
@@ -515,12 +505,9 @@ export function CaveCanvas(props: CaveCanvasProps) {
             mouth={mouth}
             partner={partner}
             stage={stage}
-            fightScale={fightScale}
             hint={hint ?? (right === null ? props.error : null)}
             trayFold={
-              hasTray && variant === 'b'
-                ? { variant, give: folded ? TRAY_GIVE : 0, onNeed: setNeedFold }
-                : undefined
+              hasTray ? { give: folded ? TRAY_GIVE : 0, onNeed: setFolded } : undefined
             }
           />
         }

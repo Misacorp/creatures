@@ -25,7 +25,7 @@ import {
   type CavePlanInput,
 } from './map-layout';
 import { ROOM_SHARE, mapSize } from './map-size';
-import { CAVE_TRAY_FOLD, HANDLE_H, TRAY_GIVE, TRAY_H, needsFold } from './tray-fold';
+import { HANDLE_H, TRAY_GIVE, TRAY_H, needsFold } from './tray-fold';
 
 const deep = undercroftState('entrance');
 const level = deep.undercroft?.maps[0] as DungeonMapView;
@@ -156,22 +156,17 @@ describe('orientation', () => {
   });
 });
 
-describe('the tray fold taste switch', () => {
+describe('the tray fold', () => {
   const phone = plan(field(360, 640));
 
-  it('is off by default (a: the tray as it is)', () => {
-    expect(CAVE_TRAY_FOLD).toBe('a');
-    expect(needsFold('a', phone)).toBe(false);
+  it('folds the tray on a short portrait phone whose map does not fit', () => {
+    expect(needsFold(phone)).toBe(true);
   });
 
-  it('b folds the tray on a short portrait phone whose map does not fit', () => {
-    expect(needsFold('b', phone)).toBe(true);
-  });
-
-  it('b leaves the tray alone where the map fits, in a landscape window and before the scene is measured', () => {
-    expect(needsFold('b', plan(field(412, 915)))).toBe(false);
-    expect(needsFold('b', plan(field(800, 480)))).toBe(false);
-    expect(needsFold('b', plan({ width: 0, height: 0 }))).toBe(false);
+  it('leaves the tray alone where the map fits, in a landscape window and before the scene is measured', () => {
+    expect(needsFold(plan(field(412, 915)))).toBe(false);
+    expect(needsFold(plan(field(800, 480)))).toBe(false);
+    expect(needsFold(plan({ width: 0, height: 0 }))).toBe(false);
   });
 
   it('what folding gives back is the open tray less its handle, and gives the map more room', () => {
@@ -236,7 +231,7 @@ describe('the trimmed map: the plates of rooms beyond the next choice are droppe
     expect(MIN_NODE * (sized.size / laid.width)).toBeGreaterThanOrEqual(44);
   });
 
-  it('before a run it fits only with the tray folded (switch b): 67 px short with the tray open, none with the handle', () => {
+  it('before a run it fits only with the tray folded (the fold): 67 px short with the tray open, none with the handle', () => {
     const open = plan(field(360, 640));
     expect(caveFits('trimmed', open)).toBe(false);
     const folded = plan({ width: open.field.width, height: open.field.height + TRAY_GIVE });

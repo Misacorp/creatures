@@ -62,16 +62,16 @@
 
 /* A stage state's seat has the creature's HP line too (`.slot-carried`): a little taller, so the Knack's two lines and the HP line both fit (`fit.ts`, `CARRIED_HP_H`, still gives way first). */
 .rc-scene:has(.slot-carried) .raid-board.v2:not(.single) {
-  --tile-h: calc(7.625rem + var(--grow, 0) * 1rem);
+  --tile-h: 7.625rem;
 }
 
 /* The desktop's seats (3x sprites) are a line taller still: the Knack's two lines fit under the level with room to spare. */
 .rc-scene .raid-board.large.v2:not(.single) {
-  --tile-h: calc(8.25rem + var(--grow, 0) * 1rem);
+  --tile-h: 8.25rem;
 }
 
 .rc-scene:has(.slot-carried) .raid-board.large.v2:not(.single) {
-  --tile-h: calc(9.125rem + var(--grow, 0) * 1rem);
+  --tile-h: 9.125rem;
 }
 
 /* The seats are too short for the Knack's name under the picture (`fit.ts`, `showsKnack`): it is not drawn, rather than cut in half (a Silenced mark is state, not a name: it stays). */
@@ -551,64 +551,25 @@
 }
 
 /*
-  RC04 B and C (`FIGHT_SCALE`, `raid-canvas/fit.ts`): the boss and the seats are drawn in bigger whole-pixel steps while the room lasts (the
-  sizes come from `--grow`, set on the board), and what the steps leave is shared above and below the fight, so it stands in the middle.
-*/
-.rc-scene[data-fill] > .rc-boss {
-  margin-top: auto;
-}
-
-.rc-scene[data-fill] > .rc-board {
-  margin-bottom: auto;
-}
-
-.rc-scene[data-fill] > .rc-stage {
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-}
-
-/*
-  RC04 C: a floor under the Arena, the Cave's floor tile (the art library's `valley-cave-canvas`) turned to the Arena's blue-violet and kept
-  dark, so the creatures and the boss stand out. A layer of its own, so only the floor is recoloured (a filter on the scene would
-  recolour the seats too).
-*/
-.rc-scene[data-fill='C']::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: var(--cave-floor, none);
-  background-size: calc(32px * var(--cave-s, 2)) calc(32px * var(--cave-s, 2));
-  image-rendering: pixelated;
-  filter: hue-rotate(-35deg) brightness(1.3) saturate(1.2);
-  pointer-events: none;
-}
-
-.rc-scene[data-fill='C'] {
-  isolation: isolate;
-}
-
-/*
-  RC13 B (`SEAT_CUES`, `ui/slot-cue.ts`): fewer cues on a seat. The element is a small icon beside the role icon, not the outline; only
+  The raid scene's seats wear few cues (RC13). The element is a small icon beside the role icon, not the outline; only
   your own seats have an outline (the bone one); the owner's initial is a neutral badge; selected, hit and the partner ring (which stays
   as `partner.css` and `slot-cue.css` have it: the ring and the dimmed rest) are one mark each and none adds a fill.
 */
-.rc-scene[data-cues='B'] .party-slot:not(.empty) {
+.rc-scene.raid-scene .party-slot:not(.empty) {
   --el: var(--line);
 }
 
-.rc-scene[data-cues='B'] .party-slot.mine {
+.rc-scene.raid-scene .party-slot.mine {
   --el: var(--bone);
   background: var(--dusk);
 }
 
-.rc-scene[data-cues='B'] .party-slot.selected,
-.rc-scene[data-cues='B'] .party-slot.fight-hit {
+.rc-scene.raid-scene .party-slot.selected,
+.rc-scene.raid-scene .party-slot.fight-hit {
   background-color: var(--dusk);
 }
 
-.rc-scene[data-cues='B'] .party-slot .slot-owner {
+.rc-scene.raid-scene .party-slot .slot-owner {
   background: var(--line);
   color: var(--bone);
 }
@@ -624,11 +585,6 @@
 
 .board-row .party-slot .slot-element canvas.sprite {
   margin: 0;
-}
-
-/* The stage keeps its own height, so what does not fit overflows the box where `fit.ts` measures it (it would otherwise shrink and clip). */
-.rc-scene[data-fill] > .rc-stage > * {
-  flex: none;
 }
 
 /* The replay's own X, at the canvas's top right (the shared `CloseButton`: its look is `close-button.css`, this only places it). */
