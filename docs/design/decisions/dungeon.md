@@ -4,6 +4,14 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: The Cave tray folds to a handle where the map does not fit; the switch is gone
+
+ID: `2026-12-06-the-cave-tray-folds-to-a` · Status: current · Amends: `2026-12-02-the-cave-map-never-scrolls-it`
+
+**Decision.** Coordinator's pick; Misa delegated the open taste choices on 2026-12-06. Kept: variant `b` of `CAVE_TRAY_FOLD`: before a run, on a portrait window where no layout fits with the tray open, the tray folds to a handle ("Your creatures") and the height it frees goes to the map; a tap or a drag on the handle opens it over the foot of the scene. Removed: the switch, its `TrayFold` type, the `trayFold` prop of `CaveCanvas` and the variant argument of `needsFold` (variant `a`, the tray always open, is gone).
+
+**Reasoning.** A phone should see the whole Cave map without dragging it, which is what the fold is for; `needsFold` is the one rule that decides it and it is tested.
+
 ## 2026-12-03: The cave mouth stands above the map box so Enter keeps its 44 px tap
 
 ID: `2026-12-03-the-cave-mouth-stands-above-the` · Status: current
@@ -14,7 +22,7 @@ ID: `2026-12-03-the-cave-mouth-stands-above-the` · Status: current
 
 ## 2026-12-02: The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
 
-ID: `2026-12-02-the-cave-map-never-scrolls-it` · Status: current
+ID: `2026-12-02-the-cave-map-never-scrolls-it` · Status: current, amended by `2026-12-06-the-cave-tray-folds-to-a`
 
 **Decision.**
 

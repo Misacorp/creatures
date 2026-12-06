@@ -4,13 +4,13 @@ Raid schedule, parties and joining, bosses and the raid curve, the live finale, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
-## 2026-12-02: Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
+## 2026-12-06: The fight keeps its phone size; the grow-to-fill switch is gone
 
-ID: `2026-12-02-taste-rc04-the-fight-grows-to` · Status: current
+ID: `2026-12-06-the-fight-keeps-its-phone-size` · Status: current · Supersedes: `2026-12-02-taste-rc04-the-fight-grows-to`
 
-**Decision.** `FIGHT_SCALE` (`raid-canvas/fit.ts`), default `A` (as it is today, nothing changes for players until Misa picks). `B`: the boss and the seats of a fight grow in whole-pixel steps while the window has the room (`useGrow` and `growStep`: the boss gains one sprite scale per step and the seats one for every second step (16 px of sprite and box), up to eight steps), the fit (`fitTiles`, `chooseLayout`) stays the judge of what fits, and the fight stands in the middle of the scene. It covers the raid's placing board, a stage playing and the finale, and the Cave's fight (`StageV2`, `RaidBoard` `grow`). It is measured when the scene's size changes, never when a drawer opens. `C`: B and a floor under the Arena, the Cave's floor tile from the art library (`valley-cave-canvas`) turned to a brighter blue-violet with a CSS filter on a layer of its own under an isolated scene; no new art was drawn, a drawn Arena floor would need the art studio. The Cave already has its floor, so there C is B. Reachable in the workbench: RaidCanvas controls `fightScale` and presets "Taste RC04", CaveCanvas control `fightScale`. The choice is Misa's.
+**Decision.** Coordinator's pick; Misa delegated the open taste choices on 2026-12-06. Kept: `FIGHT_SCALE` A, the boss and the seats at their phone size however much room the window leaves, for the raid and the Cave. Removed: B (the fight grows in whole-pixel steps while the room lasts, centred), C (B plus the Cave's floor tile under the Arena), `useGrow`, `growStep`, `stageFits`, `seatGrow`, `grownBossScale`, the `grow` prop of `RaidBoard`, `StageV2` and `ScenePlayer`, the `fightScale` config and props, the `--grow` terms in the seat sizes, `data-fill` and its CSS, and the scene fit's `data-squeezed` mark (only the growth read it).
 
-**Reasoning.** A window much bigger than the phone layout left the boss at about 90 px in a 79 to 87% empty dark window (audit RC04). Whole steps keep the pixels square; measuring the fit instead of guessing a size keeps the rules of the scene (it never rescales for a drawer). Each branch sits behind one constant and `data-fill` rules, so the losing one is deleted in one edit.
+**Reasoning.** The sizes the scenes have today are the ones players know and the fit is tuned for; growing the fight added a measuring loop on every resize for a look nobody asked to keep. The A pick renders exactly as before.
 
 ## 2026-12-02: The finale reveal is a moment on the Arena, and the Log is in player words
 
@@ -997,6 +997,14 @@ ID: `2026-10-10-no-raid-sign-up-parties-of` · Status: current, amended by `2026
 <!-- Superseded entries below: kept for history, no longer in force. -->
 
 # Superseded
+
+## 2026-12-02: Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
+
+ID: `2026-12-02-taste-rc04-the-fight-grows-to` · Status: superseded by `2026-12-06-the-fight-keeps-its-phone-size`
+
+**Decision.** `FIGHT_SCALE` (`raid-canvas/fit.ts`), default `A` (as it is today, nothing changes for players until Misa picks). `B`: the boss and the seats of a fight grow in whole-pixel steps while the window has the room (`useGrow` and `growStep`: the boss gains one sprite scale per step and the seats one for every second step (16 px of sprite and box), up to eight steps), the fit (`fitTiles`, `chooseLayout`) stays the judge of what fits, and the fight stands in the middle of the scene. It covers the raid's placing board, a stage playing and the finale, and the Cave's fight (`StageV2`, `RaidBoard` `grow`). It is measured when the scene's size changes, never when a drawer opens. `C`: B and a floor under the Arena, the Cave's floor tile from the art library (`valley-cave-canvas`) turned to a brighter blue-violet with a CSS filter on a layer of its own under an isolated scene; no new art was drawn, a drawn Arena floor would need the art studio. The Cave already has its floor, so there C is B. Reachable in the workbench: RaidCanvas controls `fightScale` and presets "Taste RC04", CaveCanvas control `fightScale`. The choice is Misa's.
+
+**Reasoning.** A window much bigger than the phone layout left the boss at about 90 px in a 79 to 87% empty dark window (audit RC04). Whole steps keep the pixels square; measuring the fit instead of guessing a size keeps the rules of the scene (it never rescales for a drawer). Each branch sits behind one constant and `data-fill` rules, so the losing one is deleted in one edit.
 
 ## 2026-10-18: Auto tiles are soft and muted (issue #29)
 

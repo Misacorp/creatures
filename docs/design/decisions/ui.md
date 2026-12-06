@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: The creature page, slot, equip, seat and result taste picks are settled; the switches are gone
+
+ID: `2026-12-06-the-creature-page-slot-equip-seat` · Status: current · Supersedes: `2026-12-03-cg08-equip-beat-and-new-mark`, `2026-12-03-cg03-slot-shape-is-a-taste`, `2026-12-03-cg02-creature-page-layout-is-a`, `2026-12-02-taste-rc08-one-shared-result-layout`, `2026-12-02-taste-rc13-fewer-cues-on-a`
+
+**Decision.** Coordinator's pick; Misa delegated the open taste choices on 2026-12-06. Kept: the creature page as it is (CG02 `PAGE_LAYOUT` A: one column in a framed page), the Knack as a card, gear as rows and talents as chips (CG03 `SLOT_SHAPE` A), putting gear on with no beat and no "New" mark (CG08 `EQUIP_BEAT` A), the raid seat with the element as a small icon, an outline only on your own seats and one mark each for selected, partner and hit, the partner dim and ring unchanged (RC13 `SEAT_CUES` B), and one `ResultCard` for the raid stage, the finale and the Cave: outcome, reward tiles, then the scoreboard or route behind one fold (RC08 `RESULT_LAYOUT` B). Removed with the switches: the hero page head (`CreatureHero`), the page's loadout strip use of `CreatureLoadout` (its Knack tile too), the folded Stats, Valley Games and About of layout B, the slot tiles (`ui/SlotTile`, `creature-page/slot-tiles`) and their workbench entry, the equip beat (`EquipBeat`, `equip-beat.ts`), the bag's "New" mark (`ItemTile`'s `fresh`) and its browser-only store (`gear-seen.ts`, key `lc.gear-seen.v1`: nothing reads or writes it now), the three old result cards (the scoreboard-first raid card, the gold dungeon card, their `Hero`, `heroHeadline`, `hpLeftText`, the boss icons' `compact` size) and the `rs-hero` styles. The raid scene is marked `raid-scene` and its seat look hangs on that class, not on a switch attribute; `elementIcon` is always on for its board and stage.
+
+**Reasoning.** One look per place is simpler to keep consistent and to test, and the picks follow the taste calls already shown to Misa. The A picks render exactly as before; the B picks render exactly as their workbench presets did. Content and layout changes are not held back by what players already stored: the "New" mark's browser key is left unread rather than migrated.
+
 ## 2026-12-03: Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
 
 ID: `2026-12-03-combat-audit-leftovers-one-anvil-line` · Status: current
@@ -28,30 +36,6 @@ ID: `2026-12-03-a-panel-s-close-only-flag` · Status: current
 
 **Reasoning.** The old name said "wizard" for something about Back, which `ui/Wizard` is not. The picked and in-use rule (2026-12-02) left `selected` drawing a ring plus a check, which read as both. The House's ring and its box were private copies of what other places will need. The House box measures the same at 390x844 (704 px) and 1366x768 (520 px) before and after.
 
-## 2026-12-03: CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
-
-ID: `2026-12-03-cg08-equip-beat-and-new-mark` · Status: current
-
-**Decision.** `EQUIP_BEAT` in `creature-page/taste.ts` is `A` (today) or `B`. B ends putting a piece on with a short beat (the tile drops into a well, the changed stats tick up, end state at once with reduced motion, a tap skips it, it is a line in the page and never blocks a tap) and marks a found piece "New" in the bag until it is opened once. The default is A and the choice is Misa's.
-
-**Reasoning.** The "new" state is client-only (localStorage `creatures:gear-seen`: the first look and the opened ids), so it never reaches the server or affects anything authoritative; the bag had no seen state before. The beat shows on the creature page (the bag's "Equip on" list has no creature view to show it in).
-
-## 2026-12-03: CG03 slot shape is a taste switch: SLOT_SHAPE, default A
-
-ID: `2026-12-03-cg03-slot-shape-is-a-taste` · Status: current
-
-**Decision.** `SLOT_SHAPE` in `creature-page/taste.ts` is `A` (today) or `B`. B draws the Knack, gear and talents as one tile with an icon (`ui/SlotTile`): dashed plus when empty, padlock and level when locked, the description in the shared popover on a tap with a Change button. The default is A and the choice is Misa's.
-
-**Reasoning.** The audit found three looks for one idea. The popover is the existing `openCustom` pattern, so no new overlay was built; an empty tile goes straight to its picker.
-
-## 2026-12-03: CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
-
-ID: `2026-12-03-cg02-creature-page-layout-is-a` · Status: current
-
-**Decision.** `PAGE_LAYOUT` in `creature-page/taste.ts` is `A` (today) or `B`. B leads with a large `CreatureFigure` in whole-pixel scale, the name once, the Creatures card's loadout part (`CreatureLoadout`, now shared, plus a Knack tile) as one strip, no outer frame, and Stats, Valley Games and About behind `ui/Accordion`. It applies to the page and the drawer step. The default is A and the choice is Misa's.
-
-**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once. With CG02 B and CG03 B together the loadout strip repeats the Knack, Gear and Talents tiles right under it; Misa can pick one or both.
-
 ## 2026-12-03: House drawers: WizardFooter footers, the valley's creature drawer and sleeper
 
 ID: `2026-12-03-house-drawers-wizardfooter-footers-the-valley` · Status: current · Amends: `2026-12-03-one-house-the-canvas-everywhere-one`
@@ -75,22 +59,6 @@ ID: `2026-12-03-one-house-the-canvas-everywhere-one` · Status: current, amended
 **Decision.** Amends the House canvas decisions (2026-11-17, 2026-12-01). (1) There is one House: the canvas, in the valley and in the Collection group's tab alike. `HousePlace` takes a configuration (`book`, `keepsakes`, `overview`), never a description of its surroundings; `HouseScene`, `RoomFocus` and `VisitHouse` have no `canvas` prop. The older page (scene with chips, five rows, drill-in pages, side panel, postcard above the cutaway) and its chips, rows, tests and workbench entry are deleted. In the tab the stylesheet gives the section a box as high as the window leaves (`house-canvas.css`). (2) The left and right drawers are the valley's `usePlaceDrawers` (`right`: a spot's or a look's choices, the mailbox, the workbench; `left`: Build, Looks, Catalogue with its tile card, Visit, Books). (3) One gold action per step, pinned in the drawer's footer with `ActionButton`: Build's part "Pay in", a recipe "Make", the mailbox "Collect all", a spot "Place here" / "Move here" / "Make", a look "Use it" or "Make"; "Empty the spot" is the quiet `ActionButton`; a step with nothing to do (nothing to pay in, a recipe that cannot be made, the look in use) shows no button and says why in its body. A panel hands its body and footer to a `Frame` (`housing/PanelFrame`) that the host chooses (a plain `PanelBody`, or a `StepBody` step with Back).
 
 **Reasoning.** Misa: "the API should accept a configuration, not a description of its surroundings." Two layouts meant every House change was made, tested and looked at twice, and the old one was only reachable in local dev. The valley's drawers already follow audit VL10 (one gold action per step, pinned); the House drew its own inline buttons and a disabled gold button for "nothing to do". The frame keeps the panels data in, callbacks out, and keeps the panel that knows its state (the Workbench's chosen recipe, the spot picker's chosen tile) the one that decides its footer.
-
-## 2026-12-02: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
-
-ID: `2026-12-02-taste-rc08-one-shared-result-layout` · Status: current
-
-**Decision.** `RESULT_LAYOUT` (`ui/ResultCard.tsx`), default `A` (today's three looks). `B`: one component, `ResultCard`, used by the raid stage and finale cards (`RaidSummaryCardV2`, `RaidSummaryCard`) and the Cave's result (`DungeonResultBody`): the boss (or the room's foe) with its name and the outcome once, one line, then the rewards as the shared tiles (`Rewards` with `big` and `noZero`, `CountBadge size="big"`, `LootList scale`, no zero, none when nothing was won), then the scoreboard or the route behind one `ui/Accordion` with no frame inside it. Reachable in the workbench: RaidSummaryCard, StageV2 (results) and DungeonResults controls, presets "Taste RC08". The choice is Misa's.
-
-**Reasoning.** The audit (RC08) found each result drawn a different way, with the reward the least visible part. One layout means one reward look to learn, and the reveal's tiles from the finale are reused rather than redrawn.
-
-## 2026-12-02: Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
-
-ID: `2026-12-02-taste-rc13-fewer-cues-on-a` · Status: current
-
-**Decision.** `SEAT_CUES` (`ui/slot-cue.ts`), default `A` (as it is today). `B`: a raid seat shows its element only as a small icon beside the role icon (`SlotButton`'s `elementIcon`), has an outline only when it is yours (one bone one), its owner's initial sits in a neutral badge, and selected (the gold ring), hit (the red ring) and boss-target are one mark each with no fill added. Misa's 2026-11-27 rule for reaction partners is untouched: the partner seat keeps v1's reaction ring in the mark's colour and everything else is dimmed. Reachable in the workbench: RaidCanvas control `seatCues` and presets "Taste RC13". The choice is Misa's.
-
-**Reasoning.** Fifteen frames in four colours made the board busy, and a blue outline (Tide) read like a blue badge (player 1). B drops one colour channel (the element moves to an icon, the owner to a neutral initial) and keeps the others, so the rings that remain mean one thing each. Trade-off for Misa: an element is no longer visible from across the board in colour, and other players' creatures lose their colour identity (their initial remains).
 
 ## 2026-12-02: One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
 
@@ -1163,3 +1131,47 @@ ID: `2026-10-11-m6-visual-foundation-choices` · Status: current
   - Tap-to-place and keyboard placement remain.
   - No optimistic UI; the server stays authoritative.
 - **Element icons:** each element always shows its icon (droplet, flame, leaf, bolt) next to its colour, so element colours are not confused with status colours **[Misa]**.
+
+<!-- Superseded entries below: kept for history, no longer in force. -->
+
+# Superseded
+
+## 2026-12-03: CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
+
+ID: `2026-12-03-cg08-equip-beat-and-new-mark` · Status: superseded by `2026-12-06-the-creature-page-slot-equip-seat`
+
+**Decision.** `EQUIP_BEAT` in `creature-page/taste.ts` is `A` (today) or `B`. B ends putting a piece on with a short beat (the tile drops into a well, the changed stats tick up, end state at once with reduced motion, a tap skips it, it is a line in the page and never blocks a tap) and marks a found piece "New" in the bag until it is opened once. The default is A and the choice is Misa's.
+
+**Reasoning.** The "new" state is client-only (localStorage `creatures:gear-seen`: the first look and the opened ids), so it never reaches the server or affects anything authoritative; the bag had no seen state before. The beat shows on the creature page (the bag's "Equip on" list has no creature view to show it in).
+
+## 2026-12-03: CG03 slot shape is a taste switch: SLOT_SHAPE, default A
+
+ID: `2026-12-03-cg03-slot-shape-is-a-taste` · Status: superseded by `2026-12-06-the-creature-page-slot-equip-seat`
+
+**Decision.** `SLOT_SHAPE` in `creature-page/taste.ts` is `A` (today) or `B`. B draws the Knack, gear and talents as one tile with an icon (`ui/SlotTile`): dashed plus when empty, padlock and level when locked, the description in the shared popover on a tap with a Change button. The default is A and the choice is Misa's.
+
+**Reasoning.** The audit found three looks for one idea. The popover is the existing `openCustom` pattern, so no new overlay was built; an empty tile goes straight to its picker.
+
+## 2026-12-03: CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
+
+ID: `2026-12-03-cg02-creature-page-layout-is-a` · Status: superseded by `2026-12-06-the-creature-page-slot-equip-seat`
+
+**Decision.** `PAGE_LAYOUT` in `creature-page/taste.ts` is `A` (today) or `B`. B leads with a large `CreatureFigure` in whole-pixel scale, the name once, the Creatures card's loadout part (`CreatureLoadout`, now shared, plus a Knack tile) as one strip, no outer frame, and Stats, Valley Games and About behind `ui/Accordion`. It applies to the page and the drawer step. The default is A and the choice is Misa's.
+
+**Reasoning.** The Knack, Gear and Talents blocks stay under the strip for editing; the strip is the glance. The species name moves into About so the name is said once. With CG02 B and CG03 B together the loadout strip repeats the Knack, Gear and Talents tiles right under it; Misa can pick one or both.
+
+## 2026-12-02: Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
+
+ID: `2026-12-02-taste-rc08-one-shared-result-layout` · Status: superseded by `2026-12-06-the-creature-page-slot-equip-seat`
+
+**Decision.** `RESULT_LAYOUT` (`ui/ResultCard.tsx`), default `A` (today's three looks). `B`: one component, `ResultCard`, used by the raid stage and finale cards (`RaidSummaryCardV2`, `RaidSummaryCard`) and the Cave's result (`DungeonResultBody`): the boss (or the room's foe) with its name and the outcome once, one line, then the rewards as the shared tiles (`Rewards` with `big` and `noZero`, `CountBadge size="big"`, `LootList scale`, no zero, none when nothing was won), then the scoreboard or the route behind one `ui/Accordion` with no frame inside it. Reachable in the workbench: RaidSummaryCard, StageV2 (results) and DungeonResults controls, presets "Taste RC08". The choice is Misa's.
+
+**Reasoning.** The audit (RC08) found each result drawn a different way, with the reward the least visible part. One layout means one reward look to learn, and the reveal's tiles from the finale are reused rather than redrawn.
+
+## 2026-12-02: Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
+
+ID: `2026-12-02-taste-rc13-fewer-cues-on-a` · Status: superseded by `2026-12-06-the-creature-page-slot-equip-seat`
+
+**Decision.** `SEAT_CUES` (`ui/slot-cue.ts`), default `A` (as it is today). `B`: a raid seat shows its element only as a small icon beside the role icon (`SlotButton`'s `elementIcon`), has an outline only when it is yours (one bone one), its owner's initial sits in a neutral badge, and selected (the gold ring), hit (the red ring) and boss-target are one mark each with no fill added. Misa's 2026-11-27 rule for reaction partners is untouched: the partner seat keeps v1's reaction ring in the mark's colour and everything else is dimmed. Reachable in the workbench: RaidCanvas control `seatCues` and presets "Taste RC13". The choice is Misa's.
+
+**Reasoning.** Fifteen frames in four colours made the board busy, and a blue outline (Tide) read like a blue badge (player 1). B drops one colour channel (the element moves to an icon, the owner to a neutral initial) and keeps the others, so the rings that remain mean one thing each. Trade-off for Misa: an element is no longer visible from across the board in colour, and other players' creatures lose their colour identity (their initial remains).
