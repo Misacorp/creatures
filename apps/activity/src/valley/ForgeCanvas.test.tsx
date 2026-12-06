@@ -636,7 +636,7 @@ describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
     expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
     expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 100 });
     // The fresh bag arrives with a newer piece: one reveal of one piece.
-    calls.home = { items: fresh, viewerId: 'u1', loadedAt: opened + 5 };
+    calls.home = { items: fresh, viewerId: 'u1', loadedAt: Date.now() + 60_000 };
     draw(plain, 500, calls, p);
     expect(byClass(p.root, 'cr-reveal')).toHaveLength(1);
     expect(byClass(p.root, 'cr-count')[0]?.textContent.trim()).toBe('1 / 1');
@@ -644,7 +644,11 @@ describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
     // A later bag with yet another piece does not replay it (the Forge is open: it is looked at).
     p.click(byName(p.root, 'button', /^(Next|Show everything)$/)[0] as FakeElement);
     p.click(byName(p.root, 'button', 'Done')[0] as FakeElement);
-    calls.home = { items: [...fresh, made('c', 200)], viewerId: 'u1', loadedAt: opened + 9 };
+    calls.home = {
+      items: [...fresh, made('c', 200)],
+      viewerId: 'u1',
+      loadedAt: Date.now() + 60_000,
+    };
     draw(plain, 500, calls, p);
     expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
     expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 200 });
@@ -677,7 +681,7 @@ describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
     calls.home = {
       items: [made('a', 90), made('b', 150), fromCrate],
       viewerId: 'u1',
-      loadedAt: opened + 5,
+      loadedAt: Date.now() + 60_000,
     };
     draw(visit, 500, calls, p);
     expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 100 });

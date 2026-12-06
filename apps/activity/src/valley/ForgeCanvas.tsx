@@ -254,7 +254,8 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
     setRun({ best, count, answer: null });
     const rattle = reduced ? 0 : RATTLE.length * RATTLE_LOOPS * RATTLE_STEP_MS;
     void Promise.all([
-      actions.openCrate(),
+      // A call that throws is a crate that did not open (the first look waits on the answer, so it must come).
+      actions.openCrate().catch(() => null),
       new Promise<void>((done) => setTimeout(done, rattle)),
     ]).then(([answer]) => {
       // What the player sees in the crate's reveal is seen, wherever the Forge is later opened.
