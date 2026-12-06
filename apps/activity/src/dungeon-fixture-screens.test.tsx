@@ -35,6 +35,7 @@ import {
   byName,
   byRole,
   createPage,
+  openFold,
   FakeElement,
   visibleText,
   type Page,
@@ -488,6 +489,7 @@ describe('the end of a run, with the real answers', () => {
     expect(byClass(root, 'dungeon-playback')).toHaveLength(1);
     expect(finished).not.toHaveBeenCalled();
     await playOut(root);
+    openFold(page, 'Route');
     const text = visibleText(root);
     const summary = answer.summary;
     expect(text).toContain('Cleared!');
@@ -553,7 +555,8 @@ describe('the end of a run, with the real answers', () => {
     const text = visibleText(root);
     expect(text).toContain('Defeated');
     expect(text).toMatch(/You were defeated in room 1 \/ 7 with an empty pack\./);
-    expect(text).toContain('No rewards this time.');
+    // A run that paid nothing draws no reward box at all.
+    expect(byClass(root, 'result-rewards')).toHaveLength(0);
     expect(finished).toHaveBeenCalledTimes(1);
   });
 });
@@ -615,6 +618,7 @@ describe('the route and what happened in each room, with the real answers', () =
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     const { root } = page;
     // The map opens first; the Rooms view is one tap away.
     expect(byClass(root, 'room-strip')).toHaveLength(0);
@@ -681,6 +685,7 @@ describe('the route and what happened in each room, with the real answers', () =
         onRetry={noop}
       />,
     );
+    openFold(page, 'Route');
     page.click(button(page.root, /^Fight: /));
     const text = visibleText(dialogOf(page.root));
     expect(text).toContain('Defeat');
@@ -827,6 +832,7 @@ describe('the Undercroft, with the real answers', () => {
     // The banner names the level and its floors, and the keeper as the keeper.
     expect(visibleText(root)).toContain('Undercroft 1 · Room 4 / 4');
     await playOut(root);
+    openFold(page, 'Route');
     const text = visibleText(root);
     expect(text).toContain('Cleared!');
     expect(text).toContain(

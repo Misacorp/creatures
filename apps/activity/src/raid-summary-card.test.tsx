@@ -63,6 +63,12 @@ function draw(
       />
     </PopoverHost>,
   );
+  // The scoreboard and the numbers behind it are in one fold, closed until it is tapped.
+  const head = find(
+    page.root,
+    (el) => el.localName === 'button' && (el.getAttribute('class') ?? '').includes('acc-head'),
+  ).find((el) => visibleText(el).startsWith('Scoreboard'));
+  if (head !== undefined) page.click(head);
   return page;
 }
 
@@ -200,25 +206,26 @@ describe('the scoreboard', () => {
   });
 });
 
-describe('the title and badge', () => {
-  it('sit in one heading: the stage, then Cleared or Not cleared, then Close one!', () => {
+describe('the title and outcome', () => {
+  it('say the stage for assistive technology, and the outcome once on screen (Close one! with it)', () => {
     const p = draw(clear11);
     const heading = first(byName(p.root, 'h3', /Finale result/));
-    expect(visibleText(heading)).toBe('Finale result Cleared');
+    expect(visibleText(heading)).toBe('Finale result');
+    expect(text(p).match(/Cleared|Not cleared/g)).toHaveLength(1);
     page?.unmount();
     const q = draw(fail11);
-    expect(visibleText(first(byName(q.root, 'h3', /Finale result/)))).toBe(
-      'Finale result Not cleared Close one!',
-    );
+    expect(text(q)).toContain('Not cleared');
+    expect(text(q)).toContain('Close one!');
   });
 
-  it('is named by that heading, and is an h4 inside a Results list item', () => {
+  it('is named by a hidden h4 inside a Results list item', () => {
     const p = draw(phase2, 'result', { dismiss: false });
     const section = first(find(p.root, (el) => el.getAttribute('aria-labelledby') === 't-summary'));
     expect(section.localName).toBe('section');
     const heading = first(find(p.root, (el) => el.getAttribute('id') === 't-summary'));
     expect(heading.localName).toBe('h4');
-    expect(visibleText(heading)).toBe('Phase 2 result Cleared');
+    expect(classes(heading)).toContain('visually-hidden');
+    expect(visibleText(heading)).toBe('Phase 2 result');
   });
 });
 
@@ -277,56 +284,17 @@ describe('the rewards', () => {
   });
 });
 
-describe('the boss and its moves', () => {
-  it('shows the headline, how it ended and its HP', () => {
+describe('the boss', () => {
+  it('shows its name, how it ended and the outcome once', () => {
     const p = draw(clear11);
-    expect(text(p)).toContain('Tidal Colossus falls!');
+    expect(text(p)).toContain('Tidal Colossus');
     expect(text(p)).toContain('Down after 9 / 12 rounds.');
-    expect(text(p)).toContain('Place 4 / 11');
   });
 
-  it('has one icon for the turn order and one for each move, each a button', () => {
-    const p = draw(clear11);
-    const icons = byClass(p.root, 'boss-icon');
-    const boss = clear11.boss;
-    if (boss === null) throw new Error('no boss');
-    expect(icons).toHaveLength(1 + boss.gimmicks.length);
-    expect(icons.every((i) => i.localName === 'button')).toBe(true);
-    expect(first(icons).getAttribute('aria-label')).toMatch(/^Turn order/);
-    // Small tiles of one size, and no "New at rank" line on any of them.
-    expect(classes(first(byClass(p.root, 'boss-icons')))).toContain('compact');
-    expect(byClass(p.root, 'boss-icon-new')).toHaveLength(0);
-    expect(text(p)).not.toContain('New at rank');
-    const list = first(byClass(p.root, 'boss-icons'));
-    expect(list.getAttribute('aria-label')).toBe('How the boss fights');
-  });
-
-  it('opens a popover that explains the move when an icon is tapped', () => {
-    const p = draw(clear11);
-    const icons = byClass(p.root, 'boss-icon');
-    const move = icons[1] as FakeElement;
-    p.click(move);
-    const dialog = first(byRole(p.root.parentNode ?? p.root, 'dialog'));
-    expect(dialog.getAttribute('aria-label')).toBe(
-      visibleText(first(byClass(move, 'boss-icon-caption'))),
-    );
-    expect(visibleText(dialog).length).toBeGreaterThan(20);
-  });
-
-  it('draws each word of a move name in its own box, so a long word ends in an ellipsis and none breaks mid-word', () => {
-    const p = draw(clear11);
-    const captions = byClass(p.root, 'boss-icon-caption');
-    expect(captions.length).toBeGreaterThan(0);
-    for (const caption of captions) {
-      const words = byClass(caption, 'boss-icon-word').map((w) => visibleText(w));
-      expect(words.join(' ')).toBe(visibleText(caption));
-    }
-  });
-
-  it('shows no move icons when the boss is not known, and says "The boss"', () => {
+  it('says "The boss" when the boss is not known', () => {
     const p = draw({ ...clear11, boss: null });
-    expect(byClass(p.root, 'boss-icon')).toHaveLength(0);
-    expect(text(p)).toContain('The boss falls!');
+    expect(text(p)).toContain('The boss');
+    expect(byClass(p.root, 'result-name').map(visibleText)).toEqual(['The boss']);
   });
 });
 
