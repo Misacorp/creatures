@@ -2928,8 +2928,8 @@ try {
       };
       // The first look: nothing is new, only remembered (an earlier scenario may have left a mark: start clean).
       await page.evaluate(() => {
-        for (const k of Object.keys(localStorage))
-          if (k.startsWith('lc.forge-home')) localStorage.removeItem(k);
+        for (const k of Object.keys(window.localStorage))
+          if (k.startsWith('lc.forge-home')) window.localStorage.removeItem(k);
       });
       await page.reload();
       await page.evaluate(() => document.fonts.ready);
