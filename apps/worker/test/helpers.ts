@@ -3,8 +3,11 @@ import { expect } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
 import { GAMES_TABLES } from '../src/games-migration';
+import { HOUSING_TABLES, housingMigration } from '../src/housing-migration';
 import { MIGRATIONS } from '../src/migrations';
 import { valleyForgeCrowdMigration } from '../src/valley-forge-crowd-migration';
+import { valleyCrateMigration } from '../src/valley-crate-migration';
+import { raidStagePayMigration } from '../src/raid-pay-migration';
 import { valleyTrialsMigration } from '../src/valley-trials-migration';
 import { GuildCore, type GuildCoreOptions } from '../src/guild-core';
 import { DiscordError, type DiscordApi, type GuildApi } from '../src/discord';
@@ -318,6 +321,17 @@ export function undoGamesIndexMigration(sql: SqlStorage): void {
   sql.exec('DELETE FROM schema_version WHERE version = 42');
 }
 
+/**
+ * Puts a database back to before the housing migration (the last one): its tables go.
+ */
+export function undoHousingMigration(sql: SqlStorage): void {
+  for (const table of HOUSING_TABLES) sql.exec(`DROP TABLE IF EXISTS ${table}`);
+  sql.exec(
+    'DELETE FROM schema_version WHERE version = ?',
+    MIGRATIONS.indexOf(housingMigration) + 1,
+  );
+}
+
 /** Puts a database back to before migration 65 (the School's teacher): its tables and the seat's home column go. */
 export function undoValleySchoolMigration(sql: SqlStorage): void {
   sql.exec('DROP TABLE IF EXISTS school_students');
@@ -329,8 +343,35 @@ export function undoValleySchoolMigration(sql: SqlStorage): void {
   sql.exec('DELETE FROM schema_version WHERE version = 65');
 }
 
-/** Puts a database back to before the workshop background smiths' migration (`valley_seats_place`, the last one). */
+/** Puts a database back to before migration 70 (stage rewards held until the replay ends, the last one): its table goes. */
+export function undoRaidStagePayMigration(sql: SqlStorage): void {
+  sql.exec('DROP TABLE IF EXISTS raid_stage_pay');
+  sql.exec(
+    'DELETE FROM schema_version WHERE version = ?',
+    MIGRATIONS.indexOf(raidStagePayMigration) + 1,
+  );
+}
+
+/** Puts a database back to before migration 69 (the Forge sealed crate): its table and the player columns go. */
+export function undoValleyCrateMigration(sql: SqlStorage): void {
+  undoRaidStagePayMigration(sql);
+  sql.exec('DROP TABLE IF EXISTS forge_crate');
+  for (const column of ['crate_count', 'crate_best']) {
+    const has = sql
+      .exec('SELECT 1 FROM pragma_table_info(?) WHERE name = ?', 'valley_players', column)
+      .toArray();
+    if (has.length > 0) sql.exec(`ALTER TABLE valley_players DROP COLUMN ${column}`);
+  }
+  sql.exec(
+    'DELETE FROM schema_version WHERE version = ?',
+    MIGRATIONS.indexOf(valleyCrateMigration) + 1,
+  );
+}
+
+/** Puts a database back to before the workshop background smiths' migration (`valley_seats_place`). */
 export function undoValleyForgeCrowdMigration(sql: SqlStorage): void {
+  undoValleyCrateMigration(sql);
+  undoHousingMigration(sql);
   sql.exec('DROP INDEX IF EXISTS valley_seats_place');
   sql.exec(
     'DELETE FROM schema_version WHERE version = ?',

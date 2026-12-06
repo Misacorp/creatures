@@ -9,10 +9,11 @@
  * - Arena: the raid party the player placed, and the week's boss, once the raid view has loaded on the map.
  * - Fairground: the creatures entered in today's Games, a group for each event.
  * - Paddock: the creatures at home (they wander; the map shows the same eight), and the waiting catches at the gate.
+ * (The Signpost and the Forge are canvases and have no cast.)
  *
  * Positions are scene pixels from the top-left of the place's art, a creature's own top-left (16 x 16).
  */
-import type { Attention, Creature, SchoolState, ValleyVisit } from '../api';
+import type { Attention, Creature, ValleyVisit } from '../api';
 import type { DungeonPhase } from '../dungeon-flow';
 import { emptyEvents, showLive } from '../games-view';
 import type { GamesView } from '../games-types';
@@ -21,41 +22,20 @@ import { isAtHome } from './tray-state';
 import type { PlaceBubble } from './place-state';
 import { bubbleAt, raidTiming } from './place-state';
 import { commonsOf, percentFilled, placeOf } from './commons-view';
-import { forgeCalm } from './forge-view';
 import { scaffoldSteps } from './scaffold';
-import { placeName, scoutsOut, signpostCalm } from './signpost-view';
-import { teaching } from './school-view';
-import { studentSpot, teacherSpecies } from './school-yard';
 import type { PlaceId } from './valley-art';
 import type { Rect } from './valley-art';
 
 /**
- * The places that have a scene of their own over today's page. The Signpost's and the Forge's are drawn only with the valley's
- * systems on (the scouts and the smiths stand in them; `ValleyFrame` checks). The visitor's is drawn only while he is here.
+ * The places that have a scene of their own over today's page. The Signpost and the Forge are canvases (`SignpostCanvas`,
+ * `ForgeCanvas`) and have none.
  */
-export const CAST_PLACES = [
-  'house',
-  'cave',
-  'arena',
-  'fair',
-  'paddock',
-  'signpost',
-  'forge',
-  'market',
-  'visitor',
-  'school',
-] as const;
+export const CAST_PLACES = ['house', 'cave', 'arena', 'fair', 'paddock'] as const;
 export type CastPlace = (typeof CAST_PLACES)[number];
 
-/**
- * The places that are a canvas (`valley/PlaceCanvas.tsx`): their scene fills the page and is drawn by the place itself (the Forge's
- * is `ForgeCanvas`), so the frame draws no band scene above their page. Their cast is still the same data (`castFor`).
- */
-export const CANVAS_PLACES: readonly string[] = ['forge', 'signpost'];
-
-/** Whether the frame draws a band scene above this place's page: the places with a cast that are not a canvas. */
+/** Whether the frame draws a band scene above this place's page: the places with a cast. */
 export function hasScene(id: PlaceId): id is CastPlace {
-  return (CAST_PLACES as readonly string[]).includes(id) && !CANVAS_PLACES.includes(id);
+  return (CAST_PLACES as readonly string[]).includes(id);
 }
 
 /** A creature's sprite is 16 x 16 scene pixels. */
@@ -87,8 +67,6 @@ export interface CastInput extends CastExtra {
   timezone: string | null;
   /** The valley's scouts and seats (`VALLEY_SYSTEMS` on): the Signpost's scene is made from it. */
   visit?: ValleyVisit | null;
-  /** What the server said of the School (`VALLEY_SYSTEMS` on): its scene is made from it (null until it has said). */
-  school?: SchoolState | null;
 }
 
 /** One creature standing in a scene. */
@@ -132,22 +110,6 @@ export interface Cast {
   act: CastAct;
   /** The steps of scaffolding standing round the place while its project fills (0 to 11; V-COM-6). */
   scaffold: number;
-  /** The School's yard and the visit (the School only): what stands in the yard, null elsewhere. */
-  school: SchoolCast | null;
-}
-
-/**
- * The School's yard (V-SCH-11): the yard is always there (a bench with room to join), the lectern stands and the bell hangs tilted from the
- * announcement to the end of the stay, and the teacher (in a mortarboard, a species the player does not own) stands at the lectern
- * while the teacher is here. Nothing in the yard when no teacher is at the School or announced.
- */
-export interface SchoolCast {
-  /** The lectern stands at the door. */
-  lectern: boolean;
-  /** The bell hangs tilted (the teacher is announced, not yet here). */
-  bell: boolean;
-  /** The teacher's species while the teacher is here; null otherwise. */
-  teacher: string | null;
 }
 
 const byId = (creatures: readonly Creature[]): Map<string, Creature> =>
@@ -396,191 +358,6 @@ function scaffoldOf(input: CastInput, place: string): number {
   return p?.state === 'open' ? scaffoldSteps(percentFilled(p) / 100) : 0;
 }
 
-// --- Signpost ---
-
-/** The scouts stand this far apart sideways in front of the signpost (scene pixels). */
-const SCOUT_STEP = 24;
-
-/**
- * The scouts at their seats in front of the signpost, in the order the seats were bought, each saying where it is out. A free
- * seat shows nobody (the page under the scene says it is free). The scene's one action is the next step: take the first seat,
- * or post a scout to a free seat; else a calm line of how many are out.
- */
-function signpostCast(input: CastInput, art: Size): Pick<Cast, 'stands' | 'act'> {
-  const visit = input.visit;
-  if (visit == null) return { stands: [], act: { kind: 'calm', line: '' } };
-  const scouts = visit.seats.flatMap((seat) => {
-    const creature = input.creatures.find((c) => c.id === seat.creatureId);
-    return creature === undefined
-      ? []
-      : [{ creature, where: `scouting at ${placeName(seat.destination)}` }];
-  });
-  // The helper on the Signpost's communal seat stands with them (V-COM-6): it works on the road.
-  const helper = helperOf(input, 'signpost');
-  if (helper !== undefined) {
-    scouts.push({ creature: helper, where: 'helping build the road' });
-  }
-  const spots = row(scouts.length, Math.floor(art.width / 2), art.height - 10, SCOUT_STEP);
-  const stands = scouts.flatMap(({ creature, where }, i) => {
-    const spot = spots[i];
-    return spot === undefined ? [] : [{ creature, x: spot.x, y: spot.y, flip: i % 2 === 1, where }];
-  });
-  if (visit.seats.length === 0 && visit.seatPrices.next !== null) {
-    return {
-      stands,
-      act: {
-        kind: 'step',
-        label: 'Take your first seat',
-        ...(visit.seatPrices.next === 0 ? { detail: 'free' } : {}),
-      },
-    };
-  }
-  const free = visit.seats.filter((s) => s.creatureId === null).length;
-  const posted = new Set(visit.seats.map((s) => s.creatureId));
-  const spare = input.creatures.filter((c) => !posted.has(c.id) && isAtHome(c)).length;
-  if (free > 0 && spare > 0) {
-    return {
-      stands,
-      act: {
-        kind: 'step',
-        label: 'Post a scout',
-        detail: plural(free, 'a seat is free', 'seats are free'),
-      },
-    };
-  }
-  return {
-    stands,
-    act: { kind: 'calm', line: scoutsOut(visit) === 0 ? '' : signpostCalm(visit) },
-  };
-}
-
-// --- Forge ---
-
-/** The smiths stand this far apart sideways in front of the forge (scene pixels). */
-const SMITH_STEP = 24;
-
-/**
- * The smiths at their anvils in front of the forge, in the order the anvils were bought, each saying which anvil. A free anvil shows
- * nobody (the page under the scene says it is free). The scene's one action is the next step: take the first anvil, or post a smith to a
- * free anvil; else a calm line of how many smiths are at work.
- */
-function forgeCast(input: CastInput, art: Size): Pick<Cast, 'stands' | 'act'> {
-  const visit = input.visit;
-  if (visit == null) return { stands: [], act: { kind: 'calm', line: '' } };
-  const smiths = visit.anvils.flatMap((anvil, n) => {
-    const creature = input.creatures.find((c) => c.id === anvil.creatureId);
-    return creature === undefined
-      ? []
-      : [{ creature, where: `smithing at anvil ${String(n + 1)}` }];
-  });
-  // The helper on the Forge's communal seat stands with them (V-COM-6): it hauls for the building.
-  const helper = helperOf(input, 'forge');
-  if (helper !== undefined) smiths.push({ creature: helper, where: 'helping build the Forge' });
-  // Right of the door: the anvil stands at its left, and a smith in front of it would hide it.
-  const spots = row(smiths.length, Math.floor(art.width / 2) + 10, art.height - 10, SMITH_STEP);
-  const stands = smiths.flatMap(({ creature, where }, i) => {
-    const spot = spots[i];
-    return spot === undefined ? [] : [{ creature, x: spot.x, y: spot.y, flip: i % 2 === 1, where }];
-  });
-  if (visit.anvils.length === 0 && visit.anvilPrices.next !== null) {
-    const free = visit.anvilPrices.next.acorns === 0 && visit.anvilPrices.next.scrap === 0;
-    return {
-      stands,
-      act: { kind: 'step', label: 'Take your first anvil', ...(free ? { detail: 'free' } : {}) },
-    };
-  }
-  const free = visit.anvils.filter((a) => a.creatureId === null).length;
-  const posted = new Set(visit.anvils.map((a) => a.creatureId));
-  const spare = input.creatures.filter((c) => !posted.has(c.id) && isAtHome(c)).length;
-  if (free > 0 && spare > 0) {
-    return {
-      stands,
-      act: {
-        kind: 'step',
-        label: 'Post a smith',
-        detail: plural(free, 'an anvil is free', 'anvils are free'),
-      },
-    };
-  }
-  return { stands, act: { kind: 'calm', line: smiths.length === 0 ? '' : forgeCalm(visit) } };
-}
-
-// --- Market ---
-
-/** The broker and the Market's helper stand this far apart sideways in front of the stall (scene pixels). */
-const MARKET_STEP = 24;
-
-/**
- * The broker at its seat in front of the stall, with the Market's helper beside it while the project is built (V-COM-6). The scene's one
- * action is the next step: post a broker to the free seat; else nothing (the broker's line is on its card under the scene).
- */
-function marketCast(input: CastInput, art: Size): Pick<Cast, 'stands' | 'act'> {
-  const visit = input.visit;
-  if (visit == null) return { stands: [], act: { kind: 'calm', line: '' } };
-  const seat = visit.market?.seat ?? null;
-  const people: { creature: Creature; where: string }[] = [];
-  const broker = seat === null ? undefined : input.creatures.find((c) => c.id === seat.creatureId);
-  if (broker !== undefined) people.push({ creature: broker, where: 'trading at the Market' });
-  const helper = helperOf(input, 'market');
-  if (helper !== undefined) people.push({ creature: helper, where: 'helping build the Market' });
-  const spots = row(people.length, Math.floor(art.width / 2), art.height - 10, MARKET_STEP);
-  const stands = people.flatMap(({ creature, where }, i) => {
-    const spot = spots[i];
-    return spot === undefined ? [] : [{ creature, x: spot.x, y: spot.y, flip: i % 2 === 1, where }];
-  });
-  if (seat !== null && seat.creatureId === null) {
-    const posted = new Set(visit.creatures.filter((c) => c.seatId !== null).map((c) => c.id));
-    const spare = input.creatures.filter((c) => !posted.has(c.id) && isAtHome(c)).length;
-    if (spare > 0) {
-      return { stands, act: { kind: 'step', label: 'Post a broker', detail: 'a seat is free' } };
-    }
-  }
-  return { stands, act: { kind: 'calm', line: '' } };
-}
-
-// --- School ---
-
-/**
- * The School's students on the bench (V-SCH-13), in the order of the seats, each saying it learns it by morning; the yard's props from the
- * teacher's phase. The scene says nothing under its picture: the page under it has the teacher's line and the Send buttons.
- */
-function schoolCast(input: CastInput): Pick<Cast, 'stands' | 'act' | 'school'> {
-  const view = input.school ?? null;
-  const students = (view?.seats ?? []).flatMap((seat) => {
-    const creature =
-      seat.creatureId === null ? undefined : input.creatures.find((c) => c.id === seat.creatureId);
-    return creature === undefined ? [] : [creature];
-  });
-  const stands = students.flatMap((creature, i) => {
-    const spot = studentSpot(i);
-    return spot === null
-      ? []
-      : [
-          {
-            creature,
-            x: spot.x,
-            y: spot.y,
-            flip: false,
-            where: 'at the School, learns it by morning',
-          },
-        ];
-  });
-  const open = teaching(view);
-  const talent = view?.talent?.id ?? null;
-  const owned = new Set(input.creatures.map((c) => c.species));
-  const here = open && view?.phase === 'here';
-  return {
-    stands,
-    school: {
-      lectern: open,
-      bell: open && view?.phase === 'announced',
-      teacher: here && talent !== null ? teacherSpecies(talent, owned) : null,
-    },
-    // The page under the scene says where the teacher stands, so the scene says nothing (as the visitor's).
-    act: { kind: 'calm', line: '' },
-  };
-}
-
 interface Size {
   width: number;
   height: number;
@@ -604,7 +381,6 @@ export function castFor(
     waiting: 0,
     act: { kind: 'calm', line: '' },
     scaffold: 0,
-    school: null,
   };
   const scaffold = scaffoldOf(input, place);
   switch (place) {
@@ -618,16 +394,5 @@ export function castFor(
       return { ...base, ...fairCast(input, art) };
     case 'paddock':
       return { ...base, ...paddockCast(input, art), scaffold };
-    case 'signpost':
-      return { ...base, ...signpostCast(input, art), scaffold };
-    case 'forge':
-      return { ...base, ...forgeCast(input, art), scaffold };
-    case 'market':
-      return { ...base, ...marketCast(input, art), scaffold };
-    case 'school':
-      return { ...base, ...schoolCast(input) };
-    case 'visitor':
-      // His stall stands alone (nobody of yours is posted there); the page under it says everything, so the scene says nothing.
-      return base;
   }
 }

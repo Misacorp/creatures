@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_ALERTS } from '../tab-alerts';
 import { homeInput } from '../workbench/home-sample';
-import { castFor } from './place-cast';
 import { placeBubbles } from './place-state';
 import { sampleSeat, sampleValley } from './signpost-sample';
 import {
@@ -9,7 +8,9 @@ import {
   fitPreview,
   packLine,
   perDayText,
-  signpostCalm,
+  perTripRows,
+  perTripText,
+  SCOUT_ICON_NAMES,
   signpostSystemsLine,
 } from './signpost-view';
 import { trayBadge, trayStates } from './tray-state';
@@ -31,7 +32,6 @@ describe('the Signpost words', () => {
     expect(packLine(paused)).toBe('In the raid until Sunday');
     const visit = sampleValley(free, [paused]);
     expect(signpostSystemsLine(visit)).toBe('scouts are in the raid');
-    expect(signpostCalm(visit)).toBe('Scouts are in the raid');
     const both = sampleValley(free, [paused, sampleSeat('t', 'tidepools', b.id, 24)]);
     expect(signpostSystemsLine(both)).toBe('a scout out');
   });
@@ -41,6 +41,26 @@ describe('the Signpost words', () => {
     expect(perDayText(0.04)).toBe('under 0.1');
     expect(perDayText(0.25)).toBe('0.3');
     expect(perDayText(50.6)).toBe('51');
+  });
+
+  it('what a full pack brings reads in whole numbers or "1 in N packs", never a decimal', () => {
+    expect(SCOUT_ICON_NAMES).toBe(false);
+    expect(perTripText(0)).toBe('none');
+    expect(perTripText(125)).toBe('125');
+    expect(perTripText(1.4)).toBe('1');
+    expect(perTripText(0.75)).toBe('1');
+    expect(perTripText(0.3)).toBe('1 in 3 packs');
+    expect(perTripText(0.001)).toBe('1 in 99 packs');
+    const rows = perTripRows(sampleSeat('s', 'tidepools', a.id, 24));
+    expect(rows.map((r) => r.label)).toEqual([
+      'Scrap',
+      'Shards',
+      'Creatures',
+      'Gear',
+      'Blueprints',
+      'Journal pages',
+    ]);
+    for (const r of rows) expect(r.value).not.toMatch(/\d\.\d|under/);
   });
 
   it('the destinations list the special and open ones first, the closed last', () => {
@@ -80,21 +100,6 @@ describe('the fit preview (V-POST-4)', () => {
 });
 
 describe('the Signpost scene and the tray with scouts', () => {
-  it('scouts stand in the scene, a free seat asks for a scout, a first seat asks to be taken', () => {
-    const input = { ...base, creatures: free, dungeonTeam: null, dungeonPhase: null, waiting: [] };
-    const art = { width: 64, height: 54 };
-    const none = castFor('signpost', { ...input, visit: sampleValley(free, []) }, art, []);
-    expect(none.act).toMatchObject({ kind: 'step', label: 'Take your first seat', detail: 'free' });
-    const visit = sampleValley(free, [
-      sampleSeat('s1', 'tidepools', a.id, 10),
-      sampleSeat('s2', 'tidepools', null, 0),
-    ]);
-    const cast = castFor('signpost', { ...input, visit }, art, []);
-    expect(cast.stands.map((s) => s.creature.id)).toEqual([a.id]);
-    expect(cast.stands[0]?.where).toMatch(/^scouting at /);
-    expect(cast.act).toMatchObject({ kind: 'step', label: 'Post a scout' });
-  });
-
   it('a scouting creature says Scouting in the tray and carries no z', () => {
     const visit = sampleValley(free, [sampleSeat('s1', 'tidepools', a.id, 10)]);
     const input = { trips: [], jobs: null, now: 0, ...trayStates(visit) };

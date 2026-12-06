@@ -73,7 +73,7 @@
         "One run a day, with a team of three. The day resets at 13:37 server time. A lost first run can be retried once.",
         "Walk a map room by room: fights, elites, mystery rooms and chests. HP carries over. A camp sits halfway.",
         "At the camp, rest, swap a creature or take a keepsake, then push on or head home.",
-        "Home keeps your pack. A defeat keeps half, rounded up. Beat the boss to go one depth deeper.",
+        "Home keeps your pack. A defeat keeps half, rounded up. Beat the boss to go one depth deeper. Undercroft: from depth 8.",
         "Every 7th depth is a landmark: gear for sure. Daily streaks pay a bonus on the 3rd and 7th day of every 7."
       ]
     },
@@ -130,6 +130,17 @@
         "Dismantle what you do not need for parts and Essence. It can teach you the item's blueprint.",
         "Gear and blueprints come from won finales, expeditions, the dungeon and Festivals.",
         "A creature on a job cannot go on an expedition. It still fights in raids."
+      ]
+    },
+    {
+      "id": "housing",
+      "title": "Your House",
+      "lines": [
+        "Every explorer has a house. It begins as a hut with a good fire and grows in parts, paid at your own pace.",
+        "Furniture is made at the workbench from luxury materials that scouts and trips bring home.",
+        "Pieces come in sets; the catalogue shows what you found. Housemates sleep in beds, for show only.",
+        "Visit a friend's house. Leave one gift and one stamp a day, and read the guestbook.",
+        "Each room picks its wallpaper, floor, trim and ceiling. The house gives no power: it is for you, and for fun."
       ]
     }
   ],

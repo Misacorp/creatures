@@ -30,7 +30,7 @@ import type { WornBySlot } from './gear-store';
 import { keyTaken, settleSpend } from './keyed-action';
 import { lookupSpend, spend, type LedgerStorage } from './ledger';
 import { GameError, atomically, type Outcome } from './outcome';
-import { hasFoughtThisWeekend } from './raid-v2-core';
+import { creatureInPlayingStage, fightersThisWeekend, hasFoughtThisWeekend } from './raid-v2-core';
 import { fighterOf, gearLinesOf } from './raid-v2-fighters';
 import { speciesOf } from './species';
 import {
@@ -43,6 +43,14 @@ import {
   type BookEntry,
   type LearnedTalent,
 } from './talent-v2-store';
+
+/** The refusal for a locked Knack or talent: `stage_playing` while the creature's stage plays as it happens, `locked` after. */
+function lockError(sql: SqlStorage, creatureId: string, now: number): GameError {
+  return new GameError(
+    409,
+    creatureInPlayingStage(sql, creatureId, now) ? 'stage_playing' : 'locked',
+  );
+}
 
 /**
  * Whether a creature's Knack may not change now because it has fought this weekend (R11: a Knack locks for a creature once it has
@@ -114,6 +122,8 @@ export interface StatsV2View {
 export interface CreatureV2View {
   /** The saved Knack (an id), or null for none. */
   knack: string | null;
+  /** True once the creature has fought this weekend: its Knack (and talent slots) cannot change until the next week opens. The server still refuses a save. */
+  knackLocked: boolean;
   /** The Knacks it knows, in order. */
   knownKnacks: KnackView[];
   talentsV2: CreatureTalentsV2View;
@@ -124,6 +134,8 @@ export interface CreatureV2View {
 export interface PlayerV2 {
   books: Map<string, BookEntry[]>;
   learned: Map<string, LearnedTalent[]>;
+  /** The creatures that have fought this weekend (their Knack and talents are locked): read once for the whole roster. */
+  fought: ReadonlySet<string>;
 }
 
 export interface LearnResult {
@@ -207,6 +219,7 @@ export function statsV2Of(c: StatsV2Source): StatsV2View {
       talents: [...c.talents],
       goldenTalents: [...(c.goldenTalents ?? [])],
       gear: gearLinesOf(c.species, c.level, c.fusionCount, c.worn),
+      items: [],
     },
     'page',
     { row: 0, col: 0 },
@@ -225,7 +238,11 @@ export class CreatureV2 {
 
   /** One player's books and learned talents: two queries, whatever the number of creatures. */
   load(userId: string): PlayerV2 {
-    return { books: booksByLine(this.sql, userId), learned: learnedByCreature(this.sql, userId) };
+    return {
+      books: booksByLine(this.sql, userId),
+      learned: learnedByCreature(this.sql, userId),
+      fought: fightersThisWeekend(this.sql),
+    };
   }
 
   /**
@@ -292,6 +309,7 @@ export class CreatureV2 {
     return {
       // A saved Knack the form no longer knows (content changed) reads as none.
       knack: row.knack !== null && known.some((k) => k.id === row.knack) ? row.knack : null,
+      knackLocked: data.fought.has(row.id),
       knownKnacks: known,
       talentsV2: { slots, book: bookView, learnBait: this.learnPrice(row.species, learned.length) },
       statsV2: statsV2Of({
@@ -338,7 +356,7 @@ export class CreatureV2 {
       if (knack !== null && !knownKnacks(row.species).includes(knack)) {
         throw new GameError(409, 'knack_not_known');
       }
-      if (knackLocked(this.sql, row.id)) throw new GameError(409, 'locked');
+      if (knackLocked(this.sql, row.id)) throw lockError(this.sql, row.id, this.deps.now());
       // What the creature has now, as a player sees it: a Knack its form no longer knows counts as none.
       const previous =
         row.knack !== null && knownKnacks(row.species).includes(row.knack) ? row.knack : null;
@@ -418,7 +436,7 @@ export class CreatureV2 {
     if (learnedOf(this.sql, row.id).some((l) => l.talentId === talentId)) {
       throw new GameError(409, 'already_learned');
     }
-    if (talentsLocked(this.sql, row.id)) throw new GameError(409, 'locked');
+    if (talentsLocked(this.sql, row.id)) throw lockError(this.sql, row.id, this.deps.now());
   }
 
   /**
@@ -442,7 +460,7 @@ export class CreatureV2 {
           throw new GameError(409, 'slot_closed', `needs_level_${String(opens)}`);
       }
       if (have.slot === slot) return { creatureId: row.id, talentId, slot };
-      if (talentsLocked(this.sql, row.id)) throw new GameError(409, 'locked');
+      if (talentsLocked(this.sql, row.id)) throw lockError(this.sql, row.id, this.deps.now());
       setTalentSlot(this.sql, row.id, talentId, slot);
       return { creatureId: row.id, talentId, slot };
     });

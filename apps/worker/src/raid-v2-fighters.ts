@@ -6,7 +6,7 @@
  * do the v1 talents, fusion or weather (the lab measured none of them). The creature's id is its `key`, so the stage carry follows the
  * creature when a swap moves it to another slot.
  */
-import { effectiveStats, type CreatureSpecies } from '@creatures/game';
+import { effectiveStats, type CreatureSpecies, type GearItem } from '@creatures/game';
 import type { FighterSpec } from '@creatures/engine/v2';
 import {
   NO_GEAR,
@@ -33,6 +33,8 @@ export interface V2CreatureRow {
   knack: string | null;
   /** The creature's own name for it (null: the species' name). */
   nickname: string | null;
+  /** The creature is shiny (absent: not), read from its own row; the stage's stored fighter keeps it for drawing. */
+  shiny?: boolean;
 }
 
 /** A creature as a stage reads it: its row, its slotted v2 talents (in slot order) and its gear's stat lines. */
@@ -41,6 +43,8 @@ export interface V2Creature extends V2CreatureRow {
   /** The ids among `talents` that are golden. */
   goldenTalents: string[];
   gear: GearStats;
+  /** The worn items as the rules see them (slot order), for the raid board's read-only drawer. */
+  items: GearItem[];
 }
 
 /**
@@ -83,8 +87,9 @@ export function loadV2Creatures(sql: SqlStorage, ids: readonly string[]): Map<st
         knack: string | null;
         fusion_count: number;
         nickname: string | null;
+        shiny: number;
       }>(
-        `SELECT id, user_id, species, level, knack, fusion_count, nickname FROM creatures WHERE id IN (${marks})`,
+        `SELECT id, user_id, species, level, knack, fusion_count, nickname, shiny FROM creatures WHERE id IN (${marks})`,
         ...part,
       )
       .toArray();
@@ -112,10 +117,12 @@ export function loadV2Creatures(sql: SqlStorage, ids: readonly string[]): Map<st
         level: r.level,
         knack: r.knack,
         nickname: r.nickname,
+        ...(r.shiny === 1 ? { shiny: true } : {}),
         // A slotted talent counts only while its slot is open at the creature's level.
         talents: slottedTalents({ species, level: r.level }, learned.get(r.id) ?? []),
         goldenTalents: slottedGolden({ species, level: r.level }, learned.get(r.id) ?? []),
         gear: gearLinesOf(species, r.level, r.fusion_count, worn.get(r.id)),
+        items: wornItems(worn.get(r.id)),
       });
     }
   }
@@ -143,5 +150,6 @@ export function fighterOf(
     gear: c.gear,
     row: place.row,
     col: place.col,
+    ...(c.shiny === true ? { shiny: true } : {}),
   });
 }

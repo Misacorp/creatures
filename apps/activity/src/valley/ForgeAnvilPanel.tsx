@@ -262,7 +262,7 @@ export function ForgeAnvilPanel({
                 )
               }
               line={ANVIL_KIT_INFO[kind].line}
-              selected={anvil.kit === kind}
+              inUse={anvil.kit === kind}
               disabled={busy}
               onClick={() => {
                 if (!owned) {
@@ -279,7 +279,7 @@ export function ForgeAnvilPanel({
         <ChoiceButton
           label="No kit"
           line="Nothing packed. Switching kit costs nothing."
-          selected={anvil.kit === null}
+          inUse={anvil.kit === null}
           disabled={busy}
           onClick={() => {
             wizard.goTo('hub');
@@ -377,12 +377,12 @@ function SmithStep({
   if (anvil === undefined) return null;
   return (
     <div class="dr-stack">
-      <p class="sp-note">A creature at another post swaps places with this one.</p>
       <CreatureList
         options={pickerOptions(visit, creatures, anvil)}
         selection={{ mode: 'pick', onPick, label: `Who smiths at ${title.toLowerCase()}` }}
         placedNote="Posted · swaps here"
         showEffects={false}
+        chips={false}
         reasonSide
         class="flat"
       />

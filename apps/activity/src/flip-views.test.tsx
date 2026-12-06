@@ -126,12 +126,12 @@ describe('the creature page flips through the list it came from', () => {
 
   const at = (n: number): Creature => roster[n] as Creature;
 
-  it('shows the arrows and the position at the top, between Back and Lounge', () => {
+  it('shows the arrows and the position in the head row, at the right of Back', () => {
     const p = drawTab();
     open(p, at(3));
-    const top = first(byClass(pageRoot(p), 'cp-top'));
+    const top = first(byClass(pageRoot(p), 'drill-head'));
     const buttons = find(top, (e) => e.localName === 'button').map((b) => nameOf(b));
-    expect(buttons[0]).toBe('‹ Creatures');
+    expect(buttons[0]).toBe('‹ Back to Creatures');
     expect(buttons).toContain('Previous creature: ' + creatureName(at(2)));
     expect(buttons).toContain('Next creature: ' + creatureName(at(4)));
     expect(count(p)).toBe('4 / 12');
@@ -253,7 +253,7 @@ describe('the creature page flips through the list it came from', () => {
     open(p, at(3));
     p.click(first(byName(pageRoot(p), 'button', /^Next creature/)));
     p.click(first(byName(pageRoot(p), 'button', /^Next creature/)));
-    p.click(first(byName(pageRoot(p), 'button', '‹ Creatures')));
+    p.click(first(byName(pageRoot(p), 'button', '‹ Back to Creatures')));
     const card = p.document.getElementById(cardDomId(at(5).id)) as FakeElement;
     expect(card.scrolled).toBe(1);
     expect(p.document.activeElement).toBe(card);
@@ -263,7 +263,7 @@ describe('the creature page flips through the list it came from', () => {
     const p = drawTab();
     open(p, at(3));
     p.click(first(byName(pageRoot(p), 'button', /^Next creature/)));
-    p.click(first(byName(pageRoot(p), 'button', '‹ Creatures')));
+    p.click(first(byName(pageRoot(p), 'button', '‹ Back to Creatures')));
     const marked = byClass(p.root, 'creature-card').filter((c) =>
       byClass(p.root, 'current').includes(c),
     );
@@ -409,10 +409,9 @@ describe('the Workshop item drawer flips through the bag in the grid order', () 
     expect(byClass(dialog(p), 'item-detail')[0]?.getAttribute('aria-labelledby')).toBe(
       `item-${shown.id}-name`,
     );
-    // The Equip on row is for the item now shown: its list lists every creature, with the reason for
+    // The Equip button is for the item now shown: its list lists every creature, with the reason for
     // each one that cannot take it (nobody in this sample can, so a tap on an option asks for nothing).
-    const trigger = first(byClass(dialog(p), 'equip-trigger'));
-    expect(trigger.getAttribute('aria-labelledby')).toContain(shown.id);
+    const trigger = first(byClass(dialog(p), 'item-equip'));
     gearActions.equip = vi.fn(() => Promise.resolve(undefined));
     p.click(trigger);
     expect(byClass(p.root, 'equip-view')).toHaveLength(1);
@@ -429,7 +428,7 @@ describe('the Workshop item drawer flips through the bag in the grid order', () 
       byClass(dialog(p), 'item-detail')[0]?.getAttribute('aria-labelledby') ?? null;
     const before = shownId();
     expect(byClass(dialog(p), 'flip-nav')).toHaveLength(1);
-    p.click(first(byClass(dialog(p), 'equip-trigger')));
+    p.click(first(byClass(dialog(p), 'item-equip')));
     // The list takes the item's place: no arrows, no announcement, and Left and Right change nothing.
     expect(byClass(dialog(p), 'flip-nav')).toHaveLength(0);
     expect(byRole(dialog(p), 'status')).toHaveLength(0);
@@ -447,7 +446,7 @@ describe('the Workshop item drawer flips through the bag in the grid order', () 
     const p = drawWorkshop();
     p.click(cells(p)[1] as FakeElement);
     gearActions.equip = vi.fn(() => Promise.resolve(undefined));
-    p.click(first(byClass(dialog(p), 'equip-trigger')));
+    p.click(first(byClass(dialog(p), 'item-equip')));
     p.key(first(byClass(dialog(p), 'equip-view')), 'Escape');
     expect(byRole(p.root, 'dialog')).toHaveLength(1);
     expect(byClass(dialog(p), 'equip-view')).toHaveLength(0);
@@ -457,11 +456,11 @@ describe('the Workshop item drawer flips through the bag in the grid order', () 
 
   it('pauses the flipping while the Equip on list is shown, and Back returns to the same item with the arrows', () => {
     const p = drawWorkshop();
-    p.click(cells(p)[0] as FakeElement);
+    p.click(cells(p)[1] as FakeElement);
     const shownId = (): string | null =>
       byClass(dialog(p), 'item-detail')[0]?.getAttribute('aria-labelledby') ?? null;
     const before = shownId();
-    p.click(first(byClass(dialog(p), 'equip-trigger')));
+    p.click(first(byClass(dialog(p), 'item-equip')));
     expect(byClass(dialog(p), 'equip-view')).toHaveLength(1);
     expect(byClass(dialog(p), 'flip-nav')).toHaveLength(0);
     p.click(first(byName(dialog(p), 'button', /^‹ Back/)));
@@ -541,9 +540,9 @@ describe('the item picker has no flip: the grid is how you move between items', 
     expect(byRole(dialog, 'status')).toHaveLength(0);
   });
 
-  it('says how many items are in the bag in the heading, always', () => {
+  it('prints no count over the tiles (a count of the bag never matched the tiles: the worn piece and a piece another creature wears)', () => {
     const { dialog } = drawPicker();
-    expect(visibleText(first(byClass(dialog, 'drawer-head')))).toMatch(/\d+ in the bag/);
+    expect(visibleText(dialog)).not.toMatch(/\d+ in the bag/);
   });
 
   it('selects the item that is tapped and shows its detail', () => {

@@ -2,6 +2,9 @@ import type { Creature } from './api';
 import { creatureName } from './game';
 import type { GearItem } from './gear-types';
 import { gearName, itemLabel, slotName, sortItems } from './gear-view';
+import { cssVars } from './css-vars';
+import { EQUIP_BEAT, type EquipBeatLook } from './creature-page/taste';
+import { useGearSeen } from './gear-seen';
 import { ItemTile } from './ItemTile';
 import type { MultiSelect } from './ui/multi-select';
 import type { SelectHint } from './ui/select-hint';
@@ -13,6 +16,12 @@ export const BAG_HINT: SelectHint = {
   touch: 'Press and hold an item to select several',
   mouse: 'Click the box on an item to select several',
 };
+
+/**
+ * How many tiles a row of the Forge's bag holds on a wide window, where the bag is a narrow drawer (Misa, 2026-11-16: "think 6-8 items
+ * per row"). One number, here; a phone keeps as many as fit at a comfortable size.
+ */
+export const BAG_COLUMNS = 6;
 
 /**
  * The bag as the one item grid (`ItemTile`, the same as the item picker): the slot's icon in each tile's bottom-left
@@ -31,6 +40,8 @@ export function InventoryGrid({
   onOpen,
   selection,
   inOrder = false,
+  columns,
+  equipBeat = EQUIP_BEAT,
 }: {
   items: readonly GearItem[];
   creatures: readonly Creature[];
@@ -41,7 +52,12 @@ export function InventoryGrid({
   selection: MultiSelect;
   /** The items are already in the order to show (the bag's sort and filter chose it); else the best first. */
   inOrder?: boolean;
+  /** A fixed number of tiles in a row (the tiles share the width); else as many as fit at a comfortable size. */
+  columns?: number;
+  /** Taste CG08 (`EQUIP_BEAT`): `B` marks a found piece "New" until it has been opened once (kept in this browser only). */
+  equipBeat?: EquipBeatLook;
 }) {
+  const seen = useGearSeen(equipBeat === 'B');
   const ordered = inOrder ? [...items] : sortItems(items);
   const nameOf = (id: string): string => {
     const item = ordered.find((i) => i.id === id);
@@ -50,19 +66,28 @@ export function InventoryGrid({
   const grid = useSelectGrid({
     order: ordered.map((i) => i.id),
     selection,
-    onOpen,
+    onOpen: (id) => {
+      seen.open(id);
+      onOpen(id);
+    },
     label: 'Gear in your bag',
     nameOf,
   });
 
   return (
     <>
-      <ul class={`item-grid bag-grid ${grid.listClass}`} {...grid.listProps}>
+      <ul
+        class={`item-grid bag-grid ${grid.listClass}${columns === undefined ? '' : ' item-grid-cols'}`}
+        {...grid.listProps}
+        ref={cssVars({ '--cols': columns ?? 0 })}
+      >
         {ordered.map((item, index) => {
           const wearer = creatures.find((c) => c.id === item.equippedOn);
+          const fresh = seen.isNew(item);
           const label = [
             itemLabel(item),
             slotName(item.slot),
+            fresh ? 'new' : null,
             wearer === undefined ? null : `worn by ${creatureName(wearer)}`,
           ]
             .filter((part) => part !== null)
@@ -74,6 +99,7 @@ export function InventoryGrid({
               label={label}
               selected={item.id === openId}
               wearer={wearer?.species ?? null}
+              fresh={fresh}
               choice={{
                 chosen: selection.has(item.id),
                 holding: grid.holding === item.id,

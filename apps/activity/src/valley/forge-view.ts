@@ -31,6 +31,7 @@ import {
 } from '../resource-count';
 import { formatCountdown } from '../time-format';
 import type { CountItem } from '../ui/CountBadge';
+import { crateLine } from './crate-view';
 
 const plural = (n: number, one: string, many: string): string =>
   n === 1 ? one : `${String(n)} ${many}`;
@@ -238,8 +239,9 @@ export const longWaits = (visit: ValleyVisit): number =>
       a.tinkering.sinceHours > 24,
   ).length;
 
-/** The Forge's line in the Places list: a full floor first, then a tinkering anvil, else how many smiths are at work. */
+/** The Forge's line in the Places list: a sealed crate first, then a full floor, then a tinkering anvil, else how many smiths are at work. */
 export function forgeSystemsLine(visit: ValleyVisit): string {
+  if (visit.forge.crate.count > 0) return crateLine(visit.forge.crate.best);
   const full = fullFloors(visit);
   if (full > 0) return full === 1 ? 'the floor is full' : `${String(full)} floors are full`;
   const tink = tinkering(visit);
@@ -251,22 +253,6 @@ export function forgeSystemsLine(visit: ValleyVisit): string {
   if (away > 0)
     return away === 1 ? 'a smith is in the raid' : `${String(away)} smiths are in the raid`;
   return visit.anvils.length === 0 ? 'a free anvil waits' : 'nobody at the anvils';
-}
-
-/** The scene's one calm line under the Forge's art. */
-export function forgeCalm(visit: ValleyVisit): string {
-  const full = fullFloors(visit);
-  if (full > 0) return full === 1 ? 'A floor is full' : `${String(full)} floors are full`;
-  const tink = tinkering(visit);
-  if (tink > 0)
-    return tink === 1 ? 'An anvil is tinkering' : `${String(tink)} anvils are tinkering`;
-  const work = smithsAtWork(visit);
-  if (visit.anvils.length === 0) return 'Your first anvil is free';
-  const away = pausedAnvils(visit);
-  if (work === 0 && away > 0)
-    return away === 1 ? 'A smith is in the raid' : 'Smiths are in the raid';
-  if (work === 0) return 'Nobody at the anvils';
-  return work === 1 ? '1 smith at work' : `${String(work)} smiths at work`;
 }
 
 /** What the next anvil costs, as badges ("free" for the first); nothing for no anvil to buy. */

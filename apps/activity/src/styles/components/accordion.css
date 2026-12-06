@@ -168,6 +168,13 @@
   box-shadow: none;
 }
 
+/* On a phone a compact head is 44 px tall like every other head (a padded hit area would be covered by what sits under it). */
+@media (max-width: 45rem), (pointer: coarse) {
+  .acc-head.compact {
+    min-height: 2.75rem;
+  }
+}
+
 .acc-head.compact .acc-chev-box {
   width: 1.75rem;
   height: 1.75rem;

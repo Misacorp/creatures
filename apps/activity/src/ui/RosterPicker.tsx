@@ -1,11 +1,12 @@
 import type { PickerOption } from '../roster-picker';
 import { CreatureList } from './CreatureList';
+import { Drawer } from './Drawer';
+import { recommendedBadge } from './SuggestMark';
 
-import { PickSheet } from './PickSheet';
 interface RosterPickerProps {
   /** The dialog's name, which also heads it ("Choose a creature for Middle, lane 3"). */
   title: string;
-  /** One line under the title ("2 / 3 placed"). Without one, no line is drawn. */
+  /** One short note beside the title ("2 / 3 placed"). Without one, no line is drawn. */
   status?: string;
   options: readonly PickerOption[];
   /** What an option says for a creature that is placed already ("On the board · moves here"). */
@@ -20,26 +21,39 @@ interface RosterPickerProps {
   onClose: () => void;
 }
 
+/** A status up to this many characters is a count that fits beside the title; longer is a sentence. */
+export const STATUS_BESIDE_MAX = 20;
+
 /**
- * The creature picker of the Raid Roster and the dungeon team: a `PickSheet` with a listbox of the player's
+ * The creature picker of the Raid Roster and the dungeon team: a `Drawer` with a listbox of the player's
  * creatures (`CreatureList`, which says what each option shows).
  */
 export function RosterPicker(props: RosterPickerProps) {
+  // A short count ("1 / 3 placed") sits beside the title; a sentence has its own line under it.
+  const short = props.status !== undefined && props.status.length <= STATUS_BESIDE_MAX;
   return (
-    <PickSheet
+    <Drawer
+      open
       title={props.title}
-      {...(props.status === undefined ? {} : { status: props.status })}
+      meta={short ? props.status : undefined}
+      toolbar={
+        props.status !== undefined && !short ? (
+          <p class="muted small roster-status">{props.status}</p>
+        ) : undefined
+      }
       class="roster-picker"
-      anchor={props.anchor}
+      returnFocusTo={props.anchor()}
       onClose={props.onClose}
     >
       <CreatureList
         options={props.options}
         selection={{ mode: 'pick', onPick: props.onPick }}
         placedNote={props.placedNote}
+        badge={recommendedBadge}
+        chips={false}
         showEffects={props.showEffects}
         {...(props.reasonSide === true ? { reasonSide: true } : {})}
       />
-    </PickSheet>
+    </Drawer>
   );
 }

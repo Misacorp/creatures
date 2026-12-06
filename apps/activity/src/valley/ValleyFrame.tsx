@@ -8,19 +8,21 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import type { Creature, ValleyVisit } from '../api';
+import type { Creature, GameState, ValleyVisit } from '../api';
 import type { TabAlerts } from '../tab-alerts';
 import { scrollAndFocus } from '../scroll-to';
-import { BonfireScene } from './BonfireScene';
-import { CommonsBoard, type CommonsActions, type CommonsStart } from './CommonsBoard';
+import { BonfireCanvas } from './BonfireCanvas';
+import type { CommonsActions, CommonsStart } from './CommonsBoard';
+import { YourHouseRow } from './YourHouseRow';
 import { Keepsakes } from './Keepsakes';
-import { MarketPage, type MarketActions, type MarketStart } from './MarketPage';
+import { MarketCanvas, type MarketActions, type MarketStart } from './MarketCanvas';
 import { marketState } from './market-view';
-import { VisitorPage, type VisitorFeed } from './VisitorPage';
-import { AWAY_LINE, isHere } from './visitor-view';
-import { SchoolPage, type SchoolFeed } from './SchoolPage';
+import { VisitorCanvas } from './VisitorCanvas';
+import type { VisitorFeed } from './VisitorPanels';
+import { SchoolCanvas } from './SchoolCanvas';
+import type { SchoolFeed } from './school-feed';
 import { isSchoolHere, studentIds } from './school-view';
-import { commonsOf, levelOf } from './commons-view';
+import { commonsOf, levelOf, placeOf as commonsPlaceOf } from './commons-view';
 import { PinnedAct } from './PinnedAct';
 import { PlaceScene, SCENE_ART } from './PlaceScene';
 import { PlaceRow, PlacesList } from './PlacesList';
@@ -30,7 +32,7 @@ import { ValleyMap } from './ValleyMap';
 import { Glyph } from './parts';
 import { placeBubbles, placeStates, type PlaceInput } from './place-state';
 import { castFor, hasScene, type CastExtra } from './place-cast';
-import { artSize, placeScale, placeSceneDraw } from './place-scene';
+import { artSize, soonScale, placeSceneDraw } from './place-scene';
 import type { TrayInput } from './tray-state';
 import {
   trayFor,
@@ -44,7 +46,9 @@ import {
 import { placeOf, type PlaceId } from './valley-art';
 import { placeLabel } from './valley-logic';
 import { soonLine, type SoonPlaceId, type ValleyView } from './valley-nav';
-import { DEFAULT_LOOK, visitorName, type GlowName } from './valley-places';
+import { DEFAULT_LOOK, type GlowName } from './valley-places';
+
+const NO_PLACES: readonly PlaceId[] = [];
 
 /** The sprite of a place that is not open yet. */
 const SOON_ART: Readonly<Record<SoonPlaceId, GlowName>> = {
@@ -59,6 +63,9 @@ export function placesLabel(waiting: number): string {
   return waiting === 0 ? 'Places' : `Places, ${String(waiting)} waiting`;
 }
 
+/** The places whose page is a canvas with its own error line, with the valley's systems on. */
+const CANVAS_PLACES: readonly string[] = ['paddock', 'forge', 'signpost', 'fair'];
+
 export function ValleyFrame({
   view,
   creatures,
@@ -72,17 +79,21 @@ export function ValleyFrame({
   visitor,
   school,
   acorns = 0,
+  tagState,
   commonsStart,
   marketStart,
   busy = false,
   error = null,
+  housing = false,
   focus,
   onOpen,
   onLeave,
   onBook,
   notices,
+  errorNotice,
   away,
   settings,
+  sceneless = NO_PLACES,
   children,
 }: {
   view: ValleyView;
@@ -96,7 +107,7 @@ export function ValleyFrame({
   castExtra: CastExtra;
   /** The valley's resting creatures and allowance (`VALLEY_SYSTEMS` on): the Bonfire opens with it; null (flag off, or not heard yet) leaves it "not open yet". */
   visit?: ValleyVisit | null;
-  /** The commons' gifts and communal seats (`VALLEY_SYSTEMS` on): the Bonfire's and the Paddock's project boards; absent shows none. */
+  /** The commons' gifts and communal seats (`VALLEY_SYSTEMS` on): the Bonfire's project board (the Paddock's is drawn by the game, in its canvas); absent shows none. */
   commons?: CommonsActions;
   /** The Market's broker seat (`VALLEY_SYSTEMS` on): its page opens once the Market's project is under way; absent leaves the Market "not open yet". */
   market?: MarketActions;
@@ -106,6 +117,8 @@ export function ValleyFrame({
   school?: SchoolFeed;
   /** The player's Acorns, for a gift. */
   acorns?: number;
+  /** What a creature's tags read in a place's drawer (lounging, first on server); absent shows none of those. */
+  tagState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   /** The board's sheet or drawer to open at the start (the workbench shows each); the game leaves it out. */
   commonsStart?: CommonsStart & { sheet?: boolean };
   /** The broker's picker or drawer to open at the start (the workbench shows each); the game leaves it out. */
@@ -114,16 +127,22 @@ export function ValleyFrame({
   busy?: boolean;
   /** The server's last error, for the Market's exchange drawer (the notice line is behind it). */
   error?: string | null;
+  /** The player's house is on (`housing` of `/api/config`): the House place is the house as a canvas (the game draws it, `housing/HousePlace`), with no scene above and no rows. */
+  housing?: boolean;
   /** The place whose button takes the focus when the map comes back. */
   focus: PlaceId | null;
+  /** Places whose page draws its own scene, so no scene is drawn above it (the Arena while its page is a canvas); default none. */
+  sceneless?: readonly PlaceId[];
   /** Opens a place (from the map, the Places list or the tray). */
   onOpen: (id: PlaceId) => void;
   /** Leaves a place for the valley. */
   onLeave: () => void;
-  /** Opens one of the House's two entries. */
-  onBook: (book: 'journal' | 'stats') => void;
+  /** Opens one of the House's entries (the Journal, the Stats, or with housing on, the player's house). */
+  onBook: (book: 'journal' | 'stats' | 'house') => void;
   /** Errors, notes, the wipe notice and the level-reset card, over the valley as over the tab pages. */
   notices: ComponentChildren;
+  /** The server's last error as a line under the notices; left out while a canvas place is open (it shows the error in its own `.pc-error`). */
+  errorNotice?: ComponentChildren;
   /** The "While you were away" paper, over the map: the game passes null (the welcome-back Gazette, `gazette/WelcomeBack`, is a sheet of its own); the workbench demo still shows the paper here. */
   away: ComponentChildren;
   /** The Settings page when it is open (it takes the screen; the rest stays mounted under it); else null. */
@@ -150,11 +169,17 @@ export function ValleyFrame({
         };
   const insideRef = useRef<HTMLDivElement>(null);
   // The five places with a scene (not while a book of the House is open): the scene above, today's page under it.
+  // With housing on the House is a canvas (the game draws it, `housing/HousePlace`): no scene above and no rows under it.
+  const houseCanvas =
+    housing && view.kind === 'place' && view.place === 'house' && view.book === null;
   const cast =
     view.kind === 'place' &&
     view.book === null &&
+    !houseCanvas &&
     hasScene(view.place) &&
-    ((view.place !== 'signpost' && view.place !== 'forge') || visit !== null)
+    // The Paddock is a canvas with the valley's systems on (`PaddockCanvas`, drawn by the game): its yard is its scene.
+    !(view.place === 'paddock' && visit !== null) &&
+    !sceneless.includes(view.place)
       ? castFor(
           view.place,
           { ...placeInput, ...castExtra, visit },
@@ -171,44 +196,33 @@ export function ValleyFrame({
     market !== undefined &&
     marketAt !== null &&
     marketAt !== 'waiting';
-  const marketCast = marketPage
-    ? castFor('market', { ...placeInput, ...castExtra, visit }, artSize(SCENE_ART.market), bubbles)
-    : null;
-  // The visitor has a page while the server says he is here; away it is his shuttered spot and one line; before the server has said, "not open yet".
+  // The visitor's stall is a canvas once the server has said anything of him (here: the visitor and the blueprint; away: the shuttered
+  // stall and its sign); before the server has said, "not open yet".
   const visitorView = visit !== null && visitor !== undefined ? visitor.view : null;
   const visitorPage =
     view.kind === 'soon' &&
     view.place === 'visitor' &&
     visitor !== undefined &&
-    isHere(visitorView);
-  const visitorCast = visitorPage
-    ? castFor(
-        'visitor',
-        { ...placeInput, ...castExtra, visit },
-        artSize(SCENE_ART.visitor),
-        bubbles,
-      )
-    : null;
+    visitorView !== null;
   // The School has a page once the server has said anything of it (away it is the empty yard and one line).
   const schoolPage =
     view.kind === 'soon' &&
     view.place === 'school' &&
     school !== undefined &&
     isSchoolHere(schoolView);
-  const schoolCast = schoolPage
-    ? castFor(
-        'school',
-        { ...placeInput, ...castExtra, visit, school: schoolView },
-        artSize(SCENE_ART.school),
-        bubbles,
-      )
-    : null;
   // Today's page of the place: the House's two books, then the page the game drew.
   const inside = (
     <>
-      {view.kind === 'place' && view.place === 'house' && view.book === null && (
+      {view.kind === 'place' && view.place === 'house' && view.book === null && !houseCanvas && (
         <div class="vy-house">
           <ul class="vy-rows" aria-label="In the house">
+            {housing && (
+              <YourHouseRow
+                onClick={() => {
+                  onBook('house');
+                }}
+              />
+            )}
             <PlaceRow
               glyph="journal"
               name="Journal"
@@ -229,28 +243,24 @@ export function ValleyFrame({
           <Keepsakes visit={visit} />
         </div>
       )}
-      {view.kind === 'place' &&
-        view.place === 'paddock' &&
-        view.book === null &&
-        visit !== null &&
-        commons !== undefined && (
-          <CommonsBoard
-            place="paddock"
-            visit={visit}
-            creatures={creatures}
-            acorns={acorns}
-            busy={busy}
-            actions={commons}
-            {...(commonsStart?.view === undefined ? {} : { start: { view: commonsStart.view } })}
-          />
-        )}
       {children}
     </>
   );
+  // A canvas place shows the error in its own line (`.pc-error`): the frame's copy would show it twice.
+  const canvasOpen =
+    visit !== null &&
+    ((view.kind === 'soon' && view.place === 'bonfire') ||
+      marketPage ||
+      visitorPage ||
+      schoolPage ||
+      (view.kind === 'place' && CANVAS_PLACES.includes(view.place)));
   const settingsOpen = settings !== null && settings !== false;
   return (
     <div class="vy-frame" data-view={view.kind} data-place={place?.id ?? 'valley'}>
-      <div class="vy-notices">{notices}</div>
+      <div class="vy-notices">
+        {notices}
+        {canvasOpen ? null : errorNotice}
+      </div>
       {settingsOpen && <div class="vy-page">{settings}</div>}
       <div class="vy-body" hidden={settingsOpen}>
         {view.kind === 'valley' && (
@@ -269,6 +279,8 @@ export function ValleyFrame({
                 look={{
                   ...DEFAULT_LOOK,
                   bonfireLevel,
+                  // The Forge's project is building: the map shows the Forge under construction in its place.
+                  forgeBuilding: commonsPlaceOf(commonsOf(visit), 'forge')?.state === 'building',
                   // His stall follows the server (open while he is here, shuttered while he is away); the default until it has said.
                   visitorHere: visitorView === null ? DEFAULT_LOOK.visitorHere : visitorView.here,
                 }}
@@ -308,87 +320,86 @@ export function ValleyFrame({
         )}
         {view.kind === 'soon' && view.place === 'bonfire' && visit !== null && (
           <section class="vy-soon" aria-label={placeLabel(view.place)}>
-            <BonfireScene
+            <BonfireCanvas
               creatures={creatures}
               visit={visit}
+              trayInput={tray}
+              onOpenPaddock={() => {
+                onOpen('paddock');
+              }}
               level={bonfireLevel}
-              onLeave={onLeave}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
               {...(commons === undefined ? {} : { commons, acorns, busy })}
               {...(commonsStart === undefined ? {} : { start: commonsStart })}
             />
           </section>
         )}
-        {marketPage && marketCast !== null && visit !== null && market !== undefined && (
-          <div class="vy-page">
-            <PlaceScene
-              cast={marketCast}
-              onAct={() => {
-                scrollAndFocus(insideRef.current);
+        {marketPage && visit !== null && market !== undefined && (
+          <section class="vy-soon" aria-label={placeLabel('market')}>
+            <MarketCanvas
+              visit={visit}
+              creatures={creatures}
+              acorns={acorns}
+              busy={busy}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
+              actions={market}
+              {...(commons === undefined ? {} : { commons })}
+              trayInput={tray}
+              onOpenPaddock={() => {
+                onOpen('paddock');
+              }}
+              start={{
+                ...marketStart,
+                ...(commonsStart === undefined ? {} : { commons: commonsStart }),
               }}
             />
-            <div class="vy-inside" ref={insideRef} tabIndex={-1}>
-              <MarketPage
-                visit={visit}
-                creatures={creatures}
-                trayInput={tray}
-                acorns={acorns}
-                busy={busy}
-                error={error}
-                actions={market}
-                {...(commons === undefined ? {} : { commons })}
-                onOpenPaddock={() => {
-                  onOpen('paddock');
-                }}
-                start={{
-                  ...marketStart,
-                  ...(commonsStart === undefined ? {} : { commons: commonsStart }),
-                }}
-              />
-            </div>
-          </div>
+          </section>
         )}
-        {visitorPage && visitorCast !== null && visitor !== undefined && isHere(visitorView) && (
-          <div class="vy-page">
-            <PlaceScene
-              cast={visitorCast}
-              onAct={() => {
-                scrollAndFocus(insideRef.current);
+        {visitorPage && visitor !== undefined && visitorView !== null && (
+          <section class="vy-soon" aria-label={placeLabel('visitor')}>
+            <VisitorCanvas
+              view={visitorView}
+              creatures={creatures}
+              trayInput={tray}
+              items={visitor.items}
+              blueprints={visitor.blueprints}
+              purse={visitor.purse}
+              busy={busy}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
+              actions={visitor.actions}
+              {...(visitor.start === undefined ? {} : { start: visitor.start })}
+              onOpenPaddock={() => {
+                onOpen('paddock');
               }}
             />
-            <div class="vy-inside" ref={insideRef} tabIndex={-1}>
-              <VisitorPage
-                view={visitorView}
-                items={visitor.items}
-                blueprints={visitor.blueprints}
-                purse={visitor.purse}
-                busy={busy}
-                error={error}
-                actions={visitor.actions}
-                {...(visitor.start === undefined ? {} : { start: visitor.start })}
-              />
-            </div>
-          </div>
+          </section>
         )}
-        {schoolPage && schoolCast !== null && school !== undefined && isSchoolHere(schoolView) && (
-          <div class="vy-page">
-            <PlaceScene
-              cast={schoolCast}
-              onAct={() => {
-                scrollAndFocus(insideRef.current);
+        {schoolPage && school !== undefined && isSchoolHere(schoolView) && visit !== null && (
+          <section
+            class="vy-soon"
+            aria-label={placeLabel(view.kind === 'soon' ? view.place : 'school')}
+          >
+            <SchoolCanvas
+              creatures={creatures}
+              visit={visit}
+              view={schoolView}
+              graduation={visit.graduation}
+              now={school.now}
+              zone={school.zone}
+              actions={school.actions}
+              trayInput={tray}
+              error={error}
+              {...(tagState === undefined ? {} : { tagState })}
+              onOpenPaddock={() => {
+                onOpen('paddock');
               }}
+              {...(commons === undefined ? {} : { commons, acorns, busy })}
+              {...(commonsStart === undefined ? {} : { start: commonsStart })}
             />
-            <div class="vy-inside" ref={insideRef} tabIndex={-1}>
-              <SchoolPage
-                view={schoolView}
-                creatures={creatures}
-                graduation={visit?.graduation}
-                now={school.now}
-                zone={school.zone}
-                busy={busy}
-                actions={school.actions}
-              />
-            </div>
-          </div>
+          </section>
         )}
         {view.kind === 'soon' &&
           !(view.place === 'bonfire' && visit !== null) &&
@@ -396,21 +407,14 @@ export function ValleyFrame({
           !visitorPage &&
           !schoolPage && (
             <section class="vy-soon" aria-label={placeLabel(view.place)}>
-              {(() => {
-                // His shuttered spot once the server has said he is away (a place not open yet keeps its own art).
-                const away = view.place === 'visitor' && visitorView !== null && !visitorView.here;
-                const art = away ? visitorName(false) : SOON_ART[view.place];
-                return (
-                  <SceneFrame
-                    id={view.place}
-                    label={placeLabel(view.place)}
-                    draw={placeSceneDraw(art)}
-                    scaleFor={(width, height) => placeScale(width, height, art)}
-                    onLeave={onLeave}
-                    act={<PinnedAct calm={away ? AWAY_LINE : soonLine(view.place)} />}
-                  />
-                );
-              })()}
+              <SceneFrame
+                id={view.place}
+                label={placeLabel(view.place)}
+                draw={placeSceneDraw(SOON_ART[view.place])}
+                scaleFor={(width, height) => soonScale(width, height, SOON_ART[view.place])}
+                onLeave={onLeave}
+                act={<PinnedAct calm={soonLine(view.place)} />}
+              />
             </section>
           )}
         {view.kind === 'place' && (

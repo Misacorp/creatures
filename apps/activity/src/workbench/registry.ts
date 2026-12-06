@@ -8,15 +8,21 @@ import { evolveEntries } from './entries/evolve';
 import { expeditionWorldEntries } from './entries/expedition-world';
 import { flipperEntries } from './entries/flipper';
 import { gameScreensEntries } from './entries/game-screens';
+import { canvasToolsEntries } from './entries/canvas-tools';
 import { valleyShellEntries } from './entries/valley-shell';
 import { gamesArtEntries } from './entries/games-art';
 import { gamesShowEntries } from './entries/games-show';
 import { gamesTabEntries } from './entries/games-tab';
 import { dataTableEntries } from './entries/data-table';
 import { effectEntries } from './entries/effects';
+import { caveCanvasEntries } from './entries/cave-canvas';
 import { dungeonMapEntries } from './entries/dungeon-map';
 import { dungeonRunEntries } from './entries/dungeon-run';
 import { headingEntries } from './entries/headings';
+import { housingEntries } from './entries/housing';
+import { housingPanelEntries } from './entries/housing-panels';
+import { housingPostcardEntries } from './entries/housing-postcard';
+import { resetEntries } from './entries/reset';
 import { iconEntries } from './entries/icons';
 import { jobRevealEntries } from './entries/job-reveal';
 import { findEntries } from './entries/find';
@@ -30,6 +36,7 @@ import { recipeCardEntries } from './entries/recipe-card';
 import { supplyCraftingEntries } from './entries/supply-crafting';
 import { raidBoardEntries } from './entries/raid-board';
 import { raidV2Entries } from './entries/raid-v2';
+import { raidCanvasEntries } from './entries/raid-canvas';
 import { fightV2Entries } from './entries/fight-v2';
 import { bossAnimEntries } from './entries/boss-anim';
 import { raidSummaryEntries } from './entries/raid-summary';
@@ -61,6 +68,8 @@ export const ENTRIES: readonly Entry[] = [
   ...slotDrawerEntries,
   ...raidBoardEntries,
   ...raidV2Entries,
+  ...raidCanvasEntries,
+  ...caveCanvasEntries,
   ...fightV2Entries,
   ...bossAnimEntries,
   ...raidSummaryEntries,
@@ -102,6 +111,11 @@ export const ENTRIES: readonly Entry[] = [
   ...settingsEntries,
   ...gameScreensEntries,
   ...valleyShellEntries,
+  ...canvasToolsEntries,
+  ...housingEntries,
+  ...housingPanelEntries,
+  ...housingPostcardEntries,
+  ...resetEntries,
 ];
 
 export function findEntry(name: string | null): Entry | null {

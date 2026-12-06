@@ -5,16 +5,16 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { bossAnimSetup } from './boss-anim/setup';
-import { foldSetupOf, removedPercent, stageModelOf } from './fight-v2';
+import { removedPercent } from './fight-v2';
 import type { FightPhaseV2, ReplayViewV2 } from './fight-v2-api';
-import { INTRO_LIVE_MS, STAGE_ROUND_MS, roundBudgetMs, type SpeedV2 } from './playback-v2';
+import { REPLAY_PACE, type SpeedV2 } from './playback-v2';
 import { phaseName } from './raid-text';
 import { StageV2 } from './StageV2';
 import { LogToggle } from './Stage';
 import { DrillHead } from './ui/DrillHead';
 import { onDrillKey } from './ui/drill-keys';
 import { PlaybackControls } from './ui/PlaybackControls';
-import { usePlaybackV2 } from './use-playback-v2';
+import { useStagePlayback } from './stage/use-stage-playback';
 
 /** The stage's name for the head of the stage and of the page: "Stage 1 / 3", "Finale". */
 export const stagePlace = (phase: FightPhaseV2): string =>
@@ -43,25 +43,20 @@ export function PlayerV2({
   data: ReplayViewV2;
   showControls?: boolean;
 }) {
-  const setup = useMemo(
-    () => foldSetupOf({ fighters: data.fighters, card: data.card, bossHpStart: data.bossHpStart }),
-    [data],
-  );
-  const model = useMemo(() => stageModelOf(setup, data.events), [setup, data.events]);
   const [speed, setSpeed] = useState<SpeedV2>(1);
   const bossAnim = useMemo(
     () => bossAnimSetup(data.boss, data.card, data.fighters),
     [data.boss, data.card, data.fighters],
   );
-  const playback = usePlaybackV2({
-    model,
+  const { model, playback, shown } = useStagePlayback({
+    fighters: data.fighters,
+    card: data.card,
+    bossHpStart: data.bossHpStart,
     events: data.events,
     rounds: data.boss.rounds,
     speed,
-    // The pace of the live finale (`playback-v2.ts`): its intro, its round budget and its round length.
-    introMs: INTRO_LIVE_MS,
-    budgetMs: roundBudgetMs(STAGE_ROUND_MS, INTRO_LIVE_MS),
-    roundMs: STAGE_ROUND_MS,
+    // The live finale's pace (`REPLAY_PACE` in `playback-v2.ts`).
+    ...REPLAY_PACE,
     mode: 'replay',
     bossAnim: bossAnim,
   });
@@ -71,7 +66,6 @@ export function PlayerV2({
     const el = logRef.current;
     if (el !== null) el.scrollTop = el.scrollHeight;
   }, [beat]);
-  const shown = beat === 0 ? 0 : (model.beats[beat - 1]?.to ?? 0);
   const removed = removedPercent(data.bossHpMax, data.bossHpStart, data.bossHpEnd);
 
   return (

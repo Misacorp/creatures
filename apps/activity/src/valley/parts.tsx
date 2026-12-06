@@ -4,13 +4,13 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { shinyPalette } from '../art';
 import { cssVars } from '../css-vars';
 import { glyphOrUnknown } from '../glyphs';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
+import { fnv1a } from '../room-layout';
 import { Sprite } from '../sprites/Sprite';
 import type { SpriteDef } from '../sprites/sprite-data';
 import type { Creature } from '../api';
+import { CreatureFigure } from '../ui/CreatureFigure';
 
 /** Whether this is a screenshot (`&bare=1`): motion holds still so every shot is the same. */
 export function isStill(): boolean {
@@ -42,6 +42,7 @@ export function useSize(ref: { current: HTMLElement | null }): { width: number; 
       setSize({ width: el.clientWidth, height: el.clientHeight });
     };
     update();
+    if (typeof ResizeObserver !== 'function') return undefined;
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => {
@@ -86,28 +87,34 @@ export function At({
   );
 }
 
-/** A creature's sprite at a scale, mirrored when it faces left, its shiny colours when shiny. */
+/**
+ * A creature's sprite at a scale, mirrored when it faces left, its shiny colours when shiny and the gear it wears (when the creature carries it). `idle` (the creature's id) makes it idle as
+ * the living room's loungers do: the one-pixel bob and a blink now and then, each out of step with the others by the id. The bob is a
+ * `translate`, so it keeps a mirrored sprite's `transform`; both stand still for reduced motion.
+ */
 export function CreatureSprite({
   creature,
   scale,
   flip = false,
+  idle,
   class: extra,
 }: {
-  creature: Pick<Creature, 'species' | 'shiny'>;
+  creature: Pick<Creature, 'species' | 'shiny'> & Partial<Pick<Creature, 'gear'>>;
   scale: number;
   flip?: boolean;
+  idle?: string | undefined;
   class?: string | undefined;
 }) {
-  const palette = creature.shiny ? shinyPalette(creature.species) : undefined;
   const classes = ['vy-creature'];
   if (flip) classes.push('vy-flip');
+  if (idle !== undefined) classes.push('vy-bob', `vy-bd${String(fnv1a(idle) % 6)}`);
   if (extra !== undefined) classes.push(extra);
   return (
-    <Sprite
-      sprite={creatureSpriteOrFallback(creature.species)}
+    <CreatureFigure
+      creature={{ species: creature.species, shiny: creature.shiny, gear: creature.gear }}
       scale={scale}
       class={classes.join(' ')}
-      {...(palette === undefined ? {} : { palette })}
+      {...(idle === undefined ? {} : { life: idle })}
     />
   );
 }

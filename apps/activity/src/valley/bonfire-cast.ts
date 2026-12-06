@@ -9,6 +9,10 @@ import type { Creature, ValleyVisit } from '../api';
 import { CREATURE_PX } from './place-cast';
 import type { StandCreature } from './PlaceScene';
 import { PLATE_ROW_PX, crowded, plateGap, standBounds, type PlateScene } from './place-plates';
+import { SKY_BELOW_ART_TOP } from './place-scene';
+
+/** Scene pixels a creature's feet stand under the grass line at the least: on the meadow, clear of the hills' foot. */
+export const GROUND_MARGIN = 6;
 
 /**
  * A creature at the fire with what it gained this visit. `warm`: it is catching up toward the server (V-BON-2), so a small flame is
@@ -43,6 +47,8 @@ const HOUR_MS = 3_600_000;
 
 /** The fire's art is this wide: seats are placed from its top-left, and a creature on its right faces left. */
 const FIRE_MIDDLE = 28;
+/** How many scene pixels a seat may be held in from the scene's edge (see `seatRound`). */
+const EDGE_SLACK = 2;
 
 /** The player's creatures the server says are resting, in the server's order (an id the client does not hold is skipped). */
 export function restingOf(creatures: readonly Creature[], visit: ValleyVisit): Resting[] {
@@ -122,7 +128,7 @@ export const FIRE_BOX = { width: 56, height: 44 };
 /**
  * The seats on the ring round the fire, in the order they fill: a creature's top-left in scene pixels from the fire art's
  * top-left. The ring is an ellipse about the fire's middle (28, 32), a little wider than the stone ring (radii about 24 by
- * 32, as narrow as a phone's scene (68 scene pixels at scale 5) allows): the front, then front right and left, the sides, and the two behind it, whose feet stand on the meadow, never on the hills (the grass starts 14 scene pixels under the art's top, so a creature's top is at -2 or lower). The same at every screen size, because it
+ * 32, as narrow as a phone's scene (68 scene pixels at scale 5) allows): the front, then front right and left, the sides, and the two front corners. Every seat stands on the meadow: its feet are at least `GROUND_MARGIN` under the grass line, never up on the hills (the grass starts 14 scene pixels under the art's top, so a creature's top is at 4 or lower; Misa, 2026-11-16: the creatures behind the fire "float above the horizon"). The same at every screen size, because it
  * is measured from the fire, not from the scene. Each seat is at least a plate's gap from every other at both pixel scales
  * (3 and 4), so a seat is lost only to the scene's edge.
  */
@@ -132,8 +138,8 @@ export const FIRE_SEATS: readonly { x: number; y: number }[] = [
   { x: -4, y: 42 },
   { x: 44, y: 20 },
   { x: -4, y: 20 },
-  { x: 38, y: -2 },
-  { x: 2, y: -2 },
+  { x: 44, y: 64 },
+  { x: -4, y: 64 },
 ];
 
 /** The grand hearth's art is this big (it has lamp posts at both sides, 9 pixels wide, from row 13 to row 35, and log benches). */
@@ -141,18 +147,19 @@ export const GRAND_BOX = { width: 64, height: 50 };
 
 /**
  * The seats round the grand hearth, from its art's top-left, in the order they fill: the front (on the paved benches, under the
- * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two behind them. Every seat
- * and its plate (up to `PLATE_MAX_PX` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
- * creature or plate is ever drawn over a lamp. The second seat is the lamplighter's when one is posted.
+ * lamps' lowest row), then the two front sides, then two beside the lamp posts and, on wide windows, two out at the sides of the benches (low, beside the front seat).
+ * The front three stand in a shallow arc, a plate's reserve (30 scene px at scale 4, a 390 px phone's) apart sideways, so that phone seats all three at the fire (a 360 px phone, at scale 3, seats the front one). Every seat
+ * and its plate (up to `PLATE_MAX_CSS` wide, a row under the feet) is clear of both lamp posts' boxes (`GRAND_LAMPS`), so no
+ * creature or plate is ever drawn over a lamp.
  */
 export const GRAND_SEATS: readonly { x: number; y: number }[] = [
   { x: 24, y: 58 },
-  { x: 50, y: 50 },
-  { x: -2, y: 50 },
-  { x: 66, y: 22 },
-  { x: -18, y: 22 },
-  { x: 72, y: -2 },
-  { x: -26, y: -2 },
+  { x: 54, y: 50 },
+  { x: -6, y: 50 },
+  { x: 66, y: 20 },
+  { x: -18, y: 20 },
+  { x: 80, y: 74 },
+  { x: -32, y: 74 },
 ];
 
 /** The two lamp posts of the grand art, from its top-left (scene pixels): nothing stands over them. */
@@ -160,18 +167,6 @@ export const GRAND_LAMPS: readonly { x: number; y: number; width: number; height
   { x: 0, y: 13, width: 9, height: 23 },
   { x: 55, y: 13, width: 9, height: 23 },
 ];
-
-/** The seat of the ring that the lamplighter (a helper posted at the Bonfire) takes: the second one. */
-const LAMPLIGHTER_SEAT = 1;
-
-/** Where the lamplighter stands, from the art's top-left: on the ring's second seat, facing the fire. */
-export function lamplighterSpot(
-  art: { x: number; y: number },
-  grand: boolean,
-): { x: number; y: number } {
-  const seat = (grand ? GRAND_SEATS : FIRE_SEATS)[LAMPLIGHTER_SEAT] ?? { x: 44, y: 42 };
-  return { x: art.x + seat.x, y: art.y + seat.y };
-}
 
 /** A creature sitting at the fire at its real spot in the scene. */
 export interface FireSpot extends FireStand {
@@ -189,7 +184,25 @@ export function fireSpots(
   fireside: readonly Resting[],
   art: { x: number; y: number },
   scene: PlateScene,
-  options: { grand?: boolean; lamplighter?: boolean } = {},
+  options: { grand?: boolean } = {},
+): FireSpot[] {
+  // The seats come in pairs either side of the fire's middle, and the front seat is the odd one out: an even crowd leaves the front
+  // seat empty, so the cluster stands centred on the fire (UX walker, phone: two creatures stood front and right). Only while every
+  // creature still gets a seat; a crowd the scene cannot seat whole fills the seats in order, front first ("+N more" is under it).
+  if (fireside.length % 2 === 0) {
+    const paired = seatRound(fireside, art, scene, options, true);
+    if (paired.length === fireside.length) return paired;
+  }
+  return seatRound(fireside, art, scene, options, false);
+}
+
+/** `fireSpots` taking the seats in their order, from the second one on when `skipFront`. */
+function seatRound(
+  fireside: readonly Resting[],
+  art: { x: number; y: number },
+  scene: PlateScene,
+  options: { grand?: boolean },
+  skipFront: boolean,
 ): FireSpot[] {
   const bounds = standBounds(scene);
   const gap = plateGap(scene.s);
@@ -197,22 +210,31 @@ export function fireSpots(
   const seats = grand ? GRAND_SEATS : FIRE_SEATS;
   const middle = grand ? GRAND_BOX.width / 2 : FIRE_MIDDLE;
   const out: FireSpot[] = [];
-  // The lamplighter stands on its seat: it is a blocker for the others, never listed among the spots.
-  const blocker = options.lamplighter === true ? lamplighterSpot(art, grand) : null;
-  let next = 0;
+  let next = skipFront ? 1 : 0;
   for (const r of fireside) {
     for (; next < seats.length; next += 1) {
-      if (blocker !== null && next === LAMPLIGHTER_SEAT) continue;
       const seat = seats[next];
       if (seat === undefined) break;
-      const at = { x: art.x + seat.x, y: art.y + seat.y };
+      // A seat a scene pixel or two past the edge (the art's rounding to a whole pixel is not the same either side) is held just inside, so
+      // a pair either side of the fire both fit or neither does.
+      const lastX = bounds.x + bounds.width - 1;
+      const wanted = art.x + seat.x;
+      const at = {
+        x:
+          wanted < bounds.x && bounds.x - wanted <= EDGE_SLACK
+            ? bounds.x
+            : wanted > lastX && wanted - lastX <= EDGE_SLACK
+              ? lastX
+              : wanted,
+        y: art.y + seat.y,
+      };
       const inside =
         at.x >= bounds.x &&
         at.x < bounds.x + bounds.width &&
         at.y >= bounds.y &&
-        at.y < bounds.y + bounds.height;
+        at.y < bounds.y + bounds.height &&
+        at.y + CREATURE_PX >= art.y + SKY_BELOW_ART_TOP + GROUND_MARGIN;
       if (!inside || out.some((o) => crowded(o, at, gap))) continue;
-      if (blocker !== null && crowded(blocker, at, gap)) continue;
       out.push({
         creature: r.creature,
         gained: r.gained,
@@ -247,23 +269,8 @@ export function moreSpot(
   };
 }
 
-/** CSS px the "+N more" button takes (its 32 px and a little air): the seats leave this much room above the pinned action when it shows. */
-export const MORE_CSS = 40;
-
-/**
- * Where the "+N more" button's top edge stands when the scene's usable height (above the pinned action) is `height`
- * scene pixels: under the front seat's plate as `moreSpot` says, but never lower than the button fits above that height,
- * so it is never cut off or hidden under the action (Misa, 2026-11-11: it fell off the bottom of a laptop).
- */
-export function moreSpotWithin(
-  art: { x: number; y: number },
-  s: number,
-  height: number,
-  grand = false,
-): { x: number; y: number } {
-  const at = moreSpot(art, s, grand);
-  return { x: at.x, y: Math.min(at.y, height - Math.ceil(MORE_CSS / s)) };
-}
+/** CSS px tall the "+N more" button is drawn (the least a phone target is); the scene keeps room under the front seat's plate for all of it (`underFront`). */
+export const MORE_TARGET_CSS = 44;
 
 /** How many resting creatures are not drawn round the fire. */
 export function moreCount(total: number, drawn: number): number {

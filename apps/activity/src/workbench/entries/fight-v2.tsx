@@ -7,6 +7,7 @@ import type { LiveAbilityV2 } from '../../fight-v2-api';
 import { FightV2 } from '../../LiveV2';
 import type { RaidView } from '../../raid-api';
 import { RaidSummaryCardV2 } from '../../RaidSummaryV2';
+import { RESULT_LAYOUT } from '../../ui/ResultCard';
 import { PlayerV2 } from '../../ReplayV2';
 import { StageResultRow } from '../../StageResultRow';
 import type { PhaseResultView } from '../../raid-api';
@@ -440,6 +441,7 @@ function ResultsDemo({ p }: { p: Props }) {
                   }}
                   mode="result"
                   id={`workbench-result-${stats.phase}`}
+                  layout={str(p, 'resultLayout') === 'B' ? 'B' : 'A'}
                 />
               }
             />
@@ -471,6 +473,7 @@ function ActionDemo({ p }: { p: Props }) {
 }
 
 const CONTROLS = {
+  resultLayout: { kind: 'select', options: ['A', 'B'] },
   view: { kind: 'select', options: VIEWS },
   slot: { kind: 'number', min: 1, max: 15 },
   players: { kind: 'number', min: 1, max: 15 },
@@ -494,6 +497,7 @@ const CONTROLS = {
 } as const;
 
 const DEFAULTS = {
+  resultLayout: RESULT_LAYOUT,
   view: 'held',
   slot: 1,
   players: 4,

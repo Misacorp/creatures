@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   byClass,
   byName,
-  nameOf,
   createPage,
   find,
   visibleText,
@@ -73,8 +72,14 @@ function draw(kind: SceneKind, slot: 'hat' | 'scarf' | 'charm', picked?: string)
 const KELP = 'bag-hat-14';
 const WORN_CROWN = 'bag-hat-01';
 
+/** The item's card step (the grid's own step, hidden under it, has no card). */
 function detail(p: Page): FakeElement {
-  return first(byClass(p.root, 'ip-detail'));
+  return first(byClass(p.root, 'ps-step').filter((e) => byClass(e, 'idc').length > 0));
+}
+
+/** The pinned footer of the step: the actions are outside the scrolling card. */
+function footer(p: Page): FakeElement {
+  return first(byClass(p.root, 'pc-foot'));
 }
 
 function sw(p: Page): FakeElement | undefined {
@@ -165,7 +170,7 @@ describe('the Compare switch', () => {
   it('is hidden for the worn item, which has Take off at the bottom right', () => {
     const p = draw('level 15', 'hat', WORN_CROWN);
     expect(sw(p)).toBeUndefined();
-    const row = first(byClass(detail(p), 'ip-actions'));
+    const row = first(byClass(footer(p), 'ip-actions'));
     expect(byName(row, 'button', 'Take off')).toHaveLength(1);
     expect(byClass(detail(p), 'cmp-delta')).toHaveLength(0);
   });
@@ -176,7 +181,7 @@ describe('the Compare switch', () => {
     const deltas = byClass(detail(p), 'cmp-delta');
     expect(deltas.length).toBeGreaterThan(0);
     expect(deltas.every((d) => (d.getAttribute('class') ?? '').includes('good'))).toBe(true);
-    expect(byName(first(byClass(detail(p), 'ip-actions')), 'button', 'Equip')).toHaveLength(1);
+    expect(byName(first(byClass(footer(p), 'ip-actions')), 'button', 'Equip')).toHaveLength(1);
   });
 
   it('still works when storage is blocked: off at first, and it toggles for the session', () => {
@@ -208,33 +213,33 @@ describe('the Compare switch', () => {
   });
 });
 
-describe('the bottom row of the detail panel', () => {
+describe('the bottom row of the item step', () => {
   it('has the switch at the left and Equip at the right, in that order, for a wearable item', () => {
     const p = draw('level 15', 'hat', KELP);
-    const row = first(byClass(detail(p), 'ip-actions'));
+    const row = first(byClass(footer(p), 'ip-actions'));
     const kids = (row.childNodes as FakeElement[]).map(
       (k) => k.getAttribute('role') ?? k.getAttribute('class') ?? k.localName,
     );
     expect(kids).toEqual(['switch', 'ip-act primary']);
     // Nothing of the old box beside Equip, and no Equip in the corner of the card.
-    expect(byClass(detail(p), 'ip-equip')).toHaveLength(0);
-    expect(byClass(detail(p), 'ip-compare')).toHaveLength(0);
-    // The card's top right holds only the close button of the details (never Equip).
-    const aside = first(byClass(detail(p), 'idc-aside'));
-    expect((aside.childNodes as FakeElement[]).map((k) => nameOf(k))).toEqual(['Close details']);
+    expect(byClass(p.root, 'ip-equip')).toHaveLength(0);
+    expect(byClass(p.root, 'ip-compare')).toHaveLength(0);
+    // The card has no close button of its own: the step's Back head is the way back.
+    expect(byName(p.root, 'button', 'Close details')).toHaveLength(0);
+    expect(byClass(detail(p), 'idc-aside')).toHaveLength(0);
   });
 
   it('keeps Equip in the same place with the switch off', () => {
     stored.set(COMPARE_KEY, '0');
     const p = draw('level 15', 'hat', KELP);
-    const row = first(byClass(detail(p), 'ip-actions'));
+    const row = first(byClass(footer(p), 'ip-actions'));
     expect(byName(row, 'button', 'Equip')).toHaveLength(1);
     expect(sw(p)?.getAttribute('aria-checked')).toBe('false');
   });
 
   it('shows the reason an item cannot be worn instead of Equip, with the switch still there', () => {
     const p = draw('level 15', 'hat', 'bag-hat-16');
-    const row = first(byClass(detail(p), 'ip-actions'));
+    const row = first(byClass(footer(p), 'ip-actions'));
     expect(byName(row, 'button', 'Equip')).toHaveLength(0);
     expect(visibleText(first(byClass(row, 'ip-reason')))).toBe('Needs Lv 16');
     expect(sw(p)).toBeDefined();
@@ -263,61 +268,46 @@ describe('the delta marks', () => {
   });
 });
 
-describe('the detail panel scrolls inside itself', () => {
-  it('has a scroll container for the card, with the action row outside it', () => {
+describe('the item step scrolls inside itself', () => {
+  it('has the card in the step scroll and the action row in the pinned footer, outside it', () => {
     const p = draw('level 15', 'hat', KELP);
-    const panel = detail(p);
-    const scroll = first(byClass(panel, 'ip-detail-scroll'));
+    const scroll = first(byClass(p.root, 'pc-scroll').filter((e) => byClass(e, 'idc').length > 0));
     // The card (with its lines and lost lines) is inside the scrolling box; the actions are not.
     expect(byClass(scroll, 'idc')).toHaveLength(1);
     expect(byClass(scroll, 'ip-actions')).toHaveLength(0);
     expect(byName(scroll, 'button', 'Equip')).toHaveLength(0);
     expect(find(scroll, (e) => e.getAttribute('role') === 'switch')).toHaveLength(0);
-    const row = first(byClass(panel, 'ip-actions'));
-    expect(row.parentNode).toBe(panel);
-    // The scroll box sits in the hint's wrapper (which draws the fade), which sits in the panel.
-    expect(scroll.getAttribute('class')).toContain('scroll-hint-body');
-    expect(scroll.parentNode?.getAttribute('class')).toContain('scroll-hint');
-    expect(scroll.parentNode?.parentNode).toBe(panel);
-    // Keyboard users can reach it to scroll.
-    expect(scroll.getAttribute('tabindex')).toBe('0');
+    expect(byClass(footer(p), 'ip-actions')).toHaveLength(1);
   });
 
   it('keeps the actions outside the scroll for the worn item and an unwearable one too', () => {
     for (const picked of [WORN_CROWN, 'bag-hat-16']) {
       const p = draw('level 15', 'hat', picked);
-      const scroll = first(byClass(detail(p), 'ip-detail-scroll'));
+      const scroll = first(
+        byClass(p.root, 'pc-scroll').filter((e) => byClass(e, 'idc').length > 0),
+      );
       expect(byClass(scroll, 'ip-reason')).toHaveLength(0);
       expect(byName(scroll, 'button', 'Take off')).toHaveLength(0);
-      expect(byClass(detail(p), 'ip-actions')).toHaveLength(1);
+      expect(byClass(footer(p), 'ip-actions')).toHaveLength(1);
     }
   });
 });
 
-describe('closing the details with a second tap', () => {
-  it('closes the details when the item shown is tapped again, and opens them on the next tap', () => {
+describe('going back from the item', () => {
+  it('Back from the card shows the grid again with the item still marked', () => {
     const p = draw('compare: plain gear', 'hat', KELP);
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(1);
+    expect(byClass(p.root, 'idc')).toHaveLength(1);
     const pressed = first(
       byClass(p.root, 'item-tile').filter((c) => c.getAttribute('aria-pressed') === 'true'),
     );
-    p.click(pressed);
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(0);
-    expect(
-      byClass(p.root, 'item-tile').filter((c) => c.getAttribute('aria-pressed') === 'true'),
-    ).toHaveLength(0);
-    // No item shown: no arrows either.
+    const back = first(
+      byClass(p.root, 'drill-back').filter((b) => byClass(detail(p), 'drill-back').includes(b)),
+    );
+    p.click(back);
+    expect(byClass(p.root, 'idc')).toHaveLength(0);
+    expect(byClass(p.root, 'pc-foot')).toHaveLength(0);
+    // No card, so no arrows either; the item that was shown stays marked.
     expect(byClass(p.root, 'flip-nav')).toHaveLength(0);
-    p.click(pressed);
-    expect(byClass(p.root, 'ip-detail')).toHaveLength(1);
-  });
-
-  it('keeps the item that was shown marked after its details close', () => {
-    const p = draw('compare: plain gear', 'hat', KELP);
-    const pressed = first(
-      byClass(p.root, 'item-tile').filter((c) => c.getAttribute('aria-pressed') === 'true'),
-    );
-    p.click(pressed);
     const marked = byClass(p.root, 'item-tile').filter((c) =>
       byClass(p.root, 'selected').includes(c),
     );

@@ -19,9 +19,10 @@ import {
 } from './test-dom';
 
 /**
- * The Workshop item drawer's content (2026-10-18): the item card, an "Equip on" row that opens the creature
- * picker sheet (a pick equips right away, "Take off" is its first option for a worn item), Details, and last
- * the red "Dismantle" (2026-10-27: the same flow as dismantling from the bag, for this one item, inside the card).
+ * The Workshop item drawer's content: the item card (who wears it, for a worn item), Details, and the card's actions: the gold
+ * Equip (a worn item: Take off), which opens the creature list (a pick equips right away, "Take off" is its first option for a worn
+ * item, "Change" opens the same list), and last the red "Dismantle" (2026-10-27: the same flow as dismantling from the bag, for this
+ * one item, inside the card; the actions are the card's footer, CG07).
  * These tests draw the real `ItemDetail` over the fake DOM.
  */
 
@@ -93,37 +94,40 @@ function draw(
   return page;
 }
 
-const trigger = (p: Page): FakeElement => first(byClass(p.root, 'equip-trigger'));
+/** The card's gold action: Equip (an item in the bag) or Take off (a worn one). */
+const equip = (p: Page): FakeElement => first(byClass(p.root, 'item-equip'));
+/** "Change" on the Worn by row: opens the Equip on list for a worn item. */
+const change = (p: Page): FakeElement => first(byClass(p.root, 'equip-change'));
 const options = (p: Page): FakeElement[] => byRole(p.root, 'option');
 const optionOf = (p: Page, name: string): FakeElement =>
   first(options(p).filter((o) => visibleText(o).startsWith(name)));
 
 describe('the item drawer content', () => {
-  it('has the card, then the Equip on row, then Details, then the Dismantle action last', () => {
+  it('has the card, then Details, then the actions: gold Equip first, the red Dismantle last', () => {
     const p = draw(hat(), actionsOf(), false, ROSTER, () => undefined);
     const text = visibleText(p.root);
     expect(text.indexOf('Trail Cap')).toBeGreaterThanOrEqual(0);
-    expect(text.indexOf('Equip on')).toBeGreaterThan(text.indexOf('Trail Cap'));
-    expect(text.indexOf('Details')).toBeGreaterThan(text.indexOf('Equip on'));
+    expect(text.indexOf('Details')).toBeGreaterThan(text.indexOf('Trail Cap'));
     expect(text.indexOf('Dismantle')).toBeGreaterThan(text.indexOf('Details'));
-    // The action is the last block of the section, in a row of its own (centred apart by the stylesheet), and red.
-    const section = first(byClass(p.root, 'item-detail'));
-    const last = section.childNodes[section.childNodes.length - 1] as FakeElement;
+    // The actions are the last block, in a row of their own: one gold action, then the red destructive one.
+    const last = p.root.childNodes[p.root.childNodes.length - 1] as FakeElement;
     expect(last.getAttribute('class')).toContain('item-actions');
-    const button = first(byName(last, 'button', 'Dismantle'));
-    expect(button.getAttribute('class')).toContain('danger');
+    const buttons = find(last, (e) => e.localName === 'button');
+    expect(buttons.map((el) => visibleText(el))).toEqual(['Equip', 'Dismantle']);
+    expect(buttons[0]?.getAttribute('class')).toContain('primary');
+    expect(buttons[1]?.getAttribute('class')).toContain('danger');
+    expect(buttons[1]?.getAttribute('class')).not.toContain('primary');
     // No marks any more: nothing says "Mark" or "Marked" on the card.
     expect(text).not.toContain('Mark for dismantling');
     expect(text).not.toContain('Marked');
   });
 
-  it('has no "Needs level" line, and none of the old Equip, Take off or Give to another buttons', () => {
+  it('has no "Needs level" line, and none of the old Give to another or Cancel buttons', () => {
     const p = draw(hat('mid'), actionsOf());
     expect(visibleText(p.root)).not.toContain('Needs level');
-    for (const name of ['Equip', 'Take off', 'Give to another', 'Cancel']) {
+    for (const name of ['Give to another', 'Cancel']) {
       expect(byName(p.root, 'button', name), name).toHaveLength(0);
     }
-    expect(visibleText(p.root)).not.toContain('Worn by');
   });
 
   it('sets the pixel font once, on the section (and the long Details text opts out)', () => {
@@ -135,29 +139,59 @@ describe('the item drawer content', () => {
   });
 });
 
-describe('the Equip on row', () => {
-  it('says "Choose a creature" when nobody wears the item, and acts like a dropdown', () => {
+describe('the Equip action and the Equip on list', () => {
+  it('is the gold Equip when nobody wears the item, with no Worn by row', () => {
     const p = draw(hat(), actionsOf());
-    expect(visibleText(trigger(p))).toBe('Choose a creature');
-    expect(trigger(p).localName).toBe('button');
+    expect(visibleText(equip(p))).toBe('Equip');
+    expect(equip(p).localName).toBe('button');
+    expect(equip(p).getAttribute('class')).toContain('primary');
+    expect(visibleText(p.root)).not.toContain('Worn by');
+    expect(byClass(p.root, 'equip-change')).toHaveLength(0);
   });
 
-  it("shows the wearer's name when the item is worn", () => {
+  it("shows the wearer's name with Change when the item is worn, and the gold action is Take off", () => {
     const p = draw(hat('mid'), actionsOf());
-    expect(visibleText(trigger(p))).toBe('mid');
+    expect(visibleText(first(byClass(p.root, 'equip-on')))).toContain('Worn by');
+    expect(visibleText(first(byClass(p.root, 'equip-wearer')))).toBe('mid');
+    expect(visibleText(change(p))).toBe('Change');
+    expect(visibleText(equip(p))).toBe('Take off');
+    expect(equip(p).getAttribute('class')).toContain('primary');
   });
 
   it('is switched off while an action is running', () => {
     const p = draw(hat(), actionsOf(), true);
-    expect(trigger(p).hasAttribute('disabled')).toBe(true);
+    expect(equip(p).hasAttribute('disabled')).toBe(true);
+    p.unmount();
+    page = null;
+    const worn = draw(hat('mid'), actionsOf(), true);
+    expect(equip(worn).hasAttribute('disabled')).toBe(true);
+    expect(change(worn).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('takes a worn item off right away, with no creature, and opens no list', () => {
+    const actions = actionsOf();
+    const p = draw(hat('mid'), actions);
+    p.click(equip(p));
+    expect(actions.equip).toHaveBeenCalledWith('hat-1', null);
+    expect(byClass(p.root, 'equip-view')).toHaveLength(0);
+  });
+
+  it('cannot take the item off while its wearer is away, and says why', () => {
+    const actions = actionsOf();
+    const p = draw(hat('away'), actions);
+    expect(equip(p).hasAttribute('disabled')).toBe(true);
+    expect(visibleText(first(byClass(p.root, 'item-actions-note')))).toContain(
+      'away is away on a trip',
+    );
+    p.click(equip(p));
+    expect(actions.equip).not.toHaveBeenCalled();
   });
 
   it("opens the creature list in the drawer itself, in the item's place, never as a sheet over it", () => {
     const p = draw(hat(), actionsOf());
-    p.click(trigger(p));
+    p.click(equip(p));
     const view = first(byClass(p.root, 'equip-view'));
     expect(view.getAttribute('class')).toContain('pix-panel');
-    expect(byClass(p.root, 'sheet-layer')).toHaveLength(0);
     expect(byRole(p.root, 'dialog')).toHaveLength(0);
     // The item card and its buttons are gone from view; Back is at the top left, then the list.
     expect(byClass(p.root, 'idc')).toHaveLength(0);
@@ -171,7 +205,7 @@ describe('the Equip on row', () => {
 
   it('lists who can wear it first (highest level first), then who cannot, each with a reason', () => {
     const p = draw(hat(), actionsOf());
-    p.click(trigger(p));
+    p.click(equip(p));
     const names = options(p).map((o) => visibleText(o));
     expect(names.map((n) => n.split('Lv')[0]?.replace(/, \w+$/, ''))).toEqual([
       'high',
@@ -191,7 +225,7 @@ describe('the Equip on row', () => {
       expect.stringContaining('busy'),
     ]);
     expect(byClass(opts[4] as FakeElement, 'badge')).toHaveLength(0);
-    expect(byClass(p.root, 'ro-recommended')).toHaveLength(0);
+    expect(byClass(p.root, 'suggest-mark')).toHaveLength(0);
     expect(names[4]).toContain('Needs level 5');
     expect(options(p).map((o) => o.getAttribute('aria-disabled'))).toEqual([
       'false',
@@ -226,7 +260,7 @@ describe('the Equip on row', () => {
       job,
     ];
     const p = draw(hat(), actionsOf(), false, wearing);
-    p.click(trigger(p));
+    p.click(equip(p));
     const tiles = (o: FakeElement): FakeElement[] => byClass(o, 'ro-worn');
     // High wears a Hat: one tile, last in the row, spoken as "Wearing ...". Its Scarf is a different slot.
     const highRow = optionOf(p, 'high');
@@ -255,7 +289,7 @@ describe('the Equip on row', () => {
       ],
     };
     const p = draw(hat(), actionsOf(), false, [high, busyWearer]);
-    p.click(trigger(p));
+    p.click(equip(p));
     const row = optionOf(p, 'away');
     expect(visibleText(row)).toContain('Away on a trip');
     expect(byClass(row, 'ro-worn')).toHaveLength(1);
@@ -275,7 +309,7 @@ describe('the Equip on row', () => {
       ],
     };
     const p = draw(hat('mid'), actionsOf(), false, [high, wearer]);
-    p.click(trigger(p));
+    p.click(change(p));
     const row = optionOf(p, 'mid');
     expect(visibleText(row)).toContain('Wears it now');
     expect(first(byClass(row, 'ro-worn')).getAttribute('aria-label')).toContain(
@@ -286,7 +320,7 @@ describe('the Equip on row', () => {
   it('equips right away on a pick, with the item and the creature, and returns to the item', () => {
     const actions = actionsOf();
     const p = draw(hat(), actions);
-    p.click(trigger(p));
+    p.click(equip(p));
     p.click(optionOf(p, 'mid'));
     expect(actions.equip).toHaveBeenCalledWith('hat-1', 'mid');
     expect(byClass(p.root, 'equip-view')).toHaveLength(0);
@@ -296,7 +330,7 @@ describe('the Equip on row', () => {
   it('asks for nothing when a creature that cannot wear it is tapped, and the list stays', () => {
     const actions = actionsOf();
     const p = draw(hat(), actions);
-    p.click(trigger(p));
+    p.click(equip(p));
     p.click(optionOf(p, 'low'));
     p.click(optionOf(p, 'away'));
     expect(actions.equip).not.toHaveBeenCalled();
@@ -306,7 +340,7 @@ describe('the Equip on row', () => {
   it('offers Take off first for a worn item, then the wearer, and Take off asks for it with no creature', () => {
     const actions = actionsOf();
     const p = draw(hat('mid'), actions);
-    p.click(trigger(p));
+    p.click(change(p));
     const names = options(p).map((o) =>
       visibleText(o)
         .split('Lv')[0]
@@ -322,7 +356,7 @@ describe('the Equip on row', () => {
   it('picking the creature that wears it already changes nothing and returns', () => {
     const actions = actionsOf();
     const p = draw(hat('mid'), actions);
-    p.click(trigger(p));
+    p.click(change(p));
     p.click(optionOf(p, 'mid'));
     expect(actions.equip).not.toHaveBeenCalled();
     expect(byClass(p.root, 'equip-view')).toHaveLength(0);
@@ -330,7 +364,7 @@ describe('the Equip on row', () => {
 
   it('freezes every option when the wearer is away (the server refuses to move the item)', () => {
     const p = draw(hat('away'), actionsOf());
-    p.click(trigger(p));
+    p.click(change(p));
     expect(options(p).filter((o) => o.getAttribute('aria-disabled') === 'false')).toHaveLength(1);
     expect(visibleText(optionOf(p, 'Take off'))).toContain('away is away on a trip');
   });
@@ -338,13 +372,13 @@ describe('the Equip on row', () => {
   it('goes back to the item with the Back button, changing nothing', () => {
     const actions = actionsOf();
     const p = draw(hat(), actions);
-    p.click(trigger(p));
+    p.click(equip(p));
     p.click(first(byName(p.root, 'button', /^‹ Back/)));
     expect(byClass(p.root, 'equip-view')).toHaveLength(0);
     expect(byClass(p.root, 'idc')).toHaveLength(1);
     expect(actions.equip).not.toHaveBeenCalled();
-    // The focus is back on the row that opened it.
-    expect(trigger(p).focused).toBeGreaterThan(0);
+    // The focus is back on the button that opened it.
+    expect(equip(p).focused).toBeGreaterThan(0);
   });
 
   it('goes back on Escape, and the key does not reach the drawer behind it (it would close)', () => {
@@ -356,7 +390,7 @@ describe('the Equip on row', () => {
         <ItemDetail item={item} creatures={ROSTER} busy={false} actions={actionsOf()} />
       </div>,
     );
-    page.click(trigger(page));
+    page.click(equip(page));
     page.key(first(byClass(page.root, 'equip-view')), 'Escape');
     expect(byClass(page.root, 'equip-view')).toHaveLength(0);
     expect(byClass(page.root, 'idc')).toHaveLength(1);
@@ -372,7 +406,7 @@ describe('the Equip on row', () => {
         <ItemDetail item={item} creatures={ROSTER} busy={false} actions={actionsOf()} />
       </div>,
     );
-    page.click(trigger(page));
+    page.click(equip(page));
     const view = first(byClass(page.root, 'equip-view'));
     for (const key of ['ArrowLeft', 'ArrowRight']) page.key(view, key);
     expect(behind).not.toHaveBeenCalled();
@@ -392,7 +426,7 @@ describe('the Equip on row', () => {
         onDrill={(open) => told.push(open)}
       />,
     );
-    page.click(trigger(page));
+    page.click(equip(page));
     page.click(first(byName(page.root, 'button', /^‹ Back/)));
     expect(told).toEqual([false, true, false]);
   });
@@ -413,7 +447,8 @@ describe('the Dismantle button of the card', () => {
   it('has no button on a plain card (the workbench)', () => {
     const p = draw(hat(), actionsOf());
     expect(byName(p.root, 'button', 'Dismantle')).toHaveLength(0);
-    expect(byClass(p.root, 'item-actions')).toHaveLength(0);
+    // Equip is still there; only the red Dismantle is left out.
+    expect(byClass(p.root, 'item-dismantle')).toHaveLength(0);
   });
 
   it('is switched off while an action is running, and on for a worn item too', () => {

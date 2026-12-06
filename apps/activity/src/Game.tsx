@@ -1,7 +1,8 @@
-import type { RefObject } from 'preact';
+import type { ComponentProps, RefObject } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   buyAnvil,
+  openForgeCrate,
   buyScoutSeat,
   closeGazette,
   setScoutDeep,
@@ -68,7 +69,9 @@ import { applyLoungeXp, settleClaim } from './room-data';
 import { Raid } from './Raid';
 import { SYNC_POLL_INTERVAL_MS, shouldRefetchLeet } from './leet-status';
 import { Dungeon } from './Dungeon';
+import { combatV2On } from './live-flags';
 import { GamesTab } from './games/GamesTab';
+import { FairgroundCanvas } from './valley/FairgroundCanvas';
 import { gamesAlert } from './games-view';
 import { fetchCreatureGames } from './games-api';
 import { useGames } from './use-games';
@@ -102,13 +105,16 @@ import { Workshop, type ForgeMode } from './Workshop';
 import type { TeamConfigure } from './TeamCreaturePage';
 import { Alert } from './ui/Alert';
 import { WelcomeBack } from './valley/gazette/WelcomeBack';
+import { HouseHost } from './housing/HouseHost';
+import { Keepsakes, keepsakesOf } from './valley/Keepsakes';
 import { ValleyFrame } from './valley/ValleyFrame';
 import { createVisitorActions, isAway } from './valley/visitor-actions';
 import { createSchoolActions, isSchoolRefusal, refreshSchool } from './valley/school-actions';
 import { readerZone, studentIds, withoutStudents } from './valley/school-view';
 import { HonoursContext, honoursOf } from './valley/HonourRibbon';
 import { shardsHeld } from './valley/visitor-view';
-import type { MarketActions, MarketStart } from './valley/MarketPage';
+import type { MarketActions, MarketStart } from './valley/MarketCanvas';
+import { PaddockCanvas } from './valley/PaddockCanvas';
 import { SignpostCanvas } from './valley/SignpostCanvas';
 import type { SignpostActions } from './valley/SignpostSeats';
 import type { CommonsActions } from './valley/CommonsBoard';
@@ -118,7 +124,7 @@ import { sayText, shardCount } from './resource-count';
 import { SayLine } from './ui/CountBadge';
 import type { ForgeActions } from './valley/ForgeAnvils';
 import { KIT_INFO } from './valley/signpost-view';
-import { trayStates } from './valley/tray-state';
+import { trayStates, type TrayInput } from './valley/tray-state';
 import { placeOf, type PlaceId } from './valley/valley-art';
 import {
   PLACE_TAB,
@@ -132,6 +138,12 @@ import {
 /** Before the gear view has loaded. */
 const NO_ITEMS: readonly GearItem[] = [];
 const NO_CREATURES: readonly Creature[] = [];
+/** A combat v2 week's raid page is a canvas with its own scene (`RaidCanvas`): the Arena draws none above it. */
+const RAID_CANVAS_PLACES: readonly PlaceId[] = ['arena'];
+/** With the valley's systems on the Fairground's page is a canvas (`FairgroundCanvas`) with its own scene: the Fair draws none above it. */
+const FAIR_CANVAS_PLACES: readonly PlaceId[] = ['fair'];
+/** The Cave is a canvas too when the day's dungeon plays by combat v2 (`CaveCanvas`): the same, for the Cave. */
+const CAVE_CANVAS_PLACES: readonly PlaceId[] = ['cave'];
 
 export function Game({
   initial,
@@ -145,6 +157,7 @@ export function Game({
   loungeLive = false,
   valley = false,
   valleySystems = false,
+  housing = false,
 }: {
   initial: GameState;
   /** The signed-in player (their id and display name put their own creature in the living room). */
@@ -162,6 +175,8 @@ export function Game({
   valley?: boolean;
   /** The valley's base systems are on (`valleySystems` of `/api/config`; phase 5): the Bonfire opens and creatures rest. */
   valleySystems?: boolean;
+  /** The server offers the player's house (`housing` of `/api/config`): the House place is in the navigation. */
+  housing?: boolean;
   /** True on staging and local runs, where the server can start a practice finale. */
   showPractice: boolean;
   /** The daily Bait allowance the server paid when the Activity opened; null when there is none to tell. */
@@ -187,6 +202,7 @@ export function Game({
   // The raid's week times for Home, loaded when the game opens and whenever Home is shown (a failed load
   // leaves the raid rows out).
   const valleyOn = valley && game.starterChosen;
+  const fairCanvas = valleyOn && valleySystems;
   // The valley shell: Home's tab is drawn as the map, the House's living room, or a place that is not open yet.
   const [homeAt, setHomeAt] = useState<HomeAt>('valley');
   // The Market's page opens its exchange on the shard a smith waits for when the Forge sends the player there (Q64); forgotten on leaving.
@@ -201,6 +217,11 @@ export function Game({
     valleyOn || tab === 'home',
     offset,
   );
+  // The places whose page draws its own scene, so the frame draws none above it.
+  const scenelessPlaces: readonly PlaceId[] = [
+    ...(raidGlance?.rules === 2 ? RAID_CANVAS_PLACES : []),
+    ...(fairCanvas ? FAIR_CANVAS_PLACES : []),
+  ];
   // The Settings page (from the cog in the HUD) is drawn in place of the screen; the screen stays mounted under it,
   // so Back finds it as it was. Choosing a place closes it.
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -332,6 +353,15 @@ export function Game({
   const [dungeonTeam, setDungeonTeam] = useState<Slots | null>(null);
   // What the Dungeon page last said about today (a run in progress, one to start, neither); null until it has.
   const [dungeonPhase, setDungeonPhase] = useState<DungeonPhase | null>(null);
+  // The Dungeon page says whether the Cave is drawn as a canvas (valley on and combat v2, and the day's rules are v2). Until it
+  // has, what start-up knows decides: with the valley and combat v2 both on the Cave starts sceneless, so the valley's own scene
+  // never flashes above the canvas while today loads. The page reports `false` in the rare case of a v1 day or run.
+  const [caveReported, setCaveReported] = useState<boolean | null>(null);
+  const caveCanvas = caveReported ?? (valleyOn && combatV2On());
+  // Away from the Dungeon tab nothing has reported yet: the next visit starts from what start-up knows again.
+  useEffect(() => {
+    if (tab !== 'dungeon') setCaveReported(null);
+  }, [tab]);
 
   // The daily allowance lands once (the server tells the player on one request only): say so on the
   // notice line, which the next action clears.
@@ -458,6 +488,15 @@ export function Game({
     setKit: async (seatId, kit) =>
       takeValley(await run(() => scoutKit({ action: 'set', seatId, kit }))),
     order: async (request) => takeValley(await run(() => postOrder(request))),
+    openCrate: async () => {
+      const crate = systems?.forge.crate;
+      const answer = await runKeyed(
+        ActionIds.crateOpen(crate?.count ?? 0, crate?.best ?? null),
+        (key) => openForgeCrate(key),
+      );
+      if (!takeValley(answer) || answer === undefined) return null;
+      return { pieces: answer.pieces, sealed: answer.sealed, bagFull: answer.bagFull };
+    },
     buyAnvil: async () => {
       const owned = systems?.anvilPrices.owned ?? 0;
       const ok = takeValley(await runKeyed(ActionIds.anvilBuy(owned), (key) => buyAnvil(key)));
@@ -654,7 +693,7 @@ export function Game({
   const roomMode = useRoomMode();
   // Between the phone and the wide window: one bottom bar with every place (no sub-menus).
   const bar = useBar();
-  const places = navPlaces(alerts);
+  const places = navPlaces(alerts, { housing });
   /** Goes to a place the way the navigation does (the dock, the rail and the valley's places all come through here). */
   const select = (id: Place): void => {
     goTo(id);
@@ -688,6 +727,31 @@ export function Game({
     setHomeAt('house');
     goTo('home');
   };
+  // What the creature tray of the House's rooms reads (who is away, at work or posted somewhere).
+  const houseTrayInput = (): TrayInput => ({
+    trips: game.expeditions,
+    jobs: gear === null ? null : gear.jobs,
+    now: Date.now() + offset,
+    ...(valleySystems && systems !== null ? trayStates(systems) : {}),
+  });
+  // What the House place is given besides the game's data: the books of its left drawer, the shelf of keepsakes and what a creature's tags
+  // read. Built only where the House is drawn (the `housing` flag).
+  const houseBooks = () => ({
+    book: (page: 'journal' | 'stats') => (
+      <HomeBook
+        page={page}
+        creatures={game.creatures}
+        tripsFinished={game.slots.tripsFinished}
+        bare
+      />
+    ),
+    creatureState: {
+      loungerId: game.loungerId,
+      loungeXp: game.loungeXp,
+      serverFirsts: game.serverFirsts,
+    },
+    ...(keepsakesOf(systems).length === 0 ? {} : { keepsakes: <Keepsakes visit={systems} /> }),
+  });
   // "View" in a creature's popover (the valley's scenes): the creature's page, on the Creatures page of the paddock.
   useCreatureViewer(
     valleyOn
@@ -788,6 +852,20 @@ export function Game({
     },
   };
 
+  // The server's last error, apart from the other notices: a canvas place shows it once, in its own error line (`ValleyFrame`).
+  const errorNotice =
+    error === null ? null : (
+      <Alert
+        key={error}
+        level="alert"
+        onDismiss={() => {
+          setError(null);
+        }}
+      >
+        {error}
+      </Alert>
+    );
+
   const notices = (
     <>
       <WipeNotice key={devNonce} cancelled={game.cancelled} creatures={game.creatures} />
@@ -799,17 +877,6 @@ export function Game({
             void run(() => dismissLevelReset()).then(showState);
           }}
         />
-      )}
-      {error !== null && (
-        <Alert
-          key={error}
-          level="alert"
-          onDismiss={() => {
-            setError(null);
-          }}
-        >
-          {error}
-        </Alert>
       )}
       {notice !== null && (
         <Alert
@@ -841,6 +908,23 @@ export function Game({
       notifications={serverNotifications}
     />
   ) : null;
+
+  /** What the Creatures page reads and does: the tab's page, and the Paddock canvas's left drawer. */
+  const collectionProps: ComponentProps<typeof Collection> = {
+    initialNeeds: creaturesNeeds,
+    openRequest: viewing,
+    onOpenHandled: () => {
+      setViewing(null);
+    },
+    state: game,
+    gear,
+    busy,
+    viewerId: user.id,
+    loadGames: fetchCreatureGames,
+    onEquip: equipOn,
+    catchActions,
+    ...creatureActions,
+  };
 
   const pages = (
     <div key={devNonce} hidden={settingsOpen}>
@@ -894,23 +978,58 @@ export function Game({
             : {})}
         />
       )}
-      {tab === 'collection' && (
-        <Collection
-          initialNeeds={creaturesNeeds}
-          openRequest={viewing}
-          onOpenHandled={() => {
-            setViewing(null);
+      {valleyOn &&
+        housing &&
+        view.kind === 'place' &&
+        view.place === 'house' &&
+        view.book === null && (
+          // With housing on the valley's House is a canvas: the player's own house is the scene, its panels are drawers over its edge.
+          <HouseHost
+            phase={phase}
+            creatures={game.creatures}
+            now={Date.now() + offset}
+            trayInput={houseTrayInput()}
+            onSpent={() => {
+              refreshState();
+            }}
+            {...houseBooks()}
+          />
+        )}
+      {tab === 'house' && housing && (
+        <HouseHost
+          phase={phase}
+          creatures={game.creatures}
+          now={Date.now() + offset}
+          trayInput={houseTrayInput()}
+          onSpent={() => {
+            refreshState();
           }}
-          state={game}
-          gear={gear}
-          busy={busy}
-          viewerId={user.id}
-          loadGames={fetchCreatureGames}
-          onEquip={equipOn}
-          catchActions={catchActions}
-          {...creatureActions}
+          {...houseBooks()}
         />
       )}
+      {tab === 'collection' &&
+        (valleyOn && valleySystems && systems !== null ? (
+          // With the valley's systems on the Paddock is a canvas: the yard is the page, the Creatures page is its left drawer.
+          <PaddockCanvas
+            collection={collectionProps}
+            visit={systems}
+            commons={commonsActions}
+            acorns={game.balances.bait}
+            studying={students}
+            error={error}
+            onDismissError={() => {
+              setError(null);
+            }}
+            trayInput={{
+              trips: game.expeditions,
+              jobs: gear === null ? null : gear.jobs,
+              now: Date.now() + offset,
+              ...trayStates(systems),
+            }}
+          />
+        ) : (
+          <Collection {...collectionProps} />
+        ))}
       {tab === 'expeditions' && valleyOn && valleySystems && systems !== null && (
         // With the valley's systems on the Signpost is its scouts, not trips (`/api/expeditions` answers 404).
         <SignpostCanvas
@@ -997,6 +1116,7 @@ export function Game({
                     openPlace('paddock');
                   },
                   // Q64: an anvil that waits on a shard leads to the Market (its exchange once built, else its project).
+                  onLeave: leavePlace,
                   onOpenMarket: (to: string | null) => {
                     setMarketStart(
                       systems.market?.open === true && to !== null ? { exchange: to } : undefined,
@@ -1021,22 +1141,48 @@ export function Game({
           }}
         />
       )}
-      {tab === 'games' && (
-        <GamesTab
-          view={games.view}
-          failed={games.failed}
-          creatures={game.creatures}
-          selfId={user.id}
-          offset={offset}
-          onView={games.replace}
-          onReload={games.load}
-          onPurchased={() => {
-            // A prize pays Bait, parts, a supply or a gear piece: the balances and the bag.
-            refreshState();
-            loadGear();
-          }}
-        />
-      )}
+      {tab === 'games' &&
+        (fairCanvas ? (
+          // With the valley's systems on the Fairground is a canvas: one stall for each event, the show on its stage.
+          <FairgroundCanvas
+            view={games.view}
+            failed={games.failed}
+            creatures={game.creatures}
+            selfId={user.id}
+            offset={offset}
+            onView={games.replace}
+            onReload={games.load}
+            onPurchased={() => {
+              // A prize pays Bait, parts, a supply or a gear piece: the balances and the bag.
+              refreshState();
+              loadGear();
+            }}
+            trayInput={{
+              trips: game.expeditions,
+              jobs: gear === null ? null : gear.jobs,
+              now: Date.now() + offset,
+              ...(systems === null ? {} : trayStates(systems)),
+            }}
+            onOpenPaddock={() => {
+              openPlace('paddock');
+            }}
+          />
+        ) : (
+          <GamesTab
+            view={games.view}
+            failed={games.failed}
+            creatures={game.creatures}
+            selfId={user.id}
+            offset={offset}
+            onView={games.replace}
+            onReload={games.load}
+            onPurchased={() => {
+              // A prize pays Bait, parts, a supply or a gear piece: the balances and the bag.
+              refreshState();
+              loadGear();
+            }}
+          />
+        ))}
       {tab === 'raid' && (
         <Raid
           creatures={game.creatures}
@@ -1071,6 +1217,14 @@ export function Game({
             if (valleyOn) setDungeonTeam(null);
           }}
           onPhaseChange={valleyOn ? setDungeonPhase : undefined}
+          canvas={valleyOn}
+          treatsOff={valleySystems}
+          trayInput={{
+            trips: game.expeditions,
+            jobs: gear === null ? null : gear.jobs,
+            now: Date.now() + offset,
+          }}
+          onCanvasChange={setCaveReported}
           onCanRunChange={(canRun) => {
             setAttention((now) => ({
               raid: false,
@@ -1118,6 +1272,12 @@ export function Game({
       {head}
       <ValleyFrame
         view={view}
+        {...(() => {
+          const sceneless = caveCanvas
+            ? [...scenelessPlaces, ...CAVE_CANVAS_PLACES]
+            : scenelessPlaces;
+          return sceneless.length > 0 ? { sceneless } : {};
+        })()}
         creatures={game.creatures}
         trayInput={{
           trips: game.expeditions,
@@ -1160,10 +1320,12 @@ export function Game({
                 zone: readerZone(),
               },
               acorns: game.balances.bait,
+              tagState: game,
               busy,
               error,
               ...(marketStart === undefined ? {} : { marketStart }),
             })}
+        housing={housing}
         castExtra={{
           dungeonTeam,
           dungeonPhase,
@@ -1174,6 +1336,7 @@ export function Game({
         onLeave={leavePlace}
         onBook={select}
         notices={notices}
+        errorNotice={errorNotice}
         away={null}
         settings={settingsPage}
       >
@@ -1285,7 +1448,7 @@ export function Game({
 function valleyTitle(view: ValleyView): string {
   if (view.kind === 'valley') return 'Valley';
   if (view.kind === 'place' && view.book !== null) {
-    return view.book === 'journal' ? 'Journal' : 'Stats';
+    return view.book === 'journal' ? 'Journal' : view.book === 'house' ? 'Your house' : 'Stats';
   }
   return placeOf(view.place).name;
 }

@@ -4,6 +4,46 @@ The shared combat engine, abilities, statuses, elements, the balance simulator, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-02: A stored fight keeps which creatures are shiny, so fights and replays draw Shiny colours
+
+ID: `2026-12-02-a-stored-fight-keeps-which-creatures` · Status: current · Amends: `2026-10-31-creatures-wear-their-gear-on-their`
+
+**Decision.** The per-creature data a fight stores gets an optional `shiny: true`, written beside `worn` when the fight is built and read from the server's own creature row (`creatures.shiny`), never from a request. It is on the v1 `FightSlot` (the raid's `slotFor`, the dungeon's `rowOf` and run `start`, the run view's team), on the v2 `FighterSpec` (`buildFighter`: the dungeon's `fighterV2` and the raid's `fighterOf`) and in the replay rows the client reads (`ReplayRowEntry`, `DungeonReplayRowEntry`, `DungeonRunCreature`, `FighterView`). A missing key means not shiny; every client parser accepts it absent or a boolean. No migration: the key lives in the stored JSON. The fight stage unit (`StageUnit`, and the Cave's `StageV2` row through `roomFightV2`) and the run tile pass it to `ui/CreatureFigure`, so the Shiny palette sits under the knocked-out grey and the hit flash; `creatureInfoOf` keeps it so the popover tags it. A newly stored v2 stage also carries `shinyKept: true` next to its fighters: the marker says the flags are complete, so its replay and finale view trust them and read no creature rows. A stage stored before the marker (no marker, no keys) keeps the old live lookup (`shinyCreatureIds`), so it still shows a creature whose row is shiny now.
+
+**Reasoning.** Fights and replays drew creatures without their Shiny colours although the creature page, tray and lists do. Storing the flag with the fight makes a replay exact for every stage stored from now on (even after the creature is dismantled, and a creature that turns shiny later does not show Shiny in an older replay), costs no extra read at resolve time, and takes the 90-row shiny check out of a 45-fighter v2 replay (128 rows read before, 45 after) (`shiny` joins the columns of the existing creature queries in `raid-teams.ts` and `raid-v2-fighters.ts`), and another player's Shiny already shows on the board, so nothing private is shown.
+
+## 2026-12-01: One playback path for stages, rooms and replays; How to Play draws the real components
+
+ID: `2026-12-01-one-playback-path-for-stages-rooms` · Status: current
+
+**Decision.** (Overnight UX job, stream D.) The raid canvas's scene, the Cave's room, the replay page and the dungeon's room fold and play a stage through one hook, `stage/use-stage-playback.ts` (the setup, the fold into beats, `usePlaybackV2`, and the count of events shown); each caller still passes its own pace, and the held answer stays in each canvas's `hold.ts`. A tap on a creature in a fight opens the shared `openCreature` popover (a new optional `CreatureInfo.lines` carries the fight's HP, out and Knack; `level` became optional because a stored fight may not keep it). A knocked-out tile uses the shared `--fx-out-opacity` and `--fx-out-filter`. How to Play's combat pictures are the real `ui/MarkStrip`, `ui/RaidBoard` with `ui/MoveTile`, `ui/TrackStrip` and `ArmourChip`, fed by small sample models in `howto.ts`; the tick on a beaten boss is the `check` glyph used everywhere for done. Checked and found done already: crit and Surge text in the live view and replay (`luck.md`), the dungeon's foe sprites and How to Play's dungeon entries (the "Not done" line of the Dungeon tab entry is out of date).
+
+**Reasoning.** Three copies of the same fold and playback wiring would drift (a timing fix in one, not the others), and hand-drawn pictures in How to Play would disagree with the game the moment a component changed. One path and the real components keep them equal by construction; the guard test fails on a fourth hand-written copy.
+
+## 2026-11-16: A playing stage's window is the boss's full length; the lock and the reveal follow it
+
+ID: `2026-11-16-a-playing-stage-s-window-is` · Status: current
+
+**Decision.** The window in which a stage 1 or 2 plays as it happens lasts the boss's full round count (`boss.rounds` of the stored input, kept as `summary.v2.windowRounds`, read through `windowRoundsOf`), not the rounds the stage played. The board lock, the reveal (`you.reveal` and its seen mark skip a stage still playing), the stats, the replay and the Discord post all use that one window. The lock reads only stage rows younger than `RAID_ROUNDS` rounds and loads the playing creatures once per call; a test fails if a boss has more rounds than that. A player's own Fuse, a dismantle and a visitor reroll of worn gear are locked with the same 409 `stage_playing`. Essence, XP, scrap and bag gear still land at resolve time (Misa's choice, see `raid-screen.md` section 4).
+
+**Reasoning.** A window of the rounds played would tell players the outcome early (a short window is an early kill or a wipe). Filtering in SQL and loading the set once keeps the lock's reads small on the Equip best path.
+
+## 2026-11-16: Stages 1 and 2 play as they happen: the stored stage is revealed round by round, no new timer [Misa]
+
+ID: `2026-11-16-stages-1-and-2-play-as` · Status: current
+
+**Decision.** A stage 1 or 2 still resolves and pays at its time, and its result row is stored whole, but it is revealed as it happens. The stored stage is "playing" from its `raid_results.created_at` until `created_at + rounds x RULES.raid.v2.liveRoundMs` (its own rounds; one helper, `stagePlaying` in `raid-v2-core.ts`). No timer or alarm: every read works the round out from the clock. While it plays: the replay route serves only the events of rounds that have started, never the `end` event, and hides `rounds`, `cleared`, `kill`, `bossHpEnd`, `carry` and the seed (it adds `playing`, `startsAt`, `roundMs`, `round`, `nextRoundAt`); `/api/raid` leaves the stage out of `results`, shows the boss HP and the party's carry from before the stage, the board from the stage's stored input (knocked-out creatures still placed) and a `v2.playing` pointer; the after-action stats answer not found; the stage's Discord post is first due at the window's end. The party's board is locked (409 `stage_playing`): placing, removing, swap requests, and a Knack, talent or gear change of a creature in the stage. The Essence payout still lands at resolve time (a known, accepted leak). The finale is unchanged. The board entries of `/api/raid` also carry role, slotted talents (golden marked) and worn gear cards, built from loads the view already made.
+
+**Reasoning.** Misa wants the weekend stages to be watched together, as the finale is, without a second scheduler. The fight is stored at resolve time so payouts, locks and the track stay as they were; only what a request may show depends on the clock. The server never sends a future round or an outcome field, so a client cannot read ahead. Reads: the client fetches the replay at each `nextRoundAt` (about 128 rows a call in the 15-player test guild, ten watchers over a 6-round stage about 7,800 rows), never on a poll.
+
+## 2026-11-15: Raid replays play at the live finale's pace, fixed **[Misa]**
+
+ID: `2026-11-15-raid-replays-play-at-the-live` · Status: current
+
+**Decision.** Every raid replay (stage 1, stage 2, the finale) plays at the live finale's pace (`STAGE_ROUND_MS`, one constant `REPLAY_PACE` in `playback-v2.ts`). The device-local "Replay pace" choice (finale, half, brisk), its DEV panel select, its stored key and the workbench control are removed. Dungeon playback is unchanged. Supersedes nothing: it fixes the 2026-11-13 default as the only pace.
+
+**Reasoning.** Misa (2026-11-15): "Replay speed is good in the finale and that should be the de-facto raid replay speed." One pace is easier to track and removes a test option nobody needs.
+
 ## 2026-11-14: Boss animations: lances pass through the whole column; the aim is the board's highlight, no triangle [Misa]
 
 ID: `2026-11-14-boss-animations-lances-pass-through-the` · Status: current · Amends: `2026-11-14-boss-move-animations-five-phases-motion`

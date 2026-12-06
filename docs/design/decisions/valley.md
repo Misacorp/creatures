@@ -4,6 +4,198 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: Valley clusters centre on what is drawn; a small tile's select square scales with it
+
+ID: `2026-12-03-valley-clusters-centre-on-what-is` · Status: current
+
+**Decision.** A place centres the things that are drawn, not the room it reserves for things that may come:
+
+- The Forge's short room (the Discord pop-out) centres on its floor up to the finished crate, and widens to the sealed crate only while that crate is drawn (`interiorLayout(…, sealed)`). The room slides a few pixels when the first sealed piece arrives or the crate is emptied.
+- The School's "No teacher" cue stands at the yard's middle while no lectern is drawn.
+- A plate the pan hid at the stage edge is drawn again once the last drawer closes.
+- On phones the Fairground's favour chips sit one tap box apart.
+- A bag tile's select box is at most 40% of the tile. Its phone tap square is the box plus 8 px, capped at 40 px, so it always ends before the tile's middle; a tap there opens the item.
+
+The valley e2e guards each of these: clusters centred, no chip tap boxes overlapping, plates kept, and a tile tap opens the item.
+
+**Reasoning.** The audit found the Forge 62 px left of centre at the pop-out (the span always kept room for a crate that is usually not there) and the empty School 24 px right (an invisible cue at a lectern that is not drawn). A rare small slide is better than an off-centre room every visit. The bag's 40 px square reached the middle of a 72 px tile on a 412 px phone, against Misa's 2026-10-28 rule that a tap in the middle opens the tile.
+
+## 2026-12-02: A place's drop rule is one pure table, and the project board has one host
+
+ID: `2026-12-02-a-place-s-drop-rule-is` · Status: current
+
+**Decision.** What a creature dropped from the tray means at the School, Forge and Signpost is decided by one pure function (`valley/place-drop.ts`, `placeDrop`), with the refusal's reason as data (cancelled, already the helper, no such seat, already there, seat closed, seat taken, already seated). The canvases only act on the answer; a refused drop still shows nothing. The `CommonsBoard` `sheet` host (the Bonfire's old drawer) is removed: every canvas place hosts the project board as a panel (`projectBoardPanel`). The `page` host stays only for the workbench's old Signpost page. A logo-less place on the expedition map is named with the shared `Nameplate`, not its own plate. Valley creatures (`StandingCreature`, `CreatureSprite`) draw their worn gear.
+
+**Reasoning.** One table can be proven once with a table test instead of four canvas harnesses; the sheet host had no caller left in the game; worn gear is already on the creature the valley loads, so it costs no read.
+
+## 2026-12-02: Market dressing and the Forge under construction are drawn, each variant behind one constant
+
+ID: `2026-12-02-market-dressing-and-the-forge-under` · Status: current
+
+**Decision.** The art session's `valley-market-dressing` is drawn round the Market's stall (`valley/market-dressing.ts`) and `valley-forge-building` stands in the Forge's place on the valley map while its project builds (`valley/forge-building-art.ts`). The variants are two constants, both defaulting to the art session's pick A, for Misa to choose from pictures: `MARKET_CART` (`A` handcart, `B` fruit barrow, `C` little stall) and `FORGE_BUILDING` (`A` hearth rising, `B` new wing, `C` wrapped). A dressing piece is left out where it would cover the broker, its plate, the stall's target, the builders' corner or a side edge by more than a third, so a phone shows fewer pieces; the bunting hangs beyond the broker, not in front of it as in the preview.
+
+**Reasoning.** Pieces that are dropped, not moved, keep every tap target and plate clear at any window, and the one scene solver stays unchanged. The Forge's place is its interior (no outside to dress), so the building art goes on the map, where its sprite is drawn.
+
+## 2026-12-02: A creature in the Paddock opens its page directly; the Collection list stays quiet
+
+ID: `2026-12-02-a-creature-in-the-paddock-opens` · Status: current
+
+**Decision.** A tap on a creature in the Paddock (canvas, tray or Creatures list) opens the shared `CreaturePageStep` in the right drawer; the middle "Open its page" step and `CreatureHub` are gone. The Creatures list stays in the left drawer and its cards call `Collection`'s `openElsewhere`, so no page or evolve sheet is drawn in the list. Its cards' one action is quiet (`ActionButton quiet`, the `quiet` prop of `CreatureCard`) and a card's Evolve opens the page, where the gold Evolve is. Name button and armchair on every card are 44 px (shared with the production Creatures tab). "Help build the Paddock" left with the hub: the builders' helper seat and the drag onto it post a helper.
+
+**Reasoning.** Audit VW14: the hub was a near-empty drawer; the list had three gold Evolve buttons on one step and a 26 px open target. Quiet buttons were less code than moving the gold one, and the page already has the gold Evolve.
+
+## 2026-12-02: [Misa] The valley's four taste picks: pan stops, three-step scouting, the Paddock keeps the Collection, the Signpost's land centred
+
+ID: `2026-12-02-the-valley-s-four-taste-picks` · Status: current · Amends: `2026-12-01-taste-variations-for-the-place-canvases`
+
+**Decision.** The four taste switches are settled and their constants and losing variants are removed. The valley map keeps scale 2 and its pan comes to rest where no place is cut (`VALLEY_PAN` A). Sending a scout is three steps: the place, the scout, one screen with the gold send button (`SCOUT_FLOW` A); the seat and kit steps remain only for changing a scout already posted. The Paddock's left drawer stays the Creatures page (`Collection`: find, sort, catches), which opens a creature in the other drawer (`PADDOCK_EVERYONE` B); the shared `EveryoneList` is gone and the Bonfire's `RestingList` draws its own `ui/CreatureList` again. The Signpost's land is centred in a wide window (`SIGNPOST_CENTRE` A, `WorldMap`'s `centre` option is now the behaviour of `fill`). `SCOUT_ICON_NAMES` stays, off, as a separate open question.
+
+**Reasoning.** Misa, 2026-12-01: "your picks are good but for 3 I want option B (it opens items on the other side)". The Paddock's Collection list opens creatures in the other drawer, which is the rule he wants, and with the Bonfire the only other user, one inline list is less code than a shared component.
+
+## 2026-12-01: Taste variations for the place canvases: four switches, defaults picked (VW12, U22, Signpost centring, VL05)
+
+ID: `2026-12-01-taste-variations-for-the-place-canvases` · Status: current, amended by `2026-12-02-the-valley-s-four-taste-picks`
+
+**Decision.** Four taste calls are built as one constant each, off in production with the valley switches, for Misa to pick from pictures. Defaults are the implementer's pick. `SCOUT_FLOW` (`signpost-view.ts`): `A` sends a scout in three steps (place, scout, one screen whose gold button carries a new seat's price), `B` in two (the scout list with the gold button under it), `C` is the old five; A and B use the scout's own seat, else the first free one, else buy one with the send, leave the kit to the scout's sheet, and show what a full pack brings in whole numbers or "1 in N packs". Default `A`. `PADDOCK_EVERYONE` (`paddock-canvas.ts`): `A` makes the Paddock's left drawer the same `EveryoneList` as the Bonfire's, `B` keeps the Creatures page; default `A`. `SIGNPOST_CENTRE` (`SignpostMap.tsx`): `A` centres the land of the Signpost map in a wide window with the sea at the west edge, `B` as it was; default `A`. `VALLEY_PAN` (`valley-logic.ts`): `A` keeps scale 2 and lets a panning phone map come to rest where no place is cut by an edge, the HUD or the tray, `B` draws a phone's map at scale 1 so more fits; default `A`. The Forge Floor collect moment (VW07) is not built: floors are collected by the server's settle pass and there is no collect action to call, so a moment needs a worker change.
+
+**Reasoning.** `A` of the scout flow drops the seat and kit steps nobody chose on purpose and keeps one explicit send, which is safe because a spend is never silent and a send is undone by "Back to resting". Naming the scout sheet's icons is built behind `SCOUT_ICON_NAMES`, off by default: it trades against Misa's 2026-11-06 rule (costs show icons, never names), so it is his choice, not a default. The Paddock list matches the Bonfire's so "everyone here" is one component, at the price of the Creatures page's find and sort in the valley (B keeps them). Centring only differs in a window wider than the art. Pan stops keep the art's size (the pixel art at 2) and move at most three quarters of a window; scale 1 shows all 11 places at 800x480 but the names crowd.
+
+## 2026-12-01: The Forge has a short-window arrangement; the Fairground show stands on a lawn; board steps keep one Back
+
+ID: `2026-12-01-the-forge-has-a-short-window` · Status: current
+
+**Decision.** (1) Where the normal Forge room would stand at pixel scale 1 (the Discord popout, 800 x 480) and a short arrangement fits at 2 or more, the Forge draws the short one: the same room, the anvils in one row 40 scene pixels apart under the back zone, the bag and the plans left of the room, the crates right of it, the far smiths 22 apart (`forge-interior.ts`, `interiorScale`, `isShortRoom`). Every other window keeps the normal room. The sealed crate's plate steps right when the two crate plates would meet ("Floor" and "Sealed crate" at 360 px wide). (2) The Fairground show stands on the day sky over a lawn (the colours of the show's own sky and lawn), not on a dark void, with what the show says under the arena on a night plate. (3) The project board drawer has the title and the X as its head (a wizard panel), its own steps (give, plaque, collection) keep their one Back, and a step is not drawn as a box inside the card's box. (4) The shuttered stall's sign drawer says only that the stall is shuttered; "Back Thursday" is said once, on the plate. A closed destination's drawer says it once (the note), not again as "Nobody can scout here yet". (5) `ActionButton quiet` is documented in `ux-patterns.md`: one gold action per step.
+
+**Reasoning.** UX audit VW03, VW06, VL03, VW08, VW10 (rules). At 800 x 480 the room's 14 to 16 px targets had overlapping 44 px pads and touching plates; spreading the same pieces sideways gives each target its own pad at scale 2 without changing the room anywhere else. Not done: the fire and buy-a-seat steps still open beside their list on a wide window (Misa's 2026-11-15 pick, "the step opens in the other drawer"); that is a taste call to put to him, not a rule to change.
+
+## 2026-12-01: Valley UX round: where a drawer shows less, and a gold button is the positive action
+
+ID: `2026-12-01-valley-ux-round-where-a-drawer` · Status: current
+
+**Decision.** (1) The Paddock's roamers stand on the open ground in front of the pen's rails (never over a rail, a tree or the sky), spread over the yard's columns, and stop a sprite short of the gate's tap. (2) A drawer step says a thing once: the broker's rate and bonus are the table's rows (a note only for "in the raid" or "waiting for a shard"); the Market's "Trade toward" choices share one note; a creature at the fire shows no "Resting" lines beside its lounging badge; the lectern's "learns by morning" rule is said once. (3) A step has one gold action and it is the positive one: the Prize Stall's Buy rows and the School's "Take off the seat" are plain (`ActionButton quiet`). A price inside a gold button sits on its own ink chip. (4) A Fairground replay does not open the Standings drawer (it has nothing live to list), and the empty commentary line draws no box. (5) A phone's first wizard step has the drawer's head with an X and no Back under the HUD's back arrow; a step that goes back to another panel keeps its Back.
+
+**Reasoning.** Misa's standing rules (UX audit VW04, VW10, VL10, VL03, VW08): creatures live on ground, a sentence appears once, one gold button per step, and phones and desktops share one drawer shape. Small calls picked by the agent for Misa to glance at; the pen's interior is too small for more than two plates, so the open meadow in front of it is the yard.
+
+## 2026-12-01: One plate format: level and name; the project board is "Project board" everywhere
+
+ID: `2026-12-01-one-plate-format-level-and-name` · Status: current
+
+**Decision.** A creature's name plate in a valley scene shows its level and its name ("15 Cindle"), at the Paddock, the fire, the seats, the broker and the Forge's anvils alike. The project board is called "Project board" on every plate and tool (the builders' corner table, the Forge furnace, the Signpost's board button), as its drawer already is.
+
+**Reasoning.** The level is what tells two creatures of one kind apart at a glance and it was already on most plates; the Forge's smiths were the odd ones out. One word for the board stops the same drawer being "Furnace", "Board" and "Project" by place (UX audit VW09). Small call, picked by the agent for Misa to glance at.
+
+## 2026-12-01: The Signpost's tools are CanvasTools in the overlay
+
+ID: `2026-12-01-the-signpost-s-tools-are-canvastools` · Status: current
+
+**Decision.** The Signpost's two tool buttons (the board and the scouts) are `CanvasTools` in the canvas overlay, not hand-built inside the map scene. They take the shared column spacing and always carry `data-no-pan`.
+
+**Reasoning.** Five files built the corner buttons by hand with different spacing, and the Signpost's lacked `data-no-pan` (UX audit U14). One component means one spacing and one place to fix.
+
+## 2026-12-01: Errors show in the shared error slot at the Bonfire, Paddock and School
+
+ID: `2026-12-01-errors-show-in-the-shared-error` · Status: current
+
+**Decision.** The Bonfire, the Paddock and the School show a failed action's message in `PlaceCanvas`'s `error` slot (`.pc-error`, a line in the flow above the pinned line), as the Fairground, Forge and Signpost do.
+
+**Reasoning.** These three showed no error at all, against the rule (decision 2026-11-20) that errors appear in the flow under the scene or inside the drawer. One slot also replaces the Fairground's own `.fg-error`.
+
+## 2026-12-01: A tray tap opens the creature's card in the right drawer in every place **[Misa]**
+
+ID: `2026-12-01-a-tray-tap-opens-the-creature` · Status: current
+
+**Decision.** A tap on a creature in a place's tray opens that creature's card (`CreatureDrawer`, `trayCardPanel`) in the right drawer, in every place. To be shown to Misa as a choice with pictures of the three old behaviours: (1) open the Paddock; (2) open a card; (3) open the loadout.
+
+**Reasoning.** The same tap did three different things depending on the place (UX audit U03). The default is one behaviour; Misa may overrule it. Lead's call until he picks.
+
+## 2026-12-01: A drop on the Paddock's helper spot posts the helper
+
+ID: `2026-12-01-a-drop-on-the-paddock-s` · Status: current
+
+**Decision.** The Paddock's helper spot takes a dropped creature and posts it as the helper, like every other place (`helperDrop`, `communal:paddock`). A drop of the creature that already is the helper does nothing.
+
+**Reasoning.** The Paddock's `yardAt` read a drop on its helper spot as "bring home" (a bug found in the unification inventory), so a creature dragged to the spot went to the yard instead. One helper-drop rule for all places is also one test.
+
+## 2026-12-01: Places share one look for work-site ground, empty spots and creature shadows
+
+ID: `2026-12-01-places-share-one-look-for-work` · Status: current
+
+**Decision.** Every valley place draws the same three things from one art set, `valley-shared-marks`: a work site's ground (`worksite-ground-s/m/l`, an organic dithered dirt patch under the builders' corner), an empty spot a creature can take (`spot-creature`, `spot-seat`, `spot-anvil`, a chalk ring with a faint ghost, gold on hover), and a creature's ground shadow (`shadow-s/m/l`, one row below the feet). Dashed CSS boxes stay only as a fallback when a piece is missing. Decoration that is not clickable is dimmed by palette (each colour blended about 25% toward the room's shadow colour, one constant), never by opacity, so the pixels stay crisp and clickable things keep full contrast.
+
+**Reasoning.** The overnight art consistency pass (2026-11-30) found the builders' corner on a hard-edged rectangle while every other ground patch is dithered, five places using dashed browser boxes for empty spots, creatures with no ground contact, and the Forge's dressing at the same weight as its clickable props. One shared set fixes all places at once; opacity would blur pixel art and show the floor through props.
+
+## 2026-12-01: One place layout solver and ground for every place canvas
+
+ID: `2026-12-01-one-place-layout-solver-and-ground` · Status: current
+
+**Decision.** The four copies of the place layout solver (Bonfire, Paddock, Market, School) and the Visitor's scale loop become one: `valley/place-layout.ts` (`largestScale`, `placeScale`, `placeLayout`; each place states only a `WorkArea`), with one ground (`placeGround`, `groundBlocks` in `place-scene.ts`), one show rule for the builders' corner (`cornerState`) and one helper drop id (`communal:<place>`). Scales are 3 to 8 in one place (the Fairground's 1 to 5 and the Forge's own formula stay). Visible changes, each a Lead's call on Misa's "unify": (1) the Market's corner stands 10 scene pixels from the stall, not 12; (2) trees no longer stand behind the builders' corner in any place (only the Market left them off); (3) the Visitor's stall uses the shared top (`ART_Y`) instead of its own 20 px and 16 CSS px, so it may take a larger scale; (4) one horizon: the sky meets the grass at 30 percent of the scene's height in every place (`HORIZON_SHARE`), held between the art at the top and the lowest row at which the working area and corner still fit, so the horizon was 205 to 350 CSS px by place on a phone and is now the same; the spare height is sky above and dressed ground below, not one bare band, and the old per-place spare shares (0.4, the Paddock's 0.15, centred under the corner) are gone; a place differs only by saying `horizon`; (5) the widest nameplate is one number, `PLATE_MAX_CSS` = 120 (`.cv-plate .nameplate`, 7.5 rem), checked against `canvas.css` by a test. The seat and plate rules reserve the full 120 too (`PLATE_RESERVE_CSS` was collapsed into `PLATE_MAX_CSS`, the one name): fewer creatures fit round the fire on a phone, and "+N more" grows, so plates never overlap.
+
+**Reasoning.** The copies had drifted without anyone choosing it (the Market's 12, the Visitor's top, trees behind the table, horizons that jumped between places on a phone). One solver is one edit for a layout change, and the unit tests prove each place's numbers equal today's apart from the listed changes.
+
+## 2026-11-23: The Fairground fits a phone: lower grandstand, buttons in a clear band, one-row tray
+
+ID: `2026-11-24-the-fairground-fits-a-phone-lower` · Status: current
+
+**Decision.** Misa's staging playtest (2026-11-23): on a phone every stall with its name plate, the tent, Rules and the Prize Stall must fit above the tray with no panning. Five changes, each number in one place (`valley/fairground-canvas.ts`). The Fairground's tray is one row (`oneRow`, as the Cave's) and scrolls sideways past five creatures. The two corner buttons lie in a row (`.pc-tools-row`) over a band of bare grass at the top (`TOOLS_PX`, 68 CSS px) with the grandstand under it, so they cover no art. A window too short for the whole grandstand draws only its lower 24 rows (`STAND_SHORT`). The tent, Rules and the Prize Stall share one row down to a scene 180 scene pixels wide (the gap between them shrinks from 18 to 8). The scale goes down to 1 (`SCALE_MIN`) for a small phone with four or five stalls, the one scale where they all fit. A stall's slot is as wide as its plate, so plates never meet at scale 1. Not changed: the tray's centring (the raid's request was for the raid board, which the combat session is fixing).
+
+**Reasoning.** The three-event day fits at scale 2 on 360 x 640 and every size of the unit test (360 x 640, 390 x 844, 412 x 915, 412 x 780; three, four and five events) fits above the tray; a larger lineup on the smallest phone is small but whole, which beats being cut off.
+
+## 2026-11-20: Fairground: medals behind corner buttons, the Prize Stall and Rules are things in the scene **[Misa]**
+
+ID: `2026-11-20-fairground-medals-behind-corner-buttons-the` · Status: current
+
+**Decision.** Misa (2026-11-20). "Last show" and "Medals" are two corner buttons over the Fairground's scene that open the left drawer. Last show holds the medals per event, the experience rows and "Watch the show" (the replay on the stage). Medals holds the medal cabinet with the server's standings. The Prize Stall and the Rules board are things to tap in the scene: the Prize Stall's offers open in the right drawer (the stall is shuttered except on Wednesday and its plate then says when it opens), Rules shows the Games' glossary text in the right drawer. The tent opens the schedule. Badges and records stay on the creature page, the trophy shelf stays in the House, errors show in the flow under the scene or inside the drawer, never over it.
+
+**Reasoning.** Each thing keeps one place and one plate, and the side rule of a place as a canvas holds: what was tapped in the scene opens on the right, collections that belong to no one spot (the results, the cabinet) on the left. Nothing needs a second navigation or a page under the scene.
+
+## 2026-11-20: Fairground: entering by tap and by drag, the same server action **[Misa]**
+
+ID: `2026-11-20-fairground-entering-by-tap-and-by` · Status: current
+
+**Decision.** Misa (2026-11-20). Entering works by tap and by drag. Tapping a stall opens its event in the right drawer: the story, the favours and the player's entry slots; a slot opens the creature list as a step of that panel (`PanelStep`, with Back), and Clear lives in that step. Dragging a creature from the tray onto a stall enters it by the same server action as the picker (`games/entry-flow.ts`, `putEntry`). A stall that is locked refuses the drop with the closed-entries line, a stall with every slot taken refuses it with the line the server gives for a team that does not fit; both show in the flow under the scene.
+
+**Reasoning.** The tray is the one place every creature is in reach, so a drag is the quick way in, and the slot step keeps the picker's badges (Good fit, event badges) for a considered choice. One function sends both, so the two ways cannot disagree about a move from another event or a full team.
+
+## 2026-11-20: Fairground: the live show takes over the picture, standings in the left drawer **[Misa]**
+
+ID: `2026-11-20-fairground-the-live-show-takes-over` · Status: current
+
+**Decision.** Misa (2026-11-20). The live show takes over the picture while it runs: `GamesShow` is the stage in the place of the scene, the way the raid hides the place scene (`sceneless` in `ValleyFrame`). Its commentary, event pips and replay controls sit under the stage, and the live standings are in the left drawer (open by default on a wide window, behind a corner button "Standings" on a phone). "Watch the show" from Last show plays the replay on the same stage, with "Back to the fair" in the drawer's foot.
+
+**Reasoning.** The show is the thing the whole day builds to and it has its own picture, so it gets the whole one. The standings are a list that belongs to no one spot, so they take the left drawer (`GamesShow` gets `stage` and `boardHost`: it draws the board into the drawer's element while the clock keeps running in the stage).
+
+## 2026-11-20: Fairground: direction A, stalls, one scene (Valley Games as a canvas) **[Misa]**
+
+ID: `2026-11-20-fairground-direction-a-stalls-one-scene` · Status: current
+
+**Decision.** Misa (2026-11-20), his pick of the three Fairground concepts, direction A: stalls. The Fairground is one scene (`valley/FairgroundCanvas`, on `PlaceCanvas`): the tent, one stall for each event of the day (single stalls and wider team stalls), the Prize Stall and a Rules board. The creatures the player entered stand at their stall's counter, a crowd fills the grandstand when entries lock (the art has its crowd always, so the tent closes its flaps too), and after a show the medals hang on the tent as rosettes. It is behind `VALLEY` plus `VALLEY_SYSTEMS`; with them off the Games tab is today's page.
+
+**Reasoning.** An event is a place you walk up to, like the Market's stall, so the lineup is the scene and the page of cards is gone. The layout is pure (`fairground-canvas.ts`) and every picture is named in one file (`fairground-canvas-art.ts`), so the Art session's real pieces swap in by name.
+
+## 2026-11-16: Place scenes scale to fill the window; narrower drawers; item card config props
+
+ID: `2026-11-16-place-scenes-scale-to-fill-the` · Status: current
+
+**Decision.** Misa's Forge playtest, three changes (Misa, 2026-11-16). (1) The Forge interior's pixel scale is the largest whole number at which the room fits the window (width over `ROOM.w`, height over `ESSENTIAL_H`, at most `INTERIOR_SCALE_MAX` 8), where it was held at the generic 4 (`sceneScale`); edges tile only the margins the room leaves. Plates are checked not to overlap at six window sizes (`forge-plates.test.ts`): the far smiths' plates step by a whole plate in CSS px (`backPlateAt`), the Furnace and Floor plates sit off-centre (`plateX` on `CanvasTarget`) clear of the anvils' bubbles, the door's plate sits on the door. The other canvas places already allow up to 8 (their own `SCALE_MAX`); the Bonfire needs nothing. (2) A canvas drawer is 22 rem wide (`canvas.css`, one rule), not 24 rem or a share of the window. The Forge's bag on a wide window shows `BAG_COLUMNS` (6, Misa's pick from screenshots of 6, 7 and 8: "I see some clipping with 7 in a row too so let's use 6"; in `InventoryGrid.tsx`) tiles a row through a plain `columns` prop; a phone keeps auto-fit. The select box shrinks on such a grid so it never covers the tile's middle. (3) The bag's item card takes plain switches, `showHeader` and `showPager` (`ItemStep`, `StepBody`), set by the one that places it: `useForgeSteps` passes `CARD_BESIDE` (both off) when the card opens in the other drawer, `CARD_IN_PLACE` (both on) in place of the list. `ForgeCard.node` is a function of those switches. Arrow keys still flip; the drawer's X and Escape close it. The visitor's stall card already had neither head nor pager.
+
+**Reasoning.** On a big window a small room in a huge floor made every target hard to hit; the room should be as large as it fits, with the whole room in view (Misa's pick). Drawers a third of the window left the scene a strip. The card is told what to draw, never where it is, so a drawer, a page or a later place can set the same switches.
+
+## 2026-11-16: Bonfire: creatures stand on the ground and a hand can move them (feet under the horizon, no dragging into the sky)
+
+ID: `2026-11-16-bonfire-creatures-stand-on-the-ground` · Status: current
+
+**Decision.** Every resting spot at the Bonfire has its creature's feet at least `GROUND_MARGIN` (6 scene pixels) under the grass line, and the ring grew a row below the fire (seats 6 and 7 are the front corners) instead of one behind it. The grand hearth's outer seats moved down beside its benches, and the trees stand just outside the seats' ring. A hand can pick a resting creature up and put it down anywhere on the ground (the Paddock's `Draggable`): the sky clamps it to the ground, and a drop over a tree, the fire, the corner or another creature goes to the nearest free spot (`settleOnGround`). Positions are display-only, kept in the page, as in the Paddock.
+
+**Reasoning.** The two seats behind the fire had their feet on the horizon line, so the creatures floated on the hills and the trees (Misa's playtest, 2026-11-16). A flattened ellipse cannot hold seven seats a plate's gap apart under a horizon that close to the fire, while a row below has room; the ring stays a U round the fire. One seat list and one margin keep the rule in one place, and a unit test checks every window size and crowd.
+
+## 2026-11-16: Pre-playtest layout fixes: creature drawer, Paddock row, seat outlines, corner in view
+
+ID: `2026-11-16-pre-playtest-layout-fixes-creature-drawer` · Status: current
+
+**Decision.** Four layout fixes before the owner's playtest. (1) A creature's drawer at the Bonfire and in the Paddock has one name, the drawer's title, and a real summary under it: `valley/CreatureSummary` (the creature card's own `CreatureHead`, without its name and with a larger portrait, then the page's `ExperienceRow`, one line for what it does and one for what it gains), then the place's actions (help build, "Open its page"). (2) The Paddock has the shared creature row under the scene (the `Tray` in `PlaceCanvas`'s `below` slot, a tap opens that creature's drawer, a creature carried into the yard that holds a builders' seat comes back by clearing that seat) and its roamers spread over the whole meadow (`yardFor`: the whole width and height of the scene, ending short of the gate and of a corner beside it, above the sign). One switch, `PADDOCK_VARIATION` in `paddock-canvas.ts`: `'A'` (default, the row) or `'B'` (no row; the roamers alone fill the meadow and the yard is the row). (3) A free School seat is outlined as the seat only (`freeSeatBox`: from under the house's walls, `HOUSE_BASE_ROW`, to the students' feet), so the dashed boxes no longer cover the house's lower wall. (4) The builders' corner is kept in view: its two targets share a `group` (`CORNER_GROUP`), and when a drawer opens the scene pans (`panWith`) so the clicked thing stays clear first and the whole corner is brought in as far as that allows, in the Bonfire, Market, School and Paddock.
+
+**Reasoning.** The owner's first playtest would otherwise meet a thin drawer that says the name twice, a wide empty field with the creatures bunched at its left and no creature row (he had asked for the row everywhere), outlines over the schoolhouse and a corner half under a drawer. Reusing the card's head keeps one creature header; the pan stays what the canvas rule already says (slide just enough, never rescale), and only widens what counts as "the clicked thing" for the corner. Variation B is kept behind the one constant so the owner can compare the two on staging without a rebuild of the layout code. The Bonfire's summary has no "Open its page": there is no creature page in that place, and adding one would need the game's whole state and gear plumbed in.
+
 ## 2026-11-15: [Misa] Every daily place gets the picture layout before release, after the Forge and Expedition are tuned
 
 ID: `2026-11-15-every-daily-place-gets-the-picture` · Status: current
@@ -12,18 +204,102 @@ ID: `2026-11-15-every-daily-place-gets-the-picture` · Status: current
 
 **Reasoning.** Misa (2026-11-14): "We need to update the other places into the new layout. I'd like to fine tune the existing two before we do that." He finds the big picture on the two existing screens crammed and not intuitive yet, so copying it to six more places now would copy the problems.
 
+## 2026-11-15: [Misa] Every daily place gets the picture layout before release, after the Forge and Expedition are tuned
+
+ID: `2026-11-15-every-daily-place-gets-the-picture` · Status: current
+
+**Decision.** The Bonfire, Paddock, Market, School, Visitor and House move to the "place is a picture you click" layout before the valley goes live; they do not ship with the old page layout. First the two places that already have it, the Forge and the Expedition (Signpost), are fine-tuned with Misa; the tuned pattern is then rolled out to the other six. On the same day Misa also took the suggested picks that the Forge interior keeps one look for now (per level later) and that the Paddock gets a taller canvas so its barn can grow.
+
+**Reasoning.** Misa (2026-11-14): "We need to update the other places into the new layout. I'd like to fine tune the existing two before we do that." He finds the big picture on the two existing screens crammed and not intuitive yet, so copying it to six more places now would copy the problems.
+
+## 2026-11-15: The Market is a canvas: the stall, the broker, and a building site before it is built
+
+ID: `2026-11-15-the-market-is-a-canvas-the` · Status: current
+
+**Decision.** The Market follows the canvas pattern (Misa, 2026-11-15: "update the other places into the new layout"; `valley/MarketCanvas`). Built: the stall is a target (plate "Exchange") that opens the shard exchange as a wizard in the right drawer ("You get" and "You pay" are steps of it); the broker stands in front of the stall and a tap opens its panel (right drawer: the slot row, the line of words, the rates; "who trades" and "trades toward" are steps); with nobody posted its seat is a dashed outline that opens the list. Not built yet: the place is a building site, the stall under the scaffolding that rises with the project, and the builders' corner beside it (table: project board, left drawer; helper's spot: right drawer); the stall and the broker's seat do not exist until it is built. The scale is the largest whole 3 to 8 at which the stall and the corner fit (`marketScale`). Small calls, my picks: the creature tray stays under the scene and a drag from it onto the broker seat or the helper spot posts (Misa: the bottom creature row stays); "trades toward" is set from the broker's panel, so only with a broker posted; the broker idles like a creature at the fire.
+
+**Reasoning.** The page was three bottom drawers and a card under a band scene, the pattern the canvas rule retires. The Market's own idea is trading shards, so the stall and its broker are the scene and the project is the corner's, as at the Bonfire; before the stall is built there is nothing to trade, so the whole place is the site. The Bonfire's layout rules (beside or below, whole scale) carry over unchanged, with the stall in the ring's place.
+
+## 2026-11-15: The Paddock is a canvas: the yard is the scene, the gate and each creature are taps, the project in a builders' corner
+
+ID: `2026-11-15-the-paddock-is-a-canvas-the` · Status: current
+
+**Decision.** With `VALLEY_SYSTEMS` on, the Paddock opens straight on its yard as a canvas (`valley/PaddockCanvas`, rule "A place is a canvas"). The creatures at home roam in it, each a tap with its plate that opens in the right drawer (where it is, "Help build the Paddock" with a project, and "Open its page", the creature's own page as the next step of that panel); a hand still moves a creature and a drag never opens a drawer. The gate is a tap while newcomers wait (at most two stand at it) and opens the waiting catches in the right drawer, the same cards and the one Confirm. A "Creatures" button under the meadow (or "+N more" when not all fit) opens the whole Creatures page (`Collection`, with the waiting catches left out) in the left drawer. The project is in a builders' corner (`builders-corner.ts`), only while one is being built or a helper is posted: its table opens the board (left), its helper seat picks who helps (right, the Bonfire's `HelperPanel` with the Paddock's words). The Creatures tab's page, the band scene and the board under it are gone from the valley; with the flag off the old page and band scene stay. Escape no longer leaves a canvas place when it closes a popover over it (`SceneFrame` looks for a dialog before any layer's own handler runs).
+
+**Reasoning.** Misa (2026-11-15): "We need to update the other places into the new layout." The Paddock's idea is its creatures and its gate, so those are the scene and its taps; the project is somewhere else, as at the Bonfire. The Creatures page is a collection that belongs to no one spot, so it is the left drawer. The creature's page keeps every action it had (equip, talents, evolve, note, lounge) as a step of the drawer, so nothing was lost. Keep and release exist for newcomers only (a creature already kept has no release); they are at the gate.
+
+## 2026-11-15: The School is a canvas: the lectern, the seats and the house are the taps, its project is in a builders' corner
+
+ID: `2026-11-15-the-school-is-a-canvas-the` · Status: current
+
+**Decision.** The School moves onto the canvas pattern (Misa, 2026-11-15: "update the other places into the new layout"), `valley/SchoolCanvas`, behind `VALLEY_SYSTEMS`. The page and its band scene (`SchoolPage`, `PlaceScene`'s School) are gone from the School's place; the scene is the schoolyard, filling the window at the largest whole scale 3 to 8 (`schoolScale`, as the Bonfire's). Every thing the page offered is a tap in it: the **lectern with the teacher** (plate "Teacher", or "Lectern" while announced) opens the days, the talent and who of the player's would learn it, each with Send or Take off; each of the bench's **two student seats** is a tap (seated: that student and the one Take off; empty: a dashed outline that picks who joins); the **School's house** (plate "Graduation") opens how many are ready and when the next ceremony is. All three open in the right drawer (the thing clicked). The School's **project** is in the builders' corner (the Art session's set, shared with the Bonfire): the table opens the board in the left drawer (`CommonsBoard host="panel"`), the helper spot picks who helps in the right drawer (`HelperPanel`, now taking the place's words). The creature tray stays under the scene and a hand can drop a creature on a free seat or on the helper spot, as at the Forge. With the teacher away there is no lectern and no empty seat to use (a student already seated can still be reached); the house still says the ceremony, and the teacher line is read out.
+
+My picks: the ceremony spot is the School's house (no stage or banner art exists; one is asked of the Art session); the scaffolding is no longer drawn on the School (the corner's pile grows instead; the map still shows it); the builders' corner shows by the same rule as the Bonfire's (a project open or building below the top level, or a helper still posted).
+
+**Reasoning.** The Bonfire's rule carries over: the place is what it is for (a lesson in a yard), its building project is somewhere clearly apart. A canvas puts the School's three ideas (the teacher, the students, the ceremony) where they are in the picture, and a creature on a bench seat is the same thing as a creature in a list row, so the list's Send and Take off stay (in the teacher's panel) for a phone and a keyboard. Nothing the page did is lost; the server still decides every seating.
+
+## 2026-11-15: The visitor's stall is a canvas: the visitor and the blueprint to click, a sign while he is away
+
+ID: `2026-11-15-the-visitor-s-stall-is-a` · Status: current
+
+**Decision.** The weekly visitor's place is a canvas (`valley/VisitorCanvas`, replacing `VisitorPage`). While he is here the scene has two things to click, each with one plate: the visitor (right drawer: the reroll wizard, pick a piece, then its card, odds and one confirm, then before and after) and the week's blueprint on his counter (right drawer: its card and Buy). While he is away the shuttered stall shows and its sign (plate "Back Thursday", a drawer with the one line) is the only thing to click; there is no timer. He has no building project, so there is no builders' corner. The creature tray stays under the scene. The item card is a step of the reroll panel by default and opens in the left drawer on a wide window with the `beside` look, as the Forge's bag card does (`drawer-step`).
+
+**Reasoning.** Misa asked for the other places to move onto the new layout (2026-11-15). The stall's two jobs map to the two things in its art, so each is one click; the away state keeps what the old page said ("Back Thursday") in the scene itself. The blueprint's target sits over the stall's shelf because the art has no separate blueprint prop yet (asked of the Art session).
+
+## 2026-11-15: The Bonfire is a canvas of creatures chilling round the fire, and the project lives in a builders' corner **[Misa]**
+
+ID: `2026-11-15-the-bonfire-is-a-canvas-of` · Status: current
+
+**Decision.** The Bonfire is a canvas (`valley/BonfireCanvas`), and the canvas pattern rolls out to the other places after it (Misa, 2026-11-15, on the sample: 6a "yes"). Three parts:
+
+- **Bigger** (Misa, 6b: on a laptop "the fire was small in a big field"; scale it like the Forge). The scene takes the largest whole pixel scale, 3 to 8 (`SCALE_MAX`, my pick: at 8 a creature is 128 CSS px), at which its working area (the fire's ring of seats, and the corner while there is one) fits the window both ways (`bonfireScale`). It depends on the window and on whether there is a corner, never on who is at the fire. On a 1440 x 900 laptop the plain fire gets 8 where the sample had at most 6; a phone gets 4. The edges are dressed as in the sample, past the working area.
+- **The fire is for chilling** (Misa, 6c, his words: "the main idea of the bonfire needs to be just having creatures chill around it. The helper spot should be something that's clearly separate, perhaps next to a construction table or something near the bottom of the screen. The creatures taking it easy can sit around the bonfire similarly to today's lounge, and the construction workers can do their own thing elsewhere."). The resting creatures sit on the ring round the fire and idle as the living room's loungers do (the 3 px two-step bob and the blink: `CreatureSprite` `idle`), each a tap with its plate that opens its rest gains in the right drawer; other players' creatures sit among them; "+N more" stays a left-drawer list. The helper no longer takes a seat of the ring.
+- **The project lives in a builders' corner** (`builders-corner.ts`): a worksite on its own patch of ground with a construction table under a tarp, a pile of materials that grows with the project (timber, then stone, then bags by level), a sawhorse, planks and a toolbox, and the one real helper seat beside them (a flag marks it while empty), where the helper hammers (the Forge's `fi-hammer`). It stands beside the ring at the bottom right on a wide window and at the bottom of the screen under it on a phone, so it is clearly apart. The table opens the project board (left drawer); the empty helper spot is the dashed outline beside it (a tap picks a helper, right drawer). It shows only while the place has a project being built (open or building) below the top level, and while a helper is still posted (so that helper is never out of sight). At the top level the corner and the fire's scaffolding go, the fire's area takes the space, and the fire itself opens the board (its hearth line). While the corner stands the fire is no target: one way into the board at a time.
+
+The corner's pictures are the Art session's set `valley-builders-corner` (table variant A), read by name in `builders-corner-art.ts`.
+
+**Reasoning.** The sample showed the pattern works but crowded the fire: the helper took a seat of the ring and the board's entrance was the fire itself, so the place had two ideas at once. Splitting rest (the fire) from work (the corner) gives each its own place and its own reading, and a project site is something every place with a project can have, so the rule is reusable (`ux-patterns.md`, "A place's project lives in a builders' corner"). The scale follows the Forge's fill rule (whole scale, the working area fills the height) with a higher cap because the Bonfire's working area is small; the cap is a scalar pick for Misa to glance at.
+
+## 2026-11-15: The sealed crate's reveal is a modal part of the Forge's art scene, four plays behind one switch
+
+ID: `2026-11-15-the-sealed-crate-s-reveal-is` · Status: current
+
+**Decision.** The client side of the sealed crate (V-FORGE-5, the entry above). **In the room:** the crate stands at the right of the Forge's front cluster (`CRATE_AT`, the quench trough's old place; the trough moved to the wide window's right edge) only while it holds pieces, glowing by the best rarity inside (rare blue, epic pink-violet; the Art session's alts `epic`, `day`, `epic-day`), with a count bubble and a plate "Sealed crate" like every other clickable thing. On the valley map the Forge gets a bubble ("Something rare waits in the sealed crate", the crate's count) that outranks a full floor, and the Places row says "something rare waits". **Opening:** one click closes the open drawers, the crate rattles (the art's frames: sealed, 1, 2, 1, 3, twice at least) while one keyed `POST /api/valley/forge/crate/open` runs (`ActionIds.crateOpen(count, best)`, so a retry reuses its key and opens nothing twice), then the reveal plays from the answer: pieces one at a time, **worst first, best last**, each over the burst of its rarity with its sprite in the burst's clear centre, its name, rarity, level and, when a creature put it on, "Pip puts it on". A tap, Enter or Space goes on; a card also goes on by itself after 2.6 s (never the last, the best, which waits; never under reduced motion); Skip or Escape shows the summary; the summary lists every piece (best first), the counts, how many were put on at once and "The bag is full, N stay sealed." when `bagFull`; Escape on it, or Done, closes. Reduced motion: no rattle, rise, flight or glow pulse, only the cards. The reveal is a `role="dialog"` over the art scene (`CrateReveal`, a child of `ForgeInside`), so the scene's Escape does not leave the Forge; its buttons show no focus ring (the gold arrow, `art-focus.css`). The valley's crate is empty the moment the answer arrives, so the reveal keeps the crate's glow and count from the click. **Variations for Misa**, one switch each in `art-variants.ts` (`?crate-reveal=A|B|C|D`, `?crate-look=A|B|C`): the play is **A** in the scene (the room dimmed, the crate open where it stands, pieces rise from it), **B** a full-screen dark stage (the open crate big at the bottom, big cards), **C** A with each piece flying to the bag or onto the creature that wears it, **D** B with the same flight; the sealed crate's picture is **A** the iron-banded crate, **B** the treasure chest, **C** the rune-bound crate. Picks: reveal B, look A (below).
+
+**Reasoning.** The server decides everything; the client only shows the answer, in the server's order (re-sorted defensively by rarity then level, stable). A modal dialog inside the scene keeps the page's Escape, focus and the "no focus outlines in art scenes" rules in one place. B is the pick because pieces read big and clean on a phone and the best-last beat has the whole screen; A keeps the room but its busy art fights the text even under a heavy dim, and the flight (C, D) adds a second thing to read for little. The look is A (the iron crate) because the art draws the rattle and the open crate for it only: the chest (the Art session's own pick, B) would have to turn into the crate when it opens; if Misa prefers it the Art session draws the chest's frames and `crate-art.ts` takes them with no other change. The crate took the trough's place because the right of the front cluster is the only floor the benches, door and anvil rows leave free at every width.
+
+## 2026-11-15: The Forge's rare and epic pieces wait in a sealed crate until opened **[Misa]**
+
+ID: `2026-11-15-the-forge-s-rare-and-epic` · Status: current
+
+Amends: `V-FORGE-5` (`docs/design/valley/systems/forge.md`).
+
+**Decision.** Misa, asked how collecting gear could become a big moment, was shown three options (A, B, C) and picked the third: "I like C" (C is this crate; the wording of A and B is in the lead session's message to him, not in the repo). The rule: **common pieces come home on their own as before; rare and epic pieces wait in a sealed crate at the Forge until the player opens it; opening it reveals them one by one, best last.** Server side (the client's reveal comes next):
+
+- When a floor comes home (an arrival, or a floor that filled) the commons are rolled and come home as before (a piece "for my team" is worn at once). Rare and epic pieces (`VALLEY_RULES.forge.crateMinRarity`, 1) move, unrolled (only blueprint, element, rarity and item level, as on the floor), into the crate (`forge_crate`, migration 68).
+- A sealed piece does not count toward an anvil's floor cap, so it never pauses an anvil. The crate holds at most `crateCap` (30). Past that the oldest sealed piece comes home on its own, rolled like a common, to make room; when the bag is full nothing can come home, so the newer piece stays on the floor and the crate stays at its cap. No piece is lost and storage stays bounded.
+- `POST /api/valley/forge/crate/open` (keyed, `runKeyed`) rolls every sealed piece now with the live gear dice, best first (rarity, then item level). "For my team" pieces are worn at once by the creature of their element with the empty or weakest slot; the rest go to the bag, and a full bag keeps the rest sealed (the answer says `bagFull` and how many are `sealed`). The answer lists the pieces worst first and best last, each with its item view, who wore it and the smith who made it. A retry returns the stored answer.
+- The valley view shows `forge.crate` (count, cap, best rarity; never ids or lines). The Gazette no longer lists sealed pieces as "came home": it teases the crate once per arrival while it holds any ("Something rare waits at the Forge", an epic outranks a rare). Pieces pushed out of a full crate do appear as came home.
+- The bots (`valley-bots.ts`) open the crate at every visit through the real action. The lab is unchanged: the crate moves only the time a piece comes home, not a measured number.
+
+**Reasoning.** Gear that simply appears in the bag is a small moment; a rare piece deserves a ceremony, and sealing it until the player is there makes opening the moment itself. Keeping commons automatic keeps the idle loop light. Rolling at opening (not at sealing) keeps the reveal live and the server authoritative. The cap keeps rows bounded (reads are priced: the crate is read only when a floor comes home and when it is opened; the view reads one row of the player's own).
+
+## 2026-11-15: A click on a place opens its real view directly: the Forge interior, the expedition map **[Misa]**
+
+ID: `2026-11-15-a-click-on-a-place-opens` · Status: current · Supersedes: `2026-11-11-the-forge-opens-on-its-outside` · Amends: `2026-11-11-the-signpost-is-a-canvas-a`
+
+**Decision.** Misa (2026-11-15): "I clicked on the forge or sign post in the valley and it went into this type of zoomed in view of that place and I had to click on the forge or sign post again to get into the actual view. I'd just like to go into the real view itself: the forge interior or the expedition map. Same with all the other places eventually." Behind `VALLEY_SYSTEMS`: a click on the Forge (on the map, its Places row, any way in) opens the Forge's interior directly; a click on the Signpost opens the expedition map directly. The outside views are gone. Where each thing from them went:
+
+- **Forge.** The door in the room (the doormat) now goes back to the valley, as the place's back does (its plate says "Valley"). The notice board that stood outside is the furnace's job already: the furnace opens the fire and the project board. The helper posted to the project, who stood at the building, and the scaffolding on the building's art are no longer drawn in the Forge (the scaffolding is on the valley map; the helper is on the board's communal seat).
+- **Signpost.** Two buttons over the map's top left (the Places flag's look) open the left drawer: the packs (a count tag for the full ones) and the project board. The packs drawer lists every seat (a row opens that seat's scout step; a free seat opens on who scouts; a row is a drop target for a creature dragged from the tray) and ends with "A new seat" and its price, which opens the buy step. The road scene, its signpost button and its helper are gone.
+
+Everything else (the layout of the interior and of the map, the drawers, what is clickable) is unchanged. Other places keep their band scene over a page until Misa asks.
+
+**Reasoning.** The outside view was a second click before any work; both places are about the thing inside (the anvils, the destinations). Dropping it keeps one view per place, and every function stays one click away in a drawer.
+
 ## 2026-11-11: The Forge opens on its outside and goes inside to a workshop of its own **[Misa]**
 
-ID: `2026-11-11-the-forge-opens-on-its-outside` · Status: current
-
-**Decision.** Misa (2026-11-11, after the canvas-first Forge on a phone): a click on the Forge should open a view from inside the building, with the player's smiths at their anvils, other creatures at work in the background, a fire going, "the interior of a workshop". Built behind `VALLEY_SYSTEMS` on the Forge canvas (amends the Forge's scene in "A place is a canvas"):
-
-- **Outside** (the place's first view): the building (the whole of it is the way in, with an "Inside" plate), the notice board beside it (the project board and the fire's numbers), the scaffolding while the project is built, the project's helper at the door, a bubble over the door when pieces wait on a floor or the bag needs a look. No anvils out here.
-- **Inside** (its own canvas, never scrolls): a workshop room laid out on a 128 x 96 logical canvas at the scene's whole pixel scale (3 on a phone, 4 on a wide window, down while it does not fit), centred sideways, wall and floor to every edge. The player's anvils with their smiths (the dashed outline of the next with its price), the furnace with a flickering fire (opens the project board), the plans table, the chest (bag) and the crate (floor) down the right edge, and a door back outside (also Escape when nothing is open). Same right-drawer, left-drawer and phone-page rules as before; everything the Forge did stays reachable (the plans, bag and floor props moved inside because they are the workshop's things, the board stays reachable from both views).
-- **Other players' smiths** at two background benches, small, behind the player's own, each a tap that shows the creature's `Nameplate` with the owner's name (no list of everyone, at most four, two to an owner). The server sends them as `smiths` in the valley view: one indexed query of the other players' seated anvils (`valley_seats (place, kind, user_id)`, migration 67), at most twelve seats read, then a creature and a name by key for each of at most four; priced in `read-budget.test.ts`. With fewer than two such smiths, ambient workers (not owned by anyone, no plate, not tappable) make up two.
-- **Art:** the Art session's concept set `valley-forge-interior` is wired in by name (`forge-interior-art.ts`, night main palette and `alts.day`; approved for this interior by the lead) and stays in the art library as a draft, as the valley's sky does; the room is laid out as in the set's preview (`forge-interior.ts`, `ROOM_AT`). The doormat (the way out) is the game's own stand-in until the set has a door. Small idle motions step (hammering for a smith with a piece in hand, carrying for one ambient worker, the fire's flicker) and stop for reduced motion.
-
-**Reasoning.** The outside showed a building and a yard of props; Misa wants the place to feel like a workshop with life in it. Splitting the view keeps both: the outside is the valley's landmark and its project; the inside is the work. The room is built on a fixed logical size so the art can be drawn once and tiles to any window. Other players' smiths make the server's co-op idea visible without a list; reading them is one indexed query, so a look stays cheap. Ambient workers keep a quiet server's workshop alive without pretending someone is there (no plate, no tap).
+ID: `2026-11-11-the-forge-opens-on-its-outside-2` · Status: current
 
 ## 2026-11-11: Scene trees stand on the grass, and the Bonfire's +N more stays above the pinned action
 
@@ -758,3 +1034,20 @@ Misa: "I am more inclined to scrap existing features, systems and design choices
 - **Be brave (goal G-0 in `docs/design/valley/goals.md`).** Nothing in today's game is kept because it exists. A scrapped system leaves its players an "I was there" memento, decided at the migration (valley roadmap phase 6); old systems are not kept alive to protect progress. This extends the 2026-10-28 rule that content changes are not held back by what players own.
 - **Question rounds.** The valley plan moves forward in rounds of one to three numbered questions (numbers run on across rounds), each with why it matters, options with examples and the lead's pick (`docs/design/valley/deciding.md`). Every question and answer is kept in the ledger `docs/design/valley/questions.md`, which replaces `open-questions.md`; the `valley-round` skill runs a round.
 - **Challenges.** The lead checks every answer, old or new, against Misa's goals, earlier answers, the research and the numbers, and raises a conflict once, as a numbered question.
+
+<!-- Superseded entries below: kept for history, no longer in force. -->
+
+# Superseded
+
+## 2026-11-11: The Forge opens on its outside and goes inside to a workshop of its own **[Misa]**
+
+ID: `2026-11-11-the-forge-opens-on-its-outside` · Status: superseded by `2026-11-15-a-click-on-a-place-opens`
+
+**Decision.** Misa (2026-11-11, after the canvas-first Forge on a phone): a click on the Forge should open a view from inside the building, with the player's smiths at their anvils, other creatures at work in the background, a fire going, "the interior of a workshop". Built behind `VALLEY_SYSTEMS` on the Forge canvas (amends the Forge's scene in "A place is a canvas"):
+
+- **Outside** (the place's first view): the building (the whole of it is the way in, with an "Inside" plate), the notice board beside it (the project board and the fire's numbers), the scaffolding while the project is built, the project's helper at the door, a bubble over the door when pieces wait on a floor or the bag needs a look. No anvils out here.
+- **Inside** (its own canvas, never scrolls): a workshop room laid out on a 128 x 96 logical canvas at the scene's whole pixel scale (3 on a phone, 4 on a wide window, down while it does not fit), centred sideways, wall and floor to every edge. The player's anvils with their smiths (the dashed outline of the next with its price), the furnace with a flickering fire (opens the project board), the plans table, the chest (bag) and the crate (floor) down the right edge, and a door back outside (also Escape when nothing is open). Same right-drawer, left-drawer and phone-page rules as before; everything the Forge did stays reachable (the plans, bag and floor props moved inside because they are the workshop's things, the board stays reachable from both views).
+- **Other players' smiths** at two background benches, small, behind the player's own, each a tap that shows the creature's `Nameplate` with the owner's name (no list of everyone, at most four, two to an owner). The server sends them as `smiths` in the valley view: one indexed query of the other players' seated anvils (`valley_seats (place, kind, user_id)`, migration 67), at most twelve seats read, then a creature and a name by key for each of at most four; priced in `read-budget.test.ts`. With fewer than two such smiths, ambient workers (not owned by anyone, no plate, not tappable) make up two.
+- **Art:** the Art session's concept set `valley-forge-interior` is wired in by name (`forge-interior-art.ts`, night main palette and `alts.day`; approved for this interior by the lead) and stays in the art library as a draft, as the valley's sky does; the room is laid out as in the set's preview (`forge-interior.ts`, `ROOM_AT`). The doormat (the way out) is the game's own stand-in until the set has a door. Small idle motions step (hammering for a smith with a piece in hand, carrying for one ambient worker, the fire's flicker) and stop for reduced motion.
+
+**Reasoning.** The outside showed a building and a yard of props; Misa wants the place to feel like a workshop with life in it. Splitting the view keeps both: the outside is the valley's landmark and its project; the inside is the work. The room is built on a fixed logical size so the art can be drawn once and tiles to any window. Other players' smiths make the server's co-op idea visible without a list; reading them is one indexed query, so a look stays cheap. Ambient workers keep a quiet server's workshop alive without pretending someone is there (no plate, no tap).

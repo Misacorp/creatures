@@ -4,6 +4,30 @@ Hosting, Durable Objects, scheduling, CI and deploys, staging, dependencies, sec
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-11-15: The migration runner reads one row at object start
+
+ID: `2026-11-15-the-migration-runner-reads-one-row` · Status: current
+
+**Decision.** `applyMigrations` makes a non-unique index on `schema_version (version)` itself (like the table, not a numbered migration) and reads `SELECT MAX(version)`. When it equals the list length and the last entry is a real migration, the start is done after that one row. Otherwise (a deploy that added migrations, a fresh database, a list ending in a reserved `null`) it reads every recorded version and applies each unrecorded one, as before. The rule for the one thing the fast path cannot see: whoever replaces a reserved slot below the top with a real migration must do it in a change that also appends a migration (or bumps the top), so the slow path runs.
+
+**Reasoning.** Object start read one row per migration (68 rows, 70 rows with the lounge and build rows, equal to its budget), and every new migration made every start dearer. Now a start reads 3 rows whatever the migration count. The runner makes the index so no migration number is spent (another branch is taking 69). The index is not UNIQUE on purpose: a unique index would throw at start on a database that somehow holds a duplicate row, and a failed start is the worst outcome. The first start after deploy builds the index over the existing rows once (about 70 rows, trivial). The blind spot (a gap filled without the list growing) is pinned by a test in `migration-start.test.ts`; the real list has no reserved slot today.
+
+## 2026-11-15: The reset is built inert: a dry run on staging, a wipe nothing calls, an archive that is not bound
+
+ID: `2026-11-15-the-reset-is-built-inert-a` · Status: current
+
+**Decision.** The server side of the reset (`docs/design/reset.md`, sections 1 to 5) is built in `apps/worker/src/reset/` and reachable from nothing in production. The one thing a running server can reach is the read-only dev tool `reset-dry-run` (`GET /api/dev/reset-dry-run`, staging, managers only). The wipe (`wipeGuild`) is an exported function with no caller; it demands the archive's receipt for this guild's archive key, and the receipt's settler and creature counts must still match the live database (a stale record is refused). The wipe drops every table except `guild_meta` (the server's own Discord id, timezone and announce channel), `analytics_daily` and `db_reads` (hashed daily counts), copies those three through the rebuild, runs the migrations from zero and sets `leet_sync` to start on the switch day with the configured source kind (a differing kind makes the sync forget its start day and backfill, so the kind is set too). The caller then runs the object's own start (`GuildCore.migrate()`). The archive is the Durable Object class `SettlerArchive` over a plain `ArchiveStore`: `put` is idempotent by key and refuses a different record under a stored key; it is not exported from the Worker entry, not bound and has no DO migration. The record is a versioned, strict valibot shape; settler ids and the archive key come from `crypto.randomUUID`, and the Discord id enters only as an HMAC-SHA-256 under a key the caller passes in (the Worker secret `SETTLER_HMAC_KEY` when wired; nothing here reads a secret). The goodbye DM reuses `escapeMarkdown`/`safeName` and carries `allowed_mentions: { parse: [] }`. A test scans the source so no route, alarm, entry point or dev tool can reach the wipe or the archive unnoticed.
+
+**Reasoning.** Misa wants the reset reviewable on staging before it can ever touch real players. Keeping the wipe uncalled and the archive unbound means a merge of this work changes nothing in production, and the release PR that turns it on is a small, explicit wiring change (listed in `docs/design/reset-build.md`) that must also change the inert test. Refusing the wipe without a matching receipt makes "archive first, then wipe" a property of the code rather than of the trigger. Keeping `guild_meta` is a deviation from "delete the whole store": without its guild id the object cannot ask the leet source, and it holds no player data. Writing the leet start with the source kind is needed because the sync resets its start day whenever the stored kind differs from the configured one. The dry run is a GET read tool so it logs no analytics event and writes nothing, which a test pins.
+
+## 2026-11-15: Housing's migration is 68: the valley merged first with 64 to 67
+
+ID: `2026-11-15-housing-s-migration-is-68-the` · Status: current
+
+**Decision.** Housing's migration moves from 67 to 68. The valley's migrations sit at 64 to 67 in `MIGRATIONS`, in place of the three reserved `null`s, and the list has no reserved version now. The runner that applies every version not yet recorded (`applyMigrations`) stays, with its tests on stand-in lists. In `test/helpers.ts` the undo chain undoes housing first (it is the last migration), then the valley's.
+
+**Reasoning.** The valley PR (#137) merged before housing and used 67 for its Forge index, which had already run on staging and in production. A released number is never reused. Housing's 67 had never been deployed anywhere (no staging deploy was made from its branch), so moving it loses nothing. The runner is kept because it is safe for both orders and costs the same one read at object start.
+
 ## 2026-11-14: Dev panel: a full-screen layout with sections, and a target player for every per-player tool
 
 ID: `2026-11-14-dev-panel-a-full-screen-layout` · Status: current
@@ -11,6 +35,62 @@ ID: `2026-11-14-dev-panel-a-full-screen-layout` · Status: current
 **Decision.** Misa (2026-11-13): "The entire dev panel is quite cramped on a desktop view. Could we make it full screen and more organised? Having the option to give target players pretty much everything would be nice." The dev panel opens as a full-screen overlay on a desktop (a bottom sheet on a phone), with a section nav under group headings (Players, Game systems, Tools; a new group such as the valley's is one more heading) and the **target player** picker at the top: "You" (the default) or any player of the server. Every per-player tool (`TARGETED_TOOLS` in `dev-schemas.ts`) takes an optional `userId`: `DevTools.run` takes it off the body, checks that it is a real, non-simulated player of the guild (`404 not_found` otherwise) and runs the tool for that player, so each tool's own strict schema is unchanged. New tools: `grant-currency`, `grant-xp`, `grant-talent`, `set-knack`; `grant-creature` takes a `count` (1 or 2) and `grant-gear` takes a slot, a random base or rarity and a count. "Everyone" exists only for the roster presets, which still need the typed name or `everyone`.
 
 **Reasoning.** The panel had grown to about 40 tools in one folded list, built for a phone. One shared target beats a user field per form: it is set once and shown on every form it affects (a "for Bo" tag, a gold edge on the bar), and a section about the whole server says it does not use it. Taking `userId` off the body in one place keeps the schemas strict and the list of tools that may target a player a single, tested list. The grants go through the game's own functions (`credit`, `awardExperience`, the Talent Book store, `rollItem`, `insertCreature`), so the ledger stays append-only and levels stop at ribbons. Tools that act on the whole guild (the clock, the raid bench, the Games, the dungeon's day) and the account reset never take a target.
+
+## 2026-11-11: Furniture workshop: silhouette variants per form, chosen by the style
+
+ID: `2026-11-11-furniture-workshop-silhouette-variants-per-form` · Status: current
+
+**Decision.** Each furniture form gets a small menu of named silhouette variants (`workshop/variants.ts`: headboards, cupboard tops and doors, table supports and skirts, brackets, stool kinds, lamp kinds, rug shapes and borders, frame kinds, window dressings and panes), picked per form by the style's `shapes`; a form a style leaves out draws exactly as before. The review sheet gains a room view at real size and a report (`room.ts`, `report.ts`) with fixed thresholds: a "too close" pair is outline overlap at least 0.85 and colour distance at most 0.065; a piece is "hard to read" with under 3 tones, inside contrast under 1.25 on its background, over 12% lone specks or under 22% fill. After the variant pass no shipped piece switched from hand to generated.
+
+**Reasoning.** The first pass showed a style alone draws a coherent but plain set, because identity lives in the outline; variants put the outline in the style without hand pixels, and three demo styles (Plain Pine, Blackthorn, Sugarplum) come out as three different sets. The room repeats the house scene's geometry instead of importing it, because the scene loads the art packs through Vite's glob and the workshop runs under plain Node; a test keeps the two equal. The thresholds were calibrated on the shipped sets so the report lists little there (one close pair, the tone-on-tone sets); they are prompts to look, not gates. Shipped pieces stay hand because the variants now match their outlines but not their details (crescent doors, leaf curls, the anvil shelf, the hand halos), and the rule is that a shipped set never gets worse.
+
+## 2026-11-11: Housing content is validated on first use in the worker, not at isolate start
+
+ID: `2026-11-11-housing-content-is-validated-on-first` · Status: current
+
+**Decision.** The worker takes the housing content through `shippedHousing()` (`@creatures/game/housing-lazy`), which validates on its first call and memoises the result per isolate, and `Housing` builds its content lookups on first use. The client keeps the eager `@creatures/game/housing-content` entry.
+
+**Reasoning.** Measured in Node (20 runs): parsing and validating the content takes about 4 to 6 ms median and 10 to 12 ms cold, with no database rows involved. It used to run when the worker module was evaluated, in every isolate, with housing off too. A module-level memo of static content holds no state that must last between requests, so it fits the object's sleep model. Workers CPU is only roughly comparable to Node. Numbers and the test: `docs/design/housing.md`, "Server cost of the content".
+
+## 2026-11-11: Furniture workshop: sets are styles drawn at load, shipped pixels kept as reasoned overrides and locked
+
+ID: `2026-11-11-furniture-workshop-sets-are-styles-drawn` · Status: current
+
+**Decision.** Furniture sets are made in the workshop (`docs/design/housing-workshop.md`): a drawing library (`apps/activity/src/sprites/draw/`), one form per piece kind with named parts and a `Style` per set (`apps/activity/src/sprites/workshop/`). A set's pack file calls `setPack({ style, hand, pieces })` when the module loads; a form not listed in `pieces` is drawn from the style, a listed one keeps hand pixels (whole or by layer), takes given art or post-processes the generated piece, always with a written reason. `workshop/shipped-art.json` locks a hash of every shipped piece; a test fails when the library changes shipped art until `pnpm housing compare` has been looked at and `pnpm housing lock` run. In this first pass the eight shipped sets keep every piece's hand sprite (72 of 72); only the four ring-glow lamps' glow layers are generated, pixel-identical. Plain Pine (`workshop/sample/`) is a set drawn from a style alone and is not content.
+
+**Reasoning.** Drawing at load keeps one copy of the pixels (no checked-in generated output next to the hand art it would duplicate) and costs well under a millisecond a piece. The lock gives what a checked-in output would: no change to shipped art goes unseen. Misa's rule is that shipped sets never get worse; side by side, the generated pieces read as plainer re-skins of the hand ones, which carry each set's motif in the silhouette, so they stay overrides until a form or a style hook draws them as well.
+
+## 2026-11-10: Housing: a bed moves with its sleeper, and the housing content is its own package entry
+
+ID: `2026-11-10-housing-a-bed-moves-with-its` · Status: current
+
+**Decision.** `PUT /api/house/place` takes an optional `from` spot: a move empties it and places the piece in one transaction, and a bed takes its sleeper along. The answer carries `housemates` and the room a move left (`from`), so a sleeper sent home by an emptied or replaced bed is gone on screen at once. The housing content is the package entry `@creatures/game/housing-content`, not part of the `@creatures/game` barrel; the valley's "Your house" row lives in `valley/YourHouseRow`. The worker still loads the content eagerly.
+
+**Reasoning.** The client's empty-then-place move lost the sleeper and could leave half a move after a refusal. The barrel put about 89 KB of JSON and its validation in every player's first load (main chunk 1,905 kB, now 1,840 kB); `first-load-housing.test.ts` keeps it out.
+
+## 2026-11-10: Housing build, craft and skin answer with what changed
+
+ID: `2026-11-10-housing-build-craft-and-skin-answer` · Status: current
+
+**Decision.** `POST /api/house/build`, `POST /api/house/craft` and `PUT /api/house/skin` answer with only what changed (progress, purse, the materials touched; a finished part adds its rooms, displays, learned blueprints and lists; a skin answers the room or the exterior), and the client folds them in without a second request. Shapes: `docs/design/housing.md` 3.4.
+
+**Reasoning.** A housing day read about 3,700 rows; a partial payment made the client re-read the whole house (about 540 rows), a craft returned a full own view (420) and a skin the whole house (465). Now they read about 50, 55 and 30 rows, and the day about 2,700.
+
+## 2026-11-10: Migrations: applied by recorded version, reserved gaps, never revert the runner
+
+ID: `2026-11-10-migrations-applied-by-recorded-version-reserved` · Status: current
+
+**Decision.** The migration runner applies every real migration whose version is not yet recorded (set-based), not "everything above the highest recorded version". Versions 64 to 66 are reserved for the valley session's branch: that branch must take `applyMigrations` from the housing branch when it merges and number any new migration from 68. The set-based runner must never be reverted, even if housing itself is.
+
+**Reasoning.** Housing took 67 while the valley's 64 to 66 are still unmerged, so production will hold a recorded 67 with 64 to 66 unrecorded. A highest-version runner would skip them forever when the valley lands; a set-based one applies them. Reverting the runner (say, along with housing) would bring that skip back, so it stays whatever happens to housing.
+
+## 2026-11-06: The settlers' record lives in a production archive object, not the public repo, and keeps no Discord IDs
+
+ID: `2026-11-06-the-settlers-record-lives-in-a` · Status: current, amended by `2026-11-06-the-reset-settlers-appear-on-every`
+
+**Decision.** For the reset (`docs/design/reset.md`), each server writes its settlers' record into one archive Durable Object in production just before it wipes, and wipes only after the write is confirmed. The record is never committed to the repository or kept as a workflow artifact. It keeps no Discord user IDs and no server IDs: each settler and server gets a random id. Player-typed text is kept as it was cleaned at entry and shown only as text; private creature notes are not recorded. Lore written by hand from the record enters the repo only after Misa approves the names. If Misa wants returning players recognised, the record adds an HMAC of the Discord ID keyed by a Worker secret, never the ID itself. After the wipe, leet payouts start from the switch day instead of the usual 7-day backfill, so no day is paid twice.
+
+**Reasoning.** The repository is public, and workflow artifacts of a public repository can be downloaded by any signed-in GitHub user, so neither may hold player names. Keeping the record in the Worker lets later content read it at runtime without copying names anywhere. Dropping raw IDs keeps Misa's "leave no trace" as far as the record allows; the keyed hash is the smallest identifier that still lets a player be recognised. Writing before wiping, in that order, means a failed write loses nothing.
 
 ## 2026-11-06: Dev tools: server managers only, roster presets, creatures-per-player override [Misa]
 

@@ -15,8 +15,6 @@ import {
   wornAmong,
 } from './gear-view';
 import { jobWho } from './job-who';
-import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { Alert } from './ui/Alert';
 import { CreatureList } from './ui/CreatureList';
 import { baseOption, type PickerOption } from './roster-picker';
@@ -25,7 +23,9 @@ import { Drawer } from './ui/Drawer';
 import { PreviewStatus } from './ui/PreviewStatus';
 import { type WizardStep, useWizard } from './ui/use-wizard';
 import { WizardFooter, WizardView } from './ui/Wizard';
+import { PanelBody } from './valley/PlaceCanvas';
 import { useJobPreview, usePickedCreature } from './use-job-preview';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 /** The steps of dismantling: the warning about worn items (only when some are worn), who does it, the confirmation. */
 export type DismantleStep = 'worn' | 'who' | 'confirm';
@@ -54,6 +54,8 @@ function dismantleSteps(
     confirm,
   ];
 }
+
+const NOBODY_FREE = 'Nobody is free to dismantle.';
 
 /** What the flow needs, whether it is drawn in a drawer from the bag or inside one item's card. */
 export interface DismantleFlowProps {
@@ -213,7 +215,7 @@ export function useDismantleFlow(props: DismantleFlowProps): {
     if (lockedNow)
       blocked = 'Go back and leave those out, or wait until their trip or job is done.';
     else if (locks === 'loading') blocked = 'Checking what they wear...';
-  } else if (nobody) blocked = 'Nobody is free to dismantle.';
+  } else if (nobody) blocked = NOBODY_FREE;
   else if (onConfirmStep && status === 'failed') {
     blocked = 'Could not load the refund. Go back and pick again.';
   } else if (onConfirmStep && preview === null) blocked = 'Loading the refund...';
@@ -228,18 +230,26 @@ export function useDismantleFlow(props: DismantleFlowProps): {
 
   const body = (
     <div ref={root} class="dismantle-wizard dr-stack pix-panel">
-      <WizardView wizard={wizard} class="job-wizard" focus>
+      <WizardView wizard={wizard} class="job-wizard" focus step>
         {wizard.step === 'worn' ? (
           <WornStep worn={worn} creatures={creatures} locks={locks} />
         ) : wizard.step === 'who' ? (
-          <JobWhoStep
-            who={who}
-            value={creatureId}
-            onPick={pick}
-            legend="Who dismantles"
-            groupName="dismantle-pile-who"
-            time={false}
-          />
+          <>
+            <JobWhoStep
+              who={who}
+              value={creatureId}
+              onPick={pick}
+              legend="Who dismantles"
+              groupName="dismantle-pile-who"
+              time={false}
+              onTap={(id) => {
+                // A tap picks; the confirmation (the gold Dismantle) is the next step, so nothing is destroyed by the tap.
+                pick(id);
+                wizard.goTo('confirm');
+              }}
+            />
+            {nobody && <p class="reason">{NOBODY_FREE}</p>}
+          </>
         ) : (
           <div class="job-ready dismantle-ready dr-stack">
             <ul class="dismantle-items" aria-label={`${String(items.length)} items to take apart`}>
@@ -251,7 +261,7 @@ export function useDismantleFlow(props: DismantleFlowProps): {
             </ul>
             {picked !== undefined && (
               <div class="pick on job-ready-who">
-                <Sprite sprite={creatureSpriteOrFallback(picked.creature.species)} scale={2} />
+                <CreatureFigure creature={picked.creature} scale={2} />
                 <span class="pick-text">
                   <span class="pick-name pix">{creatureName(picked.creature)}</span>
                   <span class="pick-meta">Crafting level {picked.level}</span>
@@ -295,23 +305,27 @@ export function useDismantleFlow(props: DismantleFlowProps): {
       </WizardView>
     </div>
   );
-  const footer = (
-    <WizardFooter
-      wizard={wizard}
-      blocked={blocked}
-      busy={busy}
-      reasonShown={!onConfirmStep}
-      onFinish={finish}
-      before={
-        onConfirmStep && (
-          <p class="reason">
-            Cannot be undone. <GlossaryTag entry="job-dismantle" look="help" />
-          </p>
-        )
-      }
-      extra={onConfirmStep && failed && error !== null && <Alert level="alert">{error}</Alert>}
-    />
-  );
+  // The "who" step has no footer: its forward action is the tap on a creature, and the gold button is the confirmation's.
+  const footer =
+    wizard.step === 'who' ? undefined : (
+      <WizardFooter
+        wizard={wizard}
+        blocked={blocked}
+        busy={busy}
+        reasonShown={!onConfirmStep}
+        // "Dismantle anyway" and "Dismantle" destroy: the red danger button, never the gold one (CG07).
+        danger
+        onFinish={finish}
+        before={
+          onConfirmStep && (
+            <p class="reason">
+              Cannot be undone. <GlossaryTag entry="job-dismantle" look="help" />
+            </p>
+          )
+        }
+        extra={onConfirmStep && failed && error !== null && <Alert level="alert">{error}</Alert>}
+      />
+    );
   return { body, footer };
 }
 
@@ -351,4 +365,20 @@ export function DismantleDrawer({
       {body}
     </Drawer>
   );
+}
+
+/**
+ * The same flow as a step of a canvas place's drawer or page (the Forge's bag): no sheet over a drawer. The body scrolls and the gold
+ * button stays pinned under it, as in the drawer's footer; Back from the first step is `onClose`.
+ */
+export function DismantlePanelStep({
+  onClose,
+  exitLabel = 'to the bag',
+  ...flow
+}: Omit<DismantleFlowProps, 'onExit' | 'exitLabel'> & {
+  onClose: () => void;
+  exitLabel?: string | undefined;
+}) {
+  const { body, footer } = useDismantleFlow({ ...flow, onExit: onClose, exitLabel });
+  return <PanelBody footer={footer}>{body}</PanelBody>;
 }

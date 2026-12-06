@@ -5,11 +5,10 @@ import { ExperienceGainRow } from '../ExperienceGainRow';
 import { GlossaryTag } from '../Glossary';
 import { creatureXp, gamesXpChange, gamesXpParts, type GamesXpPart } from '../games-view';
 import type { GamesResult, LineupEvent } from '../games-types';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { Tag } from '../ui/Tag';
 import { XpList } from '../ui/XpGain';
 import { MEDAL_NAME, MedalSprite, PinSprite } from './GamesParts';
+import { CreatureFigure } from '../ui/CreatureFigure';
 
 /** "1st", "2nd", "3rd", "4th", ... */
 export function placeText(place: number): string {
@@ -72,12 +71,7 @@ function ResultRow({
         {result.creatureIds.map((id) => {
           const c = creatures.get(id);
           return c === undefined ? null : (
-            <Sprite
-              key={id}
-              sprite={creatureSpriteOrFallback(c.species)}
-              scale={2}
-              class="gr-creature"
-            />
+            <CreatureFigure key={id} creature={c} scale={2} class="gr-creature" />
           );
         })}
       </span>
@@ -144,12 +138,15 @@ export function GamesResults({
   lineup,
   creatures,
   onReplay,
+  bare = false,
 }: {
   results: readonly GamesResult[];
   lineup: readonly Pick<LineupEvent, 'id' | 'name'>[];
   creatures: readonly Creature[];
   /** Plays the show from an event (or from the start, with null); absent: no replay (no show stored). */
   onReplay?: ((eventId: string | null) => void) | undefined;
+  /** True draws it with no frame and no heading, and the whole-show replay button says "Watch the show". */
+  bare?: boolean;
 }) {
   const byId = new Map(creatures.map((c) => [c.id, c]));
   const events = new Map(lineup.map((e) => [e.id, e]));
@@ -161,11 +158,16 @@ export function GamesResults({
     }),
   );
   return (
-    <section class="gr-results pix-panel" aria-labelledby="gr-title">
+    <section
+      class={bare ? 'gr-results is-bare' : 'gr-results pix-panel'}
+      {...(bare ? { 'aria-label': 'Last show' } : { 'aria-labelledby': 'gr-title' })}
+    >
       <div class="gr-head">
-        <h3 id="gr-title" class="gr-title">
-          Last show
-        </h3>
+        {!bare && (
+          <h3 id="gr-title" class="gr-title">
+            Last show
+          </h3>
+        )}
         {onReplay !== undefined && (
           <button
             type="button"
@@ -174,7 +176,7 @@ export function GamesResults({
               onReplay(null);
             }}
           >
-            <span aria-hidden="true">▶</span> Watch
+            <span aria-hidden="true">▶</span> {bare ? 'Watch the show' : 'Watch'}
           </button>
         )}
       </div>

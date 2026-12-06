@@ -24,6 +24,7 @@ import { gamesBadgesMigration } from './games-badges-migration';
 import { gamesMigrationV39 } from './games-migration';
 import { gearMigration } from './gear-migration';
 import { gearV2Migration } from './gear-v2-migration';
+import { housingMigration } from './housing-migration';
 import { loungeMigration } from './lounge';
 import { loungeCompanyMigration } from './lounge-company';
 import { maintenanceMigration } from './maintenance';
@@ -44,6 +45,8 @@ import { raidPlacementCapMigration } from './raid-placement-cap-migration';
 import { raidProgressionMigration } from './raid-progression-migration';
 import { valleyMigration } from './valley-migration';
 import { valleyScoutsMigration } from './valley-scouts-migration';
+import { valleyCrateMigration } from './valley-crate-migration';
+import { raidStagePayMigration } from './raid-pay-migration';
 import { valleyForgeMigration } from './valley-forge-migration';
 import { valleyBonfireMigration } from './valley-bonfire-migration';
 import { valleyCommonsMigration } from './valley-commons-migration';
@@ -58,8 +61,11 @@ import { weatherMigration } from './weather-migration';
 import { workshopConvertMigration } from './workshop-convert-migration';
 import { workshopV2Migration } from './workshop-v2-migration';
 
+/** One migration, or `null` for a reserved version: a number held for another branch, never recorded as applied. */
+export type Migration = ((sql: SqlStorage) => void) | null;
+
 /** Versioned schema migrations; index 0 is version 1. Never edit a released migration. */
-export const MIGRATIONS: readonly ((sql: SqlStorage) => void)[] = [
+export const MIGRATIONS: readonly Migration[] = [
   (sql) => {
     sql.exec(`CREATE TABLE players (
       user_id TEXT PRIMARY KEY,
@@ -378,7 +384,57 @@ export const MIGRATIONS: readonly ((sql: SqlStorage) => void)[] = [
   valleyTrialsMigration,
   // Version 67: the index behind the workshop's background smiths (see valley-forge-crowd-migration.ts).
   valleyForgeCrowdMigration,
+  // Version 68: player housing: houses, parts, rooms, items, trophies, guestbook, mail and drops (see housing-migration.ts).
+  housingMigration,
+  // Version 69: the Forge's sealed crate: rare and epic pieces wait until it is opened (see valley-crate-migration.ts).
+  valleyCrateMigration,
+  // Version 70: combat v2 stage rewards held until the replay ends (see raid-pay-migration.ts).
+  raidStagePayMigration,
 ];
 
-/** The schema version of a fresh database. */
+/** The schema version of a fresh database: the highest version in the list. */
 export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/** How many rows a fully migrated database holds in schema_version (the reserved versions have none). */
+export const MIGRATION_ROWS = MIGRATIONS.filter((m) => m !== null).length;
+
+/**
+ * Applies every migration of `list` whose version is not yet recorded, in version order, each with its record in one
+ * transaction, so each real migration runs exactly once. Reserved (`null`) versions are skipped without a record.
+ *
+ * Object start is a hot path, so the common case reads one row. The runner makes an index on `schema_version`
+ * itself (not a numbered migration; non-unique on purpose, so a database holding a duplicate row still starts) and
+ * reads `MAX(version)`: when it equals `list.length` and the last entry is a real migration, the database is current
+ * and nothing more is read. Anything else (a deploy that added migrations, a fresh database, a list ending in a
+ * reserved slot) takes the slow path: read every recorded version and apply each unrecorded one.
+ *
+ * The one case the fast path cannot see: a reserved slot below the top replaced by a real migration WITHOUT the list
+ * growing, on a database already recorded at the top. The rule: whoever fills a reserved slot does it in a change that
+ * also appends a migration (or otherwise bumps the top), so the slow path runs and fills the gap.
+ */
+export function applyMigrations(
+  storage: { transactionSync<T>(closure: () => T): T },
+  sql: SqlStorage,
+  list: readonly Migration[] = MIGRATIONS,
+): void {
+  sql.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)');
+  sql.exec('CREATE INDEX IF NOT EXISTS schema_version_version ON schema_version (version)');
+  const top = sql
+    .exec<{ v: number | null }>('SELECT MAX(version) AS v FROM schema_version')
+    .one().v;
+  if (top === list.length && list[list.length - 1] !== null) return;
+  const applied = new Set(
+    sql
+      .exec<{ version: number }>('SELECT version FROM schema_version')
+      .toArray()
+      .map((r) => r.version),
+  );
+  list.forEach((migration, index) => {
+    const version = index + 1;
+    if (migration === null || applied.has(version)) return;
+    storage.transactionSync(() => {
+      migration(sql);
+      sql.exec('INSERT INTO schema_version (version) VALUES (?)', version);
+    });
+  });
+}

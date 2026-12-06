@@ -8,7 +8,14 @@ import { describe, expect, it } from 'vitest';
 import type { CoreContext } from './helpers';
 import type { LiveSnapshotV2, RaidV2Part, ReplayViewV2 } from '../src/raid-v2-view';
 import { HELSINKI, MINUTE, count, joinRaid, rows, runRaid } from './raid-helpers';
-import { V2_WEEK, carryOf, eventsOfKind, setBossHp, v2Player } from './raid-v2-helpers';
+import {
+  V2_WEEK,
+  carryOf,
+  finishPlaying,
+  eventsOfKind,
+  setBossHp,
+  v2Player,
+} from './raid-v2-helpers';
 
 const V2 = { combatV2: true } as const;
 const LEVEL = 22;
@@ -88,6 +95,11 @@ describe('a combat v2 raid weekend', () => {
           ctx.core.collection.setKnack(a.id, a.creatureIds[0] as string, knacks[0] ?? null, 'raid'),
         ).toMatchObject({ ok: true });
 
+        // The creature view says up front that nobody has fought yet: no Knack is locked.
+        const lockedOf = (userId: string, id: string): boolean | undefined =>
+          ctx.core.collection.state(userId).creatures.find((c) => c.id === id)?.knackLocked;
+        expect(lockedOf(a.id, a.creatureIds[0] as string)).toBe(false);
+
         // --- Stage 1, Saturday 13:37: the players lock and each party plays a stage ---
         ctx.clock.t = V2_WEEK.stage1 + 30_000;
         ctx.core.raid.runDue(HELSINKI);
@@ -141,6 +153,8 @@ describe('a combat v2 raid weekend', () => {
         });
         expect(ctx.core.raid.needsPlacement(late.id, HELSINKI).needed).toBe(false);
 
+        // The stage played as it happened: its window is over, so the view shows the outcome.
+        finishPlaying(ctx);
         // The carry is in the view: who is out, the stage.
         expect(v2Of(ctx, a.id)).toMatchObject({
           slot: 6,
@@ -162,6 +176,9 @@ describe('a combat v2 raid weekend', () => {
           ok: false,
           error: 'locked',
         });
+        // The view says so up front (the same lock), and for the fresh one it does not.
+        expect(lockedOf(owner, fought)).toBe(true);
+        expect(lockedOf(a.id, spare)).toBe(false);
         expect(ctx.core.collection.setKnack(a.id, spare, null, 'raid')).toMatchObject({ ok: true });
 
         // --- Between the stages: a knocked-out creature cannot come back; a fresh one takes an empty slot ---
@@ -359,7 +376,8 @@ describe('a combat v2 raid weekend', () => {
         expect(eventsOfKind(ctx.sql, 'track_change')).toMatchObject([
           { slot: 6, kill: true, determination: 0 },
         ]);
-        // Essence was paid for the stage that finished the boss, through today's settle code.
+        // Essence was paid for the stage that finished the boss (when its replay ended), through today's settle code.
+        ctx.core.raid.settleDueLive();
         expect(count(ctx.sql, 'ledger', "source = 'raid'")).toBeGreaterThan(0);
         // The next week fights the next boss on the track.
         ctx.clock.t = V2_WEEK.next + 60_000;

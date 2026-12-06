@@ -35,6 +35,7 @@ import {
   startScrollY,
   readingOrder,
   scrollToPlace,
+  settledPan,
   startScroll,
 } from './valley-logic';
 
@@ -78,10 +79,15 @@ export function ValleyMap({
   const tick = useTick(TICK_MS, moving);
   useDragScroll(scrollerRef);
 
-  const { visitorHere, bonfireLevel } = look;
+  const { visitorHere, bonfireLevel, forgeBuilding } = look;
   const drawing = useMemo(
-    () => valleyDrawing(fit.margin, 0, { visitorHere, bonfireLevel }),
-    [fit.margin.left, fit.margin.top, visitorHere, bonfireLevel],
+    () =>
+      valleyDrawing(fit.margin, 0, {
+        visitorHere,
+        bonfireLevel,
+        ...(forgeBuilding === true ? { forgeBuilding } : {}),
+      }),
+    [fit.margin.left, fit.margin.top, visitorHere, bonfireLevel, forgeBuilding],
   );
   const lakeFrame = moving ? Math.floor(tick / 8) % 2 : 0;
   // Layout effects: a new or resized canvas is blank until painted, and no frame may show it so.
@@ -104,14 +110,58 @@ export function ValleyMap({
   useLayoutEffect(() => {
     const el = scrollerRef.current;
     if (el !== null && fit.pans) {
-      el.scrollLeft = at === 'start' ? startScroll(size.width) : scrollToPlace(at, size.width);
+      el.scrollLeft =
+        at === 'start' ? startScroll(size.width, s) : scrollToPlace(at, size.width, s);
     }
-  }, [at, fit.pans, size.width]);
+  }, [at, fit.pans, size.width, s]);
   // A window shorter than the valley starts one sky row down and drags (or wheels) to the rest.
   useLayoutEffect(() => {
     const el = scrollerRef.current;
-    if (el !== null && fit.panY) el.scrollTop = startScrollY(size.height);
-  }, [fit.panY]);
+    if (el !== null && fit.panY) el.scrollTop = startScrollY(size.height, s);
+  }, [fit.panY, s]);
+
+  // A panning map comes to rest where no place is cut by an edge, the floating HUD or the tray. Once at the start
+  // (without a glide), then where a pan stops (a pause in the scrolling, never while a pointer holds the map).
+  const settles = fit.pans || fit.panY;
+  const settle = (behavior: ScrollBehavior): void => {
+    const el = scrollerRef.current;
+    if (el === null) return;
+    const to = settledPan({ left: el.scrollLeft, top: el.scrollTop }, size, s, FLOAT_HUD);
+    if (to.left !== el.scrollLeft || to.top !== el.scrollTop) el.scrollTo({ ...to, behavior });
+  };
+  useLayoutEffect(() => {
+    if (settles) settle('instant');
+  }, [settles, at, size.width, size.height]);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!settles || el === null) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let held = false;
+    const later = (): void => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!held) settle(scrollBehavior());
+      }, 160);
+    };
+    const hold = (): void => {
+      held = true;
+    };
+    const release = (): void => {
+      held = false;
+      later();
+    };
+    el.addEventListener('scroll', later, { passive: true });
+    el.addEventListener('pointerdown', hold);
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener('scroll', later);
+      el.removeEventListener('pointerdown', hold);
+      el.removeEventListener('pointerup', release);
+      el.removeEventListener('pointercancel', release);
+    };
+  }, [settles, s, size.width, size.height]);
 
   const [scroll, setScroll] = useScroll(scrollerRef);
   const scrollLeft = scroll.left;
@@ -134,11 +184,11 @@ export function ValleyMap({
       const r = placeOf(id).rect;
       const middle = (r.y + r.height / 2) * s;
       el.scrollTo({
-        left: fit.pans ? scrollToPlace(id, size.width) : 0,
+        left: fit.pans ? scrollToPlace(id, size.width, s) : 0,
         // Up and down only as far as the place needs to be in view (a window that shows it already stays put).
         top: !fit.panY
           ? 0
-          : Math.round(Math.min(maxScrollY(size.height), Math.max(0, middle - size.height / 2))),
+          : Math.round(Math.min(maxScrollY(size.height, s), Math.max(0, middle - size.height / 2))),
         behavior: scrollBehavior(),
       });
     }
@@ -159,9 +209,9 @@ export function ValleyMap({
   const people = useRoamers(creatures.slice(0, MAX_WANDERERS), tick, moving, PADDOCK_ROAM);
 
   // An edge chip for every place out of view, stacked so none overlap (the Places list has every place).
-  const arrows = fit.pans ? edgeArrows(order, scrollLeft, size.width) : [];
+  const arrows = fit.pans ? edgeArrows(order, scrollLeft, size.width, s) : [];
   const needy = new Set<PlaceId>(bubbles.map((b) => b.place));
-  const tabY = freeTabs(arrows, scrollLeft, size.width, undefined, undefined, needy, {
+  const tabY = freeTabs(arrows, scrollLeft, size.width, s, undefined, needy, {
     // The rows in view: scrolled down by `scroll.top`, and below the purse and the cog that float in the top corners.
     from: (scroll.top - fit.top + FLOAT_HUD) / s,
     to: (scroll.top + size.height - fit.top) / s,
@@ -252,7 +302,8 @@ export function ValleyMap({
           </ul>
         </div>
       </div>
-      <PanHint target={scrollerRef} id="valley" />
+      {/* Only a map that really pans: a desktop that crops its grass overflows the box without scrolling (`overflow: clip`). */}
+      {fit.pans && <PanHint target={scrollerRef} id="valley" />}
       {arrows
         .filter((a) => tabY.has(a.place))
         .map((a) => {

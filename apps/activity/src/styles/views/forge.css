@@ -130,3 +130,11 @@ button.fg-add {
   gap: 0.5rem;
   margin: 0;
 }
+
+/* The next anvil's price: the seat has no dashed box (its marker lies on the ground), so the price sits at the top of its area itself. */
+.fi-price {
+  display: flex;
+  justify-content: center;
+  color: var(--bone);
+  line-height: 1.1;
+}

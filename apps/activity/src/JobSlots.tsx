@@ -9,8 +9,8 @@ import { glyphOrUnknown } from './glyphs';
 import { useServerNow } from './hooks';
 import { formatCountdown } from './time-format';
 import { Sprite } from './sprites/Sprite';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { TimerBar } from './ui/TimerBar';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 function RunningSlot({
   job,
@@ -31,11 +31,7 @@ function RunningSlot({
     <>
       <div class="job-head">
         {creature !== undefined && (
-          <Sprite
-            sprite={creatureSpriteOrFallback(creature.species)}
-            scale={3}
-            bob={!progress.ready}
-          />
+          <CreatureFigure creature={creature} scale={3} bob={!progress.ready} />
         )}
         <div class="job-text">
           <p class="pix job-title">

@@ -426,64 +426,46 @@ export function descendTitle(descent: Pick<Descent, 'level' | 'newDepth' | 'lowe
     : `Depth ${String(descent.newDepth)} unlocked`;
 }
 
-/** The line under the title: a new depth was won (after the day's floor boss), or the floor has cracked (after an Undercroft floor boss). */
-export function descendIntro(descent: Pick<Descent, 'level' | 'newDepth' | 'lower'>): string {
-  if (descent.level > 1) return 'Another floor waits below. Do you dare delve deeper?';
-  return descent.lower === true
-    ? 'You beat the floor boss. This depth is below your own, so your depth stays. Do you dare delve deeper?'
-    : 'You beat the floor boss and achieved a new depth. Do you dare delve deeper?';
-}
-
 /** The title of the Undercroft part of the card. */
 export const DESCEND_UNDER_HEADING = 'The Undercroft';
 
 /** Under "Still at risk" when the pack is empty. */
 export const DESCEND_EMPTY_PACK_HELP = 'Your pack is empty, so there is nothing to lose.';
 
-/** "20% HP": the breath the creatures catch on the way down. */
-export function catchBreathText(catchBreathBp: number): string {
-  return `${percentText(catchBreathBp)} HP`;
-}
-
-/** "10% HP": the HP a fallen creature gets back up with on the way down. */
-export function reviveText(reviveBp: number): string {
-  return `${percentText(reviveBp)} HP`;
-}
-
 /**
- * The line about the breath on the way down. The descent gets a downed creature back up (`reviveBp`) on both rules versions
- * (decision 2026-11-04, "Combat v2 Undercroft descent revives knocked-out creatures"). A `reviveBp` of 0 promises no revive.
+ * What the Undercroft below is, in one short line from the descent the server sent: its rooms (one per row of its map, the floor
+ * boss's last), the depth its foes fight at (the run's `depth` plus `depthBonus` for each Undercroft floor, as `undercroftDepth`
+ * scales them) and the loot there. The rest of the rules (the breath the row catches, the way home) are the glossary's "Undercroft",
+ * one tap away on the "?". The numbers are the server's (the loot multiplier is the rules').
  */
-function breathLine(descent: Pick<Descent, 'catchBreathBp' | 'reviveBp'>): string {
-  const breath = `catch their breath and heal ${catchBreathText(descent.catchBreathBp)}.`;
-  return descent.reviveBp > 0
-    ? `Your creatures ${breath} Downed creatures revive to ${reviveText(descent.reviveBp)}.`
-    : `Your standing creatures ${breath}`;
-}
-
-/**
- * What the Undercroft below holds, one plain line each, from the descent the server sent and the rules:
- * its rooms (one per row of its map, the floor boss's last) and the depth its foes fight at (the run's `depth` plus
- * `depthBonus` for each Undercroft floor, as `undercroftDepth` scales them), the breath the row catches, the loot
- * there and the way home. The numbers are the server's (the loot multiplier is the rules').
- */
-export function descendLines(
-  descent: Pick<Descent, 'level' | 'floors' | 'depthBonus' | 'catchBreathBp' | 'reviveBp'>,
+export function undercroftLine(
+  descent: Pick<Descent, 'level' | 'floors' | 'depthBonus'>,
   depth: number,
   lootMultiplier: number = RULES.dungeon.undercroft.lootMultiplier,
-): string[] {
+): string {
   const foeDepth = depth + descent.depthBonus * descent.level;
   const rooms = `${String(descent.floors)} ${descent.floors === 1 ? 'room' : 'rooms'}`;
   const loot = lootMultiplier === 2 ? 'double' : `${String(lootMultiplier)}×`;
-  return [
-    `${rooms} with a floor boss at the end. Foes are from depth ${String(foeDepth)}.`,
-    breathLine(descent),
-    `Fights in the Undercroft reward ${loot} loot.`,
-    "Once you go down, you fight to the end. If you're lucky, finding a camp may give you a chance to return safely.",
-  ];
+  return `${rooms}, foes from depth ${String(foeDepth)}, ${loot} loot.`;
 }
 
-/** Under the Descend button: what a loss below costs. */
+/**
+ * What a player weighs before going down, in one line: who comes back (`reviveBp`, the server's number, the same the glossary's
+ * "Undercroft" gives) and that the only way back up is a camp. A descent that sends no revive says the fallen stay down.
+ */
+export function descendWeighLine(descent: Pick<Descent, 'reviveBp'>): string {
+  const fallen =
+    descent.reviveBp > 0
+      ? `The fallen get up at ${percentText(descent.reviveBp)} HP.`
+      : 'The fallen stay down.';
+  return `${fallen} No way back up but a camp.`;
+}
+
+/** The column heads of the descent: what is safe now, and what a defeat below would cost. */
+export const DESCEND_KEPT_HEADING = 'Kept';
+export const DESCEND_RISK_HEADING = 'At risk';
+
+/** Under the Descend button. */
 export const DESCEND_RISK_LINE = 'Keep half of your pack if you are defeated.';
 /** Under the home button. */
 export const DESCEND_HOME_LINE = 'Keep your full pack.';

@@ -256,8 +256,12 @@ describe('the camp', () => {
     expect(text).toContain('Swap a creature');
     expect(visibleText(button(root, 'Head home with your pack'))).toBe('Head home with your pack');
     expect(text).toContain('Drag a creature onto another to swap places.');
-    // Three choices in the list; the home button is outside it.
-    expect(byClass(root, 'choice')).toHaveLength(3);
+    // Rest is the one gold action; the keepsake and Swap are plain, and heading home is plain and last.
+    const actions = byClass(root, 'camp-actions')[0] as FakeElement;
+    const buttons = find(actions, (e) => e.localName === 'button');
+    expect(
+      buttons.map((b) => b.getAttribute('class') ?? '').map((c) => c.includes('primary')),
+    ).toEqual([true, false, false, false]);
     expect(byClass(root, 'camp-home')[0]?.textContent).toContain('Head home with your pack');
   });
 

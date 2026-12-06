@@ -1,0 +1,91 @@
+/*
+  The finale's reveal on the Arena (FinaleReveal.tsx): the boss big in the middle of the card, the rewards large under it, one gold
+  action, and the X in the corner. The card itself is the shared reveal card (reveal.css); the pixel font comes from it.
+*/
+.finale-reveal {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  /* The X sits in the corner, so the heading keeps clear of it. */
+  padding: 1rem;
+}
+
+.finale-reveal > h3 {
+  margin: 0;
+  padding-inline: 2rem;
+  font-size: var(--fs-title);
+}
+
+.finale-reveal button.fr-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+
+.fr-boss {
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+}
+
+/* A beaten boss is dimmed and tipped over a little; a boss that held stands as it is. */
+.fr-boss.beaten canvas {
+  filter: grayscale(0.85) brightness(0.7);
+  transform: rotate(-12deg);
+}
+
+.fr-line {
+  margin: 0;
+  color: var(--haze);
+}
+
+.finale-reveal .reward-row {
+  gap: 0.5rem;
+}
+
+.finale-reveal .reward-badges {
+  justify-content: center;
+}
+
+.fr-action {
+  position: sticky;
+  bottom: 0;
+  margin: 0.25rem -0.5rem -0.5rem;
+  padding: 0.5rem;
+  background: var(--dusk);
+}
+
+/*
+  A short scene (a popout, a phone on its side): the boss at fewer pixels a dot, always a whole number, then smaller still. The card
+  never grows past the scene: it scrolls inside itself, and the gold action sticks to its foot so it always shows.
+*/
+@container (max-height: 30rem) {
+  .fr-boss {
+    min-height: 4.5rem;
+  }
+
+  .fr-boss canvas {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@container (max-height: 22rem) {
+  .fr-boss {
+    min-height: 3rem;
+  }
+
+  .fr-boss canvas {
+    width: 48px;
+    height: 48px;
+  }
+
+  .fr-line {
+    font-size: var(--fs-small);
+  }
+}
+
+/* The stats line's room while the numbers load: two lines of text, no words. */
+.fr-line.waiting {
+  min-height: 2.5rem;
+}

@@ -19,8 +19,9 @@ import { content } from '@creatures/game';
 import { BagTools } from './BagTools';
 import { NO_FILTER, selectableIds, shownItems, type BagFilter } from './bag-filter';
 import { GlossaryTag } from './Glossary';
-import { DismantleDrawer, type DismantleStep } from './DismantleDrawer';
-import { BAG_HINT, InventoryGrid } from './InventoryGrid';
+import { DismantleDrawer, DismantlePanelStep, type DismantleStep } from './DismantleDrawer';
+import { BAG_COLUMNS, BAG_HINT, InventoryGrid } from './InventoryGrid';
+import { useWide } from './ui/wide-layout';
 import { gearName } from './gear-view';
 import { ItemDetail } from './ItemDetail';
 import { JobReveal } from './JobReveal';
@@ -36,6 +37,8 @@ import { BulkBar } from './ui/BulkBar';
 import { Drawer } from './ui/Drawer';
 import { flipOver } from './ui/flip-logic';
 import { FlipArea } from './ui/Flipper';
+import { ItemStep } from './valley/PanelStep';
+import type { ForgeCard } from './valley/forge-steps';
 import { Alert } from './ui/Alert';
 import { Column, Columns } from './ui/Columns';
 import { useMultiSelect } from './ui/multi-select';
@@ -56,8 +59,8 @@ export interface ForgeMode {
   /** What the canvas and the order wizard have open at the start (the workbench shows each). */
   start?: ForgeStart;
   orderStart?: { anvilId: string; baseId?: string; orderId?: string };
-  /** Open inside the workshop (the workbench and the tests); else the Forge opens outside. */
-  inside?: boolean;
+  /** The door: back to the valley. */
+  onLeave: () => void;
 }
 
 const ELEMENT_IDS: readonly string[] = content.elements.map((e) => e.id);
@@ -107,6 +110,7 @@ export function Workshop({
    */
   forge?: ForgeMode;
 }) {
+  const wide = useWide();
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
   // The drawer was flipped to another item: the new card does not take the focus from the arrows.
   const [flipped, setFlipped] = useState(false);
@@ -215,11 +219,17 @@ export function Workshop({
 
   /** The bag: its count, hint, grid, bulk bar and the item card and dismantle drawers. */
   const gearSection = (
-    <section class="ws-section" aria-labelledby="ws-gear">
+    <section
+      class="ws-section"
+      {...(forge === undefined ? { 'aria-labelledby': 'ws-gear' } : { 'aria-label': 'Your bag' })}
+    >
       <div class="ws-head">
-        <h3 id="ws-gear">
-          Gear <GlossaryTag entry="gear" look="help" />
-        </h3>
+        {/* The valley's bag is a drawer titled "Bag": no second label under it. */}
+        {forge === undefined && (
+          <h3 id="ws-gear">
+            Gear <GlossaryTag entry="gear" look="help" />
+          </h3>
+        )}
         <span class={bagFull(bag) ? 'bag-count over' : 'bag-count muted'}>Bag: {bagText(bag)}</span>
       </div>
       {hintOpen && gear.items.length > 0 && (
@@ -262,6 +272,7 @@ export function Workshop({
         <InventoryGrid
           items={shown}
           inOrder={forge !== undefined}
+          {...(forge !== undefined && wide ? { columns: BAG_COLUMNS } : {})}
           creatures={state.creatures}
           openId={selected?.id ?? null}
           selection={selection}
@@ -277,7 +288,7 @@ export function Workshop({
           <button
             ref={dismantleButton}
             type="button"
-            class="primary"
+            class="danger"
             disabled={busy}
             onClick={() => {
               setPile(picked);
@@ -287,7 +298,7 @@ export function Workshop({
           </button>
         </BulkBar>
       )}
-      {pile !== null && (
+      {forge === undefined && pile !== null && (
         <DismantleDrawer
           items={pile}
           gear={gear}
@@ -313,7 +324,7 @@ export function Workshop({
           }}
         />
       )}
-      {selected !== null && cardFlow && (
+      {forge === undefined && selected !== null && cardFlow && (
         <DismantleDrawer
           items={[selected]}
           gear={gear}
@@ -346,7 +357,7 @@ export function Workshop({
         />
       )}
       <Drawer
-        open={selected !== null && !cardFlow}
+        open={forge === undefined && selected !== null && !cardFlow}
         title={selected === null ? 'Item' : gearName(selected.baseId)}
         titleHidden
         class={backFromFlow ? 'item-drawer drawer-swap' : 'item-drawer'}
@@ -409,8 +420,130 @@ export function Workshop({
     />
   );
 
-  // With the valley's Forge the page is a canvas (`ForgeCanvas`): the bag, the plans and the rest open in its drawers.
+  // With the valley's Forge the page is a canvas (`ForgeCanvas`): the bag, the plans and the rest open in its drawers. The item card
+  // and the dismantle flow are steps of the bag's drawer or page (`valley/forge-steps`), never a sheet over it.
   if (forge !== undefined) {
+    const dismantleProps = {
+      gear,
+      creatures: state.creatures,
+      busy,
+      error,
+      loadPreview: actions.previewDismantle,
+      checkLocks: actions.checkDismantle,
+    };
+    let card: ForgeCard | null = null;
+    if (pile !== null) {
+      card = {
+        title: 'Dismantle',
+        dismiss: () => {
+          setPile(null);
+          setCardFlow(false);
+          setSelectedId(null);
+          setBackFromFlow(false);
+        },
+        onClose: () => {
+          setPile(null);
+        },
+        node: () => (
+          <DismantlePanelStep
+            {...dismantleProps}
+            items={pile}
+            onConfirm={async (creatureId) => {
+              const result = await actions.dismantlePile(
+                creatureId,
+                pile.map((i) => i.id),
+              );
+              if (result === undefined) return false;
+              setPile(null);
+              selection.clear();
+              onClaimed(result);
+              return true;
+            }}
+            onClose={() => {
+              setPile(null);
+            }}
+          />
+        ),
+      };
+    } else if (selected !== null && cardFlow) {
+      card = {
+        title: 'Dismantle',
+        dismiss: () => {
+          setPile(null);
+          setCardFlow(false);
+          setSelectedId(null);
+          setBackFromFlow(false);
+        },
+        onClose: () => {
+          setCardFlow(false);
+          setBackFromFlow(true);
+        },
+        node: () => (
+          <DismantlePanelStep
+            {...dismantleProps}
+            items={[selected]}
+            exitLabel="to the item"
+            {...(initialCardDismantle === undefined ? {} : { start: initialCardDismantle })}
+            onConfirm={async (creatureId) => {
+              const result = await actions.dismantlePile(creatureId, [selected.id]);
+              if (result === undefined) return false;
+              setCardFlow(false);
+              setSelectedId(null);
+              selection.clear();
+              onClaimed(result);
+              return true;
+            }}
+            onClose={() => {
+              setCardFlow(false);
+              setBackFromFlow(true);
+            }}
+          />
+        ),
+      };
+    } else if (selected !== null) {
+      const leave = (): void => {
+        setSelectedId(null);
+        setBackFromFlow(false);
+      };
+      card = {
+        title: gearName(selected.baseId),
+        dismiss: () => {
+          setPile(null);
+          setCardFlow(false);
+          setSelectedId(null);
+          setBackFromFlow(false);
+        },
+        onClose: leave,
+        node: (chrome) => (
+          <ItemDetail
+            item={selected}
+            creatures={state.creatures}
+            busy={busy}
+            actions={actions}
+            focusName={!flipped && !backFromFlow}
+            focusDismantle={backFromFlow}
+            onDrill={setDrilling}
+            onDismantle={() => {
+              setBackFromFlow(false);
+              setCardFlow(true);
+            }}
+            // The step's one head and its pinned footer (Equip, then Dismantle). "Equip on" is a view of the card with its own
+            // head (Back to the item): while it shows, the card's head is left out.
+            frame={(body, footer) => (
+              <ItemStep
+                flip={flip}
+                onBack={leave}
+                {...chrome}
+                showHeader={chrome.showHeader && !drilling}
+                footer={footer}
+              >
+                <FlipArea flip={flip}>{body}</FlipArea>
+              </ItemStep>
+            )}
+          />
+        ),
+      };
+    }
     return (
       <ForgeCanvas
         visit={forge.visit}
@@ -425,7 +558,7 @@ export function Workshop({
         onOpenMarket={forge.onOpenMarket}
         start={forge.start}
         orderStart={forge.orderStart}
-        inside={forge.inside}
+        onLeave={forge.onLeave}
         blueprints={blueprintViews(gear.blueprints, gear.skills, true)}
         bag={
           <>
@@ -434,6 +567,7 @@ export function Workshop({
             {gearSection}
           </>
         }
+        card={card}
         plans={blueprintList}
         bagFull={bagFull(bag)}
         bagAttention={reveal !== null || gear.notice !== null}

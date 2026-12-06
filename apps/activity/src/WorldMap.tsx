@@ -7,16 +7,19 @@ import { MAP_MAX_FACES, mapReadingOrder, mapScale, nextMarker, type MapPlace } f
 import { scrollBehavior } from './scroll-to';
 import { drawSprites } from './room-canvas';
 import { Sprite } from './sprites/Sprite';
+import { Nameplate } from './ui/Nameplate';
 import { PanHint } from './ui/PanHint';
 import { useDragScroll } from './ui/use-drag-scroll';
 import {
   GRASS_TILE,
   MAP_SIZE,
+  SEA_TILE_HEIGHT,
   logoRect,
   mapPlacements,
   worldSprite,
 } from './sprites/world-map-art';
 import { logoOf } from './sprites/world-map-logos';
+import { useSize } from './valley/parts';
 
 /** The width assumed until the map has been measured (and where there is no layout). */
 const FALLBACK_WIDTH = 390;
@@ -45,6 +48,11 @@ export interface WorldMapProps {
    * wheel and trackpad, and a window larger than the art shows grass round it. Off (default): the Expeditions screen's look.
    */
   fill?: boolean;
+  /**
+   * With `fill`: a box taller than the art gets the map's own ground (grass, the sea at the west edge) above and below it, instead of
+   * a flat green band. On by default; the valley's Signpost canvas relies on it.
+   */
+  ground?: boolean;
 }
 
 /**
@@ -63,6 +71,7 @@ export function WorldMap({
   scale: fixed,
   overlay,
   fill = false,
+  ground = true,
 }: WorldMapProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
@@ -74,28 +83,64 @@ export function WorldMap({
   useDragScroll(mapRef);
   const pixelWidth = MAP_SIZE.width * scale;
   const pixelHeight = MAP_SIZE.height * scale;
-  const placements = useMemo(() => mapPlacements(), []);
   const ordered = mapReadingOrder(places);
-
-  useEffect(() => {
-    const ctx = canvasRef.current?.getContext('2d');
-    if (ctx) drawSprites(ctx, placements, scale, 0, { width: pixelWidth, height: pixelHeight });
-  }, [placements, scale, pixelWidth, pixelHeight]);
 
   // A window wider than the map: the map goes on in grass, east of its edge (the sea stays at the west edge, next
   // to the rail), so no dark bar shows beside it. The grass tiles continue the map's own grid (its width is a
   // whole number of tiles). The 6 px are the map's side padding (world-map.css).
   const more = Math.max(0, Math.floor(available - 6 - pixelWidth));
+  // With `fill`, the land is centred in a wider window (Misa, 2026-12-01): the art moves east by half the spare width, in whole grass tiles so the ground's grid carries on.
+  const grassStep = GRASS_TILE * scale;
+  const lead = fill && ground ? Math.floor(Math.floor(more / 2) / grassStep) * grassStep : 0;
+  // Moved east (`lead`), the art's sea is drawn with the ground (at the window's west edge), not with the art that moves east.
+  const placements = useMemo(() => {
+    const all = mapPlacements();
+    if (lead === 0) return all;
+    const sea = worldSprite('sea');
+    return all.filter((p) => p.sprite !== sea);
+  }, [lead]);
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (ctx) drawSprites(ctx, placements, scale, 0, { width: pixelWidth, height: pixelHeight });
+  }, [placements, scale, pixelWidth, pixelHeight]);
+
   useEffect(() => {
     const ctx = moreRef.current?.getContext('2d');
-    if (!ctx || more === 0) return;
+    if (!ctx || more === 0 || lead > 0) return;
     const grass = worldSprite('grass');
     const tiles = [];
     for (let y = 0; y < MAP_SIZE.height; y += GRASS_TILE) {
       for (let x = 0; x * scale < more; x += GRASS_TILE) tiles.push({ sprite: grass, x, y });
     }
     drawSprites(ctx, tiles, scale, 0, { width: more, height: pixelHeight });
-  }, [more, scale, pixelHeight]);
+  }, [more, lead, scale, pixelHeight]);
+
+  // A box taller than the art (a phone's, tall and narrow): the ground goes on above and below it, in whole sea tiles so the grid and
+  // the sea's wave edge carry on. The wrapper is cut to the room there really is, so it adds nothing to scroll.
+  const box = useSize(rootRef);
+  const room = fill && ground ? Math.max(0, Math.floor((box.height - pixelHeight) / 2)) : 0;
+  const drawGround = room > 0 || lead > 0;
+  const tile = SEA_TILE_HEIGHT * scale;
+  const rounded = Math.ceil(room / tile) * tile;
+  const groundRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = groundRef.current?.getContext('2d');
+    if (!ctx || !drawGround) return;
+    const rows = (pixelHeight + 2 * rounded) / scale;
+    const grass = worldSprite('grass');
+    const sea = worldSprite('sea');
+    const tiles = [];
+    for (let y = 0; y < rows; y += GRASS_TILE) {
+      for (let x = 0; x * scale < pixelWidth + more; x += GRASS_TILE) {
+        tiles.push({ sprite: grass, x, y });
+      }
+    }
+    for (let y = 0; y < rows; y += SEA_TILE_HEIGHT) tiles.push({ sprite: sea, x: 0, y });
+    drawSprites(ctx, tiles, scale, 0, {
+      width: pixelWidth + more,
+      height: pixelHeight + 2 * rounded,
+    });
+  }, [drawGround, rounded, scale, pixelWidth, pixelHeight, more]);
 
   /** Left and Right move focus along the reading order from the marker `from` and bring it into view. */
   const onArrow = (from: string, event: KeyboardEvent): void => {
@@ -117,6 +162,7 @@ export function WorldMap({
     '--wm-w': `${String(pixelWidth)}px`,
     '--wm-h': `${String(pixelHeight)}px`,
     '--wm-more': `${String(more)}px`,
+    '--wm-lead': `${String(lead)}px`,
   });
   const classes = ['world-map'];
   if (night) classes.push('night');
@@ -133,6 +179,22 @@ export function WorldMap({
         }}
       >
         <div class="world-map-stage">
+          {drawGround && (
+            <div
+              class="world-map-ground"
+              aria-hidden="true"
+              ref={cssVars({
+                '--wm-room': `${String(room)}px`,
+                '--wm-cut': `${String(rounded - room)}px`,
+              })}
+            >
+              <canvas
+                ref={groundRef}
+                width={pixelWidth + more}
+                height={pixelHeight + 2 * rounded}
+              />
+            </div>
+          )}
           <canvas
             ref={canvasRef}
             class="world-map-canvas"
@@ -140,7 +202,7 @@ export function WorldMap({
             height={pixelHeight}
             aria-hidden="true"
           />
-          {more > 0 && (
+          {more > 0 && lead === 0 && (
             <canvas
               ref={moreRef}
               class="world-map-more"
@@ -226,7 +288,9 @@ function Marker({
       </span>
       {!withLogo && (
         <span class="wm-plate" aria-hidden="true">
-          {place.name}
+          <Nameplate size="sm" tone={selected ? 'gold' : 'bone'}>
+            {place.name}
+          </Nameplate>
         </span>
       )}
       {place.count > 0 && (

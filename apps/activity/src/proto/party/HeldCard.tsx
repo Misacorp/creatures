@@ -2,7 +2,7 @@ import { creatureName, speciesName } from '../../game';
 import { Sprite } from '../../sprites/Sprite';
 import { creatureSpriteOrFallback } from '../../sprites/creature-sprites';
 import { ActionButton } from '../../ui/ActionButton';
-import { CloseGlyph } from '../../ui/Drawer';
+import { CloseGlyph } from '../../ui/CloseButton';
 import { XpTrack } from '../../ui/XpTrack';
 import { creatureOf, jobsReady } from '../world';
 import { creatureBadge } from './camp-state';

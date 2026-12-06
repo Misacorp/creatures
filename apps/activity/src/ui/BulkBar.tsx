@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { CloseGlyph } from './Drawer';
+import { CloseGlyph } from './CloseButton';
 
 /**
  * The bulk actions bar (decisions.md, 2026-10-27, "Bulk selection replaces marking"): what a page shows while the
@@ -22,7 +22,7 @@ export function BulkBar({
   hint?: string | null;
   /** The X, and Escape: clear the selection and leave the mode. */
   onClear: () => void;
-  /** The actions, as buttons (the first is the main one, gold). */
+  /** The actions, as buttons; a destroying one (Dismantle) is the red `danger` button and comes last, gold stays for safe actions. */
   children: ComponentChildren;
 }) {
   return (

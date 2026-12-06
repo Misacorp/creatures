@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { elementClass } from './art';
 import { cssVars } from './css-vars';
@@ -13,16 +14,19 @@ import {
   nodeLevel,
   nodeStatus,
   reachableAheadAcross,
+  roomPlate,
   stackLayout,
   startLevel,
   startMarkers,
   type LaidNode,
+  type MapLayoutOptions,
   type MapRun,
 } from './dungeon-map';
-import type { DungeonMapView } from './dungeon-types';
+import type { DungeonMapNode, DungeonMapView } from './dungeon-types';
 import { DungeonNodeDrawer } from './DungeonNodeDrawer';
 import { glyphOrUnknown } from './glyphs';
 import { Sprite } from './sprites/Sprite';
+import { Nameplate } from './ui/Nameplate';
 import { RoomMarks } from './ui/RoomMark';
 
 interface Props {
@@ -51,6 +55,28 @@ interface Props {
   landmark?: boolean | undefined;
   /** A room whose drawer is open from the start (the workbench shows it so). */
   initialOpen?: string | undefined;
+  /**
+   * The map as the Cave canvas's scene (`cave-canvas/`): a tap on a room is the canvas's to answer (`onRoom`; there is no sheet of its
+   * own), every room has its short name under it (`roomPlate`) and the team (`team`) stands on the room the run is in.
+   */
+  canvas?: CanvasMap | undefined;
+}
+
+/** What the map needs to be a scene: see `Props.canvas`. */
+export interface CanvasMap {
+  /** The room whose panel is open (its button says so). */
+  openId: string | null;
+  onRoom: (nodeId: string, button: HTMLElement) => void;
+  /** Stands on the room the run is in; absent: nothing stands on the map (before a run, or at the entrance). */
+  team?: ComponentChildren;
+  /** How the coordinate space is laid out (wide for a wide window, tight for a short one, turned across for a short landscape one); default the map's own. */
+  layout?: MapLayoutOptions;
+  /** The rooms that wear a name plate (the others keep their icon; a tap names them in the drawer). Absent: every room. */
+  plated?: ReadonlySet<string>;
+  /** The map is drawn small: a plain fight keeps its icon only (its name is in its panel). */
+  dense?: boolean;
+  /** Scenery beside a room (the camp's fire, the stair at the way down); `descent` says the room is the way down. */
+  decor?: (node: DungeonMapNode, descent: boolean) => ComponentChildren;
 }
 
 const PERCENT = (n: number, of: number): string =>
@@ -81,9 +107,14 @@ export function DungeonMap({
   busy = false,
   landmark,
   initialOpen,
+  canvas,
 }: Props) {
   const levels = useMemo(() => [map, ...(undercroft ?? [])], [map, undercroft]);
-  const layout = useMemo(() => stackLayout(map, undercroft ?? []), [map, undercroft]);
+  const layout = useMemo(
+    () => stackLayout(map, undercroft ?? [], canvas?.layout ?? {}),
+    [map, undercroft, canvas?.layout],
+  );
+  const across = layout.orientation === 'across';
   // The way down: the floor boss at a depth that opens the Undercroft, and every cracked-floor boss.
   const descent = useMemo(() => descentRooms(levels, depth), [levels, depth]);
   // Before the first move (the preview, or a run at an entrance) a green triangle under each entrance room.
@@ -127,15 +158,20 @@ export function DungeonMap({
   );
 
   return (
-    <div class="dmap">
+    <div class={canvas === undefined ? 'dmap' : 'dmap dmap-canvas'}>
       <div
         class="dmap-board"
         role="group"
         aria-label={
-          deeper
-            ? "Dungeon map. The entrance is at the top, the floor boss below it, then the Undercroft's floors going down."
-            : 'Dungeon map. The entrance is at the top, the floor boss at the bottom.'
+          across
+            ? deeper
+              ? "Dungeon map. The entrance is at the left, the floor boss to the right of it, then the Undercroft's floors going right."
+              : 'Dungeon map. The entrance is at the left, the floor boss at the right.'
+            : deeper
+              ? "Dungeon map. The entrance is at the top, the floor boss below it, then the Undercroft's floors going down."
+              : 'Dungeon map. The entrance is at the top, the floor boss at the bottom.'
         }
+        data-orientation={layout.orientation}
         ref={cssVars({ '--dm-ratio': `${String(layout.width)} / ${String(layout.height)}` })}
       >
         <svg
@@ -155,15 +191,25 @@ export function DungeonMap({
           )}
           {layout.bands.map((band) => (
             <g key={`${band.kind}-${String(band.level)}`}>
-              <rect class="dmap-uband" x="0" y={band.y} width={layout.width} height={band.height} />
-              <line class="dmap-useam" x1="0" x2={layout.width} y1={band.y} y2={band.y} />
+              <rect
+                class="dmap-uband"
+                x={band.x}
+                y={band.y}
+                width={band.width}
+                height={band.height}
+              />
+              {across ? (
+                <line class="dmap-useam" x1={band.x} x2={band.x} y1="0" y2={layout.height} />
+              ) : (
+                <line class="dmap-useam" x1="0" x2={layout.width} y1={band.y} y2={band.y} />
+              )}
             </g>
           ))}
           {edges.map(({ edge, status }) => (
             <path
               key={`${edge.from}-${edge.to}`}
               class={`dmap-edge ${status}${nodeLevel(edge.from) > 0 ? ' u' : ''}`}
-              d={edgePath(edge)}
+              d={edgePath(edge, layout.orientation)}
             />
           ))}
           {starts.map((marker) => (
@@ -174,7 +220,11 @@ export function DungeonMap({
           <p
             key={`${band.kind}-${String(band.level)}`}
             class="dmap-label pix"
-            ref={cssVars({ '--y': PERCENT(band.labelY, layout.height) })}
+            ref={cssVars(
+              across
+                ? { '--x': PERCENT(band.labelX, layout.width) }
+                : { '--y': PERCENT(band.labelY, layout.height) },
+            )}
           >
             {band.label}
             {band.crack && (
@@ -202,11 +252,13 @@ export function DungeonMap({
             ]
               .filter(Boolean)
               .join(' ');
+            const here = canvas !== undefined && status === 'current' && canvas.team !== undefined;
             return (
               <li
                 key={node.id}
-                class="dmap-slot"
+                class={here ? 'dmap-slot dmap-here' : 'dmap-slot'}
                 data-node={node.id}
+                data-status={status}
                 ref={cssVars({
                   '--x': PERCENT(at.x, layout.width),
                   '--y': PERCENT(at.y, layout.height),
@@ -217,9 +269,15 @@ export function DungeonMap({
                   type="button"
                   class={classes}
                   aria-label={nodeAriaLabel(node, status, { crack, descent: down, lost })}
-                  aria-haspopup="dialog"
+                  {...(canvas === undefined
+                    ? { 'aria-haspopup': 'dialog' as const }
+                    : { 'aria-expanded': canvas.openId === node.id })}
                   {...(status === 'current' ? { 'aria-current': 'step' as const } : {})}
                   onClick={(event) => {
+                    if (canvas !== undefined) {
+                      canvas.onRoom(node.id, event.currentTarget);
+                      return;
+                    }
                     setOpener(event.currentTarget);
                     setOpenId(node.id);
                   }}
@@ -252,25 +310,39 @@ export function DungeonMap({
                     )
                   )}
                 </button>
+                {canvas !== undefined &&
+                  !here &&
+                  (canvas.plated === undefined || canvas.plated.has(node.id)) &&
+                  !(canvas.dense === true && node.kind === 'fight') && (
+                    <span class="dmap-plate" aria-hidden="true">
+                      <Nameplate size="sm" tone={status === 'reachable' ? 'gold' : 'bone'}>
+                        {roomPlate(node)}
+                      </Nameplate>
+                    </span>
+                  )}
+                {canvas?.decor?.(node, down)}
+                {here && canvas?.team}
               </li>
             );
           })}
         </ol>
       </div>
-      <DungeonNodeDrawer
-        node={opened}
-        state={state}
-        ahead={ahead}
-        crack={opened !== null && cracked.has(opened.id)}
-        descent={opened !== null && descent.has(opened.id)}
-        {...(landmark === undefined ? {} : { landmark })}
-        {...(onGo === undefined ? {} : { onGo })}
-        busy={busy}
-        returnFocusTo={opener}
-        onClose={() => {
-          setOpenId(null);
-        }}
-      />
+      {canvas === undefined && (
+        <DungeonNodeDrawer
+          node={opened}
+          state={state}
+          ahead={ahead}
+          crack={opened !== null && cracked.has(opened.id)}
+          descent={opened !== null && descent.has(opened.id)}
+          {...(landmark === undefined ? {} : { landmark })}
+          {...(onGo === undefined ? {} : { onGo })}
+          busy={busy}
+          returnFocusTo={opener}
+          onClose={() => {
+            setOpenId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

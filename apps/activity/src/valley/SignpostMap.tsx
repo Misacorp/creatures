@@ -3,8 +3,8 @@
  * user could then drag and select a place"). It is the Expeditions screen's own map (`WorldMap`, its art, spots and markers, with the
  * creatures standing at the place they are at), filling the view instead of sitting in a page: it never scrolls the page, and the map
  * itself pans by drag (`ui/use-drag-scroll`, with the shared drag-click guard: a drag never picks a place), wheel and trackpad. A click
- * on a place is the canvas's one thing clicked, which opens its drawer. Under the map's top left a small button goes back to the signpost
- * scene. The words of each marker are `signpost-map.ts`.
+ * on a place is the canvas's one thing clicked, which opens its drawer. The canvas's two corner buttons (the packs, the project board) are its `overlay` (`SignpostCanvas`). The words of each marker
+ * are `signpost-map.ts`.
  */
 import { useEffect, useRef } from 'preact/hooks';
 import type { MapPlace } from '../map-view';
@@ -25,7 +25,6 @@ export function SignpostMap({
   night,
   scale,
   onPick,
-  onBack,
 }: {
   places: readonly MapPlace[];
   selected: string | null;
@@ -33,8 +32,6 @@ export function SignpostMap({
   /** The map art's whole-number scale (the canvas picks it from its own size, so a drawer opening does not change it). */
   scale: number | undefined;
   onPick: (id: string) => void;
-  /** Back to the signpost scene. */
-  onBack: () => void;
 }) {
   const box = useRef<HTMLDivElement | null>(null);
   const start = useRef(startPlace(places));
@@ -44,7 +41,10 @@ export function SignpostMap({
     const scroller = box.current?.querySelector<HTMLElement>('.world-map');
     const target = box.current?.querySelector<HTMLElement>(`[data-place="${id}"]`);
     if (scroller !== null && scroller !== undefined && target !== null && target !== undefined) {
-      centerOn(scroller, target, behavior);
+      // The drawers lie over the map's edges (the map itself never moves): the middle is that of what they leave clear.
+      const side = (name: string): number =>
+        box.current?.closest('.pc-root')?.querySelector<HTMLElement>(name)?.offsetWidth ?? 0;
+      centerOn(scroller, target, behavior, { left: side('.pc-left'), right: side('.pc-right') });
     }
   };
 
@@ -83,9 +83,6 @@ export function SignpostMap({
         onPick={onPick}
         {...(scale === undefined ? {} : { scale })}
       />
-      <button type="button" class="sg-map-back" aria-label="Back to the signpost" onClick={onBack}>
-        <span aria-hidden="true">{'‹ Signpost'}</span>
-      </button>
     </div>
   );
 }

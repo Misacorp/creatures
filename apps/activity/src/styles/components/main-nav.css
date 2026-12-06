@@ -99,7 +99,8 @@ h1.hud-title {
 .hud button.hud-back::after,
 .hud button.currency-pile::after {
   position: absolute;
-  inset: -0.25rem 0;
+  /* Exactly 44 CSS px tall whatever the button's own height (it was 42 on a phone). */
+  inset: calc((100% - 44px) / 2) 0;
   content: '';
 }
 
@@ -130,6 +131,11 @@ h1.hud-title {
 /* Inside the box: a ring outside it would cover the title's first letter. */
 .hud button.hud-back:focus-visible {
   outline-offset: calc(var(--px) * -2);
+}
+
+/* Focus that moved here by script after a click (`Hud.tsx`, `data-quiet`): no ring until the keyboard is used. */
+.hud button.hud-back[data-quiet]:focus-visible {
+  outline: none;
 }
 
 .hud button.hud-back:focus:not(:focus-visible) {

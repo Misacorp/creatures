@@ -533,7 +533,7 @@ export function buildRaidView(
       abilities: abilityPreview(myAbility, myAlias, team, (target) =>
         autofire.isOn(userId, target),
       ),
-      reveal: latestReveal(sql, userId, addWeeks(week.weekId, -1)),
+      reveal: latestReveal(sql, userId, addWeeks(week.weekId, -1), now),
       team:
         team === null
           ? null
@@ -628,6 +628,8 @@ export interface ReplayView {
     hp: { start: number; max: number } | null;
     /** The base ids of the items it wears, for drawing it in its gear; absent when it wears none (or the fight was stored before they were kept). */
     worn?: string[];
+    /** The creature is shiny (absent: not, or the fight was stored before it was kept). */
+    shiny?: boolean;
   }[];
   events: FightEvent[];
   /** For `describeEvent`; `players` maps the opaque owner keys to display names. */
@@ -657,6 +659,7 @@ export function fightRow(
       owner: s.ownerId,
       hp: start === undefined || max === undefined ? null : { start, max },
       ...(s.worn === undefined || s.worn.length === 0 ? {} : { worn: [...s.worn] }),
+      ...(s.shiny === true ? { shiny: true } : {}),
     };
   });
 }

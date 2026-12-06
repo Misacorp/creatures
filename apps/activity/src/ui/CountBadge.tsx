@@ -19,10 +19,11 @@ export function CountBadge({
   name,
   size = 'chip',
 }: CountBadgeProps) {
-  const cls = size === 'inline' ? 'part-count inline' : 'part-count';
+  const cls =
+    size === 'inline' ? 'part-count inline' : size === 'big' ? 'part-count big' : 'part-count';
   const body = (
     <>
-      <GameIcon icon={icon} scale={2} />
+      <GameIcon icon={icon} scale={size === 'big' ? 6 : 2} />
       {amount !== undefined && <span class="part-amount pix">{amount}</span>}
       {name !== undefined && <span class="cost-name">{name}</span>}
     </>

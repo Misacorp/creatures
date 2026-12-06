@@ -37,7 +37,9 @@ interface NodeLike {
 
 function isFocusable(node: NodeLike): boolean {
   const tag = node.localName ?? '';
-  if (!FOCUSABLE_TAGS.has(tag)) return false;
+  // A part that asks for a tab stop (the option of a listbox with a roving tabindex) is one, whatever its tag.
+  const asked = node.getAttribute?.('tabindex') === '0';
+  if (!FOCUSABLE_TAGS.has(tag) && !asked) return false;
   if (node.hasAttribute?.('disabled') === true) return false;
   if (node.hasAttribute?.('hidden') === true) return false;
   if (node.getAttribute?.('tabindex') === '-1') return false;

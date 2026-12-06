@@ -70,6 +70,7 @@ function draw(
     loungeXp?: GameState['loungeXp'];
     serverFirsts?: GameState['serverFirsts'];
     busy?: boolean;
+    quiet?: boolean;
     actions?: Partial<CardActions>;
   } = {},
 ): Drawn {
@@ -103,6 +104,7 @@ function draw(
         gear={SAMPLE_GEAR}
         busy={options.busy ?? false}
         found={false}
+        quiet={options.quiet ?? false}
         actions={actions}
         onAnswerCatch={onAnswerCatch}
         onOpen={onOpen}
@@ -211,6 +213,23 @@ describe('the small card', () => {
     const css = rule(focusCss, 'button.cc-talents');
     expect(css).toContain('flex-direction: column');
     expect(css).not.toContain('flex-wrap: wrap');
+  });
+
+  it('every open target on a card is at least 44 px: the name button, the armchair and the gear slots', () => {
+    expect(rule(focusCss, '.cc-name button.cc-open')).toMatch(/padding-block: 0\.75rem/);
+    expect(rule(focusCss, '.cc-name button.cc-open')).toMatch(/margin-block: -0\.75rem/);
+    const chair = rule(focusCss, '.creature-card button.cc-lounge');
+    expect(chair).toContain('width: 2.75rem');
+    expect(chair).toContain('height: 2.75rem');
+    expect(rule(focusCss, 'button.cc-slot')).toContain('min-height: 2.75rem');
+  });
+
+  it('draws the one action quiet when asked (no gold), gold otherwise', () => {
+    const gold = byClass(draw(kind('evolve ready')).card, 'cc-do')[0]?.childNodes[0] as FakeElement;
+    expect(gold.getAttribute('class')).toContain('primary');
+    const { card } = draw(kind('evolve ready'), { quiet: true });
+    const quiet = byClass(card, 'cc-do')[0]?.childNodes[0] as FakeElement;
+    expect(quiet.getAttribute('class')).not.toContain('primary');
   });
 
   it('has the three gear slots as icons and the talents as chips', () => {

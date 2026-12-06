@@ -8,7 +8,7 @@
 
 /* On a wide window a board is as wide as a seat card beside it, not the whole page. */
 @media (min-width: 45rem) {
-  .cm-board:not(.cm-sheet) {
+  .cm-board:not(.cm-panel) {
     max-width: 34rem;
   }
 }
@@ -20,15 +20,8 @@
   gap: 0.5rem;
 }
 
-/* In the Bonfire's drawer the board is the drawer's own content: no card frame inside a frame. */
-.cm-sheet {
-  display: grid;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-/* It takes the focus when a drill-in closes (so Escape still reaches the sheet), never a ring. */
-.cm-sheet:focus {
+/* It takes the focus when a drill-in closes (so Escape still reaches the panel), never a ring. */
+.cm-panel:focus {
   outline: none;
 }
 

@@ -1,11 +1,12 @@
 import type { Zone } from '@creatures/engine';
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { laneStates, ownLaneSpan, scrollToSpan, snapToLane } from '../raid-board';
+import { laneStates, openingScroll, ownLaneSpan, scrollToSpan, snapToLane } from '../raid-board';
 import { SlotButton, type SlotModel, type SlotStripProps } from './SlotButton';
 import { CueRail, type CueRailProps } from './CueRail';
 import { useMediaQuery } from '../hooks';
 import { slotState } from './slot-state';
+import { cssVars } from '../css-vars';
 
 /** One row of the board: its zone, its name (for assistive technology), its label and its slots. */
 export interface BoardRowModel {
@@ -46,6 +47,11 @@ interface RaidBoardProps extends SlotStripProps {
    * the dungeon's row of v2 tiles (the stage of a dungeon room).
    */
   v2?: boolean;
+  /**
+   * Whole steps the seats are drawn bigger than their size (`FIGHT_SCALE` B and C, `raid-canvas/fit.ts`): each is one more screen pixel per
+   * sprite pixel, and the seat's box grows by the sprite's 16 px (`--grow`, raid-board.css). 0 or absent: the size it has.
+   */
+  grow?: number;
 }
 
 /** The sprite scale of a tile: small, so about four lanes fit on a 360 px phone. The raid's, and the default. */
@@ -60,17 +66,34 @@ const LARGE_TILE_SCALE = 3;
 /** The window width from which the Raid screen has two columns: the grid draws its larger tiles. */
 const DESKTOP = '(min-width: 80rem)';
 
-/** Scrolls the board sideways to show lanes `first` to `last` (from 0). */
-function showLanes(scroller: HTMLElement | null, first: number, last: number) {
+/**
+ * Scrolls the board sideways to show lanes `first` to `last` (from 0); with `centred` (a v2 board) it opens on the board's middle
+ * unless those lanes would be off screen there (`openingScroll`). `first` null: no lanes of yours, only the middle.
+ */
+function showLanes(
+  scroller: HTMLElement | null,
+  first: number | null,
+  last: number | null,
+  centred: boolean,
+) {
   if (scroller === null) return;
   const lanes = scroller.querySelectorAll<HTMLElement>('[data-lane]');
-  const a = lanes[first];
-  const b = lanes[last];
-  if (a === undefined || b === undefined) return;
+  const a = first === null ? undefined : lanes[first];
+  const b = last === null ? undefined : lanes[last];
+  if (a === undefined || b === undefined) {
+    if (centred && lanes.length > 0)
+      scroller.scrollTo({
+        left: openingScroll(null, scroller.clientWidth, scroller.scrollWidth),
+        behavior: 'auto',
+      });
+    return;
+  }
   const box = scroller.getBoundingClientRect();
   const left = a.getBoundingClientRect().left - box.left + scroller.scrollLeft;
   const right = b.getBoundingClientRect().right - box.left + scroller.scrollLeft;
-  const target = scrollToSpan(left, right, scroller.clientWidth, scroller.scrollWidth);
+  const target = centred
+    ? openingScroll({ left, right }, scroller.clientWidth, scroller.scrollWidth)
+    : scrollToSpan(left, right, scroller.clientWidth, scroller.scrollWidth);
   const laneLefts = [...lanes].map(
     (l) => l.getBoundingClientRect().left - box.left + scroller.scrollLeft,
   );
@@ -97,6 +120,8 @@ function showLanes(scroller: HTMLElement | null, first: number, last: number) {
  */
 export function RaidBoard(props: RaidBoardProps) {
   const { rows, stripRef } = props;
+  const grow = props.grow ?? 0;
+  const growVars = props.grow === undefined ? undefined : cssVars({ '--grow': grow });
   const desktop = useMediaQuery(DESKTOP);
   const occupants = new Map(
     rows.flatMap((r) => r.slots.map((s) => [s.index, s.occupant] as const)),
@@ -112,9 +137,11 @@ export function RaidBoard(props: RaidBoardProps) {
 
   // Start at your own creatures (once, when the board opens).
   const first = useRef(props.single === undefined ? own : null);
+  const centred = props.v2 === true && props.single === undefined;
   useLayoutEffect(() => {
     if (first.current !== null)
-      showLanes(stripRef.current, first.current.first, first.current.last);
+      showLanes(stripRef.current, first.current.first, first.current.last, centred);
+    else if (centred) showLanes(stripRef.current, null, null, true);
   }, [desktop]);
 
   // On the desktop board: whether lanes continue past the left or right edge (a hard-edged marker, raid-board.css).
@@ -132,7 +159,7 @@ export function RaidBoard(props: RaidBoardProps) {
     return () => el.removeEventListener('scroll', update);
   }, [desktop, props.single !== undefined, states.length]);
 
-  const dragging = props.drag.drag?.creatureId ?? null;
+  const dragging = props.drag?.drag?.creatureId ?? null;
   if (props.single !== undefined) {
     const large = props.size === 'large';
     // Tiles that carry an HP line (the camp's row) are wider and taller, so the words fit.
@@ -142,7 +169,7 @@ export function RaidBoard(props: RaidBoardProps) {
     if (large) classes.push('large');
     if (large && withHp) classes.push('with-hp');
     return (
-      <div class={classes.join(' ')}>
+      <div class={classes.join(' ')} {...(growVars === undefined ? {} : { ref: growVars })}>
         <div
           ref={stripRef}
           class={dragging === null ? 'party-strip' : 'party-strip dragging'}
@@ -154,7 +181,7 @@ export function RaidBoard(props: RaidBoardProps) {
               <SlotButton
                 key={slot.index}
                 slot={slot}
-                scale={large ? LARGE_TILE_SCALE : TILE_SCALE}
+                scale={(large ? LARGE_TILE_SCALE : TILE_SCALE) + grow}
                 {...slotState(props, slot)}
               />
             ))}
@@ -173,6 +200,7 @@ export function RaidBoard(props: RaidBoardProps) {
       class={['raid-board', desktop ? 'large' : '', props.v2 === true ? 'v2' : '']
         .filter(Boolean)
         .join(' ')}
+      {...(growVars === undefined ? {} : { ref: growVars })}
     >
       <div class="board-grid">
         <div class="board-labels">
@@ -214,7 +242,7 @@ export function RaidBoard(props: RaidBoardProps) {
                 <SlotButton
                   key={slot.index}
                   slot={slot}
-                  scale={desktop ? LARGE_TILE_SCALE : TILE_SCALE}
+                  scale={(desktop ? LARGE_TILE_SCALE : TILE_SCALE) + grow}
                   {...slotState(props, slot)}
                 />
               ))}

@@ -27,6 +27,7 @@
   }
 
   .stage-unit.hit .unit-art > canvas.sprite,
+  .stage-unit.hit .unit-art > .creature-figure > canvas.sprite,
   .stage-boss-art.hit canvas.sprite {
     animation: var(--a-flash) var(--beat) steps(2) both;
   }

@@ -4,6 +4,70 @@ The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, 
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-03: The cave mouth stands above the map box so Enter keeps its 44 px tap
+
+ID: `2026-12-03-the-cave-mouth-stands-above-the` · Status: current
+
+**Decision.** `.cave-mouth` has `z-index: 2`, above the map box (`.cave-sheet`, `.cave-map`) that starts under it.
+
+**Reasoning.** The Enter and Closed plates are 32 px tall; on a phone `tap-44` pads them to 44 px with a `::before`. The map box was drawn over the lower 6 px of that padding, so the tap answered 36 to 40 px (the UX walker's tap-size rule). Stacking the mouth above the map restores the full box without changing the drawing.
+
+## 2026-12-02: The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
+
+ID: `2026-12-02-the-cave-map-never-scrolls-it` · Status: current
+
+**Decision.**
+
+- The Cave's map is laid out to fit the window, first fit wins (`cave-canvas/map-layout.ts`, `planCave`, the raid's `chooseLayout` style): `down` (today's map), `compact` (rows 71 units apart, arch at scale 1), `trimmed` (compact, plates dropped, phones only), and `across` in a short landscape window.
+- `across` (landscape, room under 560 px high): entrance and arch at the left, floor boss at the right, one floor per column. Paths bend left to right, the green arrows point right, an Undercroft level follows to the right behind a vertical seam, and a map still too wide is dragged sideways, opening on the team. At 800 x 480 it fits with no dragging, rooms 44 to 53 px.
+- `trimmed`: drops the name plates of rooms beyond the next choice. Kept: the rooms to pick from now, the room the team stands on, every floor boss. Icons stay; a tap names a room in its drawer. The plates' height goes back into the row pitch (52 units after a bare floor). Day map only; the plan is made again when the team moves (`runKey`).
+- Desktop, tall phones and any window that fits keep the vertical map; a desktop that does not fit keeps it dragged. Rooms are always 44 px or more (drawn at 96% of the space at the least).
+- 360 x 640: fits at the entrance and mid-run. Before a run with the tray open it is about 67 px short and is dragged.
+- At the half-size arch (compact and trimmed) the three creatures are 16 px, so they are drawn but are not taps; the Enter plate is the arch's one target. **Dragging a creature off the arch to remove it is gone at 360**: remove it through the tray creature's drawer. Dragging from the tray onto the arch still works.
+- Taste switch `CAVE_TRAY_FOLD` (`cave-canvas/tray-fold.ts`, `a` as it is, `b` folded), default `a`. With `b`, before a run on a portrait window where no layout fits with the tray open, the tray folds to a 28 px handle (`FoldedTray`, `valley/Tray.tsx`) and the 68 px it frees go to the map; with trimmed plates 360 x 640 then fits (with every plate it would be about 91 px short).
+- The folded tray opens on a tap or a pull up on the handle, over the foot of the scene (the scene does not move). It folds again on Escape, after a drop onto the mouth, and when a drawer opens. It stays mounted; the announcement ("Added X") is a live region outside the hidden wrapper, so it is heard while folded.
+- The scene's hint line is an overlay on its foot, not a row of the flow, so a drawer never changes the layout.
+
+**Reasoning.** Misa: a place never scrolls. Across uses the 800 px width and puts the arch beside the map, so the map gets the scene's whole height. The compact pitch is the smallest that keeps a room, its 23 px plate and the gap apart (46 / 2 + 2 + 23 + 46 / 2 = 71); the across column pitch (82) is set by the widest plate. The arch stays at scale 2 across and halves only where height is missing. Beside the map the arch makes the walker's "centred" rule inapplicable in the across layout (the group is centred, not its parts). Folding is judged by the room with the tray open, so it cannot flip itself back. The default stays `a` because `b` hides the team's source until tapped; Misa picks from the pictures.
+
+## 2026-12-01: The Cave holds still under a drawer; its walls stand at the map; no second camp fire
+
+ID: `2026-12-01-the-cave-holds-still-under-a` · Status: current · Amends: `2026-11-20-the-cave-canvas-native-drag-for`
+
+**Decision.** The Cave scene holds still when a drawer opens, as the Arena does: it pans only with the canvas's own rule (`panFor`, `PlaceCanvas`) when a drawer would cover what was tapped, and never re-centres its frame or map in the space a drawer leaves (`--pc-clear-left` and `--pc-clear-right` and their padding in `cave-canvas.css` are removed). The Cave's walls stand at the map, not at the window: the room is as wide as the map plus the two side walls and a margin (`--cave-room-w`, from the map's measured width `--cave-map-w`), never wider than the scene; beyond the walls the rock is the same floor tile under a dark veil (62%), so the walls still read as the room's edge without letterbox bands. The art's `cave-wall-top` (64x32 stalactites, tiled sideways) runs along the top of that room, under the now line. The camp room has no fire prop beside it: its room icon is the fire, and the art's `campfire-prop` stays in the library. The map's box budgets the sheet's own top padding, so a map that fits the room is not cut. The Cave tray and the Arena's are the same (one row, scrolling sideways behind the arrow). The raid and Cave frames share one top row: the now line is a 44 px button and the plates sit below it with room for their own 44 px boxes (`--rc-top-pad`).
+
+**Reasoning.** Misa's rule is that the scene never moves or rescales when a drawer opens (decision 2026-11-15, drawers lie over a canvas place); the Cave's own clear-space padding slid the map and now line about 176 px while the cave mouth stayed, so the mouth no longer sat over the map. One pan rule for every place is simpler and testable. On a wide window the map sat in a wide plain floor; the walls are the cave's edge, so they belong next to the map. A second fire beside the camp's own fire icon said the same thing twice. Amends the Cave canvas's art calls (2026-11-20): the tiles stay as chosen, only their placement changes.
+
+## 2026-12-01: The Cave's camp, pack and depth open as drawer steps
+
+ID: `2026-12-01-the-cave-s-camp-pack-and` · Status: current
+
+**Decision.** The Cave's three second layers are steps of the drawer they start in, each with Back: the camp's "Choose who comes in" (a `ui/CreatureList` pick, `class="flat"`, as the raid's seat panel), a keepsake's detail in the Pack, and the depth list at the cave mouth (`DepthList`). No component takes a prop that names where it sits: the camp is plain pieces (`DungeonCampSteps`) that `DungeonCamp` (the page: card and picker sheet) and `cave-canvas/CampPanel` (wizard steps) each compose; `RunKeepsakes onOpen` and `DepthPicker onOpen` are callbacks for what a tap does, and without them the old page keeps its drawer and dropdown. The three drawer bodies run on `useWizard`/`WizardView` and the panel sets `CanvasPanel.wizard`, so Back works the same everywhere. Also: the Cave's clear area reads `--pc-clear-left/right` (0 fallback), a creature figure's HP is the tiles' `slot-hp-bar`, the knocked-out look and locked rooms use the `--fx-*` tokens, and the drop-over cue is the raid's inset gold.
+
+**Reasoning.** A sheet over a drawer breaks "a place is a canvas" (`ux-patterns.md`) and gave Back three different behaviours. `slot-hp-bar` is the HP look the run and camp tiles already use, and fits a 2 rem figure as a bar alone. Plain pieces composed by each caller keep the page unchanged and avoid a second look-alike component.
+
+## 2026-11-20: The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set
+
+ID: `2026-11-20-the-cave-canvas-native-drag-for` · Status: current, amended by `2026-12-01-the-cave-holds-still-under-a`
+
+**Decision.** Three technical calls in building the Cave canvas (`docs/design/dungeon-canvas.md`). (1) The dragged map is a native scroll box (a finger scrolls it, a mouse drags it with `useDragScroll`, no scrollbar) with the shared `PanHint` turned to the vertical (`axis="y"`), opening on the team; the map inside is never a second scroller. (2) A room's answer is held on the client until its fight has played: the run before the room is kept in the `fight` view, the answer's `today` (or the reload a finished run needs) in a ref, applied by the playback's `onDone`. (3) The scene's art is taken from the art library's `valley-cave-canvas` set straight from `sprites/concepts/` (as `valley-place-props` is), the mouth being the art session's pick, variant C, which the coordinator accepted; the set stays `draft` in the library until Misa has seen it.
+
+**Reasoning.** (1) The raid's phone board pans the same way and the Undercroft is a long map: native scroll is accessible, keyboard-reachable and needs no hand-written touch code. (2) The page's own rule showed the new state at once and flipped the Cave line mid-fight; holding the answer is the only way not to tell the fight in advance, and it needs no change on the server. (3) The art is already in the repo and listed; importing it where it is used avoids a second copy, and promoting it into `sprites/data/` waits for the set to be liked.
+
+## 2026-11-20: [Misa] The Cave as a place: the map is the scene, drag the Undercroft on a phone, a one-row tray before a run
+
+ID: `2026-11-20-the-cave-as-a-place-the` · Status: current
+
+**Decision.** Misa (2026-11-20) agreed to the lead's picks from the Cave concepts page:
+
+1. **Direction C.** The daily dungeon becomes a valley canvas place where today's map is the scene. The rooms are the taps; the room tapped opens in the right drawer (foe, twist, prize, Go); Pack, Route and Log are on the left. A room fight takes over the scene as on the raid canvas.
+2. **The Undercroft on a phone** is dragged like the raid's phone board, opening on the team, instead of scrolling inside the map.
+3. **Before a run on a phone,** the creature tray is one row, so every room on the map keeps its name plate.
+
+It is built behind the staging-only switches; the old dungeon page stays for everything else.
+
+**Reasoning.** The map is the choice the player makes, so it stays in view. It reuses today's map, the raid's fight scene and the valley drawers, and needs the least new art: cave walls and a cave mouth. The cavern (A) and room by room (B) both needed much more art and B hid the map. Dragging matches the raid board, and the one-row tray keeps the "a name plate on every clickable" rule.
+
 ## 2026-11-06: Combat v2 dungeon: Puddle Imp, Ash Sprite and Bog Toad ask their questions
 
 ID: `2026-11-06-combat-v2-dungeon-puddle-imp-ash` · Status: current

@@ -45,6 +45,8 @@ export interface FighterSpec {
   readonly triageIdle: boolean;
   readonly row: number;
   readonly col: number;
+  /** The creature is shiny, for drawing it in its Shiny colours. Display only: the fight never reads it. Absent: not shiny, or a fight stored before it was kept. */
+  readonly shiny?: boolean | undefined;
 }
 
 /** A creature of a raid weekend's team or bench: a spec without its `uid`, which the weekend gives by slot (`owner:formId:index`, see `weekendV2`). */
@@ -726,6 +728,11 @@ export interface StageInputV2 {
   readonly options: FightOptions;
   /** The live finale's inputs (R18) for this stage; none: no inputs. */
   readonly actions?: readonly FinaleAction[];
+  /**
+   * Set by the worker on a stage stored with each fighter's `shiny` flag: the flags are complete, so a replay trusts them and reads nothing.
+   * Absent on a stage stored before that (its fighters carry no flags; the worker looks the creatures up).
+   */
+  readonly shinyKept?: true;
 }
 
 export interface StageOutput {

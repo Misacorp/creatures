@@ -22,12 +22,6 @@ export const YARD_SIZE = { width: 80, height: 24 } as const;
 /** The yard's top-left from the School's top-left (its columns 31 and 32 are under the door). */
 export const YARD_FROM_SCHOOL: Point = { x: -2, y: 38 };
 
-/**
- * Scene pixels the School's art is moved left of centre so the 80-wide composition (yard included) is the centred thing: `bandArtBox`
- * moves the art left by half of this, and the yard hangs 2 px left of the art and 18 px past its right edge.
- */
-export const YARD_ASIDE = 16;
-
 /** The four bench seats' feet points, in the yard's pixels. */
 export const SEAT_FEET: readonly Point[] = [
   { x: 9, y: 12 },
@@ -36,13 +30,20 @@ export const SEAT_FEET: readonly Point[] = [
   { x: 48, y: 12 },
 ];
 
-/** The seats a lesson's students take, first to last: the one by the teacher, then one with a gap, then the rest. */
-export const SEAT_ORDER: readonly number[] = [3, 1, 2, 0];
+/**
+ * The seats a lesson's students take, first to last: the one by the teacher, then one with a gap (a seat is 16 wide and the bench's seats
+ * are 13 apart, so neighbours would overlap), then the rest.
+ */
+export const SEAT_ORDER: readonly number[] = [2, 0, 1, 3];
 
-/** The lectern's foot (its own pixels) and where it stands, and the teacher's feet, in the yard's pixels. */
+/**
+ * The lectern's foot (its own pixels) and where it stands, and the teacher's feet, in the yard's pixels. The teacher stands beside the
+ * lectern, not over it: its box (x 44 to 60) ends where the lectern's begins (60 to 82, two pixels past the yard's edge), and the first
+ * student's seat (27 to 43) ends where the teacher's begins, so no two of them overlap.
+ */
 export const LECTERN_FOOT: Point = { x: 10, y: 15 };
-export const LECTERN_AT: Point = { x: 68, y: 14 };
-export const TEACHER_FEET: Point = { x: 62, y: 14 };
+export const LECTERN_AT: Point = { x: 70, y: 14 };
+export const TEACHER_FEET: Point = { x: 52, y: 14 };
 
 /** The bell's 6x6 overlay on the School sprite's cupola opening. */
 export const BELL_AT: Point = { x: 27, y: 7 };

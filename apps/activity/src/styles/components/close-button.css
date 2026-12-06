@@ -1,0 +1,70 @@
+/*
+  The close button (ui/CloseButton.tsx): one look for the drawer, the side panel and the alert. A bare pixel X,
+  haze until hovered. `panel` is a 44 px target in a heading row; `inline` is the size of a line of text, with
+  a finger-sized target drawn around it. Places add only their margin (and the drawer hides it until focused).
+*/
+button.close-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--haze);
+  line-height: 0;
+}
+
+button.close-panel {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+}
+
+button.close-inline {
+  width: var(--alert-line, 1.25rem);
+  height: var(--alert-line, 1.25rem);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A finger-sized target around the small X. */
+button.close-inline::before {
+  position: absolute;
+  inset: -0.5rem;
+  content: '';
+}
+
+/* On a phone the tip's X answers at least 44 px each way (a pixel over), still centred on the small drawing. */
+@media (max-width: 45rem), (pointer: coarse) {
+  button.close-inline::before {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    width: calc(2.75rem + 1px);
+    height: calc(2.75rem + 1px);
+    translate: -50% -50%;
+  }
+}
+
+button.close-button:hover:not(:disabled),
+button.close-inline:focus-visible {
+  color: var(--bone);
+}
+
+button.close-button:active:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.close-x {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: currentcolor;
+}
+
+.close-inline .close-x {
+  width: 0.75rem;
+  height: 0.75rem;
+}

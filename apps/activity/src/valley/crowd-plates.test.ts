@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HOME_NOW, homeInput } from '../workbench/home-sample';
 import { CAST_PLACES, CREATURE_PX, castFor, type CastInput } from './place-cast';
 import { dropPoint } from './creature-drag';
-import { PLATE_MAX_PX, PLATE_ROW_PX, plateGap, roamPlan, standSpots } from './place-plates';
+import { PLATE_MAX_CSS, PLATE_ROW_PX, plateGap, roamPlan, standSpots } from './place-plates';
 import { BAND_ROWS, artSize, bandArtBox } from './place-scene';
 import { sceneScale } from './scale';
 import { sceneGeometry } from './SceneFrame';
@@ -54,7 +54,7 @@ describe('nameplates: no two overlap and none leaves the scene, at the phone and
 
   /** A creature's box with its plate under its feet: the sprite and the plate, whichever is wider. */
   const boxOf = (p: { x: number; y: number }, s: number) => {
-    const half = Math.max(CREATURE_PX / 2, PLATE_MAX_PX / s / 2);
+    const half = Math.max(CREATURE_PX / 2, PLATE_MAX_CSS / s / 2);
     return {
       left: p.x + CREATURE_PX / 2 - half,
       right: p.x + CREATURE_PX / 2 + half,
@@ -80,22 +80,7 @@ describe('nameplates: no two overlap and none leaves the scene, at the phone and
       arena: 'arena',
       fair: 'fairground',
       paddock: 'paddock',
-      signpost: 'road',
-      forge: 'forge',
-      market: 'market',
-      visitor: 'visitor',
-      school: 'school',
-    })[place] as
-      | 'house'
-      | 'cave'
-      | 'arena'
-      | 'fairground'
-      | 'paddock'
-      | 'road'
-      | 'forge'
-      | 'market'
-      | 'visitor'
-      | 'school';
+    })[place] as 'house' | 'cave' | 'arena' | 'fairground' | 'paddock';
 
   it.each(CAST_PLACES.flatMap((place) => scenes.map((sc) => [place, sc.width, sc] as const)))(
     '%s at %i px',

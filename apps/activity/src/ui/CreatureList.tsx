@@ -1,16 +1,15 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { EFFECT_PREFIX, RECOMMENDED_TAG, type PickerOption, type WornItem } from '../roster-picker';
+import { EFFECT_PREFIX, type PickerOption, type WornItem } from '../roster-picker';
 import { ElementChip } from '../sprites/ElementChip';
-import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
 import { gearName, itemLabel } from '../gear-view';
 import { getSpecies } from '../game';
 import { ItemThumb } from '../GearArt';
-import { wornSprite } from '../worn-gear';
 import { FoldRow } from './FoldRow';
+import { useRovingList } from './use-roving-list';
+import { InUseMark } from './InUseMark';
 import { Tag } from './Tag';
 import { XpTrack } from './XpTrack';
+import { CreatureFigure } from './CreatureFigure';
 
 /** How the list is chosen from; see `CreatureList`. */
 export type Selection =
@@ -42,7 +41,10 @@ export type Selection =
 export interface CreatureListProps<T extends PickerOption = PickerOption> {
   options: readonly T[];
   selection: Selection;
-  /** What an option says for a creature that is placed already ("On the board · moves here"). Default: nothing. */
+  /**
+   * What a creature that is in use already is said to be, for screen readers ("On the board · moves here"). The row shows it as the
+   * tick badge (`InUseMark`, the one "in use" mark), never as visible words. Default: "In use".
+   */
   placedNote?: string;
   /** Show each option's line about what it would do in the slot (the effect preview). Default off. */
   showEffects?: boolean;
@@ -60,6 +62,12 @@ export interface CreatureListProps<T extends PickerOption = PickerOption> {
    * so a row has either one or the other. Return nothing for no detail.
    */
   side?: (option: T) => ComponentChildren;
+  /**
+   * The row's one right-hand badge: the one thing that matters to this pick (the Cave's `SuggestMark`, the Crafting level of a
+   * worker). Drawn on every row it returns something for, picked or not, after the row's reason and detail. Return nothing for
+   * none. The item a creature wears in the slot (`worn` on the option) is the badge of the Equip on list.
+   */
+  badge?: (option: T) => ComponentChildren;
   /** An extra block under the name and chips (the explorer's rank, XP bar and familiarity). */
   more?: (option: T) => ComponentChildren;
   /** A small mark on the name's line, after the level (the Games' event badge). Return nothing for none. */
@@ -129,13 +137,11 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
   const rarity = o.action === true ? undefined : getSpecies(o.species)?.rarity;
   const detail = o.disabled === null ? props.side?.(o) : undefined;
   const wornItems = wornOf(o);
+  const badge = props.badge?.(o);
   return (
     <>
       {o.action !== true && (
-        <Sprite
-          sprite={wornSprite(o.species, o.outfit ?? []) ?? creatureSpriteOrFallback(o.species)}
-          scale={2}
-        />
+        <CreatureFigure creature={{ species: o.species, gear: o.outfit }} scale={2} />
       )}
       <span class="ro-text">
         <span class="ro-line">
@@ -147,7 +153,6 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
             <span class="ro-level">Lv {o.level}</span>
           )}
           {beside !== undefined && beside !== null && <span class="ro-beside">{beside}</span>}
-          {o.recommended && <span class="ro-recommended">{RECOMMENDED_TAG}</span>}
           {o.rested === true && <span class="badge rested ro-rested">Rested</span>}
         </span>
         {o.xpBar !== undefined && (
@@ -172,14 +177,12 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
             <strong>{EFFECT_PREFIX}</strong> {o.effect}
           </span>
         )}
-        {!side && o.onBoard && <span class="ro-note">{placedNote}</span>}
         {!side && o.disabled !== null && <Reason option={o} side={false} />}
       </span>
       {side && o.disabled !== null && <Reason option={o} side />}
-      {side && o.disabled === null && o.onBoard && (
-        <span class="ro-note ro-side">{placedNote}</span>
-      )}
       {detail !== undefined && detail !== null && <span class="ro-detail">{detail}</span>}
+      {o.onBoard && <InUseMark label={placedNote === '' ? 'In use' : placedNote} />}
+      {badge !== undefined && badge !== null && <span class="ro-badge">{badge}</span>}
       {wornItems.length > 0 && (
         <span class="ro-worns">
           {wornItems.map((w, at) => (
@@ -204,8 +207,10 @@ function RowContent<T extends PickerOption>({ o, props }: { o: T; props: Creatur
  * camp, Equip on, the lounge swap, a job's worker, an expedition's explorer). The row is fixed: sprite, name and
  * level on the left, in the pixel font (the list is a `pix-panel`), then only what the caller asks for:
  *
- * - the element and role chips (`chips`, on by default), an XP track (`xpBar` on the option), a "Recommended"
- *   tag, "Rested" and a worn item tile (`worn`, the item in the slot being asked about);
+ * - the element and role chips (`chips`; the pickers turn them off, the row is picture, name and level), an XP track (`xpBar`
+ *   on the option), "Rested" and a worn item tile (`worn`, the item in the slot being asked about);
+ * - the tick badge (`InUseMark`) in the corner of a row that is in use now (`onBoard` on the option: in the team, worn, posted);
+ * - one right-hand `badge` for the one thing that matters to the pick (the Cave's "Recommended" mark, a worker's Crafting level);
  * - a quiet line (`note`), and the effect preview (`showEffects`);
  * - why a row cannot be picked (`disabled`; with `busy` it is the card's "On a job" / "Away" badge), under the
  *   name or, with `reasonSide`, at the right of the row; rows that cannot be picked stay in the list;
@@ -295,38 +300,14 @@ function ShowList<T extends PickerOption>(props: CreatureListProps<T> & { select
 
 function PickList<T extends PickerOption>(props: CreatureListProps<T> & { selection: Picking }) {
   const { options, selection } = props;
-  const listRef = useRef<HTMLUListElement>(null);
-  const [active, setActive] = useState(() => firstEnabled(options));
-
-  function focusOption(index: number): void {
-    setActive(index);
-    listRef.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
-  }
-
-  useEffect(() => {
-    focusOption(active);
-  }, []);
-
-  function onListKey(event: KeyboardEvent): void {
-    const last = options.length - 1;
-    const keys: Record<string, number> = {
-      ArrowDown: Math.min(last, active + 1),
-      ArrowUp: Math.max(0, active - 1),
-      Home: 0,
-      End: last,
-    };
-    const to = keys[event.key];
-    if (to !== undefined) {
-      event.preventDefault();
-      focusOption(to);
-      return;
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      const option = options[active];
+  const { listRef, active, onKeyDown, focusRow } = useRovingList({
+    count: options.length,
+    initial: firstEnabled(options),
+    onChoose: (index) => {
+      const option = options[index];
       if (option !== undefined && option.disabled === null) selection.onPick(option.id);
-    }
-  }
+    },
+  });
 
   return (
     <ul
@@ -334,7 +315,7 @@ function PickList<T extends PickerOption>(props: CreatureListProps<T> & { select
       class={listClass(props)}
       role="listbox"
       aria-label={selection.label ?? 'Your creatures'}
-      onKeyDown={onListKey}
+      onKeyDown={onKeyDown}
     >
       {options.map((o, index) => (
         <li
@@ -346,7 +327,7 @@ function PickList<T extends PickerOption>(props: CreatureListProps<T> & { select
           class={rowClass(o)}
           onClick={() => {
             if (o.disabled === null) selection.onPick(o.id);
-            else focusOption(index);
+            else focusRow(index);
           }}
         >
           <RowContent o={o} props={props} />

@@ -10,12 +10,13 @@ export function slotState(
     emptyLabel: props.emptyLabel,
     disabled: props.disabled,
     status: statuses?.get(slot.index) ?? null,
-    over: drag.drag?.over?.slot === slot.index,
-    shaking: drag.shakeSlot === slot.index,
-    dragging: drag.drag?.creatureId ?? null,
+    over: drag?.drag?.over?.slot === slot.index,
+    shaking: drag?.shakeSlot === slot.index,
+    dragging: drag?.drag?.creatureId ?? null,
     cue: props.cues?.get(slot.index),
     onHover: props.onHoverSlot,
-    onPointerDown: drag.startDrag,
+    elementIcon: props.elementIcon,
+    onPointerDown: drag?.startDrag ?? (() => undefined),
     onTap: props.onTap,
   };
 }

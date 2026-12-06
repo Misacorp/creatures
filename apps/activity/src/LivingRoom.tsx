@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { shinyPalette } from './art';
 import { cssVars } from './css-vars';
 import { TOUCH_HOLD_MS, type Point } from './dnd-core';
 import { useElementWidth, usePrefersReducedMotion } from './hooks';
@@ -37,9 +36,7 @@ import {
   type RoomScene,
 } from './sprites/room-art';
 import { Sprite } from './sprites/Sprite';
-import { wornSprite } from './worn-gear';
 import type { SpriteDef } from './sprites/sprite-data';
-import { creatureSpriteOrFallback } from './sprites/creature-sprites';
 import { dropOutcome } from './slot-outcome';
 import { DragGhost } from './ui/DragGhost';
 import { PopoverCard, popupProps } from './ui/Popover';
@@ -51,6 +48,7 @@ import { RoomTrophy } from './games/RoomTrophy';
 import type { BoardRow } from './games-types';
 import type { Forecast } from './weather-types';
 import { PanHint } from './ui/PanHint';
+import { CreatureFigure } from './ui/CreatureFigure';
 
 const scenes = new Map<RoomPhase, RoomScene>();
 
@@ -451,29 +449,11 @@ export function LivingRoom({
                   class="room-creature"
                   {...(seat === own ? { action: ownActions } : {})}
                 >
-                  <Sprite
-                    sprite={
-                      wornSprite(seat.resident.creature.species, seat.resident.creature.gear) ??
-                      creatureSpriteOrFallback(seat.resident.creature.species)
-                    }
+                  <CreatureFigure
+                    creature={seat.resident.creature}
                     scale={scale}
                     bob
-                    {...(scale >= 3
-                      ? {
-                          life: {
-                            seed: seat.resident.creature.id,
-                            shiny: seat.resident.creature.shiny,
-                          },
-                        }
-                      : {})}
-                    {...(seat.resident.creature.shiny &&
-                    shinyPalette(seat.resident.creature.species) !== undefined
-                      ? {
-                          palette: shinyPalette(seat.resident.creature.species) as Readonly<
-                            Record<string, string>
-                          >,
-                        }
-                      : {})}
+                    life={scale >= 3}
                   />
                 </SmallCreature>
               )}

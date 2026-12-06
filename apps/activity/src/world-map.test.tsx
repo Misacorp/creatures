@@ -141,6 +141,36 @@ describe('WorldMap', () => {
     expect(place(p, 'tidepools').getAttribute('aria-label')).toMatch(/^Tidepools/);
   });
 
+  it('names a place without a logo with the shared Nameplate, gold when it is the chosen one', () => {
+    const p = createPage();
+    page = p;
+    const [first] = mapPlaces({
+      trips: sampleMapTrips('four-out', NOW),
+      creatures: SAMPLE_EXPLORERS,
+      now: NOW,
+      selected: null,
+      rules: {},
+    });
+    if (first === undefined) throw new Error('no place');
+    const unknown = { ...first, id: 'no-such-place', name: 'Nowhere' };
+    const draw = (selected: string | null) =>
+      p.draw(
+        <WorldMap
+          places={[unknown]}
+          selected={selected}
+          night={false}
+          onPick={() => undefined}
+          width={390}
+        />,
+      );
+    draw(null);
+    expect(byClass(p.root, 'wm-plate')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-bone')).toHaveLength(1);
+    expect(byClass(p.root, 'nameplate-name')[0]?.textContent).toBe('Nowhere');
+    draw('no-such-place');
+    expect(byClass(p.root, 'nameplate-gold')).toHaveLength(1);
+  });
+
   it('tints the map at night', () => {
     expect(byClass(build(null, true).root, 'night')).toHaveLength(1);
     page?.unmount();
@@ -166,5 +196,33 @@ describe('WorldMap', () => {
     expect(p.key(first, 'a').defaultPrevented).toBe(false);
     p.key(second, 'ArrowLeft');
     expect(first.focused).toBe(1);
+  });
+
+  it('with fill, moves the land east by whole grass tiles and keeps the sea at the west edge (a wide window only)', () => {
+    const lead = (width: number): string => {
+      const p = createPage();
+      page = p;
+      p.draw(
+        <WorldMap
+          places={[]}
+          selected={null}
+          night={false}
+          onPick={() => undefined}
+          width={width}
+          scale={3}
+          fill
+        />,
+      );
+      const map = p.root.querySelector<HTMLElement>('.world-map');
+      const value = map?.style.getPropertyValue('--wm-lead') ?? '';
+      p.unmount();
+      page = null;
+      return value;
+    };
+    const wide = Number.parseInt(lead(1920), 10);
+    expect(wide).toBeGreaterThan(300);
+    expect(wide % 24).toBe(0);
+    // A phone: the art is wider than the window, nothing to centre.
+    expect(lead(390)).toBe('0px');
   });
 });

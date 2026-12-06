@@ -10,7 +10,7 @@ import { anyShardCount, anyShardMark, shardMark, type Say } from '../resource-co
 import { placeOf, commonsOf } from './commons-view';
 import { masteryName } from './signpost-view';
 
-type Broker = NonNullable<ValleyMarketView['seat']>;
+export type Broker = NonNullable<ValleyMarketView['seat']>;
 
 /** The elements of shards, in the order the shelf lists them. */
 export const BROKER_ELEMENTS = ['tide', 'ember', 'grove', 'spark', 'mire'] as const;
@@ -90,6 +90,16 @@ export function brokerLine(seat: Broker): Say {
     ];
   }
   return rate;
+}
+
+/**
+ * What the broker's numbers (`brokerRows`) do not say: that it is away in the raid, or what it waits for. Null when it just trades.
+ */
+export function brokerStatus(seat: Broker): Say | null {
+  if (seat.creatureId === null) return null;
+  if (seat.paused !== null) return ['In the raid. It trades again when the finale is over.'];
+  if (seat.blocked === null) return null;
+  return ['Waiting for a spare ', anyShardMark(), ' to trade for ', shardMark(seat.blocked), '.'];
 }
 
 /** A row of the broker's numbers: a label and a value that may hold shard icons. */

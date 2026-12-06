@@ -8,7 +8,7 @@ import { phaseName } from './raid-text';
 import { RaidSummaryCard, SummaryFrame, type SummaryMode } from './RaidSummaryCard';
 import { Rewards, SectionHead, SummaryActions } from './RaidSummaryParts';
 import type { FinaleProgress } from './raid-progress';
-import type { SummaryBoss } from './raid-summary-view';
+import type { SummaryBoss, SummaryRewards } from './raid-summary-view';
 import { OutcomeBadge } from './ui/RevealShell';
 import { useLoaded } from './use-loaded';
 
@@ -23,6 +23,43 @@ export interface SummaryPaid {
 /** A grant that gave something, as loot; null when there is none. */
 const lootOrNull = (grant: GrantLoot | null): GrantLoot | null =>
   grant === null || lootIsEmpty(grant) ? null : grant;
+
+/**
+ * The numbers of one resolved stage for a summary: the server's fight stats (a new stage starts empty: another stage's numbers never
+ * show while this one loads) and what the stage paid, with the gear of a finale added. A failed read of the stats leaves `failed` set
+ * and nothing else; a failed read of the gear leaves the gear out.
+ */
+export function useSummaryNumbers({
+  week,
+  party,
+  phase,
+  rules,
+  paid,
+}: {
+  week: string;
+  party: number;
+  phase: RaidPhaseId;
+  rules?: 2 | undefined;
+  paid: SummaryPaid;
+}) {
+  const stats = useLoaded(
+    () => fetchStatsEither(week, party, rules === 2 ? stagePhaseOf(phase) : phase),
+    [week, party, phase],
+    undefined,
+    true,
+  );
+  // Only a finale gives gear.
+  const gear = useLoaded(
+    async () => (phase === 'finale' ? grantsForWeek((await fetchGear()).grants, week) : null),
+    [week, phase],
+  );
+  const rewards: SummaryRewards = {
+    ...paid,
+    finaleLoot: lootOrNull(gear.value?.finale ?? null),
+    festivalLoot: lootOrNull(gear.value?.festival ?? null),
+  };
+  return { stats, rewards };
+}
 
 /**
  * The raid summary of one resolved stage of the caller's party, for the game: it asks the server for the
@@ -63,24 +100,8 @@ export function RaidSummary({
   onDismiss?: (() => void) | undefined;
   busy?: boolean;
 }) {
-  // A new stage starts empty: another stage's numbers never show while this one loads.
-  const stats = useLoaded(
-    () => fetchStatsEither(week, party, rules === 2 ? stagePhaseOf(phase) : phase),
-    [week, party, phase],
-    undefined,
-    true,
-  );
-  // Only a finale gives gear. A failed read of it leaves the gear out and nothing else.
-  const gear = useLoaded(
-    async () => (phase === 'finale' ? grantsForWeek((await fetchGear()).grants, week) : null),
-    [week, phase],
-  );
+  const { stats, rewards } = useSummaryNumbers({ week, party, phase, rules, paid });
   const id = `raid-summary-${phase}`;
-  const rewards = {
-    ...paid,
-    finaleLoot: lootOrNull(gear.value?.finale ?? null),
-    festivalLoot: lootOrNull(gear.value?.festival ?? null),
-  };
   if (stats.value !== null && stats.value.rules === 2) {
     return (
       <RaidSummaryCardV2

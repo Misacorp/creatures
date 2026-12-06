@@ -1,15 +1,18 @@
-import type { ComponentChildren } from 'preact';
-import { elementClass, shinyPalette } from '../art';
+import { Fragment, type ComponentChildren } from 'preact';
+import { elementClass } from '../art';
 import { combatGlyph, roleGlyphId } from '../combat-glyphs';
+import { elementName } from '../game';
 import { glyphOrUnknown } from '../glyphs';
+import { partnerWords } from '../reaction-partners';
 import { cssVars } from '../css-vars';
 import { percent } from '../progress-math';
 import { Sprite } from '../sprites/Sprite';
-import { creatureSpriteOrFallback } from '../sprites/creature-sprites';
+import { elementIcon } from '../sprites/element-icons';
 import type { DropStatus } from '../slot-outcome';
 import type { DragDrop } from '../use-drag-drop';
 import { cueClasses, type SlotCue } from './slot-cue';
 import { TinyHp } from './TinyHp';
+import { CreatureFigure } from './CreatureFigure';
 
 /** One slot of the row, ready to draw. */
 export interface SlotModel {
@@ -68,6 +71,11 @@ export interface SlotModel {
    * `aria-label` says it too.
    */
   badge?: string;
+  /**
+   * A tile with no name and no level printed on it (the raid canvas's `seatPlates: 'mine'`: only your own creatures wear their plate; the
+   * others show their picture, role and owner's initial, and the popover or drawer has the rest). `aria-label` still says everything.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -130,13 +138,16 @@ export interface SlotStripProps {
   /** What an empty slot says. */
   emptyLabel: string;
   disabled: boolean;
-  drag: DragDrop;
+  /** The drag controller of a board things can be dragged on; absent: a board nobody drags on (the stage, How to play's picture). */
+  drag?: DragDrop | undefined;
   /** Drop status of each slot while a creature is dragged, else null. */
   statuses: ReadonlyMap<number, DropStatus> | null;
   /** What to draw on each slot: the reaction pair and the influence shade (`slot-cue.ts`). */
   cues?: ReadonlyMap<number, SlotCue>;
   /** The mouse is over a slot, or a slot has the keyboard focus (null: neither). */
   onHoverSlot?: (slot: number | null) => void;
+  /** Each seat's element as a small icon beside its role (`SEAT_CUES` B, `slot-cue.ts`); absent: not drawn (the element is the seat's ring). */
+  elementIcon?: boolean;
   onTap: SlotTap;
 }
 
@@ -157,6 +168,7 @@ export interface SlotButtonProps {
   cue: SlotCue | undefined;
   /** Reports the mouse or the keyboard focus entering (the slot) or leaving (null) the tile. */
   onHover: ((slot: number | null) => void) | undefined;
+  elementIcon?: boolean | undefined;
   onPointerDown: (creatureId: string, event: PointerEvent) => void;
   onTap: SlotTap;
 }
@@ -200,6 +212,7 @@ export function SlotButton(props: SlotButtonProps) {
   if (props.shaking) classes.push('shake');
   classes.push(...cueClasses(props.cue));
   const badge = props.cue?.reaction;
+  const partner = props.cue?.partner;
   const hover = props.onHover;
   const fightLook = c?.v2?.fight;
   // The background pattern: a debuff's red downward arrows win over a boost's yellow upward ones.
@@ -217,7 +230,11 @@ export function SlotButton(props: SlotButtonProps) {
       type="button"
       class={classes.join(' ')}
       data-slot={slot.index}
-      aria-label={slot.ariaLabel}
+      aria-label={
+        partner === undefined
+          ? slot.ariaLabel
+          : `${slot.ariaLabel} ${partnerWords(partner, elementName)}`
+      }
       disabled={props.disabled}
       onPointerDown={
         own === null
@@ -285,15 +302,9 @@ export function SlotButton(props: SlotButtonProps) {
         <span class="slot-empty">{props.emptyLabel}</span>
       ) : (
         <>
-          <Sprite
-            sprite={creatureSpriteOrFallback(c.species)}
-            scale={scale}
-            {...(c.shiny === true && shinyPalette(c.species) !== undefined
-              ? { palette: shinyPalette(c.species) as Readonly<Record<string, string>> }
-              : {})}
-          />
-          <span class="slot-species">{c.name}</span>
-          {c.level !== null && <span class="slot-meta">Lv {c.level}</span>}
+          <CreatureFigure creature={c} scale={scale} />
+          {slot.bare !== true && <span class="slot-species">{c.name}</span>}
+          {slot.bare !== true && c.level !== null && <span class="slot-meta">Lv {c.level}</span>}
           {c.hp !== undefined && (
             <span class={`slot-hp ${c.hp.state}`}>
               <span class="slot-hp-bar" aria-hidden="true">
@@ -302,17 +313,26 @@ export function SlotButton(props: SlotButtonProps) {
               <span class="slot-hp-text">{c.hp.text}</span>
             </span>
           )}
-          {c.v2 !== undefined && (c.v2.knack !== null || (c.v2.fight?.silenced ?? 0) > 0) && (
-            <span
-              class={(c.v2.fight?.silenced ?? 0) > 0 ? 'slot-knack silenced' : 'slot-knack'}
-              aria-hidden="true"
-            >
-              <span class="slot-knack-name">{c.v2.knack ?? 'Silenced'}</span>
-              {(c.v2.fight?.silenced ?? 0) > 0 && (
-                <span class="slot-knack-turns">{c.v2.fight?.silenced}</span>
-              )}
-            </span>
-          )}
+          {c.v2 !== undefined &&
+            (slot.bare !== true || (c.v2.fight?.silenced ?? 0) > 0) &&
+            (c.v2.knack !== null || (c.v2.fight?.silenced ?? 0) > 0) && (
+              <span
+                class={(c.v2.fight?.silenced ?? 0) > 0 ? 'slot-knack silenced' : 'slot-knack'}
+                aria-hidden="true"
+              >
+                <span class="slot-knack-name">
+                  {(c.v2.knack ?? 'Silenced').split(' ').map((word, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && ' '}
+                      <span class="slot-knack-word">{word}</span>
+                    </Fragment>
+                  ))}
+                </span>
+                {(c.v2.fight?.silenced ?? 0) > 0 && (
+                  <span class="slot-knack-turns">{c.v2.fight?.silenced}</span>
+                )}
+              </span>
+            )}
           {c.v2?.fight !== undefined && c.v2.fight.store > 0 && (
             <span class="slot-store" aria-hidden="true">
               {[1, 2, 3].map((n) => (
@@ -330,6 +350,13 @@ export function SlotButton(props: SlotButtonProps) {
               <Sprite sprite={glyphOrUnknown(roleIcon)} scale={1} />
             </span>
           )}
+          {props.elementIcon === true &&
+            c.element !== undefined &&
+            elementIcon(c.element) !== undefined && (
+              <span class="slot-element" aria-hidden="true">
+                <Sprite sprite={elementIcon(c.element) ?? glyphOrUnknown('unknown')} scale={2} />
+              </span>
+            )}
           {c.owner !== undefined && (
             <span class="slot-owner" aria-hidden="true">
               {c.owner.initial}

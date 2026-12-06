@@ -69,7 +69,7 @@ describe('the Games tab', () => {
     // Two solo slots and the team's three seats; Melon Run holds the fixture's Splashet, a good fit.
     expect(byClass(p.root, 'ge-slot')).toHaveLength(5);
     expect(byName(p.root, 'button', 'Melon Run: Splashet, good fit')).toHaveLength(1);
-    expect(byClass(p.root, 'ge-goodfit')).toHaveLength(1);
+    expect(byClass(p.root, 'suggest-mark')).toHaveLength(1);
     expect(byRole(p.root, 'switch')).toHaveLength(0);
     expect(text).not.toContain('Auto-entry');
     expect(text).toContain('Opens');

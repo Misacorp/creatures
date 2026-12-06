@@ -233,6 +233,77 @@ export function freeTabs(
   return out;
 }
 
+/** Valley pixels of breathing room a place keeps from the edge it is pulled to. */
+const PAN_PAD = 3;
+/** How far (of a window's width or height) a pan may move to pull a cut place in. */
+const PAN_REACH = 0.75;
+/** Valley pixels under a place's rectangle that its name plate takes (it is part of what must not be cut). */
+const PAN_PLATE = PLATE_BELOW + 8;
+
+/**
+ * Where a panning valley comes to rest: the scroll (CSS px) nearest `at` that cuts no place by the window's
+ * edges, the floating HUD (`inset` CSS px at the top) or the tray under it, without showing fewer places whole than `at` does. A place
+ * counts with its name plate. Where `at` already cuts none (or nothing better is within reach, a place at the very edge of the valley) it
+ * is returned as it is; a pan moves at most three quarters of a window. Candidates are the scrolls that put a place's edge a little inside the window's.
+ */
+export function settledPan(
+  at: { left: number; top: number },
+  view: { width: number; height: number },
+  scale = VALLEY_SCALE,
+  inset = 0,
+): { left: number; top: number } {
+  const w = view.width / scale;
+  const h = view.height / scale;
+  const top0 = inset / scale;
+  const maxX = Math.max(0, VALLEY_SIZE.width - w);
+  const maxY = Math.max(0, VALLEY_SIZE.height - h);
+  const boxes = PLACES.map((p) => ({
+    x0: p.rect.x,
+    x1: p.rect.x + p.rect.width,
+    y0: p.rect.y,
+    y1: p.rect.y + p.rect.height + PAN_PLATE,
+  }));
+  const count = (x: number, y: number): { cut: number; whole: number } => {
+    let cut = 0;
+    let whole = 0;
+    for (const b of boxes) {
+      const overlaps = b.x1 > x && b.x0 < x + w && b.y1 > y + top0 && b.y0 < y + h;
+      if (!overlaps) continue;
+      if (b.x0 >= x && b.x1 <= x + w && b.y0 >= y + top0 && b.y1 <= y + h) whole += 1;
+      else cut += 1;
+    }
+    return { cut, whole };
+  };
+  const clamp = (v: number, max: number): number => Math.min(max, Math.max(0, v));
+  const x0 = at.left / scale;
+  const y0 = at.top / scale;
+  const here = count(x0, y0);
+  if (here.cut === 0) return at;
+  const xs = new Set([x0]);
+  const ys = new Set([y0]);
+  for (const b of boxes) {
+    xs.add(clamp(b.x0 - PAN_PAD, maxX));
+    xs.add(clamp(b.x1 + PAN_PAD - w, maxX));
+    ys.add(clamp(b.y0 - top0 - PAN_PAD, maxY));
+    ys.add(clamp(b.y1 + PAN_PAD - h, maxY));
+  }
+  let best = { x: x0, y: y0, cut: here.cut, dist: 0 };
+  for (const x of xs) {
+    for (const y of ys) {
+      // Within a window's reach: a map never leaps away from what the player was looking at.
+      if (Math.abs(x - x0) > w * PAN_REACH || Math.abs(y - y0) > h * PAN_REACH) continue;
+      const c = count(x, y);
+      if (c.whole < here.whole) continue;
+      const dist = Math.abs(x - x0) + Math.abs(y - y0);
+      if (c.cut < best.cut || (c.cut === best.cut && dist < best.dist)) {
+        best = { x, y, cut: c.cut, dist };
+      }
+    }
+  }
+  if (best.dist === 0) return at;
+  return { left: Math.round(best.x * scale), top: Math.round(best.y * scale) };
+}
+
 /** The places in reading order (west to east, north to south): the list of buttons and the arrow keys. */
 export function readingOrder(): PlaceId[] {
   return [...PLACES].sort((a, b) => a.rect.x - b.rect.x || a.rect.y - b.rect.y).map((p) => p.id);

@@ -35,6 +35,7 @@ import {
   type Rng,
   type ScoutSpecial,
   type SeatStretch,
+  type HousingHook,
 } from '@creatures/game';
 import type { Analytics } from './analytics';
 import type { CatchChoices } from './catch-choices';
@@ -74,6 +75,8 @@ export interface ScoutDeps {
   readonly combatV2: boolean;
   readonly choices: CatchChoices;
   readonly analytics?: Analytics | undefined;
+  /** Player housing's reward hook (`HOUSING` on): a drop at the reward moment. Absent: nothing happens. */
+  readonly housing?: HousingHook | undefined;
 }
 
 /** A seat's waiting finds that are rolled when they come home. */
@@ -83,6 +86,8 @@ export interface SeatStore {
   readonly gear: number;
   readonly blueprints: number;
   readonly pages: number;
+  /** The pack's effective hours of scouting (`store_hours`): a housing drop's chances scale with them (`HOUSING_RULES.drops.scout.fullHours`). */
+  readonly hours: number;
 }
 
 /** What drawing a pass's stretches produced, to write back to the seats. */
@@ -318,6 +323,17 @@ export class ValleyFinds {
     let pages = 0;
     if (store.pages > 0) pages = this.rollPages(userId, place, store.pages, at);
     creditParts(this.sql, userId, parts);
+    // The drop's chances scale with the pack's hours (`HOUSING_RULES.drops.scout.fullHours`); a pack with none rolls nothing.
+    if (store.hours > 0) {
+      this.deps.housing?.drop(userId, {
+        kind: 'scout',
+        key: `scout:${seatId}:${String(at)}`,
+        place: place.id,
+        element: place.element,
+        finds: store.gear + store.blueprints + store.pages,
+        hours: store.hours,
+      });
+    }
     if (paper !== undefined) {
       paper.rec.parts(store.scrap, store.shards);
       paper.rec.pages(pages);

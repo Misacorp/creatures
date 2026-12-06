@@ -269,6 +269,8 @@ From `glossary.json`, entry `destination-verdant-hollow`:
 > - Sproutle and Mossback live here.
 > - Something huge sleeps in the deeper area.
 
+The **Schoolhouse** furniture set (`housing.md`, "Schoolhouse set") is made of the Hollow's oak and the valley School's classroom; its blueprints turn up here `(compendium detail, not shipped)`.
+
 ---
 
 ## Storm Ridge
@@ -426,6 +428,8 @@ From `glossary.json`, entry `destination-old-crossroads`:
 > - Needs explorer rank 2.
 > - Splashet, Cindle, Sproutle, Zipmouse and Stormray pass through.
 > - Trips that were out when expeditions changed come home from here.
+
+The **Fairground** furniture set (`housing.md`, "Fairground set") comes from the Games Meadow just off this crossing: its blueprints turn up here, and a Games gold earns one `(compendium detail, not shipped)`.
 
 ---
 
@@ -800,6 +804,10 @@ A late place, like the Moonlit Reef, but with its own door. The Old Crossroads s
 - Something sings across the water at the Reef `(T01)`. Here, at the great ring, something answers.
 - The payoff lynx and the support planet share one window each: where did the first window come from? No one here will say.
 
+### In the house
+
+The **Quiet Verge** furniture set is the first piece of this place to ship (`housing.md`, "Quiet Verge set"): its standing stones, its arch with the warm star, the still pool and the dark moon, made into furniture. Its blueprints come from the Old Crossroads and the Moonlit Reef until the place itself opens. `(content: sets.json)`
+
 ### Items and content needed to ship
 
 Void element (chart, marks), four named creatures with stats and lore, a destination entry (flags for access and night), the two banners moved into `data/`, journal pages, push-on text, a glossary entry, and an entry in the weekly rotation. Listed in the set's `notes`.
@@ -817,7 +825,7 @@ The valley's place for shards and trades, drawn as a striped-awning stall with a
 
 A hooded stranger with a heavy pack and a staff with a pale lantern, who sets up a small striped stall at the roadside once a week (Thursday to the end of Sunday, the Xur moment of the valley). Drawn as the open stall with the hooded figure and the lantern post; while he is away the same spot shows a shuttered stall under a crescent-moon sign. The Gazette says "A VISITOR IS AT THE CROSSROADS" and the Discord post "A visitor has come to the valley". Numbers (prices, the odds, his days, the blueprint pool) live in `VALLEY_RULES.visitor`, never here.
 
-- **Words in the game `(content: visitor-view.ts, VisitorPage.tsx)`:** the page has two cards, "Reroll a piece" ("Hand over a piece of your gear, worn or in the bag, and all its modifier lines are drawn again. Its rarity and item level stay.") and "This week's blueprint" (a find: "Blueprint: Name", New or Known, "A new one for you. A copy of it later adds a mark of quality."). The drawer's plain warning is "The old lines are gone for good. There is no keeping the old version." and, after, "Rerolled. The old lines are gone." with Before and After. Bought: "Bought this week." Away: "The stall is shuttered. Back Thursday." and, in the Places list, "back Thursday" or "the stall is open". Never a timer and never an "until" line.
+- **Words in the game `(content: visitor-view.ts, VisitorPanels.tsx)`:** the stall is a canvas: the visitor opens the reroll drawer and the blueprint on the counter opens the purchase drawer; the words are "Reroll a piece" ("Hand over a piece of your gear, worn or in the bag, and all its modifier lines are drawn again. Its rarity and item level stay.") and "This week's blueprint" (a find: "Blueprint: Name", New or Known, "A new one for you. A copy of it later adds a mark of quality."). The drawer's plain warning is "The old lines are gone for good. There is no keeping the old version." and, after, "Rerolled. The old lines are gone." with Before and After. Bought: "Bought this week." Away: "The stall is shuttered. Back Thursday." and, in the Places list, "back Thursday" or "the stall is open". Never a timer and never an "until" line.
 - **Voice `(design)`:** the visitor is "he" nowhere in the player's text; the paper and the post say "they" and "someone" (a stranger the valley never learns the name of). The game text uses the stall and the pack, never a name.
 - **`(compendium detail, not shipped)`:** nobody has seen him arrive; the lantern on his staff is lit before the stall is. He never says what he does with the old lines. The crescent on the shuttered sign is the same crescent that marks his spot on the map's edge.
 

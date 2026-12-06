@@ -9,8 +9,32 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | Set | Status | Pieces | Requested |
 | --- | --- | --- | --- |
 | [Combat v2 icons: attack shapes, board states, store meters](#combat-icons) | draft | 11 | 2026-10-31, Misa: "icons for keywords and attack shapes" (roadmap phase 3, combat v2). |
+| [House: Fairground set](#house-fairground) | draft | 14 | 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set). |
+| [House: the Cosy starter set](#house-cosy) | draft | 27 | 2026-11-09: player housing, art batch E4: the starter set mapped from the living room and its three new pieces. |
+| [House: garden and pool pieces](#house-garden) | draft | 13 | 2026-11-09: player housing, art batch E4: twelve garden and pool pieces that sit on grass and by water and read from a distance. |
+| [House: the wild pieces](#house-wild) | draft | 13 | 2026-11-09: player housing, art batch E4: twelve one-off pieces that belong to no set, each with character. |
+| [House: stamps, displays, materials and glyphs](#house-marks) | draft | 33 | 2026-11-09: housing art batch E5 (docs/design/housing.md, section 5): 24 stamps, the hall displays, 16 luxury materials, the House glyphs. |
+| [House postcard (outside view)](#house-postcard) | draft | 20 | 2026-11-10: a house that visibly grows into a mansion with wings, a pool and gardens, seen whole on a phone. |
+| [House: Quiet Verge set](#house-quiet-verge) | draft | 14 | 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set). |
+| [House: room skins](#house-rooms) | draft | 16 | 2026-11-10: player housing art pass 2, a default wallpaper and floor for every room kind (art director review: every room looked the same). |
+| [House: Schoolhouse set](#house-schoolhouse) | draft | 14 | 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set). |
+| [House set: Emberhold](#house-emberhold) | draft | 14 | 2026-11-09: player housing, furniture set art (batch E2). |
+| [House set: Moonlit](#house-moonlit) | draft | 14 | 2026-11-09: player housing, furniture set art (batch E2). |
+| [House set: Rootwood](#house-rootwood) | draft | 14 | 2026-11-09: player housing, furniture set art (batch E2). |
+| [House set: Tidepool](#house-tidepool) | draft | 14 | 2026-11-09: player housing, furniture set art (batch E2). |
+| [House: Ancient set](#house-ancient) | draft | 14 | 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5. |
+| [House: Fenkeeper set](#house-fenkeeper) | draft | 14 | 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5. |
+| [House: Lantern Night set](#house-lantern-night) | draft | 14 | 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5. |
+| [House: Stormglass set](#house-stormglass) | draft | 14 | 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5. |
+| [House shell (housing E1)](#house-shell) | draft | 33 | 2026-11-09: housing art batch E1, the building, roofs, walls and ground skins. |
 | [Element shards, told apart by shape](#shards) | liked | 15 | 2026-11-03: the element shard icons must differ by shape, not only colour (accessibility review from the valley session; Misa asked to provide what the valley needs). |
-| [The Forge, inside](#valley-forge-interior) | draft | 13 | 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop." |
+| [Builders' corner](#valley-builders-corner) | draft | 16 | 2026-11-15 (valley session): every valley place moves to a "picture you click" layout. On the Bonfire the fire is only where creatures chill; building work happens apart: "The helper spot should be something that's clearly separate, perhaps next to a construction table or something near the bottom of the screen ... the construction workers can do their own thing elsewhere." |
+| [The Cave as a place](#valley-cave-canvas) | draft | 9 | 2026-11-20 (combat session; Misa agreed to direction C on the Cave concepts page): the daily dungeon becomes a valley canvas place where today's map is the scene. The room icons and name plates are drawn on a cave backdrop, the team stands on its room, and tapping the cave mouth starts a run. Needs cave floor and wall tiles that fill every window edge, the same darker for the Undercroft, and a cave mouth. |
+| [Fairground: the grandstand and props](#valley-fairground-props) | draft | 9 | 2026-11-20: for the Fairground canvas (direction A, each game is a stall you tap): a grandstand strip of tiered benches with a small crowd that tiles sideways, the tent with its flaps closed for the locked state, a rules board, gold, silver and bronze rosettes that hang on the tent (light and airy), and optional loungers on the grass. Glow style of valley-glow-camp, day and night, no text on signs. |
+| [Fairground: the stalls](#valley-fairground-stalls) | draft | 6 | 2026-11-20 (valley session): Misa picked direction A for the Fairground canvas: each game is a stall you tap and your creature stands at its stall. Glow style of the camp fairground tent (striped red-and-cream canvas, pennants, lanterns), night and day, no text on signs. |
+| [The Forge, being built](#valley-forge-building) | draft | 1 | 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction. |
+| [The sealed gear crate](#valley-forge-crate) | draft | 9 | 2026-11-14 (via the valley session): collecting gear should be a "big moment": common pieces come home on their own; rare and epic pieces wait in a sealed crate inside the Forge until the player opens it; opening reveals them one by one, best last. |
+| [The Forge, inside](#valley-forge-interior) | draft | 27 | 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop." |
 | [The camp's other places, glow style](#valley-glow-camp) | draft | 6 | 2026-11-03: the valley prototype's remaining places (arena, fairground, road, chest, lectern, paddock) in the liked glow style, day and night. |
 | [Valley places: glow, day and night](#valley-glow) | liked | 9 | 2026-10-31: night glow redone to stand on the valley ground, with a daytime version of the same assets. |
 | [The honour ribbon](#valley-honours) | liked | 1 | 2026-11-06 (valley phase 5 step 9b, trials.md V-TRIAL-1): a ribbon worn on a graduate's sprite, one for each honour (Bronze, Silver, Gold). |
@@ -20,9 +44,12 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | [The Paddock, level by level](#valley-levels-paddock) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." The Paddock gets a taller canvas (64x64) so its barn can grow. |
 | [The School, level by level](#valley-levels-school) | draft | 5 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate. Think the school for example. Its bell could be just on the side of the building until a bell tower replaces it in later levels. If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." |
 | [The Signpost at the five valley levels, and the Market](#valley-levels-signpost) | draft | 6 | 2026-11-09 (Misa): "Each building can absolutely change building material as it upgrades in levels, and I'm thinking we might even want to tweak the earlier levels to be less elaborate... If you change materials, there needs to be a common motif between buildings of the same level... Think of how Clash of Clans brings a new look with each new town hall level." Earlier (2026-11-05): the road is short and heads right from the post, and every sign has its full ink outline. |
+| [Market: dressing](#valley-market-dressing) | draft | 9 | 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene. |
 | [Valley places: night glow](#valley-night) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
+| [Place props](#valley-place-props) | draft | 4 | 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign. |
 | [Valley places: posters](#valley-posters) | archived | 6 | 2026-10-31: the bonfire, the School, the weekly visitor and the Market, in the direction of the expedition map art; try variations. |
 | [The School's visiting teacher](#valley-school) | draft | 4 | 2026-11-03 (via the valley session, Misa's round 22 decision): show the visiting teacher with no banner: the bell swings, a lectern at the door, a bench of students, a teacher prop. |
+| [Shared marks: ground, empty spots, shadows](#valley-shared-marks) | draft | 15 | 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places. |
 | [Valley sky, day and night](#valley-sky) | draft | 2 | 2026-11-03 (Q50, via the valley session): place screens drop the poster; Misa likes "the added depth of having a sky in the background ... We'd just need the proper sky images. Eventually the sky backdrop could vary based on location." |
 | [Valley building levels: the shared materials](#valley-tiers) | draft | 5 | 2026-11-09 (Misa): buildings get better level by level and may change material; the same level shares a motif across buildings, like a new town hall look. |
 | [Void, a raid boss, three foes and two floor bosses](#void-foes) | draft | 6 | 2026-10-31: a Void raid boss, dungeon foes and dungeon bosses. |
@@ -62,6 +89,608 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `store-calm` | glyph | Calm | liked | The Calm store (Eye of the Storm): the shared box with a lotus in it. The count is text beside it ("x2"). Misa, 2026-11-01: "nice". |
 | `store-static` | glyph | Static | liked | The Static store (a dodge fills it): the shared box with a small crackle in it. The count is text beside it ("x1"). Misa, 2026-11-01: "nice". |
 
+<a id="house-fairground"></a>
+
+## House: Fairground set
+
+![House: Fairground set](house-fairground.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set).
+- **Source:** `apps/activity/src/sprites/concepts/house-fairground.ts` (draw it with `pnpm art house-fairground`)
+- **Sheet of:** `b002dfe920b7`
+- Striped awnings, bunting and prize ribbons on painted wood; red, cream, sky blue, sunny yellow. Drawn from its style (apps/activity/src/sprites/workshop/styles/fairground.ts); the pack is data/house/fairground.ts.
+- Needs the housing content (piece, skin and set ids as drawn).
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `fairground-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `fairground-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `fairground-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `fairground-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `fairground-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `fairground-stool` | free |  | draft | stool, 16x12, floor-small |
+| `fairground-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `fairground-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `fairground-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `fairground-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `fairground-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `fairground-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `fairground-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `fairground-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-cosy"></a>
+
+## House: the Cosy starter set
+
+![House: the Cosy starter set](house-cosy.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, art batch E4: the starter set mapped from the living room and its three new pieces.
+- **Source:** `apps/activity/src/sprites/concepts/house-cosy.ts` (draw it with `pnpm art house-cosy`)
+- **Sheet of:** `a9bfef315abd`
+- Fifteen of the eighteen pieces are the living room props (`data/room-sprites.ts`) shared, not copied; the sofa, pouf and beanbag stack their back and front prop into one piece plus a front layer.
+- New: bed, cupboard, wall shelf, and the cut-apart wallpaper and floor.
+- The backdrop is the starter wallpaper; the night row of each piece is the room at night.
+- A front layer has the same size and origin as its piece. The content (package D) and the scene (C1) need the housing content before this art is used.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `cosy-sofa` | free |  | draft | The living room couch: coral with cream cushions and gold buttons, two room props stacked (back and seat front); the front layer is the arms and seat front. |
+| `cosy-sofa-front` | free |  | draft | The front layer of cosy-sofa: drawn over the creature that sits or sleeps on it, same size and origin as the piece. |
+| `cosy-table` | free |  | draft | The room table with a teal cloth and a cream runner; the living room prop with its legs given feet. |
+| `cosy-chair` | free |  | draft | The room chair: a wicker back in warm wood. |
+| `cosy-stool` | free |  | draft | The room stool: a coral cushion on a wooden frame. |
+| `cosy-lamp` | free |  | draft | The hanging lamp: a cream shade on a cord, it glows at night. |
+| `cosy-lamp-glow` | free |  | draft | The glow of cosy-lamp at night, drawn behind it. |
+| `cosy-plant` | free |  | draft | The room plant: leaves in a clay pot. |
+| `cosy-hearth` | free |  | draft | The fireplace: a stone chimney breast with the fire lit, its night glow behind. |
+| `cosy-hearth-glow` | free |  | draft | The glow of cosy-hearth at night, drawn behind it. |
+| `cosy-rug` | free |  | draft | The room rug: teal with a cream border. |
+| `cosy-seat` | free |  | draft | The teal pouf; the front layer is the rim in front of whoever sits on it. |
+| `cosy-seat-front` | free |  | draft | The front layer of cosy-seat: drawn over the creature that sits or sleeps on it, same size and origin as the piece. |
+| `cosy-beanbag` | free |  | draft | The violet beanbag with gold stitching; the front layer is the slumped front. |
+| `cosy-beanbag-front` | free |  | draft | The front layer of cosy-beanbag: drawn over the creature that sits or sleeps on it, same size and origin as the piece. |
+| `cosy-cushion` | free |  | draft | The floor cushion with a gold tassel. |
+| `cosy-shelf` | free |  | draft | The room bookshelf, form cupboard: three shelves of coloured books. |
+| `cosy-clock` | free |  | draft | The wall clock. |
+| `cosy-frame` | free |  | draft | The picture frame: a green hill under a blue sky. |
+| `cosy-curtains` | free |  | draft | The window with its drapes and sill; the night row is the room window at night (its own rows). |
+| `cosy-bed` | free |  | draft | NEW. A wooden bed with a coral quilt: a tall headboard, a low footboard, a pillow. The front layer is the quilt, over a creature asleep at the pillow (sleep anchor x 10, y 1). |
+| `cosy-bed-front` | free |  | draft | The front layer of cosy-bed: drawn over the creature that sits or sleeps on it, same size and origin as the piece. |
+| `cosy-cupboard` | free |  | draft | NEW. A wooden cupboard with two panelled doors, a hanging pair of gold knobs, a coral heart on each door and a drawer. |
+| `cosy-shelf-wall` | free |  | draft | NEW. A wall shelf on two brackets with leaning books, a cream mug and a small plant. |
+| `cosy-wall` | free |  | draft | The starter wallpaper, 16x52, repeats across: the living room wall cut down to its trim, stripes and wainscot. |
+| `cosy-floor` | free |  | draft | The starter floor, 16x8: two rows of the living room planks. |
+| `cosy-keepsake` | free |  | draft | The Hearth Bell, 12x12: the keepsake in the trophy hall cabinet when the Cosy set is complete. |
+
+<a id="house-garden"></a>
+
+## House: garden and pool pieces
+
+![House: garden and pool pieces](house-garden.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, art batch E4: twelve garden and pool pieces that sit on grass and by water and read from a distance.
+- **Source:** `apps/activity/src/sprites/concepts/house-garden.ts` (draw it with `pnpm art house-garden`)
+- **Sheet of:** `7dd08b701606`
+- Drawn for the valley grass (the sheet stands them on the world map grass tile, night on the night tile). Stone is pale and the leaves are lighter than the grass so they read against it.
+- The hedge and picket fence are repeating segments; their side edges are open so neighbours join.
+- The lantern post has a glow sprite for night. The night row keeps the lantern lit.
+- The content (package D) needs the housing content before this art is used; the ids are the names in kebab case.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `stone-fountain` | free |  | draft | A two-tier stone fountain: a wide basin, a pedestal, an upper bowl and a finial, with water falling in thin lines. |
+| `mossback-topiary` | free |  | draft | A hedge clipped into a Mossback: a leafy shell with scutes cut in, a head, four stubby legs, three flowers growing on its back, in a stone tub. Blueprint from Verdant Hollow. |
+| `rose-arbor` | free |  | draft | A white trellis arch on two posts, pink and red roses climbing it; open in the middle so a path runs under. |
+| `flowerbed` | free |  | draft | A log-edged bed with five flowers (pink, gold, violet, orange, cream). Starter blueprint. |
+| `lantern-post` | free |  | draft | An iron post with a lit lantern and a scroll bracket; its glow is a pool of light on the ground. Blueprint from the Festival Grounds. |
+| `lantern-post-glow` | free |  | draft | The glow of lantern-post at night, drawn behind it. |
+| `birdbath` | free |  | draft | A pedestal bird bath with water in the bowl and a small blue bird on the rim. |
+| `garden-bench` | free |  | draft | A wooden slat bench with iron legs and arms. |
+| `sundial` | free |  | draft | A round stone plinth with a pale dial plate, hour ticks and a brass gnomon. |
+| `hedge` | free |  | draft | A hedge segment, 16x12, with a lumpy top; the left and right edges are open so segments join. Starter blueprint. |
+| `picket-fence` | free |  | draft | A white picket fence segment, 16x12: two pointed pickets on two rails, open at both edges so segments join. |
+| `lounger` | free |  | draft | A pool lounger: a raised back and seat in blue and white stripes on a wooden frame, a coral towel folded on it. |
+| `swim-ring` | free |  | draft | A red and white swim ring floating on a ripple, seen from slightly above. Blueprint from Tidepools. |
+
+<a id="house-wild"></a>
+
+## House: the wild pieces
+
+![House: the wild pieces](house-wild.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, art batch E4: twelve one-off pieces that belong to no set, each with character.
+- **Source:** `apps/activity/src/sprites/concepts/house-wild.ts` (draw it with `pnpm art house-wild`)
+- **Sheet of:** `0a721658207d`
+- Twelve pieces, one palette for the pack. Each is a different form (chair, bed, tall, clock, stool, plant, shelf, hanging) so it fits its spot box (`docs/design/housing.md`, 2.5).
+- The hammock is a bed: it has a sleep anchor and a front layer.
+- The night row is a plain dusk recolour (the house colours its pieces by phase itself).
+- The content (package D) needs the housing content before this art is used; the ids are the names in kebab case.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `rocking-chair` | free |  | draft | A spindle-backed rocking chair with long curved runners, a coral cushion and a cream blanket over the back. Starter blueprint. |
+| `hammock` | free |  | draft | A sea-blue striped hammock slung between two posts with brass hooks; the near side of the cloth is the front layer, so a creature lies inside it (sleep anchor x 16, y 6). Blueprint from the Tidepools. |
+| `hammock-front` | free |  | draft | The front layer of hammock: drawn over the creature that sits or sleeps on it, same size and origin as the piece. |
+| `reef-tank` | free |  | draft | A tall aquarium on a wooden cabinet: a light bar, coral, weed, an orange fish and bubbles in teal water. Blueprint from Moonlit Reef. |
+| `tall-clock` | free |  | draft | A grandfather clock: pediment and finial, a round cream face, a glass door with a brass pendulum. Blueprint from a cleared raid finale. |
+| `cuckoo-clock` | free |  | draft | A chalet clock with shingled roof, a round face, a small bird calling from its door, and two pinecone weights on chains. Blueprint from the dungeon. |
+| `wayfarer-globe` | free |  | draft | A blue globe with green lands in a brass meridian on a tripod. Feat: the Wayfarer stamp. |
+| `music-box` | free |  | draft | A wooden music box with a gold inlay band, its lid open on a dancer in a pink tutu, and a brass crank. Blueprint from a Games gold. |
+| `moss-terrarium` | free |  | draft | A glass dome on a wooden base holding moss, a fern and a red mushroom. Blueprint from Verdant Hollow. |
+| `star-chart` | free |  | draft | A framed night sky: navy ground, a gold constellation joined by lines, a crescent moon, brass corners. Blueprint from Storm Ridge. |
+| `old-map` | free |  | draft | A parchment map between two rolled ends, with green islands, a dashed route and a red cross. Blueprint from the Old Crossroads. |
+| `wind-chime` | free |  | draft | Four teal tubes hang from a wooden ring on a brass hook, with a cream sail below the striker. Blueprint from Storm Ridge. |
+| `paper-mobile` | free |  | draft | A bar with three strings: a coral paper crane, a gold star and a teal lantern. Blueprint from the Festival Grounds. |
+
+<a id="house-marks"></a>
+
+## House: stamps, displays, materials and glyphs
+
+![House: stamps, displays, materials and glyphs](house-marks.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: housing art batch E5 (docs/design/housing.md, section 5): 24 stamps, the hall displays, 16 luxury materials, the House glyphs.
+- **Source:** `apps/activity/src/sprites/concepts/house-marks.ts` (draw it with `pnpm art house-marks`)
+- **Sheet of:** `89e4aa5ce8a3`
+- Stamps are 16x16 with the ink outline; displays follow the plan (plaque 28x32). Materials differ by shape: woods are timber, stones gems, metals ingots and ore, cloth folded or rolled.
+- Used by the House (housing flag); nothing ships until the pack is imported by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `stamp-paw-print` | free |  | draft | The starter stamp: a pink paw, four toes and a pad. |
+| `stamp-ledger-shell` | free |  | draft | The Tide Ledger: a scallop shell with blue ridges. |
+| `stamp-ash-feather` | free |  | draft | The Ash Records: a grey quill dipped in ember. |
+| `stamp-root-knot` | free |  | draft | Rootwork Notes: a root tied in a loop, a bud on top. |
+| `stamp-static-spark` | free |  | draft | Static Letters: a lightning bolt. |
+| `stamp-signpost` | free |  | draft | The Signpost Series: a post with two boards. |
+| `stamp-crescent` | free |  | draft | Moonlit Verses: a crescent moon and a star. |
+| `stamp-peat-bubble` | free |  | draft | The Peat Notes: three bubbles rising from the bog. |
+| `stamp-torn-page` | free |  | draft | Lost Pages: a page with a ragged edge. |
+| `stamp-colossus-wave` | free |  | draft | Tidal Colossus beaten: a wave curling over. |
+| `stamp-wyrm-coil` | free |  | draft | Cinder Wyrm beaten: a coiled serpent with horns. |
+| `stamp-thorn-crown` | free |  | draft | Thornmother beaten: a wreath of thorned vine. |
+| `stamp-storm-crown` | free |  | draft | Storm Sovereign beaten: a gold crown with a storm gem. |
+| `stamp-bogback-moss` | free |  | draft | Old Bogback beaten: a mossy shell. |
+| `stamp-deep-door` | free |  | draft | Dungeon depth 10: an arched door on the dark. |
+| `stamp-gold-medal` | free |  | draft | A Games gold: a medal on its ribbon. |
+| `stamp-wayfarer` | free |  | draft | Seven places visited: a walking boot. |
+| `stamp-glimmer-star` | free |  | draft | A shiny found: a four point sparkle. |
+| `stamp-housewarming` | free |  | draft | The cottage built: a house with a heart of smoke. |
+| `stamp-matched-set` | free |  | draft | One set finished: two matching cups. |
+| `stamp-old-coin` | free |  | draft | Rare raid drop: a worn coin with a square hole. |
+| `stamp-lantern-key` | free |  | draft | Rare dungeon drop: a key with a lantern for a bow. |
+| `stamp-pressed-flower` | free |  | draft | Rare trip drop: a flower pressed flat. |
+| `stamp-rosette` | free |  | draft | Rare Games drop: a pleated rosette with ribbon tails. |
+| `display-plaque` | free |  | draft | Raid plaque, 28x32: a wooden board with a dark window for the 24x24 boss sprite (drawn at x 2, y 1) and a cream plate for the 3-digit rank (x 6..21, y 26..30). |
+| `display-plaque-empty` | free |  | draft | The same board, empty: a dashed outline where the boss would hang, three dashes for the rank. |
+| `display-bench` | free |  | draft | Games medals: a cushioned bench the medals lie on. |
+| `display-badge-slot` | free |  | draft | Games badges: a small framed velvet square with a pin hole. |
+| `display-case` | free |  | draft | Festival trophies: a glass case with a shelf. |
+| `display-shelf` | free |  | draft | Keepsakes: a wall shelf on two brackets; the 12x12 keepsakes stand on it. |
+| `display-books` | free |  | draft | Journal: a row of spines. |
+| `display-marker` | free |  | draft | Dungeon depth: a standing stone with tally marks and a small light. |
+| `display-cabinet` | free |  | draft | Set keepsakes: a glass-fronted cabinet with three shelves. |
+
+<a id="house-postcard"></a>
+
+## House postcard (outside view)
+
+![House postcard (outside view)](house-postcard.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-10: a house that visibly grows into a mansion with wings, a pool and gardens, seen whole on a phone.
+- **Source:** `apps/activity/src/sprites/concepts/house-postcard.ts` (draw it with `pnpm art house-postcard`)
+- **Sheet of:** `a477f89ba7bf`
+- Pack: `src/sprites/data/house/postcard.ts` (`POSTCARD_ART`). The picture is composed by `src/housing/house-postcard.ts` at 28 x 16 px a room cell; see it in the workbench page HousePostcard.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `postcard-porch-lamp` | free |  | draft | The porch lamp beside the front door, lit: drawn at twilight and night only. |
+| `postcard-lantern-post` | free |  | draft | A lantern post on the garden lawn, lit: drawn at twilight and night only. |
+| `postcard-window` | free |  | draft | A window with shutters and a sill: the shutters take the roof skin, the sill the wall skin (shown in thatch and plaster). |
+| `postcard-door` | free |  | draft | The front door on the Hearth, arched, planks and a brass knob. |
+| `postcard-chimney` | free |  | draft | The brick chimney with a stone cap; the composer sinks its foot into the roof. |
+| `postcard-smoke-near` | free |  | draft | The near puff of smoke over the chimney. |
+| `postcard-smoke-far` | free |  | draft | The far, smaller puff of smoke. |
+| `postcard-vent` | free |  | draft | The cellar window in the stone course, barred. |
+| `postcard-flower-red` | free |  | draft | A flower in the garden grass, red petals. |
+| `postcard-flower-pink` | free |  | draft | A flower in the garden grass, pink petals. |
+| `postcard-flower-white` | free |  | draft | A flower in the garden grass, white petals. |
+| `postcard-flower-violet` | free |  | draft | A flower in the garden grass, violet petals. |
+| `postcard-tree` | free |  | draft | A round garden tree beside the hedge. |
+| `postcard-ladder` | free |  | draft | The pool ladder over the coping. |
+| `postcard-diving-board` | free |  | draft | The pool diving board on its foot. |
+| `postcard-parasol` | free |  | draft | The terrace parasol, red and cream stripes on a pole. |
+| `postcard-tower-window` | free |  | draft | tower-window |
+| `postcard-finial` | free |  | draft | finial |
+| `postcard-fruit-tree` | free |  | draft | fruit-tree |
+| `postcard-reed` | free |  | draft | reed |
+
+<a id="house-quiet-verge"></a>
+
+## House: Quiet Verge set
+
+![House: Quiet Verge set](house-quiet-verge.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set).
+- **Source:** `apps/activity/src/sprites/concepts/house-quiet-verge.ts` (draw it with `pnpm art house-quiet-verge`)
+- **Sheet of:** `1958ecc8c6b4`
+- Dusk-violet stone edged in pale rim light, arches with a warm star inside, chips of stone that float; window dark, lilac, star gold. Drawn from its style (apps/activity/src/sprites/workshop/styles/quiet-verge.ts); the pack is data/house/quiet-verge.ts.
+- Needs the housing content (piece, skin and set ids as drawn).
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `quiet-verge-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `quiet-verge-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `quiet-verge-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `quiet-verge-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `quiet-verge-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `quiet-verge-stool` | free |  | draft | stool, 16x12, floor-small |
+| `quiet-verge-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `quiet-verge-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `quiet-verge-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `quiet-verge-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `quiet-verge-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `quiet-verge-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `quiet-verge-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `quiet-verge-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-rooms"></a>
+
+## House: room skins
+
+![House: room skins](house-rooms.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-10: player housing art pass 2, a default wallpaper and floor for every room kind (art director review: every room looked the same).
+- **Source:** `apps/activity/src/sprites/concepts/house-rooms.ts` (draw it with `pnpm art house-rooms`)
+- **Sheet of:** `8295b366b58a`
+- Free skins that come with the part that has the room (unlock kind part); also choices for other rooms once built. The Hearth, Loft and Study stay on Cosy.
+- The pack is data/house/rooms.ts, read by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `kitchen-wall` | free |  | draft | Wallpaper 16x52, repeats across. Warm: cream plaster over a terracotta backsplash; terracotta and cream floor squares. |
+| `kitchen-floor` | free |  | draft | Floor 16x8, repeats across. Warm: cream plaster over a terracotta backsplash; terracotta and cream floor squares. |
+| `attic-wall` | free |  | draft | Wallpaper 16x52, repeats across. Bare boards between a rafter, a tie beam on top; dusty bare floorboards. |
+| `attic-floor` | free |  | draft | Floor 16x8, repeats across. Bare boards between a rafter, a tie beam on top; dusty bare floorboards. |
+| `cellar-wall` | free |  | draft | Wallpaper 16x52, repeats across. Cool: damp stone blocks with a mossy foot; flagstones. |
+| `cellar-floor` | free |  | draft | Floor 16x8, repeats across. Cool: damp stone blocks with a mossy foot; flagstones. |
+| `hall-wall` | free |  | draft | Wallpaper 16x52, repeats across. Dark mahogany panelling with brass studs and a chair rail; basket-weave parquet. |
+| `hall-floor` | free |  | draft | Floor 16x8, repeats across. Dark mahogany panelling with brass studs and a chair rail; basket-weave parquet. |
+| `gallery-wall` | free |  | draft | Wallpaper 16x52, repeats across. Pale plaster with a gold picture rail over a sage dado; chevron oak. |
+| `gallery-floor` | free |  | draft | Floor 16x8, repeats across. Pale plaster with a gold picture rail over a sage dado; chevron oak. |
+| `conservatory-wall` | free |  | draft | Wallpaper 16x52, repeats across. Panes of sky and cloud in thin frames over a whitewashed low wall; diamond tiles. |
+| `conservatory-floor` | free |  | draft | Floor 16x8, repeats across. Panes of sky and cloud in thin frames over a whitewashed low wall; diamond tiles. |
+| `bath-wall` | free |  | draft | Wallpaper 16x52, repeats across. Small white tiles with a teal band and a teal dado; blue and white mosaic floor. |
+| `bath-floor` | free |  | draft | Floor 16x8, repeats across. Small white tiles with a teal band and a teal dado; blue and white mosaic floor. |
+| `guest-wall` | free |  | draft | Wallpaper 16x52, repeats across. Calm: sage pinstripes over cream beadboard; whitewashed planks. |
+| `guest-floor` | free |  | draft | Floor 16x8, repeats across. Calm: sage pinstripes over cream beadboard; whitewashed planks. |
+
+<a id="house-schoolhouse"></a>
+
+## House: Schoolhouse set
+
+![House: Schoolhouse set](house-schoolhouse.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-11: player housing furniture, a set made in the workshop (pnpm housing new-set).
+- **Source:** `apps/activity/src/sprites/concepts/house-schoolhouse.ts` (draw it with `pnpm art house-schoolhouse`)
+- **Sheet of:** `686da6d57eb0`
+- Oak desks, a slate-green board, brass and chalk white, one red apple; slate green, warm oak, brass, chalk, apple red. Drawn from its style (apps/activity/src/sprites/workshop/styles/schoolhouse.ts); the pack is data/house/schoolhouse.ts.
+- Needs the housing content (piece, skin and set ids as drawn).
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `schoolhouse-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `schoolhouse-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `schoolhouse-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `schoolhouse-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `schoolhouse-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `schoolhouse-stool` | free |  | draft | stool, 16x12, floor-small |
+| `schoolhouse-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `schoolhouse-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `schoolhouse-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `schoolhouse-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `schoolhouse-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `schoolhouse-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `schoolhouse-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `schoolhouse-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-emberhold"></a>
+
+## House set: Emberhold
+
+![House set: Emberhold](house-emberhold.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, furniture set art (batch E2).
+- **Source:** `apps/activity/src/sprites/concepts/house-emberhold.ts` (draw it with `pnpm art house-emberhold`)
+- **Sheet of:** `0015e08163b2`
+- Used by the housing feature (docs/design/housing.md): piece ids are <set>-<form>, skin ids <set>-wall and <set>-floor.
+- Square black charwood with riveted iron bands and an amber glow.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `bed` | free |  | draft | Bed, 48x26: a sleep anchor; the blanket is its own front layer. Square black charwood with riveted iron bands and an amber glow. |
+| `bed-front` | free |  | draft | The bed’s blanket, drawn over the sleeping housemate. |
+| `cupboard` | free |  | draft | Cupboard, 30x36, floor-large. Square black charwood with riveted iron bands and an amber glow. |
+| `table` | free |  | draft | Table, 44x18, floor-large. Square black charwood with riveted iron bands and an amber glow. |
+| `shelf` | free |  | draft | Wall shelf, 40x20, wall-large, with a few things on it. Square black charwood with riveted iron bands and an amber glow. |
+| `stool` | free |  | draft | Stool, 16x12, floor-small. Square black charwood with riveted iron bands and an amber glow. |
+| `lamp` | free |  | draft | Ceiling lamp, 20x16, hangs from the top row; it has a night glow. Square black charwood with riveted iron bands and an amber glow. |
+| `lamp-glow` | free |  | draft | The lamp’s glow at night, drawn under the lamp. |
+| `rug` | free |  | draft | Rug, 56x10, lies on the floor line. Square black charwood with riveted iron bands and an amber glow. |
+| `frame` | free |  | draft | Picture frame, 24x16, wall-small. Square black charwood with riveted iron bands and an amber glow. |
+| `curtains` | free |  | draft | Window with its dressing, 36x26, window spot. Square black charwood with riveted iron bands and an amber glow. |
+| `wall` | free |  | draft | Wallpaper tile 16x52, repeats across the room. |
+| `floor` | free |  | draft | Floor tile 16x8, repeats across the room. |
+| `keepsake` | free |  | draft | The keepsake in the cabinet when the set is complete, 12x12. |
+
+<a id="house-moonlit"></a>
+
+## House set: Moonlit
+
+![House set: Moonlit](house-moonlit.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, furniture set art (batch E2).
+- **Source:** `apps/activity/src/sprites/concepts/house-moonlit.ts` (draw it with `pnpm art house-moonlit`)
+- **Sheet of:** `194b18e2bf97`
+- Used by the housing feature (docs/design/housing.md): piece ids are <set>-<form>, skin ids <set>-wall and <set>-floor.
+- Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `bed` | free |  | draft | Bed, 48x26: a sleep anchor; the blanket is its own front layer. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `bed-front` | free |  | draft | The bed’s blanket, drawn over the sleeping housemate. |
+| `cupboard` | free |  | draft | Cupboard, 30x36, floor-large. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `table` | free |  | draft | Table, 44x18, floor-large. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `shelf` | free |  | draft | Wall shelf, 40x20, wall-large, with a few things on it. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `stool` | free |  | draft | Stool, 16x12, floor-small. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `lamp` | free |  | draft | Ceiling lamp, 20x16, hangs from the top row; it has a night glow. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `lamp-glow` | free |  | draft | The lamp’s glow at night, drawn under the lamp. |
+| `rug` | free |  | draft | Rug, 56x10, lies on the floor line. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `frame` | free |  | draft | Picture frame, 24x16, wall-small. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `curtains` | free |  | draft | Window with its dressing, 36x26, window spot. Slim night-reef lacquer with a crescent inlay, coral pink trim, a moonstone knob and silver rims. |
+| `wall` | free |  | draft | Wallpaper tile 16x52, repeats across the room. |
+| `floor` | free |  | draft | Floor tile 16x8, repeats across the room. |
+| `keepsake` | free |  | draft | The keepsake in the cabinet when the set is complete, 12x12. |
+
+<a id="house-rootwood"></a>
+
+## House set: Rootwood
+
+![House set: Rootwood](house-rootwood.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, furniture set art (batch E2).
+- **Source:** `apps/activity/src/sprites/concepts/house-rootwood.ts` (draw it with `pnpm art house-rootwood`)
+- **Sheet of:** `c645dff8372b`
+- Used by the housing feature (docs/design/housing.md): piece ids are <set>-<form>, skin ids <set>-wall and <set>-floor.
+- Living-wood curves with a leaf curl at the top corners and moss cushions.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `bed` | free |  | draft | Bed, 48x26: a sleep anchor; the blanket is its own front layer. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `bed-front` | free |  | draft | The bed’s blanket, drawn over the sleeping housemate. |
+| `cupboard` | free |  | draft | Cupboard, 30x36, floor-large. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `table` | free |  | draft | Table, 44x18, floor-large. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `shelf` | free |  | draft | Wall shelf, 40x20, wall-large, with a few things on it. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `stool` | free |  | draft | Stool, 16x12, floor-small. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `lamp` | free |  | draft | Ceiling lamp, 20x16, hangs from the top row; it has a night glow. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `lamp-glow` | free |  | draft | The lamp’s glow at night, drawn under the lamp. |
+| `rug` | free |  | draft | Rug, 56x10, lies on the floor line. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `frame` | free |  | draft | Picture frame, 24x16, wall-small. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `curtains` | free |  | draft | Window with its dressing, 36x26, window spot. Living-wood curves with a leaf curl at the top corners and moss cushions. |
+| `wall` | free |  | draft | Wallpaper tile 16x52, repeats across the room. |
+| `floor` | free |  | draft | Floor tile 16x8, repeats across the room. |
+| `keepsake` | free |  | draft | The keepsake in the cabinet when the set is complete, 12x12. |
+
+<a id="house-tidepool"></a>
+
+## House set: Tidepool
+
+![House set: Tidepool](house-tidepool.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing, furniture set art (batch E2).
+- **Source:** `apps/activity/src/sprites/concepts/house-tidepool.ts` (draw it with `pnpm art house-tidepool`)
+- **Sheet of:** `cdb41fa9912b`
+- Used by the housing feature (docs/design/housing.md): piece ids are <set>-<form>, skin ids <set>-wall and <set>-floor.
+- Driftwood with scalloped shell edges; sea blue, sand, pearl white.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `bed` | free |  | draft | Bed, 48x26: a sleep anchor; the blanket is its own front layer. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `bed-front` | free |  | draft | The bed’s blanket, drawn over the sleeping housemate. |
+| `cupboard` | free |  | draft | Cupboard, 30x36, floor-large. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `table` | free |  | draft | Table, 44x18, floor-large. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `shelf` | free |  | draft | Wall shelf, 40x20, wall-large, with a few things on it. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `stool` | free |  | draft | Stool, 16x12, floor-small. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `lamp` | free |  | draft | Ceiling lamp, 20x16, hangs from the top row; it has a night glow. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `lamp-glow` | free |  | draft | The lamp’s glow at night, drawn under the lamp. |
+| `rug` | free |  | draft | Rug, 56x10, lies on the floor line. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `frame` | free |  | draft | Picture frame, 24x16, wall-small. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `curtains` | free |  | draft | Window with its dressing, 36x26, window spot. Driftwood with scalloped shell edges; sea blue, sand, pearl white. |
+| `wall` | free |  | draft | Wallpaper tile 16x52, repeats across the room. |
+| `floor` | free |  | draft | Floor tile 16x8, repeats across the room. |
+| `keepsake` | free |  | draft | The keepsake in the cabinet when the set is complete, 12x12. |
+
+<a id="house-ancient"></a>
+
+## House: Ancient set
+
+![House: Ancient set](house-ancient.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5.
+- **Source:** `apps/activity/src/sprites/concepts/house-ancient.ts` (draw it with `pnpm art house-ancient`)
+- **Sheet of:** `87baeec22504`
+- Neutral set: sandstone, faded gold, patina teal; stepped ziggurat tops, thick square legs, spirals carved in every piece.
+- Needs the housing content (piece, skin and set ids as drawn); the pack goes to data/house/ancient.ts and is read by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `ancient-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `ancient-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `ancient-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `ancient-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `ancient-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `ancient-stool` | free |  | draft | stool, 16x12, floor-small |
+| `ancient-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `ancient-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `ancient-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `ancient-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `ancient-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `ancient-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `ancient-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `ancient-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-fenkeeper"></a>
+
+## House: Fenkeeper set
+
+![House: Fenkeeper set](house-fenkeeper.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5.
+- **Source:** `apps/activity/src/sprites/concepts/house-fenkeeper.ts` (draw it with `pnpm art house-fenkeeper`)
+- **Sheet of:** `a3c6125e8d56`
+- Mire set: dark bog oak, reed binding, murky teal and an opal drop; squat, round, bulb legs, uneven drips.
+- Needs the housing content (piece, skin and set ids as drawn); the pack goes to data/house/fenkeeper.ts and is read by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `fenkeeper-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `fenkeeper-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `fenkeeper-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `fenkeeper-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `fenkeeper-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `fenkeeper-stool` | free |  | draft | stool, 16x12, floor-small |
+| `fenkeeper-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `fenkeeper-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `fenkeeper-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `fenkeeper-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `fenkeeper-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `fenkeeper-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `fenkeeper-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `fenkeeper-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-lantern-night"></a>
+
+## House: Lantern Night set
+
+![House: Lantern Night set](house-lantern-night.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5.
+- **Source:** `apps/activity/src/sprites/concepts/house-lantern-night.ts` (draw it with `pnpm art house-lantern-night`)
+- **Sheet of:** `e1ffb3f81605`
+- Neutral set: festival red, gold, cream; round lantern shapes, bunting and tassels hanging from every piece.
+- Needs the housing content (piece, skin and set ids as drawn); the pack goes to data/house/lantern-night.ts and is read by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `lantern-night-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `lantern-night-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `lantern-night-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `lantern-night-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `lantern-night-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `lantern-night-stool` | free |  | draft | stool, 16x12, floor-small |
+| `lantern-night-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `lantern-night-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `lantern-night-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `lantern-night-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `lantern-night-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `lantern-night-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `lantern-night-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `lantern-night-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-stormglass"></a>
+
+## House: Stormglass set
+
+![House: Stormglass set](house-stormglass.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: player housing furniture, batch E3 (Stormglass, Fenkeeper, Ancient, Lantern Night), see docs/design/housing.md section 5.
+- **Source:** `apps/activity/src/sprites/concepts/house-stormglass.ts` (draw it with `pnpm art house-stormglass`)
+- **Sheet of:** `ec4755589efa`
+- Spark set: pale ash wood, slate, copper zigzag trim, storm-violet glass beads; angular, chamfered, splayed legs.
+- Needs the housing content (piece, skin and set ids as drawn); the pack goes to data/house/stormglass.ts and is read by house-art.ts.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `stormglass-bed` | free |  | draft | bed, 48x26, floor-large: headboard, mattress, pillow; the blanket is the front layer over the sleeper |
+| `stormglass-bed-front` | free |  | draft | bed: the layer drawn over the sleeper |
+| `stormglass-cupboard` | free |  | draft | cupboard, 30x36, floor-large: two doors, a plinth |
+| `stormglass-table` | free |  | draft | table, 44x18, floor-large: a top on legs |
+| `stormglass-shelf` | free |  | draft | wall shelf, 40x20, wall-large: a board on brackets with a few things on it |
+| `stormglass-stool` | free |  | draft | stool, 16x12, floor-small |
+| `stormglass-lamp` | free |  | draft | hanging lamp, 20x16, ceiling: hangs from the top row; the glow sprite is drawn over it at night |
+| `stormglass-lamp-glow` | free |  | draft | lamp: night glow, drawn over the lamp |
+| `stormglass-rug` | free |  | draft | rug, 56x10, rug spot: flat, seen from the front |
+| `stormglass-frame` | free |  | draft | picture frame, 24x16, wall-small |
+| `stormglass-curtains` | free |  | draft | window with its dressing, 36x26, window spot |
+| `stormglass-wall` | free |  | draft | wallpaper tile 16x52, repeats across, no outline |
+| `stormglass-floor` | free |  | draft | floor tile 16x8, repeats across, no outline |
+| `stormglass-keepsake` | free |  | draft | keepsake 12x12, shown in the trophy hall cabinet when the set is complete |
+
+<a id="house-shell"></a>
+
+## House shell (housing E1)
+
+![House shell (housing E1)](house-shell.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-09: housing art batch E1, the building, roofs, walls and ground skins.
+- **Source:** `apps/activity/src/sprites/concepts/house-shell.ts` (draw it with `pnpm art house-shell`)
+- **Sheet of:** `d9ede3590862`
+- Pack: `src/sprites/data/house/shell.ts` (`HOUSE_ART`). Roof skins thatch, slate, red-tile, copper-green, moss; wall skins plaster, timber, fieldstone, brick, shingle; ground skins lawn, deck, pool-tile, pool-water.
+- Skin colour keys are always L M D A B (light, mid, shade, accents); fixtures have their own keys.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `roof-thatch` | free |  | draft | Thatch (starter): straw strands slanting down, a twine band, a bundled ridge. Tile 16 x 8. |
+| `roof-thatch-ridge` | free |  | draft | Thatch (starter): straw strands slanting down, a twine band, a bundled ridge. The ridge cap, 16 x 4. |
+| `roof-thatch-eave` | free |  | draft | Thatch (starter): straw strands slanting down, a twine band, a bundled ridge. The eave hem, 16 x 4. |
+| `roof-slate` | free |  | draft | Slate: square plates, cool blue-grey. Tile 16 x 8. |
+| `roof-slate-ridge` | free |  | draft | Slate: square plates, cool blue-grey. The ridge cap, 16 x 4. |
+| `roof-slate-eave` | free |  | draft | Slate: square plates, cool blue-grey. The eave hem, 16 x 4. |
+| `roof-red-tile` | free |  | draft | Red Tile: barrel tiles with scalloped bottoms, the valley house roof. Tile 16 x 8. |
+| `roof-red-tile-ridge` | free |  | draft | Red Tile: barrel tiles with scalloped bottoms, the valley house roof. The ridge cap, 16 x 4. |
+| `roof-red-tile-eave` | free |  | draft | Red Tile: barrel tiles with scalloped bottoms, the valley house roof. The eave hem, 16 x 4. |
+| `roof-copper-green` | free |  | draft | Copper Green: standing seams with copper rivets. Tile 16 x 8. |
+| `roof-copper-green-ridge` | free |  | draft | Copper Green: standing seams with copper rivets. The ridge cap, 16 x 4. |
+| `roof-copper-green-eave` | free |  | draft | Copper Green: standing seams with copper rivets. The eave hem, 16 x 4. |
+| `roof-moss` | free |  | draft | Moss: brown shingles with moss creeping along the seams. Tile 16 x 8. |
+| `roof-moss-ridge` | free |  | draft | Moss: brown shingles with moss creeping along the seams. The ridge cap, 16 x 4. |
+| `roof-moss-eave` | free |  | draft | Moss: brown shingles with moss creeping along the seams. The eave hem, 16 x 4. |
+| `walls-plaster` | free |  | draft | Plaster (starter): cream, speckled. Tile 8 x 8. |
+| `walls-timber` | free |  | draft | Timber: upright boards, 4 px wide so a 4 px wall shows a whole board. Tile 8 x 8. |
+| `walls-fieldstone` | free |  | draft | Fieldstone: uneven stones in dark mortar. Tile 8 x 8. |
+| `walls-brick` | free |  | draft | Brick: running bond with light mortar. Tile 8 x 8. |
+| `walls-shingle` | free |  | draft | Shingle: sea-blue wall shingles. Tile 8 x 8. |
+| `ground-lawn` | free |  | draft | Lawn (garden default): grass, the lit top row is the ground line. Tile 16 x 8. |
+| `ground-deck` | free |  | draft | Deck (terrace default): planks, top row lit. Tile 16 x 8. |
+| `ground-pool-tile` | free |  | draft | Pool Tile: white tiles with grout, the basin wall and floor. Tile 16 x 8. |
+| `ground-pool-water` | free |  | draft | Pool water: wraps sideways without a seam; the scene lays it inside the basin. Tile 16 x 8. |
+| `slab` | free |  | draft | The floor slab between storeys, 16 x 4 (tiles sideways). |
+| `earth` | free |  | draft | Earth around the cellar, 16 x 16 (tiles both ways). |
+| `chimney` | free |  | draft | A brick chimney with a stone cap, 12 x 22; the scene sinks its foot into the roof. |
+| `door` | free |  | draft | The front door with its step, 16 x 30, standing on the ground line. |
+| `mailbox` | free |  | draft | The mailbox on its post, flag up (gifts wait), 14 x 21. |
+| `mailbox-empty` | free |  | draft | The same mailbox with the flag down (nothing waits), 14 x 21. |
+| `workbench` | free |  | draft | The Hearth's workbench: a vise, a saw and a hammer. |
+| `vent` | free |  | draft | The cellar vent window. |
+| `z` | free |  | draft | The sleeping "z" over a housemate. |
+
 <a id="shards"></a>
 
 ## Element shards, told apart by shape
@@ -96,6 +725,179 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `mire-a` | part |  | archived | A lump with a single drip hanging from its belly. |
 | `mire-b` | part |  | liked | A slumped blob with two drips, one longer. |
 
+<a id="valley-builders-corner"></a>
+
+## Builders' corner
+
+![Builders' corner](valley-builders-corner.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-15 (valley session): every valley place moves to a "picture you click" layout. On the Bonfire the fire is only where creatures chill; building work happens apart: "The helper spot should be something that's clearly separate, perhaps next to a construction table or something near the bottom of the screen ... the construction workers can do their own thing elsewhere."
+- **Source:** `apps/activity/src/sprites/concepts/valley-builders-corner.ts` (draw it with `pnpm art valley-builders-corner`)
+- **Sheet of:** `eda42b33da8a`
+- A reusable kit for every place with a building project: the corner where the project board and the helper spot stand, apart from the place's own art. Outdoor valley look: ink, night as the main palette and `alts.day` for the same pixels, materials from `valley-tiers` (wood, rope and planks of levels 1 and 2, cut stone of level 3, cream canvas and the teal pennant of level 4), so it matches the buildings. One key set for the kit, so a composed corner stays within 16 colours.
+- Every piece stands on its own bottom row (its base row, the lowest ink row); place pieces by that row. Sizes include the 1 px ink outline. Piles grow s to m to l on the same base row, so a project that grows swaps the sprite in place: stone 12x5, 20x9, 24x13 (cut blocks with dark joints, lit top edges, one or two grey blocks, a loose chip: 2, 5, 9 blocks); timber 10x10, 14x14, 22x14 (round log ends, light end grain and dark heart, stacked in a pyramid: 3, 6, 10 logs); bags 9x9, 17x13, 25x13 (plump sacks with tied necks: 1, 3, 5).
+- `table` 32x20, base row 19 (the feet), is the clickable piece: it opens the project board. It has a lit cream top edge and a small white glint on the weight, so it stands out from the decoration. Variations: B a slanted drafting table on one stand (32x22, base row 21), C the table under a lantern on a pole (36x34, base row 33; warm light on the plan and on the ground at night, plain by day). Pick: see the table note.
+- `sawhorse` 16x12, base row 11, and `planks` 20x8, base row 7: decoration, mid tones, no glint.
+- `toolbox` 12x8, base row 7. `pile-stone-s/m/l`, `pile-timber-s/m/l`, `pile-bags-s/m/l`: base row = last row.
+- `tarp` 48x24, base row 23 (the pole feet): a canvas awning that sags a little between two poles, with a darker tan hem and guy ropes to pegs (wider than the 40 asked, for the ropes); the table stands between the poles (clear width 32, table at x 8 of the tarp, same base row).
+- `help-flag` 8x16, base row 15: a stake with a small teal flag, marks the empty helper spot.
+- `preview` 96x48 (the corner composed, base rows 32 and 46): tarp x 25, y 9; table x 33, y 13 (under the tarp); stone pile l x 0, y 20; timber pile l x 72, y 19; sawhorse x 2, y 35; planks x 20, y 39; toolbox x 44, y 39; bags pile l x 58, y 34; help flag x 86, y 31. Tops left, in sprite pixels.
+- The content needs the project board (the click target) and a helper spot before this art is used.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `table` | free |  | draft | The clickable piece: a construction table on trestle legs with a blue plan rolled out on it (white lines, a curled end), a pencil and a stone weight on the corner. The top has a lit cream edge and a small glint, so it reads as the place to look at the project. Variations: B a slanted drafting table on a single stand, C a table under a small lantern on a pole (warm light on the plan at night). Pick: A, because it reads at 1x as a table with a plan, is the widest and flattest so it sits under the tarp and next to any place, and keeps the plan itself the brightest thing in the corner; B reads as an easel, C is the best at night but is tall and ties the table to a lantern the places already have. |
+| `sawhorse` | free |  | draft | A sawhorse with a plank across it: decoration, mid tones, no glint. |
+| `planks` | free |  | draft | A stack of sawn planks on two bearers: decoration, quiet. |
+| `toolbox` | free |  | draft | A small wooden toolbox with a handle and a rope strap. |
+| `pile-stone-s` | free |  | draft | Two cut stone blocks, one of them grey, with a chip at the foot. |
+| `pile-stone-m` | free |  | draft | Five cut blocks in two layers with dark joints. |
+| `pile-stone-l` | free |  | draft | Nine cut blocks in three layers, two of them grey. |
+| `pile-timber-s` | free |  | draft | Three logs seen end-on. |
+| `pile-timber-m` | free |  | draft | Six logs seen end-on in a pyramid. |
+| `pile-timber-l` | free |  | draft | Ten logs seen end-on in a pyramid. |
+| `pile-bags-s` | free |  | draft | One tied sack. |
+| `pile-bags-m` | free |  | draft | Three plump tied sacks leaning together. |
+| `pile-bags-l` | free |  | draft | Five plump tied sacks in two layers. |
+| `tarp` | free |  | draft | A canvas canopy on two poles over the corner, drawn so the table stands under it. |
+| `help-flag` | free |  | draft | A stake with a small teal flag marking the empty helper spot. |
+| `preview` | free |  | draft | The corner composed once, as a starting layout: tarp, table under it, sawhorse, planks, toolbox, an l pile of each material and the help flag. |
+
+<a id="valley-cave-canvas"></a>
+
+## The Cave as a place
+
+![The Cave as a place](valley-cave-canvas.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-20 (combat session; Misa agreed to direction C on the Cave concepts page): the daily dungeon becomes a valley canvas place where today's map is the scene. The room icons and name plates are drawn on a cave backdrop, the team stands on its room, and tapping the cave mouth starts a run. Needs cave floor and wall tiles that fill every window edge, the same darker for the Undercroft, and a cave mouth.
+- **Source:** `apps/activity/src/sprites/concepts/valley-cave-canvas.ts` (draw it with `pnpm art valley-cave-canvas`)
+- **Sheet of:** `b40e1e62574a`
+- Tiles carry no ink (they repeat); edges are a darker rock line. Keep the floor quiet: its colours span about 10 lightness steps, so room icons and name plates on top stay readable. The only light on a tile is a tiny teal crystal glint on the side wall.
+- Tiles: cave-floor 32x32 (tiles both ways), cave-wall-top 64x32 (tiles sideways; rock band on top, stalactites hang into the transparent part, which shows the floor), cave-wall-side 32x64 (tiles vertically; rock at the left, edge on the right, flip it for the right-hand wall). Each has a `seam` row with the tile repeated twice (floor 2x2) so the join can be judged.
+- Undercroft: separate sprites (undercroft-floor, -wall-top, -wall-side), the same pixels with a darker, bluer palette; a palette swap in code would work as well (the pixels are identical, only `palette` differs), your call.
+- cave-mouth 64x48: night main, `alts.day` for the outdoor ground. The rock arch spans x 2..61, the opening is x 15..49 (centre x 32), the crystals sit inside it, and the flat ground strip where creatures stand is rows 38..43, x 5..58 (stand feet on row 41; the light spill is brightest in x 20..44). Name plate "Enter" goes just below row 44 or over the opening.
+- Variations: A is the plain rocky mouth (from valley-glow/cave, one arch with crystals). B has wooden mine-shaft beams, a lintel and a hanging lantern at x 23, y 13..21 (warm light on the ground). C is a carved stone archway, ring of cut blocks with a crystal keystone at the top (x 30..34, y 4..8). Pick: C, because the keystone gives a clear thing to tap and its cut stone ring stays readable at 1x on dark rock; B is warmer and friendlier but reads busier, and the lantern competes with the room plates.
+- Optional: campfire-prop 24x16 (a rest room; flame centred at x 12, base row 11, warm light spill rows 9..15) and cracked-stair 32x24 (the way down at the floor boss; steps descend into the dark crack at centre x 16, rows 3..20).
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `cave-floor` | free |  | draft | Dark rock floor with subtle cracks and a few pebbles. Tiles both ways; quiet. |
+| `cave-wall-top` | free |  | draft | Rock ceiling edge with stalactites hanging down. Tiles sideways; the area under the rock is transparent. |
+| `cave-wall-side` | free |  | draft | Rock wall edge (rock on the left) with hanging roots and two tiny teal crystals. Tiles vertically. |
+| `undercroft-floor` | free |  | draft | The cave floor, darker and bluer, for the Undercroft band below the floor boss. |
+| `undercroft-wall-top` | free |  | draft | The cave ceiling edge, darker and bluer. |
+| `undercroft-wall-side` | free |  | draft | The cave side wall, darker and bluer. |
+| `cave-mouth` | free |  | draft | The arch the team stands at before a run: a rocky arch into darkness, teal crystals inside, their light on the ground in front of it. Ground strip rows 38..43, x 5..58. Variants B (mine-shaft beams, lantern) and C (carved stone arch, crystal keystone). |
+| `campfire-prop` | free |  | draft | A small campfire for a rest room: logs, flame and a warm light on the ground. By day the ground is grass-toned. |
+| `cracked-stair` | free |  | draft | Steps going down into a dark crack in the floor, for the way down at the floor boss; one deep crystal glint at the bottom. |
+
+<a id="valley-fairground-props"></a>
+
+## Fairground: the grandstand and props
+
+![Fairground: the grandstand and props](valley-fairground-props.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-20: for the Fairground canvas (direction A, each game is a stall you tap): a grandstand strip of tiered benches with a small crowd that tiles sideways, the tent with its flaps closed for the locked state, a rules board, gold, silver and bronze rosettes that hang on the tent (light and airy), and optional loungers on the grass. Glow style of valley-glow-camp, day and night, no text on signs.
+- **Source:** `apps/activity/src/sprites/concepts/valley-fairground-props.ts` (draw it with `pnpm art valley-fairground-props`)
+- **Sheet of:** `2d4455f6849c`
+- Glow style of `valley-glow-camp` (the `fairground` tent is the reference): ink outline, night as the main palette and `alts.day` for the same pixels, materials from `valley-tiers` (rope and log of level 1, plank of level 2, the teal and cream of level 4), a cast shadow `x`. Backdrop as in `valley-glow`. Each sprite stays under 16 colours. No text on any sign or sheet, only marks.
+- `grandstand` 128x48, base row 47 (the bottom ink row), tiles sideways: column 0 continues column 127 (the crowd's heads and the bunting wrap, and every pattern repeats at a divisor of 128). The `seam` and `seam-day` variants (64 wide) show the join in the middle: the right quarter, then the left quarter. Three rows of benches (plank seat, face with a joint every 16 px, a dark riser) with 16 seats a row, 3 of them empty, and a crowd of round creature-ish blobs (not real creatures): ear tufts, two one-pixel eyes, five body colours (red, blue, green, yellow, purple), a few sitting a pixel lower. A rope of flags sags in four swings above. For the back of the scene; no ground spill.
+- Variations of the grandstand: B (`B`, `B-day`) has a teal and cream striped awning with a scalloped hem over the stands, held by four posts, instead of the bunting; the back row sits a little lower under it. C (`C`, `C-day`) is an open wooden bleacher with no roof and no bunting: seat boards on legs every 16 px with open gaps under each row so the grass shows through.
+- `tent-closed` 64x54, base row 40 (the tent's bottom ink row; the shadow and ground marks run to row 51): the same canvas and base row as `valley-glow-camp/fairground`, whose rows it copies with only the doorway and the light changed. The doorway is shut with two teal flaps, an ink seam and two rope ties; the lantern glass is dull (unlit) and the light rings on the ground are gone, so the ground is the plain grass of the backdrop (the pebbles and flowers stay). By day the same, with the lantern glass pale.
+- `rules-board` 24x32, base row 31 (the feet): a notice board on two legs, a log frame with a lit top edge and a plank face, four cream sheets pinned with red pins (marks only: bars, a teal tab with a star, a tick-like mark, dashes). Wood matches the Market props (log, log shade, orange lit edge).
+- `rosette-gold`, `rosette-silver`, `rosette-bronze`, 12x16 each (the disc is 12x12 at the top, two ribbon tails under it to row 15; hang point is the disc centre at x 5.5, y 5.5): a pleated disc of twelve alternating light and mid pleats round a cream centre, two thin ribbon tails with a notch, outlined in the metal's dark shade instead of ink so they stay light on the tent. Day versions are a little deeper so they hold against the cream stripes.
+- `lounger-1`, `lounger-2`, `lounger-3`, 16x10 each, base row 9: the crowd blob on the grass, sitting hugging its knees, lying back with its feet in the air, and sitting waving one arm. One body colour each (red, blue, green); a cast shadow on the grass. For the locked state.
+- Variations on the grandstand: A bunting and closed risers, B striped awning, C open bleacher. Pick: A, because the bunting and the closed risers give the strip a solid back for the scene, the crowd fills the whole height and reads at 1x, and its top is a flat enough line to sit behind the stalls; B hides the back row under the awning and is taller-looking, C is open so the crowd floats against the grass.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `grandstand` | free |  | draft | A strip of three tiered plank benches with a crowd of small round creature-ish heads (ear tufts, two-pixel eyes, five colours) and a rope of bunting above. Tiles sideways: column 0 continues column 127. Variations: B a striped awning over the stands, C an open wooden bleacher with no roof. Pick: A, because the bunting and the closed risers give the back of the scene a solid strip. |
+| `tent-closed` | free |  | draft | The fairground tent with its flaps closed: the doorway is two teal flaps with an ink seam and two rope ties, the lanterns are unlit and there is no light on the grass. For the locked state. |
+| `rules-board` | free |  | draft | A small notice board on two legs with four pinned sheets, marks only (no text), in the Market props wood. |
+| `rosette-gold` | free |  | draft | A light pleated rosette with a cream centre and two hanging ribbon tails, gold. Hangs on the tent. |
+| `rosette-silver` | free |  | draft | The same rosette in silver. |
+| `rosette-bronze` | free |  | draft | The same rosette in bronze. |
+| `lounger-1` | free |  | draft | A crowd blob sitting on the grass, hugging its knees (red). For the locked state. |
+| `lounger-2` | free |  | draft | A crowd blob lying back with its feet in the air (blue). |
+| `lounger-3` | free |  | draft | A crowd blob sitting and waving one arm (green). |
+
+<a id="valley-fairground-stalls"></a>
+
+## Fairground: the stalls
+
+![Fairground: the stalls](valley-fairground-stalls.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-20 (valley session): Misa picked direction A for the Fairground canvas: each game is a stall you tap and your creature stands at its stall. Glow style of the camp fairground tent (striped red-and-cream canvas, pennants, lanterns), night and day, no text on signs.
+- **Source:** `apps/activity/src/sprites/concepts/valley-fairground-stalls.ts` (draw it with `pnpm art valley-fairground-stalls`)
+- **Sheet of:** `b8fdf8eabbde`
+- Glow style of `valley-glow-camp`; night main palette, `alts.day` the same pixels; wood, cream, teal, brass and iron from `valley-tiers`. No text on any sign. Backdrop as in `valley-glow`.
+- `stall` 80x56, base row 55 (the lowest ink row). Poster slot: x 20, y 16, w 40, h 20 (rows 16 to 35, columns 20 to 59), one flat colour `f` inside a two-line frame (frame x 18 to 61, y 14 to 37): the code paints the event strip over it. Counter ledge: the flat lit top row is row 44, columns 4 to 75 between the posts (the lit row runs x 1 to 78); a creature stands with its feet on row 43. `stall-locked` has the same canvas, posts, ledge and base row: shutters down over the wall and the poster slot (rows 12 to 43; the poster must not be painted on it), awning furled into a tied roll, lanterns unlit, a hanging cream tag with a dark padlock mark; closed for now, tidy and latched, not broken.
+- `team-stall` 112x56, base row 55. Poster slot: x 36, y 16, w 40, h 20 (columns 36 to 75; frame x 34 to 77, y 14 to 37). Counter ledge: row 44, columns 4 to 107 (lit row x 1 to 110). `team-stall-locked`: same canvas, shutters rows 12 to 43. Four lanterns.
+- `prize-stall` 64x48, base row 47 (open on Wednesdays): teal-and-cream awning with a pink bow, streamers, two shelves of wrapped prizes with ribbons and a brass bell on the counter (counter ledge row 36, columns 4 to 59). `prize-stall-shuttered`: same canvas, plank shutters over the shelves (rows 12 to 35), iron bands and latch, a hanging cream tag with a dark padlock mark, the bell put away.
+- Light: no ground light is drawn (the canvas is the stall only), so the game may add the lantern glow on the ground itself.
+- Variations of the stall awning, same body, ledge and slot (variants are shown at night): B a scalloped awning edge with three pennants, C a peaked shingle roof (tier 2 shingles) with a red flag. Pick: A, because its straight striped canvas is the fairground tent Misa already likes, stays the quietest above the poster and gives the widest clear band for the lanterns; B is the liveliest but the scallops and pennants crowd the poster at 1x, C reads as a cottage more than a fair.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `stall` | free |  | draft | An open stall: red-and-cream striped awning, lit lanterns at night, shutters up, a back wall with the framed poster slot (flat colour) and a flat lit counter ledge, teal cloth on the counter front. |
+| `stall-locked` | free |  | draft | The same stall closed for now: shutters down over the front and the poster slot, awning furled, lanterns unlit, a hanging closed tag. |
+| `team-stall` | free |  | draft | The wider stall for team events: the same parts, a longer ledge and four lanterns. |
+| `team-stall-locked` | free |  | draft | The wide stall closed for now. |
+| `prize-stall` | free |  | draft | The Prize Stall: a gift stall with a pink bow, ribbons, wrapped prizes on two shelves and a brass bell. |
+| `prize-stall-shuttered` | free |  | draft | The Prize Stall shuttered: plank shutters and a hanging closed tag (a dark padlock, no text). |
+
+<a id="valley-forge-building"></a>
+
+## The Forge, being built
+
+![The Forge, being built](valley-forge-building.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction.
+- **Source:** `apps/activity/src/sprites/concepts/valley-forge-building.ts` (draw it with `pnpm art valley-forge-building`)
+- **Sheet of:** `9453e830cdff`
+- Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
+- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
+- The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
+- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).
+- Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `forge-building` | free |  | draft | The forge half built, 56x60, base row 51: a cold stone hearth with its mouth open and a little ash, a chimney stump rising ragged, a partial wall stepped up on the right, timber scaffolding with rope lashings round it, a stack of cut stones and a plank at its foot. Variations: B-new-wing is the finished level 1 forge with a scaffolded new wing on the right (an upgrade); C-wrapped is the frame wrapped in canvas sheets tied with rope, the chimney top peeking out. Each variant has a `-day` version. Pick: A, because it reads as a forge in the making at 1x without needing the old look to compare with; B suits an upgrade but is busier and its wing is only 10 px wide; C reads as a tent. |
+
+<a id="valley-forge-crate"></a>
+
+## The sealed gear crate
+
+![The sealed gear crate](valley-forge-crate.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-14 (via the valley session): collecting gear should be a "big moment": common pieces come home on their own; rare and epic pieces wait in a sealed crate inside the Forge until the player opens it; opening reveals them one by one, best last.
+- **Source:** `apps/activity/src/sprites/concepts/valley-forge-crate.ts` (draw it with `pnpm art valley-forge-crate`)
+- **Sheet of:** `d84047871d13`
+- Crate pieces are `free`, night palette main plus `alts`: `day` (lighter wood, deeper glow so it reads on pale ground), `epic` (pink-violet glow) and `epic-day`. The main palette is the RARE one (blue seam glow); `epic` swaps only the glow keys `g G h s`. Glow colours are the game rarity colours (`--rarity-rare #4da3ff`, `--rarity-epic #ff6fbf`, tints `#7ebcff`, `#f397ff`). Ink, woods and iron are the Forge props (`valley/forge-props.ts`).
+- `crate-sealed` 20 x 18: the 14-wide crate body sits at x 3-16 (3 px of margin each side), base row 17. Iron bands, a brass padlock on an iron hasp, a glowing lid gap, a glowing plank joint and glowing vertical joints. CRATE_PROP is 16 x 16; this one is 14 wide and 14 tall inside a 20 x 18 canvas that leaves room for the shake.
+- `crate-shake-1`, `-2`, `-3` share the 20 x 18 canvas and base row 17, so they swap in place of the sealed crate: 1 and 2 lean opposite ways (top shifted 1 px) with the lid lifted 1 px (a double glow gap), dust at one foot and two sparks; 3 is upright with dust at both feet. Play sealed, 1, 2, 1, 3 as a rattle. `shake-strip` (80 x 18) shows sealed, 1, 2, 3 side by side.
+- `crate-open` 20 x 27: the box takes the bottom 10 rows (y 17-26), its base row 26 sits on the sealed crate base row (row 17): align the bottom rows; the sprite reaches 9 px higher than the sealed canvas. The lid leans against the left wall (x 0-3) and the padlock hangs open; a stepped column of rarity glow rises from the mouth with sparks. Same glow keys, so `epic` and the days work.
+- `burst-common`, `burst-rare`, `burst-epic` are 48 x 48 UI overlays, one palette each (no night/day), drawn with a dark rim so they read on dark and on light. The centre 16 x 16 (x 16-31, y 16-31) is empty: draw the revealed item there. Escalation: common is a broken grey ring (radius to 17), rare is a blue ring with eight rays (to 22), epic is a pink-violet ring, sixteen rays to the edge, four-point sparkles and loose sparks.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `crate-sealed` | free |  | draft | A sturdy iron-banded crate with a brass padlock, light seeping from the lid gap and plank joints. Variations: A (main) the iron-banded crate with a brass padlock, B a treasure chest (domed lid, gold corner caps, a big keyhole plate whose keyhole glows, a glowing seam), C a crate bound with glowing rune-bands and a sigil instead of iron and a lock. Both use the main's keys, so `epic` and `day` recolour them (B and C add no colours). Pick: B, because the chest shape says "treasure" before any glow does, and its keyhole is the one bright spot to tap. |
+| `crate-shake-1` | free |  | draft | Rattling: leaning left, lid lifted, dust at the right foot. |
+| `crate-shake-2` | free |  | draft | Rattling: leaning right, lid lifted, dust at the left foot. |
+| `crate-shake-3` | free |  | draft | Rattling: upright hop, dust at both feet. |
+| `shake-strip` | free |  | draft | Sequence: sealed, shake 1, 2, 3 side by side. |
+| `crate-open` | free |  | draft | Lid off and leaning on the left, padlock hanging open, a column of light pouring out. |
+| `burst-common` | free |  | draft | A small grey puff ring; the item sits in the clear centre. |
+| `burst-rare` | free |  | draft | A blue ring with eight rays. |
+| `burst-epic` | free |  | draft | A big pink-violet starburst with sparkles. |
+
 <a id="valley-forge-interior"></a>
 
 ## The Forge, inside
@@ -105,7 +907,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - **Status:** draft
 - **Requested:** 2026-11-11 (via the valley session): clicking the Forge goes inside, into a workshop interior. "It would be cool to have the same stuff there (my creatures working at the anvils) but also see some other creatures working in the background, a fire going, etc. Basically make it look like the interior of a workshop."
 - **Source:** `apps/activity/src/sprites/concepts/valley-forge-interior.ts` (draw it with `pnpm art valley-forge-interior`)
-- **Sheet of:** `2dfb6c43bb91`
+- **Sheet of:** `7c46281ec723`
 - Pieces the game lays out behind its existing props (`valley/forge-props.ts`: anvil, chest, crate, plans table; creatures stand in front at the anvils). Level 3 look: sandstone, timber, black iron, terracotta. Same ink and woods as the props. Night is the main palette (fire is the light, windows dark blue with a moon glint); `alts.day` recolours the same pixels (windows bright, daylight patches `b` on the wall and `B` on the floor).
 - `back-wall` 128 x 56 tiles sideways (column 0 continues column 127; a timber post crosses the seam; see `seam` and `seam-day`). Beam on rows 0-5, terracotta frieze 6-8, windows at x 20 and x 84 (opening 13-34, sill 35-39), plinth 48-55. Stand it on the floor line: its bottom row is the base.
 - `furnace` 48 x 52: body base on row 51, mouth fire at x 14-33 (mouth centre x 24). Place it so the base row sits a few rows below the wall bottom.
@@ -113,7 +915,10 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - `shelf` 32 x 16 and `tool-rack` 32 x 24 hang on the wall; `hanging-tools` 24 x 16 hangs from the beam (its top row touches the beam bottom, row 5 of the wall).
 - `workbench` 32 x 20: the top surface starts at row 4; rows 0-3 are clear except a vise at x 1-5 and ingots at x 26-31, so a creature (drawn smaller, behind) stands at x 8-24 and its lower rows hide behind the bench.
 - `floor` 16 x 16 tiles both ways. `barrel` 12 x 16, `quench-trough` 24 x 12, `coal-heap` 16 x 10 stand on the floor (bottom row = base).
-- The 128 x 96 preview is taller than the studio allows (64), so it is two sprites that stack: `preview-top` (rows 0-63) and `preview-bottom` (rows 64-95). The room also has more than 16 colours (borrowed creature colours). Layout (x, y of the top-left): back wall (0, 0) moved 40 to the right so the furnace hides one window; floor tiles from y 56; furnace (2, 11); furnace-glow (0, 56), drawn over the floor and under the props; hanging-tools (52, 6); tool-rack (92, 6); shelf (92, 30); creatures behind the benches at (68, 44) and (104, 44) (1x, lower rows hidden); workbench A (60, 52), workbench B (96, 52); barrel (116, 60); coal-heap (6, 66); ANVIL_PROP at (24, 74) and (66, 74) with a creature at (anvil x + 14, anvil y + 1); quench-trough (100, 78). Drawn in that order. The first anvil, its creature and the coal heap get a warm pixel along their fire (left) side.
+- New pieces (2026-11-14, from Misa's staging notes). Clickable, drawn bold (ink outline, lit edges, a glint): `door` 20 x 32 (plank leaf in a timber frame, two iron strap hinges, a ring handle, a stone step; the base row is the floor line), `door-mat` 20 x 4 (lies in front of the door), `plans-board` 24 x 24 (a drafting board with blue plans, white lines, pins and a pencil on trestle legs, a rolled plan on the bar), `finished-crate` 20 x 16 (an open crate with a steel helmet, a charm on a gold ring with a glint, and a striped scarf end over the side). They replace the plank, the 16 x 16 table and the stick crate of `valley/forge-props.ts`.
+- Edge dressing (not clickable; quieter: soft soot outline `z` instead of ink, mid tones, no lit edges, no glint): `barrel-stack` 24 x 24 (three barrels), `sacks` 18 x 13, `gear-rack` 22 x 26 (a free standing rack with hats on pegs and scarves on a bar), `rug` 48 x 16 (a fixed worn oval; lies flat on the floor, drawn before everything that stands on it), `woodpile` 28 x 19, `cat` 12 x 8 (an ordinary cat asleep, by the furnace; warm on its fire side), `bucket` 10 x 10, `window-2` 12 x 31 (a narrow window for the side wall: lintel rows 0-3, opening 4-25, sill 26-30; repeat it with a 4 px gap), `lantern-hanging` 24 x 40 (a chain from the beam, row 0 touches the beam bottom, the lantern at x 8-15; the warm light on the wall is dithered, so the stones show through, at night in three warm steps; by day the light colours are the plain wall and only the glass stays lit).
+- The room, 128 x 176 for a phone (a tall phone shows about 130 x 281 world px at 3x, so the room is meant to be scaled to the screen width and, if there is spare height, shown from the top with the front zone cut off or the room centred): the back wall stays 56 tall (y 0-55), the floor tiles run from y 56 to 175 (7.5 tiles; tiles start at y 56), then bands. Wall band y 0-55; furnace and bench band y 56-85 (the furnace light, the cat, the coal, the door and its mat); work band y 86-135 (anvils, chest, plans, finished crate, trough); front zone y 136-175 (rug, woodpile, sacks, barrels, gear rack, bucket). On desktop the room widens by tiling `back-wall` and `floor` sideways and by adding wall pieces on the new wall (window-2, tool-rack, hanging-tools, a second lantern, shelves) and floor dressing at the new left and right edges (barrel-stack, sacks, woodpile, gear-rack); the clickable pieces and the furnace stay centred on x 64 (the middle of the phone room), so nothing clickable moves apart.
+- The 128 x 176 preview is taller than the studio allows (64), so it is three sprites that stack: `preview-top` (rows 0-63), `preview-middle` (rows 64-127), `preview-bottom` (rows 128-175). The room has more than 16 colours (borrowed creature colours). Layout (x, y of the top-left; [C] = clickable): back wall (0, 0) moved 40 to the right (the furnace hides one window); floor from y 56; window-2 (46, 9); furnace (2, 11); lantern-hanging (79, 6); hanging-tools (98, 6); [C] door (98, 26) with door-mat (98, 58); shelf (56, 24) on the first window sill; rug (40, 146) is drawn first on the floor; creatures behind the benches at (68, 44) and (104, 74), 1x, lower rows hidden; workbench A (60, 52), workbench B (96, 82); coal-heap (6, 66); cat (32, 66); woodpile (2, 136); sacks (4, 160); bucket (30, 164); barrel-stack (98, 130); [C] ANVIL_PROP at (24, 86) and (66, 86) with a creature at (anvil x + 14, anvil y + 1); [C] chest (the bag, `CHEST_PROP`) (6, 110); [C] plans-board (36, 106); [C] finished-crate (74, 112); quench-trough (98, 114); gear-rack (102, 156). `furnace-glow` (0, 56) is drawn over the floor and the daylight patch (x 60-84 under the window, slanting left, to y 125), under every prop. Not placed on the phone width: `tool-rack`, `barrel` (the barrel-stack replaces it); both are for the desktop sides. Drawn in the order above, then the clickable props, then the gear-rack. The first anvil, its creature, the coal heap get a warm pixel along their fire (left) side.
 
 | Code | Kind | Role | Status | Idea |
 | --- | --- | --- | --- | --- |
@@ -128,8 +933,22 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `quench-trough` | free |  | draft | A trough of water for quenching. |
 | `hanging-tools` | free |  | draft | Tongs, a hammer and a ladle hung from the beam. |
 | `coal-heap` | free |  | draft | A heap of coal with two embers. |
-| `preview-top` | free |  | draft | The whole room, top 64 rows (see the notes for the layout). |
-| `preview-bottom` | free |  | draft | The whole room, bottom 32 rows. |
+| `door` | free |  | draft | CLICKABLE. A plank door in a timber frame with iron strap hinges, a ring handle and a stone step: the way out. Variations: A (main) the timber-framed plank door, B an arched plank door in a dressed-stone frame with a lantern on an iron bracket at the right (the sprite uses 16 of the 20 columns for the door, the rest is the lantern), C a heavier door with a small barred window (warm light inside at night, plain bars by day) and a painted anvil sign above. Pick: C, because the lit window and the anvil sign say "the forge door" at 1x, and a lit slot is the clearest tap target. |
+| `door-mat` | free |  | draft | CLICKABLE with the door. A woven mat in front of the door. |
+| `plans-board` | free |  | draft | CLICKABLE. A drafting board with blue plans (white lines, pins, a pencil) on trestle legs: the blueprints. |
+| `finished-crate` | free |  | draft | CLICKABLE. An open crate of finished gear: a steel helmet, a charm on a gold ring, a striped scarf over the side: the floor. Variations: A (main) the open crate, B a low display stand with a helmet and a charm on it and the striped scarf draped over the end, C an open chest heaped with a helmet, a charm and coins, the scarf spilling out and glints round it. Pick: C, because the heap and the glints read as "treasure waiting" at 1x, where the stand looks like a plain table. |
+| `barrel-stack` | free |  | draft | Dressing. Three barrels, quiet colours. |
+| `sacks` | free |  | draft | Dressing. Three burlap sacks. |
+| `gear-rack` | free |  | draft | Dressing. A free standing rack with finished hats and scarves. |
+| `rug` | free |  | draft | Dressing. A worn woven oval rug for the floor. |
+| `lantern-hanging` | free |  | draft | Dressing. A lantern on a chain from the beam; warm stepped light on the wall below at night. |
+| `window-2` | free |  | draft | Dressing. A narrow window for the side wall, to repeat. |
+| `woodpile` | free |  | draft | Dressing. Split logs in a pyramid. |
+| `cat` | free |  | draft | Dressing. A cat curled up asleep (by the furnace). Variations: A (main) the loaf-shaped sleeper, B a curled cat with bigger ears (cream inside), closed-eye lines and a striped tail wrapped round the front (12 x 8; no "z", a 3 x 3 z read as an I at this size), C a cat sitting upright facing the fire at the left (12 x 10: two rows taller than the others, so it stands on the same base row and reaches 2 px higher). Pick: B, because it keeps the 12 x 8 footprint and the ears and striped tail stop it reading as bread. |
+| `bucket` | free |  | draft | Dressing. A wooden bucket. |
+| `preview-top` | free |  | draft | The whole room, 128 x 176, top 64 rows (see the notes for the layout). |
+| `preview-middle` | free |  | draft | The whole room, rows 64-127. |
+| `preview-bottom` | free |  | draft | The whole room, rows 128-175. |
 
 <a id="valley-glow-camp"></a>
 
@@ -357,6 +1176,35 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `road-5` | free |  | draft | Signpost level 5, Crystal: a waystone, a stone pillar on stepped stone with gold bands, a gold collar and a glowing valley crystal on top (it lights the crossroads in teal and glows by day too), gold-trimmed teal arrows and a paved spur. |
 | `market-1` | free |  | draft | Market level 1, not built yet: the spot staked out and begun. The post with the big shard sign (the landmark) already stands and keeps glowing by day; a bare counter frame with a few planks laid and a rolled-up awning on the beam, a crate, stacked planks, a sack and stakes with string. |
 
+<a id="valley-market-dressing"></a>
+
+## Market: dressing
+
+![Market: dressing](valley-market-dressing.png)
+
+- **Status:** draft
+- **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene.
+- **Source:** `apps/activity/src/sprites/concepts/valley-market-dressing.ts` (draw it with `pnpm art valley-market-dressing`)
+- **Sheet of:** `22aa52304c45`
+- Quiet, non-clickable decoration to fill the field round the Market stall (valley-glow/market, 60x48, its counter standing on row 41). Same glow look as the stall: ink outline, the stall's wood and teal, night is the main palette and alts.day recolours the same pixels. Drawn quieter than a clickable prop: duller fills, no glints, no bright edge on the lids. At most 16 colours each.
+- Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
+- Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
+- Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
+- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.
+- By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `crate-stack` | free |  | draft | Crate stack, 24x20, base row 18: two crates side by side, one on top, a loose plank leaning on the front. |
+| `barrel-pair` | free |  | draft | Barrel pair, 20x18, base row 16: a tall barrel and a shorter one with a rope coil on its lid. |
+| `sack-pile` | free |  | draft | Sack pile, 20x12, base row 10: three tied sacks, two below and one on top. |
+| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable. |
+| `bunting-posts` | free |  | draft | Bunting posts, 64x24, base row 22: two thin posts (x 0 and x 32, gold-capped) with a rope string sagging between them and pennants in the valley's teal, cream, pink and gold. Tiles sideways: the string leaves the right edge at the post height and joins the next strip's post. The `seam` row shows the join (halves swapped). |
+| `lamp-post` | free |  | draft | Lamp post, 24x32, base row 27: an iron post and a lantern with a warm stepped pool of light on the grass round its foot (rows 26 to 31). By day the lantern is unlit and the pool is slightly lighter grass. |
+| `flower-tub` | free |  | draft | Flower tub, 12x12, base row 10: a half barrel of pink, gold and cream flowers. |
+| `market-ground` | free |  | draft | Market ground, 96x28: a trodden market square with an organic dithered edge, two faint cart ruts, pebbles and straw wisps. Lies flat on the grass under the stall and its props. |
+| `layout-preview` | free |  | draft | Suggested layout, 128x64: the stall with the dressing round it (positions in the set notes). A preview only: its colours are reduced to 16 so some tones merge. |
+
 <a id="valley-night"></a>
 
 ## Valley places: night glow
@@ -381,6 +1229,29 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `visitor` | free |  | archived | The weekly visitor: a hooded stranger with violet lamp-light on one edge and two teal-white eyes, beside a small stall whose wares glow. |
 | `visitor-away` | free |  | archived | The same stall shuttered: a "back Thursday" board with a moon and a calendar mark, an unlit lamp with one last spark, a pale moon above. |
 | `market` | free |  | archived | A stall where a creature trades shards: four element shards glow on the counter, a big shard is the sign, and a customer waits with one. |
+
+<a id="valley-place-props"></a>
+
+## Place props
+
+![Place props](valley-place-props.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-15 (via the release coordinator): props for the place canvases: the visitor's blueprint, the School's graduation, the Market under construction, the Paddock's gate sign.
+- **Source:** `apps/activity/src/sprites/concepts/valley-place-props.ts` (draw it with `pnpm art valley-place-props`)
+- **Sheet of:** `48e76d59fe4e`
+- Four optional props for the place canvases, in the valley-glow look: ink, night main palette with warm stepped light on the ground where something is lit (keys 1 2 3), `alts.day` recolours the same pixels, materials from `valley-tiers.ts`. No text anywhere, marks only.
+- visitor-blueprint, 16x10: a rolled-out blue sheet with a white plan, the roll at the left and a brass weight on the far right corner. Not clickable by itself; it lies on the weekly visitor's stall counter (`valley-glow/visitor`, 60x48): the counter top is the first orange row, row 30 (rows 30 and 31 are the lip). Anchor: its bottom row sits on row 29 so the sheet rests on row 30; x 33 to 48 puts it on the counter, clear of the stall edges (x 27 and 54).
+- graduation-stage, 48x24: a plank stage with a back wall, a step at the right, two lantern posts and bunting (a string between the posts and a swag along the front). Anchor: the base row is 19 (the platform foot, ink); row 20 holds the shadow and the lantern light lies on rows 20 to 23. Variation anchors: B base row 22, C base row 21. Clickable: the whole stage if it opens the graduation, nothing else on it.
+- market-building, 60x48 (main is a copy of `valley-levels-signpost/market-1`): the Market staked out and begun. Anchor: base row 40, the ground rows of market-1, unchanged. Same palette keys as market-1 (B and C add only `y` rope, and C adds `F` and `Y` for tool steel). The shard sign (x 44 to 58) is untouched in both and still the landmark; clickable region is the counter frame, x 5 to 39, rows 12 to 39.
+- paddock-gate-sign, 16x16: a plank sign on a post with a cream paw mark. Anchor: the base row is 15, the foot of the post (or posts), centred on x 8. Not lit, so no ground light, only the cast shadow. Clickable: the plank.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `visitor-blueprint` | free |  | draft | The visitor's blueprint lying on the stall counter, 16x10: blue paper with a white plan, the roll at the left, a brass weight on the far corner. Rests on counter row 30 of `valley-glow/visitor` (bottom row of the sprite on row 29). |
+| `graduation-stage` | free |  | draft | The graduation stage, 48x24, base row 19 (the platform foot; row 20 shadow, light on rows 20 to 23): a plank stage with a step at the right, two lantern posts and a string of bunting; the lanterns' light lies on the ground. Variations: A (this) a stage with bunting; B a banner arch over the School yard (two poles, a teal cloth banner with a cream mortarboard, lanterns, base row 22); C a low stone podium with a lectern, ribbons, rosettes and corner lamps (base row 21). Pick: B (lead's review, 2026-11-15), because the mortarboard banner says graduation at a glance while A reads as any wooden platform; the drawing agent picked A for its warm light and simplicity. |
+| `market-building` | free |  | draft | The Market under construction, 60x48, base row 40; the main is a copy of market-1. Variations: B the frame with scaffolding (a working plank on two poles over the beam, diagonal braces) and a half-hung striped awning, the rest still rolled and roped to the plank; C the counter half-planked from the left with a saw and a hammer and a "coming soon" plank (an hourglass, no words) hung from the beam. Pick: B, because the half-hung awning shows the stall the Market will become and the scaffold reads as building at 1x; C hides the frame behind its sign. |
+| `paddock-gate-sign` | free |  | draft | A gate sign, 16x16, base row 15: a plank on a post with a cream paw mark (no words). Variations: A (this) a plank on a post; B hanging on two ropes from a crossbar over the gate, two posts; C an arched gate top of planks with the sign set under it. Pick: C, because the arch is what says "gate" at 1x and keeps the paw mark clear; A is the fallback where one post is all the room there is. |
 
 <a id="valley-posters"></a>
 
@@ -432,6 +1303,42 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `school-lectern` | free |  | draft | A small lectern for the yard, 22x17: an open book on a slanted board, a short post and a flared foot; the teacher stands to its left. Foot point (10, 15). The camp lectern stays for places where a big desk fits. |
 | `school-bell` | free |  | draft | The School's bell at rest, 6x6 over the cupola opening at (27, 7) on the School sprite; `left` and `right` are the two swung frames. |
 | `teacher-cap` | free |  | draft | The teacher's mortarboard with a gold tassel, 16x8, worn over the head top of a 16x16 creature (top row two rows above the head top). Light blue rim on the board's top edge and a lighter underside line and band keep it readable on dark ground. Variants: worn by Splashet, Sproutle and Zipmouse (small head: the cap sits one row lower and drops the cap's under row (row 4, the cap band under the board) so the ears show above the board). |
+
+<a id="valley-shared-marks"></a>
+
+## Shared marks: ground, empty spots, shadows
+
+![Shared marks: ground, empty spots, shadows](valley-shared-marks.png)
+
+- **Status:** draft
+- **Requested:** 2026-11-30 (overnight art consistency pass, via the release coordinator): one shared look for work-site ground, empty spots and creature shadows across the places.
+- **Source:** `apps/activity/src/sprites/concepts/valley-shared-marks.ts` (draw it with `pnpm art valley-shared-marks`)
+- **Sheet of:** `ecdaaba9cbf5`
+- Why: the builders' corner stood on a hard-edged dirt square, empty spots (School "Seat", Forge "New anvil", Market "Broker"/"Helper", House "Big floor") were dashed CSS boxes over the pixel art, and creatures on grass had no ground contact.
+- All pieces are `free` art with no outline, valley glow look: the night palette is the main one, `alts.day` recolours the same pixels. The backdrop is the valley grass (night recolour, `alts.day` the normal tile), as in `valley-glow`.
+- Work-site ground (48x20, 80x28, 112x36): trodden dirt with wood chips and pebbles and a dithered, lumpy edge (solid core, then a checker of dark dirt, then a sparse fringe, a few grass tufts) with no straight sides or corners, like the hearth ring and the school yard. Draw it on the grass under the work site, centred on the site; props and creatures stand on it. By night a dark dirt, by day the school yard's tan.
+- Empty-spot markers (`spot-creature` 20x20, `spot-seat` 20x10, `spot-anvil` 24x20): a dotted chalk ring on the ground, with a faint ghost of a small round creature (creature), a faint flat cushion (seat) or a chalk outline of an anvil (anvil). Draw the marker where the creature or anvil would stand: for `spot-creature` the ring is the bottom 8 rows, so the creature's feet row goes on the ring centre (about y 15 in the sprite), centred on x. Show `hover` (a brighter, gold-tinted ring) while the pointer is over it or on tap; `hover-day` is the same for the day palette. Nothing is clickable in the art: the code puts a transparent hit area over the marker. They are meant to be quiet; no text, no box.
+- Shadows (`shadow-s` 12x3, `shadow-m` 16x4, `shadow-l` 24x5): a dithered dark oval, a solid core, a checker of two tones and a checker edge, never a solid black blob. Draw it under a creature, centred on x under the sprite's bottom row, one row below the feet (the shadow's top row is the row under the feet row), before the creature. Size by creature size (16x16 uses `shadow-m`, small ones `shadow-s`, bosses and 24 px sprites `shadow-l`). By day a darker grass tone, by night a near-black teal; both are meant to sit on the valley grass only.
+- Variations of `spot-creature`: A (main) a dotted ring with a faint round ghost standing in it; B a hollow stool or cushion with the ghost sitting on it; C only a dotted ring with a "+" of four pairs of pixels. Pick: A, because the ghost says "a creature goes here" at 1x without any explanation, the ring grounds it like the shadows and ground, and B and C need a second glance (B reads as furniture, C as a map marker).
+- Furniture-slot marks (housing; they replace the CSS pixel "+" on an empty furniture spot): the same dotted chalk as the spot marks, quiet, no text, no box. `slot-floor` (ground spots: floor, rug, yard, poolside, porch, water, fence) is three slices, `slot-floor-left`, `slot-floor-mid` and `slot-floor-right`, 4x8 each, and `slot-floor-20` and `slot-floor-64` are previews composed from them in code. `slot-wall` (wall, window and ceiling spots) is one 20x16 piece. Each has `hover` and `hover-day` (gold ring, while the pointer is over it or on tap) and `alts.day`. How code uses them: draw the floor mark three-slice stretched to the spot's width w (left, as many mid tiles as fit, right; widths are multiples of 4, round up), its bottom row (row 7, the baseline) on the floor line; draw the wall mark centred on the spot's x with its top at the spot's y; put a transparent hit area over the mark, and show `hover` while the pointer is over it or it is tapped. Housing's own light tint (house-light `tintSprite`) may be applied over the night palette indoors.
+
+| Code | Kind | Role | Status | Idea |
+| --- | --- | --- | --- | --- |
+| `worksite-ground-s` | free |  | draft | Work-site ground, 48x20: trodden dirt with a few wood chips and pebbles and a dithered organic edge into the grass. Centred under a small work site (an anvil, a stall). Night dark dirt, day tan. |
+| `worksite-ground-m` | free |  | draft | Work-site ground, 80x28: the same dirt for a medium work site (the builders' corner). Centred under the site. |
+| `worksite-ground-l` | free |  | draft | Work-site ground, 112x36: the same dirt for a large work site (a forge yard, a market plot). Centred under the site. |
+| `spot-creature` | free |  | draft | Empty creature spot, 20x20: a dotted chalk ring on the ground with a faint ghost of a small round creature standing in it; the ring is the bottom 8 rows, feet row at about y 15, centred on x. `hover` is the gold-tinted ring (`hover-day` for the day palette). Variations: A (main) ring with ghost; B a hollow stool or cushion with the ghost on it; C the dotted ring with a "+" of four pixel pairs. Pick: A, because the ghost says "a creature goes here" at 1x and the ring matches the shadows and ground; B reads as furniture and C as a map marker. |
+| `spot-seat` | free |  | draft | Empty bench seat, 20x10: the chalk ring flattened, with a faint cushion. Centred on the seat point; the creature's feet row goes on the ring centre (y 4 or 5). `hover` and `hover-day` are the gold-tinted versions. |
+| `spot-anvil` | free |  | draft | Empty anvil spot, 24x20: a faint chalk outline of an anvil (horn to the left) on the floor with a dotted ring of dust under it, for an anvil not yet bought. Centred on the anvil's place; the ring is the floor line (about y 16). `hover` and `hover-day` are the gold-tinted versions. |
+| `slot-floor-left` | free |  | draft | Floor slot mark, left slice, 4x8: the left corner brackets and the start of the dotted baseline (row 7). Stretch with `slot-floor-mid` and `slot-floor-right`. |
+| `slot-floor-mid` | free |  | draft | Floor slot mark, repeatable middle tile, 4x8: only the dotted baseline (row 7). Repeat it across the spot. |
+| `slot-floor-right` | free |  | draft | Floor slot mark, right slice, 4x8: the right corner brackets and the end of the baseline. |
+| `slot-floor-20` | free |  | draft | Floor slot mark preview, 20x8 (left + 3 mid + right), for a small floor or yard spot. Variations: A (main) corner brackets with a dotted baseline; B a faint dotted chalk rectangle all round; C an "X" floor tape at the centre only. Pick: A, because it says "put something on this footprint" and stretches to any width, B looks like a box (the thing we are replacing) and C hides how wide the spot is. |
+| `slot-floor-64` | free |  | draft | Floor slot mark preview, 64x8 (left + 14 mid + right), for a large floor spot or a rug. |
+| `slot-wall` | free |  | draft | Wall slot mark, 20x16: a chalk nail with a faint dotted frame hanging from it, for wall, window and ceiling spots. One size; centre it on the spot's x, top at the spot's y. |
+| `shadow-s` | free |  | draft | Creature shadow, 12x3, for small creatures: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-m` | free |  | draft | Creature shadow, 16x4, for a 16x16 creature: draw centred under the sprite's bottom row, one row below the feet. |
+| `shadow-l` | free |  | draft | Creature shadow, 24x5, for large sprites: draw centred under the sprite's bottom row, one row below the feet. |
 
 <a id="valley-sky"></a>
 

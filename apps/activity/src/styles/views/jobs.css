@@ -31,6 +31,7 @@
 /* The action sits at the row's end, where a list row keeps its button. */
 .bp-act {
   flex: none;
+  min-height: 2.75rem;
   margin-left: auto;
 }
 

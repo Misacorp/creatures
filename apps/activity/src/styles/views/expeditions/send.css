@@ -75,7 +75,7 @@ label.length-option {
 }
 
 label.length-option.on {
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
+  box-shadow: var(--ring-picked);
 }
 
 label.length-option input {
@@ -195,7 +195,7 @@ label.length-option:focus-within {
 }
 
 .supply-row.on {
-  box-shadow: inset 0 0 0 var(--px) var(--gold);
+  box-shadow: var(--ring-picked);
 }
 
 .supply-text {
@@ -262,6 +262,7 @@ label.length-option:focus-within {
 
 .send-button {
   display: inline-flex;
+  min-height: 2.75rem;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;

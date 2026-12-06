@@ -1,23 +1,14 @@
-import { GEAR_SLOTS, RULES } from '@creatures/game';
+import { fallbackSlotOpens } from './live-flags';
 import type { Creature, GameState } from './api';
-import {
-  canLounge,
-  cardDomId,
-  clickedButton,
-  lockedText,
-  talentKit,
-  xpWords,
-  type PageFocus,
-} from './creature-card-view';
+import { canLounge, cardDomId, clickedButton, xpWords, type PageFocus } from './creature-card-view';
 import { creatureNeeds, type Need } from './creature-needs';
 import type { CardActions } from './CreaturePage';
 import { CreatureHead } from './CreatureHead';
+import { CreatureLoadout } from './CreatureLoadout';
 import { CardMedals, CardRibbons } from './CreatureHonours';
 import { experienceLabel } from './CreatureProgress';
 import { creatureName } from './game';
 import type { GearState } from './gear-types';
-import { itemLabel, slotName } from './gear-view';
-import { ItemThumb } from './GearArt';
 import { ActionButton } from './ui/ActionButton';
 import { ArmchairIcon } from './ui/ArmchairIcon';
 import { XpTrack, type XpSize } from './ui/XpTrack';
@@ -41,6 +32,7 @@ export function CreatureCard({
   busy,
   found,
   current = false,
+  quiet = false,
   actions,
   onAnswerCatch,
   onOpen,
@@ -54,6 +46,8 @@ export function CreatureCard({
   found: boolean;
   /** The creature whose page was open last: marked so the player sees where they were. */
   current?: boolean;
+  /** The card's one action is not gold (a screen with its own gold button, the Paddock's Creatures drawer). */
+  quiet?: boolean;
   actions: Pick<CardActions, 'onRibbon' | 'onEvolve' | 'onLounge'>;
   /** Takes the player to the waiting catches at the top of the tab. */
   onAnswerCatch: () => void;
@@ -66,8 +60,7 @@ export function CreatureCard({
   const nameId = `${domId}-name`;
   const needs = creatureNeeds(creature, state);
   const first = needs[0];
-  const kit = talentKit(creature);
-  const opens = gear?.slotOpens ?? RULES.gear.slotUnlockLevel;
+  const opens = gear?.slotOpens ?? fallbackSlotOpens();
 
   function act(need: Need): void {
     switch (need.kind) {
@@ -139,68 +132,21 @@ export function CreatureCard({
         size={xpSize}
       />
       <TrialPips creature={creature} />
-      <div class="cc-kit">
-        <ul class="cc-gear" aria-label="Gear">
-          {GEAR_SLOTS.map((slot) => {
-            const worn = creature.gear.find((g) => g.slot === slot);
-            const locked = creature.level < opens[slot];
-            const label = locked
-              ? `${slotName(slot)}: opens at level ${String(opens[slot])}`
-              : worn === undefined
-                ? `${slotName(slot)}: empty`
-                : `${slotName(slot)}: ${itemLabel(worn)}`;
-            return (
-              <li key={slot}>
-                <button
-                  type="button"
-                  class={locked ? 'cc-slot locked' : 'cc-slot'}
-                  disabled={locked}
-                  aria-label={label}
-                  title={worn === undefined ? undefined : itemLabel(worn)}
-                  onClick={() => {
-                    onOpen({ part: 'gear', slot });
-                  }}
-                >
-                  {worn !== undefined ? (
-                    <ItemThumb item={worn} scale={3} />
-                  ) : (
-                    <span class="cc-slot-empty pix" aria-hidden="true">
-                      {locked ? `Lv ${String(opens[slot])}` : '+'}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <button
-          type="button"
-          class="cc-talents"
-          aria-label={kit.label}
-          onClick={() => {
-            onOpen({ part: 'talents' });
-          }}
-        >
-          {kit.chips.map((chip) => (
-            <span
-              key={chip.key}
-              class={`cc-chip${chip.golden ? ' golden' : ''}${chip.kind === 'empty' ? ' empty' : ''}`}
-              aria-hidden="true"
-            >
-              <span class={chip.golden ? 'pix gold-shimmer' : 'pix'}>{chip.name}</span>
-            </span>
-          ))}
-          {kit.locked.length > 0 && (
-            <span class="cc-chip locked-slots pix" aria-hidden="true">
-              {lockedText(kit.locked)}
-            </span>
-          )}
-        </button>
-      </div>
+      <CreatureLoadout
+        creature={creature}
+        slotOpens={opens}
+        onGear={(slot) => {
+          onOpen({ part: 'gear', slot });
+        }}
+        onTalents={() => {
+          onOpen({ part: 'talents' });
+        }}
+      />
       {first !== undefined && (
         <div class="cc-do">
           <ActionButton
             wide
+            quiet={quiet}
             label={first.label}
             {...(first.cost === undefined ? {} : { cost: first.cost })}
             detail={[first.detail, needs.length > 1 ? `${String(needs.length - 1)} more` : '']
