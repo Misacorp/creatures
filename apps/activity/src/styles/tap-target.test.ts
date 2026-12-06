@@ -34,9 +34,21 @@ describe('the 44 px tap target', () => {
       '.book-use',
       'button.bulk-clear',
       '.bulk-actions > button',
+      // Found at 44 x 40 on a phone (360 x 640) by the combat check's walker: the drawing stays, only the hit box grows.
+      'button.howto-close',
+      'button.settings-howto',
+      'button.sch-send',
+      '.bag-tools-actions > button',
     ]) {
       expect(css, selector).toContain(`${selector}::before`);
     }
+  });
+
+  it("keeps the Scoreboard's fold head (the compact accordion head) 44 px tall on a phone", () => {
+    const accordion = read('src/styles/components/accordion.css');
+    expect(accordion).toMatch(
+      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.acc-head\.compact \{\s*min-height: 2\.75rem;/,
+    );
   });
 
   it('makes a whole modifier line the target of its note, 32 px tall so the lines never cover each other', () => {
