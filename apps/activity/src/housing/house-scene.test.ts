@@ -19,6 +19,7 @@ import {
   sceneMinWidth,
   solidCacheSize,
   WIDTH_STEP,
+  groundRoom,
   overviewScale,
   overviewScroll,
   partPreview,
@@ -291,6 +292,12 @@ describe('where the overview starts', () => {
     const grass = model.groundY * scale - at.top;
     expect(grass).toBeLessThanOrEqual(400);
     expect(grass).toBeGreaterThan(400 - 40);
+    // The earth under the grass is never less than the workbench's plate needs, at scale 2 or 4.
+    expect(groundRoom(2)).toBe(36);
+    expect(groundRoom(4)).toBe(48);
+    expect(overviewScroll(model, 4, 390, 400).top).toBe(
+      Math.min(Math.max(0, model.groundY * 4 + 48 - 400), model.height * 4 - 400),
+    );
     // A box taller than the picture does not scroll.
     expect(overviewScroll(model, scale, 390, model.height * scale + 50).top).toBe(0);
   });

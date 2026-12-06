@@ -1832,6 +1832,14 @@ export function sceneMinWidth(boxWidth: number, scale: number): number {
 /** How much of the earth shows under the grass line when the overview is placed on the ground (scene px). */
 export const GROUND_MARGIN = 12;
 
+/** The least earth (CSS px) that shows under the grass line: the workbench's plate hangs under it, and at scale 2 `GROUND_MARGIN` is less. */
+export const GROUND_ROOM = 36;
+
+/** The earth under the grass line at `scale`, in CSS px. */
+export function groundRoom(scale: number): number {
+  return Math.max(GROUND_MARGIN * scale, GROUND_ROOM);
+}
+
 /**
  * Where the overview's scroll starts for a view `viewWidth` x `viewHeight` CSS px: centred on the Hearth (the core's ground
  * floor, `start`), so a player on a phone always opens at home, and placed down so the grass line sits near the bottom of the
@@ -1848,7 +1856,7 @@ export function overviewScroll(
   return {
     left: clamp(model.start.x * scale - viewWidth / 2, model.width * scale - viewWidth),
     top: clamp(
-      (model.groundY + GROUND_MARGIN) * scale - viewHeight,
+      model.groundY * scale + groundRoom(scale) - viewHeight,
       model.height * scale - viewHeight,
     ),
   };

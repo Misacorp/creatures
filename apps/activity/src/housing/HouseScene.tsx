@@ -24,7 +24,7 @@ import { paintPlacements } from './house-paint';
 import type { Lighting } from './house-light';
 import {
   composeHouse,
-  GROUND_MARGIN,
+  groundRoom,
   PHONE_SCALE,
   overviewScroll,
   sceneMinWidth,
@@ -152,14 +152,13 @@ export function HouseScene({
   // sky above it is not a third of the stage. A building taller than the stage even at 2 (the estate with its tower) pans up and down as
   // well, opening with the ground floor in view. `overview` (dev only, the workbench) is the other pick: scale 1, the whole house.
   const buildingW = natural.box.w + 2 * SIDE;
-  const buildingH = natural.box.h + GROUND_MARGIN;
   const floor = overview ? 1 : CANVAS_MIN_SCALE;
   const phone = boxWidth < 700;
   const cap = overview ? 1 : phone ? PHONE_SCALE : CANVAS_WIDE_SCALE;
   const reach = overview ? 1 : phone ? CANVAS_PHONE_REACH : CANVAS_WIDE_REACH;
   let canvasScale = floor;
   for (let s = reach; s >= floor; s--) {
-    const heightFits = buildingH * s <= boxHeight;
+    const heightFits = natural.box.h * s + groundRoom(s) <= boxHeight;
     if (s <= cap ? heightFits : heightFits && buildingW * s <= boxWidth) {
       canvasScale = s;
       break;
@@ -289,7 +288,7 @@ export function HouseScene({
       data-mode={mode}
       data-scale={scale}
       data-canvas="yes"
-      data-fit={buildingH * scale <= boxHeight ? 'height' : undefined}
+      data-fit={natural.box.h * scale + groundRoom(scale) <= boxHeight ? 'height' : undefined}
       ref={rootRef}
     >
       <div class="house-view" ref={viewRef} role="group" aria-label={label} data-audit-clip>

@@ -5177,6 +5177,14 @@ try {
             from = Math.max(from, d.getBoundingClientRect().right);
           for (const d of document.querySelectorAll('.pc-stage > .pc-right'))
             to = Math.min(to, d.getBoundingClientRect().left);
+          // A pan arrow can stand at either end the scene has more to show towards (`ui/pan-hint-logic`, whether or not it is drawn yet) and
+          // covers 24 px of it: a plate under it is as cut as one at the scene's edge.
+          const scroller = document.querySelector('.house-scene .house-view');
+          if (scroller && scroller.scrollWidth - scroller.clientWidth >= 16) {
+            if (scroller.scrollLeft > 2) from = Math.max(from, view.left + 24);
+            if (scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2)
+              to = Math.min(to, view.right - 24);
+          }
           const top = Math.max(view.top, stage.top);
           const bottom = Math.min(view.bottom, stage.bottom);
           const shown = (el) => {
@@ -5215,6 +5223,7 @@ try {
         const found = await plateProblems();
         if (found.length > 0) throw new Error(`name plates: ${found.join(' | ')}`);
       }
+      await shot('house-rest');
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -5276,6 +5285,29 @@ try {
             return '';
           }, kind);
           if (seen !== '') throw new Error(`with the ${kind}'s drawer open: ${seen}`);
+          // The mailbox and the workbench stand next to each other: when both fit beside the drawer, neither drawer hides the other.
+          const hidden = await page.evaluate(() => {
+            const view = document
+              .querySelector('.house-scene .house-view')
+              ?.getBoundingClientRect();
+            const side = document.querySelector('.pc-stage > .pc-right')?.getBoundingClientRect();
+            const bench = document
+              .querySelector('.house-fixture[data-kind="workbench"]')
+              ?.getBoundingClientRect();
+            const mail = document
+              .querySelector('.house-fixture[data-kind="mailbox"]')
+              ?.getBoundingClientRect();
+            if (!view || !side || !bench || !mail) return '';
+            const left = document.querySelector('.pc-stage > .pc-left')?.getBoundingClientRect();
+            const from = left ? left.right : view.left;
+            if (mail.right - bench.left + 48 > side.left - from) return '';
+            return mail.right > side.left + 1 ||
+              bench.right > side.left + 1 ||
+              bench.left < from - 1
+              ? `the workbench and the mailbox both fit beside the drawer but one is under it (workbench ${String(Math.round(bench.left))}..${String(Math.round(bench.right))}, mailbox ${String(Math.round(mail.left))}..${String(Math.round(mail.right))}, drawer from ${String(Math.round(side.left))})`
+              : '';
+          });
+          if (hidden !== '') throw new Error(`with the ${kind}'s drawer open: ${hidden}`);
           await shot(`house-${kind}-drawer`);
           await drawer
             .locator('button.side-panel-close:visible, button.drill-back:visible')
@@ -5522,6 +5554,9 @@ try {
           const el = document.querySelector('.house-view');
           // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
           if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          // A short window (a pop-out) is lower than the house even at the least scale, 2: it pans up and down by design.
+          const scene = el.closest('.house-scene');
+          if (scene?.getAttribute('data-scale') === '2' && el.clientHeight < 500) return 0;
           return el.scrollHeight - el.clientHeight;
         });
         if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);

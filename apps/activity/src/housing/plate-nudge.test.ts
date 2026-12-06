@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { liftFor, plateShift, scrollToClear, visibleSpan } from './plate-nudge';
+import {
+  ARROW_COVER,
+  keepWith,
+  liftFor,
+  plateShift,
+  riseFor,
+  scrollToClear,
+  visibleSpan,
+} from './plate-nudge';
 
 describe('what of the scene is in sight', () => {
   it('is the scene inside the stage and clear of the drawers', () => {
@@ -10,6 +18,23 @@ describe('what of the scene is in sight', () => {
       to: 928,
     });
     expect(visibleSpan({ from: 0, to: 300 }, null, null, null)).toEqual({ from: 0, to: 300 });
+  });
+
+  it('leaves out the width a pan arrow covers at an end that pans on', () => {
+    const box = { from: 0, to: 480 };
+    expect(visibleSpan(box, box, null, null, { left: false, right: true })).toEqual({
+      from: 0,
+      to: 480 - ARROW_COVER,
+    });
+    expect(visibleSpan(box, box, null, null, { left: true, right: true })).toEqual({
+      from: ARROW_COVER,
+      to: 480 - ARROW_COVER,
+    });
+    // The arrow stands on the scene's edge, not on a drawer's: the drawer's edge still wins when it is further in.
+    expect(visibleSpan(box, box, null, 300, { left: false, right: true })).toEqual({
+      from: 0,
+      to: 300,
+    });
   });
 
   it('is never negative when a drawer covers all of it', () => {
@@ -87,5 +112,40 @@ describe('the scroll that brings what a drawer belongs to into sight', () => {
     expect(scrollToClear({ from: 1242, to: 1274 }, span, 2990, 3000)).toBe(3000);
     expect(scrollToClear({ from: 10, to: 50 }, { from: 352, to: 1280 }, 100, 3000)).toBe(0);
     expect(scrollToClear({ from: 1242, to: 1274 }, span, 0, 0)).toBe(0);
+  });
+});
+
+describe('what a drawer keeps in sight', () => {
+  const span = { from: 0, to: 928 };
+  const workbench = { from: 700, to: 840 };
+  const mailbox = { from: 860, to: 960 };
+
+  it('is the thing and its neighbour when both fit beside the drawer', () => {
+    expect(keepWith(workbench, mailbox, span)).toEqual({ from: 700, to: 960 });
+    expect(keepWith(mailbox, workbench, span)).toEqual({ from: 700, to: 960 });
+  });
+
+  it('is the thing alone when both cannot fit: the one that was opened wins', () => {
+    expect(keepWith(workbench, mailbox, { from: 0, to: 270 })).toEqual(workbench);
+    expect(keepWith(mailbox, workbench, { from: 0, to: 270 })).toEqual(mailbox);
+  });
+
+  it('is the thing alone without a neighbour', () => {
+    expect(keepWith(workbench, null, span)).toEqual(workbench);
+  });
+});
+
+describe('a plate at the scene foot', () => {
+  const sight = { top: 44, bottom: 400 };
+  it('stays when it is whole', () => {
+    expect(riseFor({ top: 300, bottom: 316 }, sight)).toBe(0);
+  });
+  it('goes up by what the bottom of the box cuts, with a little to spare', () => {
+    expect(riseFor({ top: 400, bottom: 416 }, sight)).toBe(18);
+    expect(riseFor({ top: 390, bottom: 406 }, sight)).toBe(8);
+  });
+  it('goes down when the top cuts it, and stays when the box is too low to hold it', () => {
+    expect(riseFor({ top: 40, bottom: 56 }, sight)).toBe(-6);
+    expect(riseFor({ top: 40, bottom: 56 }, { top: 44, bottom: 56 })).toBe(0);
   });
 });
