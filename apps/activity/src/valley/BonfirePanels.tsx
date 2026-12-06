@@ -46,7 +46,8 @@ export function FireCreature({
   onClose: () => void;
 }) {
   const helping = helper?.creatureId === creature.id;
-  // The lounging badge on the creature's head already says it rests here and what it gained: no second line for it.
+  // The lounging badge on the creature's head already says it rests here and what it gained: no second line for it. A creature
+  // standing at the fire needs no "Resting at the fire" either: the scene shows it and the gain line below says "Resting" or its XP.
   const badged = tagState.loungerId === creature.id && resting !== undefined && !helping;
   const doing = badged
     ? ''
@@ -54,7 +55,7 @@ export function FireCreature({
       ? 'Helping build the hearth'
       : resting === undefined
         ? where
-        : 'Resting at the fire';
+        : '';
   return (
     <CreatureDrawer
       creature={creature}
