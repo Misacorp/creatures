@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: Market cart and the Forge being built: A (coordinator's pick, Misa delegated 2026-12-06)
+
+ID: `2026-12-06-market-cart-and-the-forge-being` · Status: current
+
+**Decision.** The Market's handcart is the plain cart (A) and the Forge while it is being built is the hearth rising (A). The other two drawings of each (a fruit barrow and a little second stall; a new wing and a canvas wrap) are removed, with their switch constants (`MARKET_CART`, `FORGE_BUILDING`), their code paths and their concept sprites.
+
+**Reasoning.** A was the art lead's pick in both sets. Misa delegated the open art picks to the coordinator on 2026-12-06, so this is the coordinator's call, not a [Misa] decision. Dead variants and switches are code to keep in step for no one.
+
 ## 2026-12-03: Valley clusters centre on what is drawn; a small tile's select square scales with it
 
 ID: `2026-12-03-valley-clusters-centre-on-what-is` · Status: current

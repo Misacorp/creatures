@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COLOURS } from '../sprites/concepts/valley-market-dressing';
 import { CORNER } from './builders-corner';
 import { BROKER_AT, STALL_BOX, marketFit, marketSceneDraw } from './market-canvas';
-import {
-  DRESSING,
-  MARKET_CART,
-  VARIANT_DAY,
-  dressingSprite,
-  marketDressing,
-  type MarketCart,
-} from './market-dressing';
+import { DRESSING, dressingSprite, marketDressing } from './market-dressing';
 import { placeLayout, placeScale } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
 import { sceneGeometry } from './SceneFrame';
@@ -38,34 +30,10 @@ const sizeOf = (sprite: { rows: readonly string[] }) => ({
 });
 
 describe('the Market dressing', () => {
-  it('draws the art session’s pick, the plain handcart, unless the switch says otherwise', () => {
-    expect(MARKET_CART).toBe('A');
-  });
-
-  it('has all three handcarts, in the day palette, and no variant is bigger than the cart’s slot', () => {
-    const a = sizeOf(dressingSprite('handcart', 'A'));
-    for (const cart of ['A', 'B', 'C'] as MarketCart[]) {
-      const sprite = dressingSprite('handcart', cart);
-      expect(sprite.rows.length).toBeGreaterThan(0);
-      expect(sizeOf(sprite).w).toBeLessThanOrEqual(a.w);
-      expect(sizeOf(sprite).h).toBeLessThanOrEqual(a.h);
-    }
+  it('draws the plain handcart, in the day palette', () => {
+    expect(sizeOf(dressingSprite('handcart')).h).toBeGreaterThan(0);
     // by day: the drawn palette is the set's day recolour, not the night one
     expect(dressingSprite('crate-stack').palette['v']).toBe('#9c6a3c');
-  });
-
-  it('keeps the barrow’s and the little stall’s pink and rope in step with the set’s day colours', () => {
-    for (const key of ['p', 'R']) {
-      expect(VARIANT_DAY[key], key).toBe(COLOURS[key]?.[1]);
-    }
-    // and the variants draw them in exactly that colour by day
-    for (const cart of ['B', 'C'] as MarketCart[]) {
-      const palette = dressingSprite('handcart', cart).palette;
-      for (const key of ['p', 'R']) {
-        if (palette[key] !== undefined)
-          expect(palette[key], `${cart} ${key}`).toBe(VARIANT_DAY[key]);
-      }
-    }
   });
 
   it('stands every piece clear of the broker, its plate, the stall’s target and the builders’ corner, at every size', () => {
