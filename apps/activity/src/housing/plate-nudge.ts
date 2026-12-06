@@ -366,10 +366,14 @@ export function bringIntoSight(view: HTMLElement, opener: HTMLElement | null): v
   }
   if (opener === null || !opener.isConnected || !view.contains(opener)) return;
   const reach = Math.max(0, box.right - right.getBoundingClientRect().left);
-  const span = {
-    from: left === null ? box.left + ARROW_COVER : left.getBoundingClientRect().right,
-    to: right.getBoundingClientRect().left,
-  };
+  const vr = view.getBoundingClientRect();
+  const span = visibleSpan(
+    { from: vr.left, to: vr.right },
+    { from: box.left, to: box.right },
+    left === null ? null : left.getBoundingClientRect().right,
+    right.getBoundingClientRect().left,
+    arrowsOf(view),
+  );
   const sibling = siblingOf(view, opener);
   const target = keepWith(targetOf(opener), sibling === null ? null : targetOf(sibling), span);
   // Already clear: the scene stays where it is.

@@ -15,7 +15,7 @@
  * It prints one line per checklist item and exits 1 on the first failure (with a screenshot of it in `--out`).
  * With `--out` it also writes a shot of the map at the end (not with `--only`: that run may end inside a place). A passing run exits 0. About 30 s; not part of `check:changed`.
  */
-/* global console, document, getComputedStyle, requestAnimationFrame, setTimeout, URL, window */
+/* global console, document, getComputedStyle, performance, requestAnimationFrame, setTimeout, URL, window */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -5122,7 +5122,34 @@ try {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
       await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
-      await page.waitForTimeout(400);
+      // The scene slides (smooth scroll) and its plates settle a frame later (the nudge and the lift of a plate cut by the box): wait until
+      // the scroll position and the first plate hold still for several frames, not a fixed time. Returns the scrollLeft it settled at.
+      const scrollSettled = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) => {
+              const view = document.querySelector('.house-scene .house-view');
+              const started = performance.now();
+              let last = '';
+              let still = 0;
+              const tick = () => {
+                if (!view) {
+                  still += 1;
+                } else {
+                  const plate = view.querySelector('.house-fixture .cv-plate');
+                  const r = plate ? plate.getBoundingClientRect() : null;
+                  const now = `${view.scrollLeft}|${view.scrollTop}|${r ? `${r.left}|${r.top}|${r.width}` : 'none'}`;
+                  still = now === last && (r || performance.now() - started > 3000) ? still + 1 : 0;
+                  last = now;
+                }
+                if (still >= 8) done(view ? view.scrollLeft : 0);
+                else requestAnimationFrame(tick);
+              };
+              tick();
+            }),
+        );
+      await waitFor(page.locator('.house-scene .house-fixture .cv-plate'), 'attached');
+      await scrollSettled();
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
       if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
@@ -5131,6 +5158,8 @@ try {
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // The keyboard focus above scrolls the scene to the room it reached: the plates are placed again a frame after it stops.
+      await scrollSettled();
       // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
       {
         const overlaps = await page.evaluate(() => {
@@ -5241,23 +5270,6 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A right drawer (the mailbox's, the workbench's) covers the scene's right: no plate is cut by it or by the pan's edge.
       if (width >= 960) {
-        // The scene slides (smooth scroll) when a drawer needs the room: wait until it stops, not a fixed time.
-        const scrollSettled = () =>
-          page.evaluate(
-            () =>
-              new Promise((done) => {
-                const view = document.querySelector('.house-scene .house-view');
-                let last = -1;
-                let still = 0;
-                const tick = () => {
-                  still = view.scrollLeft === last ? still + 1 : 0;
-                  last = view.scrollLeft;
-                  if (still >= 8) done(last);
-                  else requestAnimationFrame(tick);
-                };
-                tick();
-              }),
-          );
         for (const kind of ['mailbox', 'workbench']) {
           const startedAt = await scrollSettled();
           await page
@@ -5455,7 +5467,7 @@ try {
         if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
         await page.locator('.house-focus button.house-spot').nth(index).click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         if (width >= 960) {
           // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
           const pan = await page.evaluate(
@@ -5490,7 +5502,7 @@ try {
         await waitFor(leftPanel);
         await leftPanel.locator('.vy-rows button').first().click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         const l = await leftPanel.first().boundingBox();
         const r = await rightPanel.first().boundingBox();
         const room = await page.locator('.house-focus .house-stage').first().boundingBox();
