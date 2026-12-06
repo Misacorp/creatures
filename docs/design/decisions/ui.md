@@ -136,6 +136,14 @@ ID: `2026-12-02-fight-side-elements-centred-order-bar` · Status: current
 
 **Reasoning.** The bar read the poll's round (`snapshot.round`, as old as the last answer) while the line read the clock, so the two disagreed in the middle of a round; one clock fixes it, and a test fails on the old code. Pips keep the track small and centred without losing the words. Effects over a face and a name hid what a player needs to read; the strip above the head is free. The Knack check by arithmetic alone missed a two-line Knack on a 3x seat and the HP line of a stage seat; measuring the seat is the rule that cannot be wrong for new content, and hiding all Knacks together keeps the board even. The pips are small unframed marks (the tap box is `tap-44`'s invisible one) and one tab stop (roving tabindex, arrow keys) and use `TurnStrip`'s own line under them for the tapped label; no `ux-patterns.md` row covers tap-to-show labels, so this is the one place that does it. Late fonts re-run the seat fit once `document.fonts.ready` resolves.
 
+## 2026-12-01: The UX walker photographs every state and checks Misa's layout rules
+
+ID: `2026-12-01-the-ux-walker-photographs-every-state` · Status: current
+
+**Decision.** `pnpm ux:walk` (`apps/activity/scripts/ux-walk.mjs`, `docs/design/dev-tools.md`) drives the real game and photographs every screen in every state at five window sizes into a gitignored gallery with an `index.json`, and measures each picture against thirteen named rules: twelve taken from Misa's complaints of November 2026 and one that every state was reached (no page scroll on a place, nothing clipped, plates apart, tap size, one cue per clickable, no focus ring, the scene holds still, the scene fills the window, centred, drawer size, no sheet over a drawer, readable text). The states are a catalogue of data (`scripts/ux-walk/catalogue/`); a PR that adds a screen or a state adds its row. The walker borrows the valley e2e's game (one hook in `e2e-valley.mjs`) instead of a second harness. It is not part of `check:changed`: it takes minutes and its rules report findings to look at, they are not a gate.
+
+**Reasoning.** The same layout faults reached Misa's phone several times because each change was looked at in one state at one size. Asked for by Misa on 2026-11-30 ("build eyes first, then audit"). Reusing the e2e's fixture server keeps one set of scenario state to maintain; a failing rule is a prompt to open the picture, so a wrong rule is fixed or told about the screen in the state's `check`, never silenced by dropping the state.
+
 ## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
 ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
