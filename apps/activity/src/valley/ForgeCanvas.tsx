@@ -158,6 +158,8 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   // The pieces home since the last look (VW07): decided once, when the bag is first known, then the number just follows the bag.
   const [home, setHome] = useState<CrateOpened | null>(null);
   const looked = useRef(false);
+  // Pieces the crate's reveal showed before that first look: they are seen, so the look leaves them out.
+  const crateSeen = useRef(new Set<string>());
   const openedAt = useRef(Date.now());
   const storage = useRef(browserHomeStorage());
   const alive = useRef(true);
@@ -178,12 +180,16 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
     if (items === null || items === undefined || props.viewerId === undefined) return;
     // A bag asked for before the Forge opened may be stale: wait for the one the reload brings (no `homeLoadedAt`: take it as it is).
     if (props.homeLoadedAt !== undefined && props.homeLoadedAt < openedAt.current) return;
-    const found = lookAtForge(items, storage.current, props.viewerId);
+    // While the crate is being opened its pieces may already be in the bag: the first look waits for the crate's answer.
+    if (!looked.current && run !== null && run.answer === null) return;
+    const found = lookAtForge(items, storage.current, props.viewerId).filter(
+      (item) => !crateSeen.current.has(item.id),
+    );
     if (!looked.current) {
       looked.current = true;
       if (found.length > 0) setHome(homeAnswer(found));
     }
-  }, [props.homeItems, props.homeLoadedAt, props.viewerId]);
+  }, [props.homeItems, props.homeLoadedAt, props.viewerId, run]);
 
   // A result waiting in the bag (a dismantle's pieces, a notice of changed gear): the bag opens on it.
   useEffect(() => {
@@ -252,8 +258,10 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       new Promise<void>((done) => setTimeout(done, rattle)),
     ]).then(([answer]) => {
       // What the player sees in the crate's reveal is seen, wherever the Forge is later opened.
+      // Before the first look the mark must not move (it would skip pieces home that are older than the crate's): the look leaves these out.
       if (answer !== null && props.viewerId !== undefined) {
-        seenInCrate(answer.pieces, storage.current, props.viewerId);
+        if (looked.current) seenInCrate(answer.pieces, storage.current, props.viewerId);
+        else for (const piece of answer.pieces) crateSeen.current.add(piece.item.id);
       }
       if (!alive.current) return;
       if (answer === null) setCrateFailed('The crate would not open. Try again.');

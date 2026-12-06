@@ -650,6 +650,50 @@ describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
     expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 200 });
   });
 
+  it('a crate opened before the first look: its pieces are not "home" again, and older pieces home still show after its reveal', async () => {
+    store[homeKey('u1')] = JSON.stringify({ mark: 100 });
+    const opened = Date.now();
+    const base = withAnvils(plain, [sampleAnvil('a1', a.id, [])]);
+    const visit = {
+      ...base,
+      forge: { ...base.forge, crate: { count: 1, cap: 30, best: 'rare' as const } },
+    };
+    const fromCrate = made('k', 300);
+    const calls: Calls = {
+      actions: [],
+      orders: [],
+      market: [],
+      posts: [],
+      crate: {
+        pieces: [{ item: fromCrate, wornBy: null, madeBy: a.id }],
+        sealed: 0,
+        bagFull: false,
+      },
+      home: { items: [made('a', 90)], viewerId: 'u1', loadedAt: opened - 60_000 },
+    };
+    const p = draw(visit, 500, calls);
+    p.click(target(p, /^The sealed crate/));
+    // The fresh bag lands while the crate is still being opened: it already holds the crate's piece. Nothing is decided yet.
+    calls.home = {
+      items: [made('a', 90), made('b', 150), fromCrate],
+      viewerId: 'u1',
+      loadedAt: opened + 5,
+    };
+    draw(visit, 500, calls, p);
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 100 });
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 10));
+    });
+    // The crate's reveal plays first; after it, the one piece that came home on its own.
+    p.click(byName(p.root, 'button', 'Skip')[0] as FakeElement);
+    p.click(byName(p.root, 'button', 'Done')[0] as FakeElement);
+    const reveal = byClass(p.root, 'cr-reveal');
+    expect(reveal).toHaveLength(1);
+    expect(reveal[0]?.getAttribute('aria-label')).toBe('The smiths’ pieces are home');
+    expect(byClass(p.root, 'cr-count')[0]?.textContent.trim()).toBe('1 / 1');
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 300 });
+  });
+
   it('shows nothing on the first look, with no storage, or while the bag has not loaded', () => {
     expect(byClass(open([made('a', 150)]).root, 'cr-reveal')).toHaveLength(0);
     expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 150 });
