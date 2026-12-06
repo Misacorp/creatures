@@ -321,16 +321,6 @@ button.cc-slot:disabled {
   opacity: 0.8;
 }
 
-/* The Knack's tile in the page's loadout strip (layout B): its icon in a gold-edged 48 px square, or the same dashed plus. */
-.cc-knack-icon {
-  display: grid;
-  place-items: center;
-  min-width: 3rem;
-  min-height: 3rem;
-  margin: -1px;
-  box-shadow: inset 0 0 0 2px var(--gold);
-}
-
 /*
   The talents: one tap area that opens the page on them. Each talent, each empty slot and the closed slots'
   levels ("20 · 25") is on a row of its own, at the right edge (Misa: always new rows, even for short ones).

@@ -5,7 +5,6 @@ import { CreatureHead } from '../CreatureHead';
 import { experienceLabel } from '../CreatureProgress';
 import { XpTrack } from '../ui/XpTrack';
 import { TrialPips } from '../valley/TrialPips';
-import { CreatureHero } from './CreatureHero';
 import { skillRows } from './skill-rows';
 
 /** The head's bars, each on or off: the level and experience, the explorer rank, the Crafting level. */
@@ -46,7 +45,6 @@ export function PageHeader({
   nameId,
   skills,
   parts,
-  hero = false,
 }: {
   creature: Creature;
   state: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
@@ -54,17 +52,11 @@ export function PageHeader({
   skills?: GearState['skills'] | undefined;
   /** Which bars to draw (the configurator asks for the ones its task needs); absent: all of them, as the page does. */
   parts?: HeaderParts | undefined;
-  /** Layout B: the creature's big picture and its name once, instead of the card's small head. */
-  hero?: boolean;
 }) {
   const shows = (part: keyof HeaderParts): boolean => parts === undefined || parts[part] === true;
   return (
     <div class="cp-head">
-      {hero ? (
-        <CreatureHero creature={creature} state={state} nameId={nameId} />
-      ) : (
-        <CreatureHead creature={creature} state={state} nameId={nameId} />
-      )}
+      <CreatureHead creature={creature} state={state} nameId={nameId} />
       {shows('experience') && <ExperienceRow creature={creature} />}
       {shows('experience') && <TrialPips creature={creature} />}
       {skillRows(creature, skills)
