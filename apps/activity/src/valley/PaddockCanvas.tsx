@@ -248,6 +248,7 @@ export function PaddockCanvas({
   } else if (right?.kind === 'gate') {
     rightPanel = {
       title: 'The gate',
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: words.back,
       onClose: drawers.closeRight,
