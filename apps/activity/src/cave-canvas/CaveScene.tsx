@@ -279,7 +279,7 @@ function Mouth({
             ) : (
               <button
                 type="button"
-                class="cave-creature vy-stand-btn"
+                class="cave-creature vy-stand-btn tap-44"
                 data-creature={c.id}
                 aria-label={figureLabel(c, partner)}
                 {...partnerTouchProps(partner?.touch, c.id)}
