@@ -5858,7 +5858,13 @@ try {
       });
       if (box.height < 300)
         throw new Error(`the House's box is only ${String(box.height)} px high`);
-      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+      // The box has a floor of 24 rem (`canvas.css`, so the House's tools fit): in a window with less room than that left above the dock
+      // (a short pop-out) the page flows and scrolls, and the box rightly runs under the dock. Only that case is excused: the box is at its
+      // floor and the room really is less than the floor.
+      const floor = 24 * 16;
+      const excused =
+        Math.abs(box.height - floor) < 1 && Math.min(box.dockTop, box.inner) - box.top < floor;
+      if (!excused && (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1))
         throw new Error(
           `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
         );
