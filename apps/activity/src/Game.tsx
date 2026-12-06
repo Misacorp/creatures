@@ -1112,6 +1112,7 @@ export function Game({
                   acorns: game.balances.bait,
                   actions: forgeActions,
                   commons: commonsActions,
+                  viewerId: user.id,
                   onOpenPaddock: () => {
                     openPlace('paddock');
                   },

@@ -43,6 +43,9 @@ import { ForgeInside, type CrateRun, type InsideOpen } from './ForgeScenes';
 import { RATTLE, RATTLE_LOOPS, RATTLE_STEP_MS } from './crate-view';
 import { usePrefersReducedMotion } from '../hooks';
 import { anvilName, floorLine } from './forge-view';
+import { browserHomeStorage, homeAnswer, lookAtForge } from './forge-home';
+import type { CrateOpened } from './crate-view';
+import type { GearItem } from '../gear-types';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
@@ -88,6 +91,12 @@ export interface ForgeCanvasProps {
   bagFull: boolean;
   /** Something in the bag needs a look (a dismantle result, a gear notice): the bag opens, and its chest says so. */
   bagAttention: boolean;
+  /**
+   * The bag's items and the viewer (VW07): on opening the Forge, the pieces the smiths sent home since the last look get a reveal.
+   * Absent or null: no reveal.
+   */
+  homeItems?: readonly GearItem[] | null | undefined;
+  viewerId?: string | undefined;
   /** The door: back to the valley. */
   onLeave: () => void;
 }
@@ -140,6 +149,9 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   // The sealed crate being opened (V-FORGE-5): it rattles while the server is asked, then the reveal plays from the answer.
   const [run, setRun] = useState<CrateRun | null>(null);
   const [crateFailed, setCrateFailed] = useState<string | null>(null);
+  // The pieces home since the last look (VW07): decided once, when the bag is first known, then the number just follows the bag.
+  const [home, setHome] = useState<CrateOpened | null>(null);
+  const looked = useRef(false);
   const alive = useRef(true);
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
@@ -148,6 +160,16 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    const items = props.homeItems;
+    if (items === null || items === undefined || props.viewerId === undefined) return;
+    const found = lookAtForge(items, browserHomeStorage(), props.viewerId);
+    if (!looked.current) {
+      looked.current = true;
+      if (found.length > 0) setHome(homeAnswer(found));
+    }
+  }, [props.homeItems, props.viewerId]);
 
   // A result waiting in the bag (a dismantle's pieces, a notice of changed gear): the bag opens on it.
   useEffect(() => {
@@ -477,6 +499,10 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
           onCrate={openCrate}
           onCrateDone={() => {
             setRun(null);
+          }}
+          home={home}
+          onHomeDone={() => {
+            setHome(null);
           }}
           onAnvil={(anvilId, hasSmith, opener) => {
             openRight({

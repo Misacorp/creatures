@@ -4,6 +4,14 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: The Forge's collect moment: pieces home since the last look, client only (coordinator's pick, Misa delegated 2026-12-06)
+
+ID: `2026-12-06-the-forge-s-collect-moment-pieces` · Status: current
+
+**Decision.** VW07 option A, built with no worker or API change. The bag's items already carry `source` (`craft`), `madeBy` (null for a floor's piece, a Workshop craft names its creature) and `createdAt` (the settle time), so the client keeps one number per viewer in `localStorage` (`lc.forge-home.v1:<viewerId>`): the newest `createdAt` of those pieces it has seen. When the Forge opens with the bag loaded, floor pieces newer than that number get the sealed crate's reveal (`CrateReveal`, `mode="home"`, the dialog "The smiths' pieces are home", the summary "The smiths sent N pieces home"); the number moves up at once, so it shows once, and follows the bag while the Forge is open. The first look only sets the number. Storage missing, blocked or full means no reveal and the Forge opens as before. Limits: per browser and viewer (a second device has its own number); the first look is silent; a piece dismantled before the look is not shown; at most 16 pieces show; the pieces are already in the bag (as with the crate), and the smith is not named (the bag does not carry the creature id).
+
+**Reasoning.** Option A needed the server to return the pieces, but everything the reveal shows is already in the gear view the Workshop loads, so a client-only rule gives the same moment without a migration, an endpoint or database reads. A watermark on `createdAt` needs one small value, not a list of ids that grows. The cost is that the moment is per device; the pieces themselves are never lost.
+
 ## 2026-12-06: Market cart and the Forge being built: A (coordinator's pick, Misa delegated 2026-12-06)
 
 ID: `2026-12-06-market-cart-and-the-forge-being` · Status: current

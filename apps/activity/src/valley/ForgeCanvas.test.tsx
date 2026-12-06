@@ -21,7 +21,9 @@ import {
 } from '../test-dom';
 import { homeInput } from '../workbench/home-sample';
 import type { CratePiece } from '../api';
+import type { GearItem } from '../gear-types';
 import type { CrateOpened } from './crate-view';
+import { homeKey } from './forge-home';
 import type { ForgeActions } from './ForgeAnvils';
 import { ForgeCanvas } from './ForgeCanvas';
 import { fullFloor, sampleAnvil, sampleOrder, shardWait, withAnvils } from './forge-sample';
@@ -64,6 +66,8 @@ interface Calls {
   posts: { seatId: string; creatureId: string | null }[];
   /** What opening the sealed crate answers (null: the server did not open it). */
   crate?: CrateOpened | null;
+  /** The bag's items and the viewer, for the pieces home since the last look (VW07). */
+  home?: { items: readonly GearItem[] | null; viewerId: string };
 }
 
 function draw(
@@ -120,6 +124,8 @@ function draw(
         )}
         bagFull={false}
         bagAttention={false}
+        homeItems={calls.home?.items}
+        viewerId={calls.home?.viewerId}
         onLeave={() => {
           calls.actions.push('leave');
         }}
@@ -548,5 +554,74 @@ describe('the Forge canvas: the sealed crate', () => {
     expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
     expect(visibleText(p.root)).toMatch(/The crate would not open/);
     expect(target(p, /^The sealed crate/).hasAttribute('disabled')).toBe(false);
+  });
+});
+
+describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
+  const BASE = SAMPLE_GEAR.items[0];
+  if (BASE === undefined) throw new Error('fixture');
+  const made = (id: string, createdAt: number): GearItem => ({
+    ...BASE,
+    id,
+    createdAt,
+    source: 'craft',
+    madeBy: null,
+    equippedOn: null,
+  });
+  const store: Record<string, string> = {};
+  beforeEach(() => {
+    for (const k of Object.keys(store)) delete store[k];
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+    });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  });
+  const open = (items: GearItem[] | null): Page => {
+    page?.unmount();
+    page = null;
+    const calls: Calls = {
+      actions: [],
+      orders: [],
+      market: [],
+      posts: [],
+      home: { items, viewerId: 'u1' },
+    };
+    return draw(plain, 500, calls);
+  };
+
+  it('shows the reveal once for pieces that came home since the last look, and one gold button ends it', () => {
+    store[homeKey('u1')] = JSON.stringify({ mark: 100 });
+    const items = [made('a', 90), made('b', 150), made('c', 160)];
+    const p = open(items);
+    const reveal = byClass(p.root, 'cr-reveal');
+    expect(reveal).toHaveLength(1);
+    expect(reveal[0]?.getAttribute('aria-label')).toBe('The smiths’ pieces are home');
+    expect(byClass(p.root, 'cr-count')[0]?.textContent.trim()).toBe('1 / 2');
+    p.click(byName(p.root, 'button', 'Skip')[0] as FakeElement);
+    expect(byClass(p.root, 'cr-title')[0]?.textContent).toBe('The smiths sent 2 pieces home');
+    p.click(byName(p.root, 'button', 'Done')[0] as FakeElement);
+    expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
+    // Opening the Forge again with the same bag: nothing new, no reveal.
+    expect(byClass(open(items).root, 'cr-reveal')).toHaveLength(0);
+  });
+
+  it('shows nothing on the first look, with no storage, or while the bag has not loaded', () => {
+    expect(byClass(open([made('a', 150)]).root, 'cr-reveal')).toHaveLength(0);
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 150 });
+    store[homeKey('u2')] = JSON.stringify({ mark: 1 });
+    expect(byClass(open(null).root, 'cr-reveal')).toHaveLength(0);
+    vi.stubGlobal('localStorage', undefined);
+    store[homeKey('u1')] = JSON.stringify({ mark: 1 });
+    const p = open([made('a', 150)]);
+    expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
+    // The Forge itself still opens.
+    expect(targets(p).length).toBeGreaterThan(0);
   });
 });

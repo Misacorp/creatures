@@ -1,6 +1,6 @@
 # Proposal: a collect moment for the Forge floor (VW07)
 
-Status: proposal, not built (2026-12-02). For Misa to pick before any worker change.
+Status: chosen: A, built 2026-12-06 (client only). Written 2026-12-02 as a proposal; the build needed no worker change (see the decision "The Forge's collect moment: pieces home since the last look").
 
 ## The problem
 

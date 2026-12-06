@@ -59,6 +59,8 @@ export interface ForgeMode {
   /** What the canvas and the order wizard have open at the start (the workbench shows each). */
   start?: ForgeStart;
   orderStart?: { anvilId: string; baseId?: string; orderId?: string };
+  /** The viewer: the Forge remembers what it showed them in this browser (VW07, `valley/forge-home`). */
+  viewerId?: string;
   /** The door: back to the valley. */
   onLeave: () => void;
 }
@@ -559,6 +561,8 @@ export function Workshop({
         start={forge.start}
         orderStart={forge.orderStart}
         onLeave={forge.onLeave}
+        homeItems={gear.items}
+        viewerId={forge.viewerId}
         blueprints={blueprintViews(gear.blueprints, gear.skills, true)}
         bag={
           <>
