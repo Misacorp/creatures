@@ -470,6 +470,9 @@ ROUTES.set('/api/valley/kit', (request) => {
   return { ...syncValley() };
 });
 
+/** The Forge's finished pieces in the bag, for the pieces-home scenario (VW07). */
+const homeBag = [];
+const homeLater = [];
 /** What the Forge's routes were asked, in order (the route and the body of each). */
 const forgeCalls = [];
 ROUTES.set('/api/valley/anvil/buy', (request) => {
@@ -2920,6 +2923,95 @@ try {
         // Escape closed the reveal, not the Forge.
         await waitFor(sceneTarget('The furnace'));
       }
+    },
+  );
+
+  // The pieces the smiths sent home (VW07, option A, client only): the bag holds the Forge's finished pieces (source `craft`, no maker); the
+  // first look at the Forge only remembers them, and the next look after more came home plays the crate's reveal once.
+  await scenario(
+    'the Forge: pieces home since the last look get a reveal, once',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      forgeState.anvils = [
+        { id: 'anvil-1', creatureId: creatures[0].id, kit: null, orders: [] },
+        { id: 'anvil-2', creatureId: creatures[1].id, kit: null, orders: [] },
+      ];
+      forgeState.crate = [];
+      gazette.paper = null;
+      stateOverride = { creatures, valley: valleyBlock() };
+      const made = (id, baseId, rarity, createdAt) => ({
+        ...fixture('gear-state').items[0],
+        id,
+        baseId,
+        rarity,
+        createdAt,
+        source: 'craft',
+        madeBy: null,
+        equippedOn: null,
+      });
+      homeBag.length = 0;
+      homeBag.push(made('home-0', 'trail-cap', 'common', 1799000000000));
+      homeLater.length = 0;
+      homeLater.push(
+        made('home-1', 'trail-cap', 'common', 1799500000000),
+        made('home-2', 'trail-cap', 'common', 1799500001000),
+        made('home-3', 'trail-cap', 'common', 1799500002000),
+      );
+      answerOverride.set('/api/gear', () => {
+        const gear = fixture('gear-state');
+        return { ...gear, items: [...gear.items, ...homeBag] };
+      });
+    },
+    async () => {
+      const reveal = page.getByRole('dialog', { name: 'The smiths’ pieces are home' });
+      const openForge = async () => {
+        await waitFor(page.locator(VALLEY), 'attached');
+        await place('forge').evaluate((el) => el.click());
+        await waitFor(heading('Forge'));
+        await goInside();
+      };
+      // The first look: nothing is new, only remembered (an earlier scenario may have left a mark: start clean).
+      await page.evaluate(() => {
+        for (const k of Object.keys(window.localStorage))
+          if (k.startsWith('lc.forge-home')) window.localStorage.removeItem(k);
+      });
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await page.waitForTimeout(600);
+      if ((await reveal.count()) > 0) throw new Error('the first look shows a reveal');
+      // Three pieces come home while the player is away; the Forge is opened again.
+      homeBag.push(...homeLater);
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await waitFor(reveal);
+      await waitFor(reveal.locator('button.cr-piece'));
+      await page.waitForTimeout(900);
+      await shot('forge-home-first');
+      if (!/1 \/ 3/.test(await reveal.locator('.cr-count').innerText()))
+        throw new Error('the reveal does not count three pieces');
+      await reveal.getByRole('button', { name: 'Skip' }).click();
+      await waitFor(reveal.locator('.cr-summary'));
+      if (!/3 pieces home/.test(await reveal.locator('.cr-summary').innerText()))
+        throw new Error('the summary does not say three pieces came home');
+      await page.waitForTimeout(500);
+      await shot('forge-home-summary');
+      await reveal.getByRole('button', { name: 'Done' }).click();
+      await reveal.waitFor({ state: 'detached', timeout: 10000 });
+      await waitFor(sceneTarget('The furnace'));
+      await expectNoScroll();
+      // Once: a reload and a new look show nothing.
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await page.waitForTimeout(600);
+      if ((await reveal.count()) > 0) throw new Error('the reveal shows twice');
     },
   );
 

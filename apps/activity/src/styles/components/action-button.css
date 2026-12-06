@@ -30,6 +30,18 @@
   font-size: var(--fs-small);
 }
 
+/*
+  A cost on the button is the normal count badge (dark backing, light number, the badge size): a bare gold coin and a small number on the
+  gold button could not be read (UX audit VL14).
+*/
+.action-btn .cost-line .part-count.inline {
+  gap: 0.25rem;
+  padding: 0.125rem 0.375rem 0.125rem 0.25rem;
+  background: var(--ink);
+  color: var(--bone);
+  font-size: var(--fs-small);
+}
+
 /* The full width of its place; the ink ring is drawn 3 px outside, so it sits in by the ring. */
 .action-btn.wide {
   width: calc(100% - var(--px) * 2);

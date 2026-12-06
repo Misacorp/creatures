@@ -277,8 +277,8 @@ describe('the Fairground canvas, the live standings', () => {
     expect(host).toHaveLength(1);
     expect(byClass(host[0] as FakeElement, 'gs-board').length).toBe(1);
     expect(byClass(byClass(p.root, 'games-show')[0] as FakeElement, 'gs-board')).toHaveLength(0);
-    // Closing the drawer takes the board with it.
-    p.click(byClass(p.root, 'drill-back')[0] as FakeElement);
+    // Closing the drawer takes the board with it (a first step has the X, no Back).
+    p.click(byClass(p.root, 'side-panel-close')[0] as FakeElement);
     await flush();
     expect(byClass(p.root, 'gs-board')).toHaveLength(0);
   });

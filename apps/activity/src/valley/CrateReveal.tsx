@@ -12,6 +12,9 @@
  * It is a modal part of the Forge's art scene (a child of `ForgeInside`, drawn over the scene in its own pixels). The server has
  * already rolled and moved the pieces; this only shows them. The buttons are in an art scene, so they show no focus ring
  * (`art-focus.css`: the gold arrow instead).
+ *
+ * The same reveal shows the pieces the smiths sent home since the player last looked (`mode="home"`, VW07, `forge-home.ts`): only the
+ * words of the dialog and the summary change.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { CratePiece } from '../api';
@@ -42,6 +45,8 @@ export interface CrateRevealProps {
   best: 'rare' | 'epic' | null;
   night: boolean;
   answer: CrateOpened;
+  /** `crate` (the sealed crate was opened, the default) or `home` (the smiths' floors came home while the player was away). */
+  mode?: 'crate' | 'home';
   /** A creature's name from its id. */
   nameOf: (creatureId: string) => string | undefined;
   /** The summary was closed. */
@@ -191,12 +196,14 @@ function Card({
 /** The end: everything the crate held, each piece showing its card on hover or tap. */
 function Summary({
   answer,
+  mode,
   ordered,
   shown,
   onDone,
   doneRef,
 }: {
   answer: CrateOpened;
+  mode: 'crate' | 'home';
   ordered: readonly CratePiece[];
   shown: ShownCard;
   onDone: () => void;
@@ -206,10 +213,23 @@ function Summary({
   return (
     <div class="cr-summary pix-panel" ref={doneRef} tabIndex={-1}>
       <h2 class="cr-title pix">
-        {sum.total === 1 ? 'The crate held 1 piece' : `The crate held ${String(sum.total)} pieces`}
+        {mode === 'home'
+          ? sum.total === 1
+            ? 'The smiths sent 1 piece home'
+            : `The smiths sent ${String(sum.total)} pieces home`
+          : sum.total === 1
+            ? 'The crate held 1 piece'
+            : `The crate held ${String(sum.total)} pieces`}
       </h2>
       {sum.total > 0 && (
-        <ul class="cr-thumbs" aria-label="Everything in the crate, best first">
+        <ul
+          class="cr-thumbs"
+          aria-label={
+            mode === 'home'
+              ? 'Everything the smiths sent home, best first'
+              : 'Everything in the crate, best first'
+          }
+        >
           {[...ordered].reverse().map((p) => (
             <li key={p.item.id}>
               <button
@@ -247,7 +267,15 @@ function Summary({
   );
 }
 
-export function CrateReveal({ g, best, night, answer, nameOf, onDone }: CrateRevealProps) {
+export function CrateReveal({
+  g,
+  best,
+  night,
+  answer,
+  mode = 'crate',
+  nameOf,
+  onDone,
+}: CrateRevealProps) {
   const ordered = revealOrder(answer.pieces);
   const total = ordered.length;
   const [at, setAt] = useState(0);
@@ -357,7 +385,7 @@ export function CrateReveal({ g, best, night, answer, nameOf, onDone }: CrateRev
       class="cr-reveal"
       role="dialog"
       aria-modal="true"
-      aria-label="The sealed crate is open"
+      aria-label={mode === 'home' ? 'The smiths’ pieces are home' : 'The sealed crate is open'}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       ref={(el) => {
@@ -395,6 +423,7 @@ export function CrateReveal({ g, best, night, answer, nameOf, onDone }: CrateRev
         {summary && (
           <Summary
             answer={answer}
+            mode={mode}
             ordered={ordered}
             shown={shown}
             onDone={onDone}

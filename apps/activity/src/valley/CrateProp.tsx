@@ -7,7 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { cssVars } from '../css-vars';
 import { usePrefersReducedMotion } from '../hooks';
 import { crateSprite } from './crate-art';
-import { RATTLE, RATTLE_STEP_MS, crateLabel, type CrateState } from './crate-view';
+import { RATTLE, RATTLE_STEP_MS, crateHitBox, crateLabel, type CrateState } from './crate-view';
 import type { Box } from './forge-interior';
 import { CanvasTarget, type Opener } from './PlaceCanvas';
 import { At, Pic, SpeechBubble } from './parts';
@@ -61,6 +61,8 @@ export function CrateProp({
 }) {
   const frame = useRattle(phase === 'rattle');
   const sprite = crateSprite(frame, { best, night });
+  // The tap is at least a thumb wide on a phone: the box grows round the crate, the plate stays under the crate (UX walker: 42 x 38 px).
+  const hit = crateHitBox(box, g.s);
   return (
     <>
       <At x={g.X(box.x)} y={g.Y(box.y)}>
@@ -77,13 +79,13 @@ export function CrateProp({
           </At>
           <CanvasTarget
             g={g}
-            x={box.x}
-            y={box.y}
-            w={box.w}
-            h={box.h}
+            x={hit.x}
+            y={hit.y}
+            w={hit.w}
+            h={hit.h}
             label={crateLabel(crate)}
             plate="Sealed crate"
-            plateAt={box.h}
+            plateAt={hit.plateAt}
             plateX={plateX}
             disabled={disabled}
             onClick={onOpen}

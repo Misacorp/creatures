@@ -4,6 +4,30 @@ The valley and peaceful systems overhaul planned in docs/design/valley/: job pos
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: Valley UX audit rule findings, re-checked on current code
+
+ID: `2026-12-06-valley-ux-audit-rule-findings-re` · Status: current
+
+**Decision.** The UX walker (main 4bbcd55b audit) was re-run on session code f39dc496 for the 18 valley rule findings; 6 small ones were fixed, the rest are left, with what each would take. Fixed: a phone's first panel step has title and X, no Back (`closeOnly`) for the Fair's Prize Stall, Rules, The show, Last show, Medals and Standings, the Bonfire's creature and resting list, and the Paddock gate (VL12); a cost on any `ActionButton` is the normal dark count badge, not a gold coin on gold (VL14); the Bonfire creature drawer drops the "Resting at the fire" line the scene already shows, and the Commons board's helper list (`CommonsBoard.tsx`) drops the sentence its rows repeat (VL13); the Signpost place drawer no longer repeats its name as a second heading and says "closed" once, not twice (VW10); the sealed crate's tap is at least 44 px (VW03, the one tap-size fail left at 360). Largely or wholly fixed since the audit (by #162 to #164 and the combat pass): VL02, VW01 partly, VW04 mostly, VW06, VW08 on the Forge, VW09's plate words ("Project board" everywhere, the level on every creature plate). Left, each a re-layout or a shared rule: the stage floating in a void on the live show (VL03), the drawer pan of the Bonfire, School, House, Paddock and Market scenes (VL06, VW05), the School's targets packed in one strip (VL08), the Signpost map's crop on a phone and its pin to the left on a wide window (VW01, VW02), the Forge's phone arrangement (VW03), a date on the School's empty plate (VL11, needs the server to say when a teacher comes), the second right drawer for the fire and the buy-a-seat step (VW08), prose-to-badge rewrites of drawers (VL13, VW10 rest) and pictures in place of text rows (VW11).
+
+**Reasoning.** The audit ran before three PRs changed the same screens, so each finding was checked by eye on current code before any change; a fix was taken only where it is a rule or a shared part already (`closeOnly`, the count badge, `DrillHead`'s empty title, `CanvasTarget`'s box) and a guard fits (`panel-heads-guard.test.ts`, `action-button-cost.test.ts`, Signpost and Commons board tests, the Bonfire test). Nothing was redrawn and the drawer-pan rule is untouched. The walker's totals on the six re-walked screens went from 56 failing checks to 54 with none new.
+
+## 2026-12-06: The Forge's collect moment: pieces home since the last look, client only (coordinator's pick, Misa delegated 2026-12-06)
+
+ID: `2026-12-06-the-forge-s-collect-moment-pieces` · Status: current
+
+**Decision.** VW07 option A, built with no worker or API change. The bag's items already carry `source` (`craft`), `madeBy` (null for a floor's piece, a Workshop craft names its creature) and `createdAt` (the settle time), so the client keeps one number per viewer in `localStorage` (`lc.forge-home.v1:<viewerId>`): the newest `createdAt` of those pieces it has seen. When the Forge opens with the bag loaded, floor pieces newer than that number get the sealed crate's reveal (`CrateReveal`, `mode="home"`, the dialog "The smiths' pieces are home", the summary "The smiths sent N pieces home"); the number moves up at once, so it shows once, and follows the bag while the Forge is open. The first look only sets the number. Storage missing, blocked or full means no reveal and the Forge opens as before. Limits: per browser and viewer (a second device has its own number); the first look is silent; a piece dismantled before the look is not shown; at most 16 pieces show; the pieces are already in the bag (as with the crate), and the smith is not named (the bag does not carry the creature id). The Forge decides from a bag asked for after it opened (it asks once more on opening: one gear view per visit, a click and not a timer; the gear view is already read on every tab change), so a bag loaded earlier cannot mark pieces as seen before they arrive; pieces the sealed crate's reveal showed are seen and never come back as "home" (a crate opened before the first look holds that look until its answer, and the look leaves its pieces out).
+
+**Reasoning.** Option A needed the server to return the pieces, but everything the reveal shows is already in the gear view the Workshop loads, so a client-only rule gives the same moment without a migration, an endpoint or database reads. A watermark on `createdAt` needs one small value, not a list of ids that grows. The cost is that the moment is per device; the pieces themselves are never lost.
+
+## 2026-12-06: Market cart and the Forge being built: A (coordinator's pick, Misa delegated 2026-12-06)
+
+ID: `2026-12-06-market-cart-and-the-forge-being` · Status: current
+
+**Decision.** The Market's handcart is the plain cart (A) and the Forge while it is being built is the hearth rising (A). The other two drawings of each (a fruit barrow and a little second stall; a new wing and a canvas wrap) are removed, with their switch constants (`MARKET_CART`, `FORGE_BUILDING`), their code paths and their concept sprites.
+
+**Reasoning.** A was the art lead's pick in both sets. Misa delegated the open art picks to the coordinator on 2026-12-06, so this is the coordinator's call, not a [Misa] decision. Dead variants and switches are code to keep in step for no one.
+
 ## 2026-12-03: Valley clusters centre on what is drawn; a small tile's select square scales with it
 
 ID: `2026-12-03-valley-clusters-centre-on-what-is` · Status: current

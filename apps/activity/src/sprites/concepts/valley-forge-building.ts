@@ -6,7 +6,6 @@
  * boards, a darker brace, rope lashings. The forge is cold: no fire, no ember glow, at most a faint grey ash.
  */
 import type { SpriteDef } from '../sprite-data';
-import { VALLEY_LEVELS_FORGE_CONCEPTS } from './valley-levels-forge';
 import { VALLEY_GLOW_CONCEPTS } from './valley-glow';
 import type { ConceptSet } from './index';
 
@@ -147,9 +146,6 @@ function finish(g: Grid, base?: Built): Built {
   }
   return { sprite: { palette, rows: g.map((r) => r.join('')) }, day };
 }
-/** A whole drawing with its day colours as its own palette (variants take no alts). */
-const dayOf = (b: Built): SpriteDef => ({ palette: b.day, rows: b.sprite.rows });
-
 // ---------------------------------------------------------------- A: the hearth rising
 function hearthRising(): Built {
   const g = blank();
@@ -216,120 +212,7 @@ function hearthRising(): Built {
   return finish(g);
 }
 
-// ---------------------------------------------------------------- B: the level 1 forge, a wing going up
-function newWing(): Built {
-  const forge = VALLEY_LEVELS_FORGE_CONCEPTS.sprites['forge-1'];
-  if (forge === undefined) throw new Error('valley-levels-forge has no forge-1');
-  const g = forge.sprite.rows.map((r) => [...r]);
-  const base: Built = { sprite: forge.sprite, day: forge.alts?.day ?? {} };
-  // the new wing: a stone footing and the start of a wall on the right, a half-built stub
-  const stone = blank();
-  masonry(stone, 46, 41, 9, 11);
-  for (const [x, y] of [
-    [46, 41],
-    [47, 41],
-    [53, 41],
-    [54, 41],
-    [54, 42],
-  ] as const)
-    px(stone, x, y, '.');
-  outline(stone);
-  over(g, stone);
-  // scaffolding on the wing: two poles, a walkway board, a top board joined to the old beam
-  brace(g, 49, 38, 54, 33);
-  pole(g, 45, 24, 51);
-  pole(g, 51, 24, 51);
-  board(g, 44, 55, 33);
-  board(g, 44, 55, 24);
-  for (const y of [33, 24]) {
-    lash(g, 45, y, 0);
-    lash(g, 51, y, 0);
-  }
-  // a few cut stones waiting by the wing
-  block(g, 39, 48);
-  // the keys the wing adds must not clash with the forge's own: scaffold timber uses w, p, q, and R is the forge's rope
-  const palette: Record<string, string> = { ...forge.sprite.palette };
-  const day: Record<string, string> = { ...base.day };
-  for (const key of ['w', 'p', 'q']) {
-    const own = COLOURS[key];
-    if (own === undefined) continue;
-    palette[key] = own[0];
-    day[key] = own[1];
-  }
-  const merged: Built = { sprite: { rows: [], palette }, day };
-  return finish(g, merged);
-}
-
-// ---------------------------------------------------------------- C: wrapped in canvas
-function wrapped(): Built {
-  const g = blank();
-  // the chimney top peeking out behind the sheets
-  const stone = blank();
-  masonry(stone, 30, 10, 10, 18);
-  for (const [x, y] of [
-    [30, 10],
-    [31, 10],
-    [38, 10],
-    [39, 10],
-    [39, 11],
-  ] as const)
-    px(stone, x, y, '.');
-  outline(stone);
-  over(g, stone);
-  // two timber tips poking above the canvas
-  for (const x of [10, 40]) {
-    rect(g, x, 25, 4, 8, 'k');
-    rect(g, x + 1, 25, 2, 7, 'w');
-  }
-  // the sheet-draped roof and walls as one shape, then folds
-  const sheet = blank();
-  for (let y = 24; y <= 51; y++) {
-    const t = Math.min(1, (y - 24) / 12);
-    const half = Math.round(8 + t * 12);
-    for (let x = 26 - half; x <= 26 + half; x++) px(sheet, x, y, 'c');
-  }
-  // vertical folds, a little wavy
-  for (let x = 8; x <= 44; x += 6)
-    for (let y = 26; y <= 50; y++) {
-      const fx = x + Math.round(Math.sin(y / 3 + x) * 1);
-      if (at(sheet, fx, y) === 'c') px(sheet, fx, y, 'C');
-    }
-  // the right side in shade
-  for (let y = 24; y <= 51; y++) {
-    let xr = 0;
-    for (let x = 0; x < W; x++) if (at(sheet, x, y) !== '.') xr = x;
-    if (y > 25) px(sheet, xr, y, 'C');
-    if (y > 28) px(sheet, xr - 1, y, 'C');
-  }
-  // a scalloped hem
-  for (let x = 6; x <= 46; x++) if ((x >> 1) % 2 === 0) px(sheet, x, 51, '.');
-  outline(sheet);
-  over(g, sheet);
-  // the ropes tying the sheets, each with a knot and a tail
-  for (const [y, x0, x1] of [
-    [30, 10, 42],
-    [38, 8, 44],
-    [46, 7, 45],
-  ] as const) {
-    for (let x = x0; x <= x1; x++) {
-      px(g, x, y, 'r');
-      if (x % 2 === 0) px(g, x, y + 1, 'q');
-    }
-    px(g, 26, y - 1, 'r');
-    px(g, 26, y + 2, 'r');
-    px(g, 27, y + 2, 'r');
-    px(g, 27, y + 3, 'q');
-  }
-  // loose planks and a coil of rope at the foot
-  plank(g, 2, 14);
-  plank(g, 41, 53);
-  rect(g, 17, 51, 1, 1, 'k');
-  return finish(g);
-}
-
 const A = hearthRising();
-const B = newWing();
-const C = wrapped();
 
 export const VALLEY_FORGE_BUILDING_CONCEPTS: ConceptSet = {
   id: 'valley-forge-building',
@@ -339,10 +222,10 @@ export const VALLEY_FORGE_BUILDING_CONCEPTS: ConceptSet = {
   status: 'draft',
   notes: [
     'Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.',
-    'Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.',
+    'Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. At most 16 colours each.',
     'The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.',
-    "Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).",
-    'Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.',
+    "Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). Settled 2026-12-06: this drawing is the only one (the two other looks were removed).",
+    'Pick (settled 2026-12-06): the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case.',
   ],
   ...(VALLEY_GLOW_CONCEPTS.backdrop === undefined
     ? {}
@@ -354,12 +237,6 @@ export const VALLEY_FORGE_BUILDING_CONCEPTS: ConceptSet = {
       note: 'The forge half built, 56x60, base row 51: a cold stone hearth with its mouth open and a little ash, a chimney stump rising ragged, a partial wall stepped up on the right, timber scaffolding with rope lashings round it, a stack of cut stones and a plank at its foot. Variations: B-new-wing is the finished level 1 forge with a scaffolded new wing on the right (an upgrade); C-wrapped is the frame wrapped in canvas sheets tied with rope, the chimney top peeking out. Each variant has a `-day` version. Pick: A, because it reads as a forge in the making at 1x without needing the old look to compare with; B suits an upgrade but is busier and its wing is only 10 px wide; C reads as a tent.',
       sprite: A.sprite,
       alts: { day: A.day },
-      variants: {
-        'B-new-wing': B.sprite,
-        'B-new-wing-day': dayOf(B),
-        'C-wrapped': C.sprite,
-        'C-wrapped-day': dayOf(C),
-      },
     },
   },
 };

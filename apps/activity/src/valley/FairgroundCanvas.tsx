@@ -338,6 +338,7 @@ function Fair({
   } else if (right?.kind === 'prize') {
     rightPanel = {
       title: 'Prize Stall',
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the fair',
       onClose: closeRight,
@@ -370,6 +371,7 @@ function Fair({
   } else if (right?.kind === 'rules') {
     rightPanel = {
       title: 'Rules',
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the fair',
       onClose: closeRight,
@@ -378,6 +380,7 @@ function Fair({
   } else if (right?.kind === 'tent') {
     rightPanel = {
       title: 'The show',
+      closeOnly: true,
       returnFocusTo: right.from,
       backLabel: 'to the fair',
       onClose: closeRight,
@@ -404,6 +407,7 @@ function Fair({
   if (left?.kind === 'last') {
     leftPanel = {
       title: 'Last show',
+      closeOnly: true,
       returnFocusTo: left.from,
       backLabel: 'to the fair',
       onClose: closeLeft,
@@ -419,6 +423,7 @@ function Fair({
   } else if (left?.kind === 'medals') {
     leftPanel = {
       title: 'Medals',
+      closeOnly: true,
       returnFocusTo: left.from,
       backLabel: 'to the fair',
       onClose: closeLeft,
@@ -427,6 +432,7 @@ function Fair({
   } else if (left?.kind === 'standings') {
     leftPanel = {
       title: 'Standings',
+      closeOnly: true,
       returnFocusTo: left.from,
       backLabel: 'to the show',
       onClose: closeLeft,

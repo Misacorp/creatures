@@ -257,7 +257,8 @@ describe('the Bonfire canvas: what a click opens', () => {
     expect(byClass(p.root, 'cc-tags')).toHaveLength(1);
     expect(byClass(p.root, 'xp-static')).toHaveLength(1);
     expect(byClass(p.root, 'cc-name')).toHaveLength(0);
-    expect(visibleText(p.root)).toMatch(/Resting at the fire/);
+    // The scene shows it at the fire: no "Resting at the fire" line over the gain (UX audit VL13).
+    expect(visibleText(p.root)).not.toMatch(/Resting at the fire/);
     p.click(byName(p.root, 'button', /^Help build the hearth/)[0] as FakeElement);
     const [[place, who] = []] = calls.posts;
     expect(place).toBe('bonfire');

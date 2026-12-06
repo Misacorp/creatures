@@ -189,6 +189,7 @@ export function BonfireCanvas({
     if (whole !== undefined) {
       rightPanel = {
         title: creatureName(whole),
+        closeOnly: true,
         returnFocusTo: right.from,
         backLabel: words.back,
         onClose: drawers.closeRight,
@@ -255,6 +256,7 @@ export function BonfireCanvas({
   } else if (left?.kind === 'resting') {
     leftPanel = {
       title: 'Resting by the fire',
+      closeOnly: true,
       returnFocusTo: left.from,
       onClose: drawers.closeLeft,
       children: (

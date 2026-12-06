@@ -143,6 +143,8 @@ export function ForgeInside({
   onCrate,
   onCrateDone,
   crateFailed,
+  home,
+  onHomeDone,
   onAnvil,
   onBuy,
   onLeft,
@@ -167,6 +169,9 @@ export function ForgeInside({
   onCrateDone: () => void;
   /** The crate would not open (the server said no, or nothing came back): a line over it. */
   crateFailed: string | null;
+  /** The pieces the smiths sent home since the player last looked (VW07, `forge-home.ts`): the reveal over the scene; null: none. */
+  home: CrateOpened | null;
+  onHomeDone: () => void;
   onAnvil: (anvilId: string, hasSmith: boolean, opener: Opener) => void;
   onBuy: (opener: Opener) => void;
   onLeft: (kind: 'bag' | 'floor' | 'plans' | 'board', opener: Opener) => void;
@@ -430,6 +435,20 @@ export function ForgeInside({
           onLeft('floor', opener);
         }}
       />
+      {home !== null && crateRun === null && (
+        <CrateReveal
+          g={g}
+          best={null}
+          night={night}
+          answer={home}
+          mode="home"
+          nameOf={(id) => {
+            const c = creatureOf(id);
+            return c === undefined ? undefined : creatureName(c);
+          }}
+          onDone={onHomeDone}
+        />
+      )}
       {crateRun !== null && crateRun.answer !== null && (
         <CrateReveal
           g={g}

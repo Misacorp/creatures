@@ -859,12 +859,12 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - **Status:** draft
 - **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Forge shows nothing while being built; draw it under construction.
 - **Source:** `apps/activity/src/sprites/concepts/valley-forge-building.ts` (draw it with `pnpm art valley-forge-building`)
-- **Sheet of:** `9453e830cdff`
+- **Sheet of:** `ed2cf3ebae58`
 - Shown on the valley map in place of the Forge sprite while a build or upgrade is under way: 56x60, the same canvas as valley-levels-forge, art standing on base row 51. The game replaces the Forge sprite with this one for the duration of the build.
-- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. Variants are whole drawings, each with its own `-day` version. At most 16 colours each.
+- Timber and rope are the shipped scaffolding colours (valley/scaffold.ts): pale poles with an ink edge, boards with a darker lower edge, rope lashings. Stone is the level 1 fieldstone. Night is the main palette, alts.day recolours the same pixels. At most 16 colours each.
 - The forge is cold while it is built: no fire and no ember glow, only a little grey ash in the hearth.
-- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). The look is the one constant `FORGE_BUILDING` (A, B or C; Misa picks from pictures).
-- Pick: A, forge-building, the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case. B shows a finished level 1 forge, which reads as an upgrade only to someone who knows the old look, and C hides the forge shape under cloth so it looks like a tent.
+- Used in the game (2026-12-02): the valley map draws it in the Forge's place while the Forge's project is building (`valley/forge-building-art.ts`, feet level with the Forge's sprite). Settled 2026-12-06: this drawing is the only one (the two other looks were removed).
+- Pick (settled 2026-12-06): the hearth rising: it says "a forge is being built here" at a glance (stone, chimney stump, scaffold, stones at the foot) and fits a first build, which is the common case.
 
 | Code | Kind | Role | Status | Idea |
 | --- | --- | --- | --- | --- |
@@ -1185,12 +1185,12 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 - **Status:** draft
 - **Requested:** 2026-12-01 (overnight audit, via the release coordinator): the Market is one stall in an empty field; dress the scene.
 - **Source:** `apps/activity/src/sprites/concepts/valley-market-dressing.ts` (draw it with `pnpm art valley-market-dressing`)
-- **Sheet of:** `22aa52304c45`
+- **Sheet of:** `a8e9c760c9ee`
 - Quiet, non-clickable decoration to fill the field round the Market stall (valley-glow/market, 60x48, its counter standing on row 41). Same glow look as the stall: ink outline, the stall's wood and teal, night is the main palette and alts.day recolours the same pixels. Drawn quieter than a clickable prop: duller fills, no glints, no bright edge on the lids. At most 16 colours each.
 - Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.
 - Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.
 - Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).
-- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.
+- Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart is the plain cart (settled 2026-12-06; the fruit barrow and the little stall were removed). The bunting hangs beyond the broker instead of in front of it.
 - By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.
 
 | Code | Kind | Role | Status | Idea |
@@ -1198,7 +1198,7 @@ Status: **liked** means Misa approved the look; **draft** means he has not said 
 | `crate-stack` | free |  | draft | Crate stack, 24x20, base row 18: two crates side by side, one on top, a loose plank leaning on the front. |
 | `barrel-pair` | free |  | draft | Barrel pair, 20x18, base row 16: a tall barrel and a shorter one with a rope coil on its lid. |
 | `sack-pile` | free |  | draft | Sack pile, 20x12, base row 10: three tied sacks, two below and one on top. |
-| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable. |
+| `handcart` | free |  | draft | Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. |
 | `bunting-posts` | free |  | draft | Bunting posts, 64x24, base row 22: two thin posts (x 0 and x 32, gold-capped) with a rope string sagging between them and pennants in the valley's teal, cream, pink and gold. Tiles sideways: the string leaves the right edge at the post height and joins the next strip's post. The `seam` row shows the join (halves swapped). |
 | `lamp-post` | free |  | draft | Lamp post, 24x32, base row 27: an iron post and a lantern with a warm stepped pool of light on the grass round its foot (rows 26 to 31). By day the lantern is unlit and the pool is slightly lighter grass. |
 | `flower-tub` | free |  | draft | Flower tub, 12x12, base row 10: a half barrel of pink, gold and cream flowers. |

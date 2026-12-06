@@ -648,6 +648,9 @@ Superseded: 5 entries (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-06 Valley UX audit rule findings, re-checked on current code
+- 2026-12-06 The Forge's collect moment: pieces home since the last look, client only (coordinator's pick, Misa delegated 2026-12-06)
+- 2026-12-06 Market cart and the Forge being built: A (coordinator's pick, Misa delegated 2026-12-06)
 - 2026-12-03 Valley clusters centre on what is drawn; a small tile's select square scales with it
 - 2026-12-02 A place's drop rule is one pure table, and the project board has one host
 - 2026-12-02 Market dressing and the Forge under construction are drawn, each variant behind one constant
