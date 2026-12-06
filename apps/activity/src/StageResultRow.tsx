@@ -72,7 +72,12 @@ export function StageResultRow({
           />
         )}
       </Accordion>
-      <button type="button" class="stage-watch" aria-label={`Watch ${name}`} onClick={onReplay}>
+      <button
+        type="button"
+        class="stage-watch tap-44"
+        aria-label={`Watch ${name}`}
+        onClick={onReplay}
+      >
         Watch
       </button>
     </li>

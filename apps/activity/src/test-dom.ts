@@ -478,12 +478,13 @@ export interface Page {
 
 /** Opens the first fold (`Accordion`) whose title starts with `title`: its header is a button, and its body is not drawn until it is open. */
 export function openFold(page: Page | null, title: string): void {
-  if (page === null) return;
+  if (page === null) throw new Error('no page to open a fold in');
   const head = find(
     page.root,
     (el) => el.localName === 'button' && (el.getAttribute('class') ?? '').includes('acc-head'),
   ).find((el) => visibleText(el).startsWith(title));
-  if (head !== undefined) page.click(head);
+  if (head === undefined) throw new Error(`no fold titled ${title}`);
+  page.click(head);
 }
 
 /** A fresh page; call `unmount` (or `usePage`) when done. It installs the fake `document` globally. */

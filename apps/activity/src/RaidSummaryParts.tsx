@@ -448,7 +448,7 @@ export function SummaryActions({
     <div class="rs-actions">
       {onReplay !== undefined && <ActionButton label={watchLabel} large onClick={onReplay} />}
       {onDismiss !== undefined && (
-        <button type="button" disabled={busy} onClick={onDismiss}>
+        <button type="button" class="tap-44" disabled={busy} onClick={onDismiss}>
           Got it
         </button>
       )}

@@ -161,4 +161,9 @@ describe('the raid scene', () => {
     const scene = drawScene({});
     expect(scene.getAttribute('class')).toContain('raid-scene');
   });
+
+  it('is not the Cave scene: the Cave keeps its own seats', () => {
+    expect(readFileSync('src/cave-canvas/CaveScene.tsx', 'utf8')).not.toContain('raid-scene');
+    expect(readFileSync('src/raid-canvas/RaidScene.tsx', 'utf8')).toContain('raid-scene');
+  });
 });
