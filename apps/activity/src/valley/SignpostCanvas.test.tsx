@@ -194,6 +194,8 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     expect(byClass(p.root, 'pc-page')).toHaveLength(1);
     const text = visibleText(p.root);
     expect(text).toMatch(/Tidepools/);
+    // The drawer's title is the place's name once: no second heading repeats it (UX audit VW10).
+    expect(text.match(/Tidepools/g)?.length).toBe(1);
     expect(text).toMatch(/Tide, rich in scrap/);
     expect(byName(p.root, 'button', /Seat 1: .*Pack full/).length).toBe(1);
     expect(byName(p.root, 'button', /^Send a scout here/).length).toBe(1);
@@ -203,6 +205,8 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     const p = draw(two, {});
     p.click(marker(p, 'festival-grounds'));
     expect(visibleText(p.root)).toMatch(/Closed until a Festival week/);
+    // Said once in the drawer, by the line over the dead button (UX audit VW10): not again as a note above.
+    expect(visibleText(byClass(p.root, 'pc-page')[0] as FakeElement)).not.toMatch(/Opens in Festival weeks/);
     expect(
       byName(p.root, 'button', /^Send a scout here/)[0]?.getAttribute('disabled'),
     ).not.toBeNull();
