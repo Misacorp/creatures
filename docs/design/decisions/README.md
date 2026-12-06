@@ -349,6 +349,7 @@ Superseded: 1 entry (see the topic file).
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
+- 2026-12-03 The cave mouth stands above the map box so Enter keeps its 44 px tap
 - 2026-12-02 The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
 - 2026-12-01 The Cave holds still under a drawer; its walls stand at the map; no second camp fire
 - 2026-12-01 The Cave's camp, pack and depth open as drawer steps
@@ -520,6 +521,8 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-03 Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
+- 2026-12-03 Scene plates get a 32 px tap box on any pointer; Close replay is the replay's own X
 - 2026-12-03 A panel's close-only flag, the picked ring on tray creatures and a bounded place root
 - 2026-12-03 CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
 - 2026-12-03 CG03 slot shape is a taste switch: SLOT_SHAPE, default A
@@ -645,6 +648,7 @@ Superseded: 1 entry (see the topic file).
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-03 Valley clusters centre on what is drawn; a small tile's select square scales with it
 - 2026-12-02 A place's drop rule is one pure table, and the project board has one host
 - 2026-12-02 Market dressing and the Forge under construction are drawn, each variant behind one constant
 - 2026-12-02 A creature in the Paddock opens its page directly; the Collection list stays quiet

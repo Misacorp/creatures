@@ -10,6 +10,7 @@ import {
   interiorLayout,
   interiorScale,
   interiorSceneDraw,
+  isShortRoom,
   type Box,
   DRESSING,
 } from './forge-interior';
@@ -276,5 +277,23 @@ describe('the dressing is dimmed by palette, never by opacity', () => {
     expect(DRESSING.has('door')).toBe(false);
     expect(DRESSING.has('plans-board')).toBe(false);
     expect(DRESSING.has('barrel')).toBe(true);
+  });
+});
+
+describe('the short room (a Discord popout: a stage 800 x 300 under the HUD and the tray) is centred on what stands on its floor', () => {
+  const g = sceneGeometry(800, 300, interiorScale(800, 300));
+  const middle = (lay: ReturnType<typeof interiorLayout>, far: Box): number => {
+    const boxes = [lay.chest, lay.plans, lay.furnace, lay.door, far, ...lay.cells];
+    return (Math.min(...boxes.map((b) => b.x)) + Math.max(...boxes.map((b) => b.x + b.w))) / 2;
+  };
+
+  it('has its targets round the scene middle with and without the sealed crate', () => {
+    expect(isShortRoom(g)).toBe(true);
+    for (const slots of [1, 2, 4]) {
+      const bare = interiorLayout(g, slots, false);
+      expect(Math.abs(middle(bare, bare.crate) - g.cx)).toBeLessThanOrEqual(2);
+      const withCrate = interiorLayout(g, slots, true);
+      expect(Math.abs(middle(withCrate, withCrate.sealed) - g.cx)).toBeLessThanOrEqual(2);
+    }
   });
 });

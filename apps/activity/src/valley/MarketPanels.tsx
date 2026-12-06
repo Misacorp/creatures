@@ -87,7 +87,6 @@ export function BrokerPanel({
       <WizardView wizard={wizard}>
         {wizard.step === 'who' && (
           <div class="dr-stack">
-            <p class="sp-note">A creature at another post swaps places with this one.</p>
             <CreatureList
               options={seatOptions(creatures, visit, seat.id, seat.creatureId)}
               selection={{

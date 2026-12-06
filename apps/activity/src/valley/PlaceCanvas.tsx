@@ -263,6 +263,12 @@ export function plateIsCut(
   return span.from + pan < 0 || span.to + pan > width;
 }
 
+/** Every plate the pan had cut is whole again: with no drawer open there is no pan, so no plate is left hidden by one. */
+export function clearCutPlates(root: Pick<ParentNode, 'querySelectorAll'>): void {
+  for (const plate of Array.from(root.querySelectorAll<HTMLElement>('.cv-plate')))
+    plate.removeAttribute('data-cut');
+}
+
 /**
  * The sideways pan of a scene under drawers (`panFor`): the thing that opened the right drawer is kept clear of it first, else the
  * thing that opened the left one. Measured in layout (before the paint, so nothing jumps) and only on a wide window. The wrapper's
@@ -282,6 +288,7 @@ function useScenePan(
     const root = stage.current;
     const wrap = wrapper.current;
     if (!enabled || root === null || wrap === null) {
+      if (root !== null) clearCutPlates(root);
       setPan(0);
       return undefined;
     }
@@ -292,6 +299,8 @@ function useScenePan(
       const lo = leftEl === null ? 0 : leftEl.getBoundingClientRect().right - box.left;
       const hi = rightEl === null ? box.width : rightEl.getBoundingClientRect().left - box.left;
       if (left === null && right === null) {
+        // No drawer, no pan: every plate is whole again (a plate cut while a drawer was open must not stay hidden once it has closed).
+        clearCutPlates(root);
         setPan(0);
         return;
       }

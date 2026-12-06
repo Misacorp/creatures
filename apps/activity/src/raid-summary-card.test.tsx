@@ -313,6 +313,16 @@ describe('the boss and its moves', () => {
     expect(visibleText(dialog).length).toBeGreaterThan(20);
   });
 
+  it('draws each word of a move name in its own box, so a long word ends in an ellipsis and none breaks mid-word', () => {
+    const p = draw(clear11);
+    const captions = byClass(p.root, 'boss-icon-caption');
+    expect(captions.length).toBeGreaterThan(0);
+    for (const caption of captions) {
+      const words = byClass(caption, 'boss-icon-word').map((w) => visibleText(w));
+      expect(words.join(' ')).toBe(visibleText(caption));
+    }
+  });
+
   it('shows no move icons when the boss is not known, and says "The boss"', () => {
     const p = draw({ ...clear11, boss: null });
     expect(byClass(p.root, 'boss-icon')).toHaveLength(0);

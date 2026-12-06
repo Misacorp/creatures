@@ -39,6 +39,8 @@
   flex: 1;
   min-height: 0;
   max-height: none;
+  /* The right drawer's width while it is open (`plate-nudge` `bringIntoSight`): the scene can scroll its end up to the drawer. */
+  padding-right: var(--reach-r, 0px);
 }
 
 /* A room alone fills the stage: the room is centred at the largest whole scale that fits (`RoomFocus`, `canvas`); wider than the stage it pans. */
@@ -118,13 +120,20 @@
   background: var(--dusk);
 }
 
-/* A plate that would run off the scene's visible edge is moved in (`housing/plate-nudge`, `--nudge`). */
+/*
+  A plate that would run off what is in sight (the scene's edge, a drawer's) is moved in (`housing/plate-nudge`, `--nudge`); a room's plate
+  that a fixture's plate lies on goes up clear of it (`--lift`).
+*/
 .house-scene[data-canvas] .cv-plate {
-  translate: var(--nudge, 0px) 0;
+  translate: var(--nudge, 0px) calc(var(--lift, 0px) * -1);
 }
 
-/* A room's plate that does not fit the part of the room in view is left out (the room's name is still its button's). */
-.house-scene[data-canvas] .cv-plate[data-clipped] {
+/*
+  A plate that has no room in sight is left out (the thing's name is still its button's): a room's whose part in view is too narrow or
+  that a fixture's plate lies on, a fixture's of which only a sliver is in view. Hidden, not removed, so it can still be measured
+  (`data-out`; `canvas.css`'s `data-clipped` is `display: none`).
+*/
+.house-scene[data-canvas] .cv-plate[data-out] {
   visibility: hidden;
 }
 

@@ -46,10 +46,14 @@ describe('the 44 px tap target', () => {
     expect(css).toMatch(/\.line > \.gtag \{\s*position: static;/);
   });
 
-  it("gives the bag's select box a 40 px box (never reaching the tile's middle), the tip's X and the flip arrows theirs, on a phone only", () => {
+  it("gives the bag's select box a box up to 40 px (never reaching the tile's middle), the tip's X and the flip arrows theirs, on a phone only", () => {
     const select = read('src/styles/components/select-grid.css');
+    // The button is at most 40% of its tile and its phone box 8 px more, so the box ends before the middle of any tile over 40 px.
     expect(select).toMatch(
-      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: 2\.5rem/s,
+      /\.select-check \{[^}]*width: min\(2rem, 40%\);[^}]*height: min\(2rem, 40%\);/s,
+    );
+    expect(select).toMatch(
+      /@media \(max-width: 45rem\), \(pointer: coarse\) \{\s*\.select-check::before \{[^}]*width: min\(2\.5rem, calc\(100% \+ 0\.5rem\)\);[^}]*height: min\(2\.5rem, calc\(100% \+ 0\.5rem\)\);/s,
     );
     const close = read('src/styles/components/close-button.css');
     expect(close).toMatch(/button\.close-inline::before \{[^}]*width: calc\(2\.75rem \+ 1px\)/s);
@@ -61,7 +65,24 @@ describe('the 44 px tap target', () => {
 
   it('is used by the scene plates', () => {
     const scene = read('src/raid-canvas/RaidScene.tsx');
-    expect(scene).toContain('class="rc-plate tap-44"');
+    expect(scene).toContain('class="rc-plate tap-32 tap-44"');
+  });
+
+  it('has a 32 px box on any pointer for a scene plate, that the phone 44 px comes after and wins', () => {
+    const css = read('src/styles/base/utilities.css');
+    expect(css).toMatch(
+      /\.tap-32::before \{[^}]*width: max\(100%, calc\(2rem \+ 2px\)\);[^}]*height: max\(100%, calc\(2rem \+ 2px\)\);/s,
+    );
+    expect(css.indexOf('.tap-32::before')).toBeLessThan(css.indexOf('@media (max-width: 45rem)'));
+  });
+
+  it("gives the Cave arch's figures a 44 px box no wider than the 36 px they stand apart", () => {
+    expect(read('src/cave-canvas/CaveScene.tsx')).toContain(
+      'class="cave-creature vy-stand-btn tap-44"',
+    );
+    expect(read('src/styles/views/cave-canvas.css')).toMatch(
+      /\.cave-place > \.cave-creature\.tap-44::before \{[^}]*min\(calc\(2\.75rem \+ 1px\), calc\(18px \* var\(--mouth-s\)\)\)/s,
+    );
   });
 
   it('gives the now line and the boss moves their own 44 px boxes, which never overlap the plates', () => {

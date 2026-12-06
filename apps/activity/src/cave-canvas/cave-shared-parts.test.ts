@@ -31,6 +31,12 @@ describe('the Cave uses the shared canvas parts', () => {
     );
   });
 
+  it('keeps the cave mouth above the map box, so the Enter plate answers its whole 44 px tap', () => {
+    const css = read('styles/views/cave-canvas.css').replace(/\/\*[^]*?\*\//g, '');
+    const mouth = /\n\.cave-mouth \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(mouth).toMatch(/z-index:\s*2/);
+  });
+
   it('draws every creature with CreatureFigure, never a hand-built sprite', () => {
     for (const file of ['cave-canvas/CaveScene.tsx', 'stage/StageUnit.tsx']) {
       const src = read(file);

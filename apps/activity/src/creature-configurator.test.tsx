@@ -121,7 +121,7 @@ describe('the creature configurator', () => {
     const p = page as Page;
     p.click(first(find(root, (e) => e.localName === 'button' && /^Hat:/.test(nameOf(e)))));
     // The sheet is beside the card (the frame places it), so look from the page.
-    expect(visibleText(first(byRole(p.root, 'dialog')))).toMatch(/\d+ in the bag/);
+    expect(byClass(first(byRole(p.root, 'dialog')), 'item-tile').length).toBeGreaterThan(0);
   });
 
   it('draws the screen buttons, in order', () => {

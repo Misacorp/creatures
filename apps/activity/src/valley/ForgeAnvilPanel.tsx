@@ -377,7 +377,6 @@ function SmithStep({
   if (anvil === undefined) return null;
   return (
     <div class="dr-stack">
-      <p class="sp-note">A creature at another post swaps places with this one.</p>
       <CreatureList
         options={pickerOptions(visit, creatures, anvil)}
         selection={{ mode: 'pick', onPick, label: `Who smiths at ${title.toLowerCase()}` }}
