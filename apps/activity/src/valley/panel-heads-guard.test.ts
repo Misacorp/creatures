@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -23,7 +22,7 @@ describe('valley panel heads', () => {
   for (const [file, titles] of Object.entries(ONE_STEP)) {
     for (const title of titles) {
       it(`${file}: ${title} is close-only`, () => {
-        const src = readFileSync(join(__dirname, file), 'utf8');
+        const src = readFileSync(`src/valley/${file}`, 'utf8');
         const at = src.indexOf(`title: ${title},`);
         expect(at).toBeGreaterThan(-1);
         expect(src.slice(at, at + 120)).toContain('closeOnly: true');

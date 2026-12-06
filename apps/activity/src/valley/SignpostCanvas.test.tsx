@@ -206,7 +206,9 @@ describe('the Signpost canvas: a destination opens its drawer', () => {
     p.click(marker(p, 'festival-grounds'));
     expect(visibleText(p.root)).toMatch(/Closed until a Festival week/);
     // Said once in the drawer, by the line over the dead button (UX audit VW10): not again as a note above.
-    expect(visibleText(byClass(p.root, 'pc-page')[0] as FakeElement)).not.toMatch(/Opens in Festival weeks/);
+    expect(visibleText(byClass(p.root, 'pc-page')[0] as FakeElement)).not.toMatch(
+      /Opens in Festival weeks/,
+    );
     expect(
       byName(p.root, 'button', /^Send a scout here/)[0]?.getAttribute('disabled'),
     ).not.toBeNull();
