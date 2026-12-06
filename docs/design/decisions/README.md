@@ -521,6 +521,7 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-06 House looks: readable cutaway that pans, rooms zoom, two drawers on a laptop
 - 2026-12-03 Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
 - 2026-12-03 Scene plates get a 32 px tap box on any pointer; Close replay is the replay's own X
 - 2026-12-03 A panel's close-only flag, the picked ring on tray creatures and a bounded place root
@@ -537,7 +538,7 @@ Superseded: 1 entry (see the topic file).
 - 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
 - 2026-12-02 Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
 - 2026-12-02 Fight side elements: centred, pips, overlays above the head
-- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2
+- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2 (amended)
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row
 - 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
