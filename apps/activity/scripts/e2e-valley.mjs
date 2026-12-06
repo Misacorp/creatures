@@ -3945,6 +3945,9 @@ try {
         await waitFor(heading('House'));
         const shelf = page.locator('section[aria-label="Keepsakes"]');
         await waitFor(shelf);
+        // The page scrolls: in a short window (a pop-out) the shelf is under the fold, and a point outside the window hits nothing. Bring it
+        // into view the way a player does, then check that nothing is drawn over it.
+        await shelf.scrollIntoViewIfNeeded();
         await expectTopmost(shelf, 'the keepsake shelf');
         await page.waitForTimeout(300);
         await shot('commons-keepsakes');
