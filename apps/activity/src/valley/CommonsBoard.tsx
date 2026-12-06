@@ -505,7 +505,6 @@ export function CommonsBoard({
       {view === 'seat' && (
         <RosterPicker
           title="Who helps build?"
-          status="A creature at another post swaps places with this one."
           options={seatOptions(creatures, visit, seat?.seatId ?? null, poster)}
           placedNote="Posted · swaps here"
           showEffects={false}

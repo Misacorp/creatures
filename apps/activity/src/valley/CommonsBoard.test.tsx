@@ -258,6 +258,8 @@ describe('CommonsBoard: an open project', () => {
     p.click(button(p, /nobody helps/));
     const options = byRole(p.root, 'option');
     expect(options.length).toBeGreaterThan(1);
+    // The rows say who swaps places ("Posted, swaps here"): no sentence over the list repeats it (UX audit VL13).
+    expect(visibleText(p.root)).not.toMatch(/another post swaps places/);
     // The first row empties the seat and is disabled while nobody stands there.
     const second = options[1];
     if (second === undefined) throw new Error('no creature row');
