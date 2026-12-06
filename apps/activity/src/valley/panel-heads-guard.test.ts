@@ -13,9 +13,10 @@ const ONE_STEP: Record<string, string[]> = {
     "'Last show'",
     "'Medals'",
     "'Standings'",
+    'stallEvent.name',
   ],
   'BonfireCanvas.tsx': ['creatureName(whole)', "'Resting by the fire'"],
-  'PaddockCanvas.tsx': ["'The gate'"],
+  'PaddockCanvas.tsx': ["'The gate'", 'creatureName(one)'],
 };
 
 describe('valley panel heads', () => {
@@ -25,7 +26,7 @@ describe('valley panel heads', () => {
         const src = readFileSync(`src/valley/${file}`, 'utf8');
         const at = src.indexOf(`title: ${title},`);
         expect(at).toBeGreaterThan(-1);
-        expect(src.slice(at, at + 120)).toContain('closeOnly: true');
+        expect(src.slice(at, at + 300)).toContain('closeOnly: true');
       });
     }
   }

@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from '../hooks';
 import { crateSprite } from './crate-art';
 import { RATTLE, RATTLE_STEP_MS, crateLabel, type CrateState } from './crate-view';
 import type { Box } from './forge-interior';
+import { crateHitBox } from './crate-view';
 import { CanvasTarget, type Opener } from './PlaceCanvas';
 import { At, Pic, SpeechBubble } from './parts';
 import { PROP } from './forge-canvas';
@@ -36,9 +37,6 @@ function useRattle(on: boolean): (typeof RATTLE)[number] {
   return RATTLE[step] ?? 'sealed';
 }
 
-/** The least a tap is, in CSS pixels. */
-const TAP_MIN = 44;
-
 export function CrateProp({
   g,
   box,
@@ -65,10 +63,7 @@ export function CrateProp({
   const frame = useRattle(phase === 'rattle');
   const sprite = crateSprite(frame, { best, night });
   // The tap is at least a thumb wide on a phone: the box grows round the crate, the plate stays under the crate (UX walker: 42 x 38 px).
-  const hitW = Math.max(box.w, Math.ceil(TAP_MIN / g.s));
-  const hitH = Math.max(box.h, Math.ceil(TAP_MIN / g.s));
-  const padX = (hitW - box.w) / 2;
-  const padY = (hitH - box.h) / 2;
+  const hit = crateHitBox(box, g.s);
   return (
     <>
       <At x={g.X(box.x)} y={g.Y(box.y)}>
@@ -85,13 +80,13 @@ export function CrateProp({
           </At>
           <CanvasTarget
             g={g}
-            x={box.x - padX}
-            y={box.y - padY}
-            w={hitW}
-            h={hitH}
+            x={hit.x}
+            y={hit.y}
+            w={hit.w}
+            h={hit.h}
             label={crateLabel(crate)}
             plate="Sealed crate"
-            plateAt={box.h + padY}
+            plateAt={hit.plateAt}
             plateX={plateX}
             disabled={disabled}
             onClick={onOpen}

@@ -202,7 +202,7 @@ export function DestinationPanel({
           );
         })}
       </ul>
-      {/* A closed place has said so once (the note above); the empty line is for an open one. */}
+      {/* A closed place says so in the footer's `blocked` text; the empty line is for an open one. */}
       {here.length === 0 && !closed && <p class="sp-line muted">Nobody scouts here.</p>}
     </div>
   );
