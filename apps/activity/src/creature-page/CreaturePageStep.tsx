@@ -10,7 +10,6 @@ import type { FlipProps } from '../ui/flip-logic';
 import { StepBody, StepHold } from '../valley/PanelStep';
 import { stepFrame } from './picker-frame';
 
-
 /**
  * A creature's own page as a step of a canvas drawer (the Paddock's, the raid's, the Cave's): the page with its pickers (gear, Talent
  * Book, Knack) and the evolve screen as further steps of the same drawer, never a sheet over it. Back on the page calls `onBack`

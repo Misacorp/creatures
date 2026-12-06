@@ -10,7 +10,6 @@ import {
   barMax,
   creatureLine,
   headline,
-  hpLeftText,
   knockoutLine,
   outcomeLine,
   percentText,
@@ -64,12 +63,6 @@ describe('headline and outcome', () => {
 });
 
 describe('boss HP text', () => {
-  it('shows the HP left and its share', () => {
-    expect(hpLeftText({ hpEnd: 449, hpMax: 5000, leftBp: 898 })).toBe(
-      'Boss HP left: 449 / 5000 (9%)',
-    );
-  });
-
   it('never rounds a living boss to 0% or 100%', () => {
     expect(percentText(0, 0)).toBe('0%');
     expect(percentText(40, 12)).toBe('less than 1%');
@@ -240,7 +233,6 @@ describe('no advice anywhere', () => {
   const everyText = (stats: typeof finale): string[] => [
     headline(stats),
     outcomeLine(stats),
-    hpLeftText(stats.boss),
     thresholdText(stats) ?? '',
     abilitySummary(stats.abilities),
     ...stats.players.map((p) => playerLine(p, 100)),

@@ -506,9 +506,7 @@ export function CaveCanvas(props: CaveCanvasProps) {
             partner={partner}
             stage={stage}
             hint={hint ?? (right === null ? props.error : null)}
-            trayFold={
-              hasTray ? { give: folded ? TRAY_GIVE : 0, onNeed: setFolded } : undefined
-            }
+            trayFold={hasTray ? { give: folded ? TRAY_GIVE : 0, onNeed: setFolded } : undefined}
           />
         }
         below={below}

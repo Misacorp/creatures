@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { SUMMARY_CASES } from './workbench/raid-summary-data';
 import {
   grouped,
-  heroHeadline,
   heroLine,
   highlights,
   pickHighlights,
@@ -139,30 +138,16 @@ describe('highlights', () => {
   });
 });
 
-describe('the hero lines', () => {
+describe('the result line', () => {
   it('say how each stage ended', () => {
-    expect(heroHeadline(clear11)).toBe('Tidal Colossus falls!');
     expect(heroLine(clear11.stats)).toBe('Down after 9 / 12 rounds.');
-    expect(heroHeadline(fail11)).toBe('Cinder Wyrm enrages.');
     expect(heroLine(fail11.stats)).toBe('Out of time, it enraged. 4,300 HP left.');
-    expect(heroHeadline(wiped3)).toBe('Storm Sovereign holds.');
     expect(heroLine(wiped3.stats)).toBe(
       'Every creature was knocked out by round 7. 5,100 HP left.',
     );
-    expect(heroHeadline(phase2)).toBe('Tidal Colossus retreats!');
     expect(heroLine(phase2.stats)).toBe('It retreated after 8 / 10 rounds.');
   });
 });
-
-describe('the hero line without a known boss', () => {
-  it('says "The boss" instead of a name', () => {
-    expect(heroHeadline({ boss: null, stats: clear11.stats })).toBe('The boss falls!');
-    expect(heroHeadline({ boss: null, stats: fail11.stats })).toBe('The boss enrages.');
-    expect(heroHeadline({ boss: null, stats: phase2.stats })).toBe('The boss retreats!');
-    expect(heroHeadline({ boss: null, stats: wiped3.stats })).toBe('The boss holds.');
-  });
-});
-
 describe('the summary boss', () => {
   const view = {
     weekId: '2026-W43',

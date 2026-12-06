@@ -1,7 +1,7 @@
 import { RaidSummaryCard } from '../../RaidSummaryCard';
 import { CountBadge } from '../../ui/CountBadge';
 import { OutcomeBadge } from '../../ui/RevealShell';
-import { RESULT_LAYOUT, ResultCard } from '../../ui/ResultCard';
+import { ResultCard } from '../../ui/ResultCard';
 import { SUMMARY_CASES, summaryCase } from '../raid-summary-data';
 import { bool, str } from '../props';
 import type { Entry } from '../types';
@@ -18,27 +18,17 @@ const raidSummaryCard: Entry = {
     sample: { kind: 'select', options: CASE_NAMES },
     mode: { kind: 'select', options: ['Finale card', 'In the Results list'] },
     detailsOpen: { kind: 'toggle' },
-    layout: { kind: 'select', options: ['A', 'B'] },
   },
   defaults: {
     sample: CASE_NAMES[0] ?? '',
     mode: 'Finale card',
     detailsOpen: false,
-    layout: RESULT_LAYOUT,
   },
   presets: [
     ...SUMMARY_CASES.map((s) => ({ name: s.label, props: { sample: s.label } })),
     {
       name: 'In the Results list (phase 2, 6 players)',
       props: { sample: 'Phase 2 cleared, 6 players', mode: 'In the Results list' },
-    },
-    {
-      name: 'Taste RC08 B: the shared result layout (cleared)',
-      props: { sample: 'Finale cleared, 11 players', layout: 'B' },
-    },
-    {
-      name: 'Taste RC08 B: the shared result layout (not cleared)',
-      props: { sample: 'Finale not cleared, 11 players', layout: 'B' },
     },
     {
       name: 'Every folded table open',
@@ -53,7 +43,6 @@ const raidSummaryCard: Entry = {
       onReplay={() => undefined}
       onDismiss={str(p, 'mode') === 'In the Results list' ? undefined : () => undefined}
       detailsOpen={bool(p, 'detailsOpen')}
-      layout={str(p, 'layout') === 'B' ? 'B' : 'A'}
     />
   ),
 };
@@ -63,7 +52,7 @@ const resultCard: Entry = {
   file: 'apps/activity/src/ui/ResultCard.tsx',
   group: 'Loot & reveals',
   description:
-    "One result, the same in every place (taste RC08, layout B, Misa's choice; the default A keeps today's three looks): the boss or the room's foe with the outcome said once, one line, the reward tiles (nothing at all when nothing was won) and one fold for the scoreboard or the route. The raid's stage and finale cards and the Cave's result use it.",
+    "One result, the same in every place: the boss or the room's foe with the outcome said once, one line, the reward tiles (nothing at all when nothing was won) and one fold for the scoreboard or the route. The raid's stage and finale cards and the Cave's result use it.",
   covers: [],
   controls: { fell: { kind: 'toggle' }, rewards: { kind: 'toggle' }, fold: { kind: 'toggle' } },
   defaults: { fell: true, rewards: true, fold: true },

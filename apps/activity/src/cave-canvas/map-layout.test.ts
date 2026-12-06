@@ -265,6 +265,6 @@ describe('needsFold also asks the trimmed layout', () => {
     const f = field(360, 640, false);
     expect(caveFits('compact', plan(f))).toBe(false);
     expect(caveFits('trimmed', plan(f))).toBe(true);
-    expect(needsFold('b', plan(f))).toBe(false);
+    expect(needsFold(plan(f))).toBe(false);
   });
 });

@@ -493,15 +493,7 @@ function replaceCreature(current: PageScene, creature: Creature): PageScene {
 }
 
 /** The page with local state: wearing and taking off change the bag, using a book talent fills the slot. */
-function LivePage({
-  def,
-  kind,
-  bait,
-}: {
-  def: SceneDef;
-  kind: SceneKind;
-  bait: number;
-}) {
+function LivePage({ def, kind, bait }: { def: SceneDef; kind: SceneKind; bait: number }) {
   const [scene, setScene] = useState<PageScene>(() => pageScene(kind, { bait }));
   const actions: CardActions = {
     ...NO_ACTIONS,
@@ -1203,9 +1195,7 @@ const creaturePage: Entry = {
     banner: true,
     creature: 'scene',
   },
-  presets: [
-    ...SCENE_LIST.map((s) => ({ name: s.label, props: { scene: s.id } })),
-  ],
+  presets: [...SCENE_LIST.map((s) => ({ name: s.label, props: { scene: s.id } }))],
   render: (p) => <Scene p={p} />,
 };
 

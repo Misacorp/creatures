@@ -25,12 +25,7 @@ import type { CreatureGames } from './games-types';
 import type { GearSlot, GearState } from './gear-types';
 import { RibbonLine } from './CreatureProgress';
 import { scrollAndFocus, scrollToTop } from './scroll-to';
-import {
-  fusionProgressText,
-  fusionStars,
-  personalityLine,
-  speciesAbout,
-} from './game';
+import { fusionProgressText, fusionStars, personalityLine, speciesAbout } from './game';
 import { GlossaryTag } from './Glossary';
 import { Accordion } from './ui/Accordion';
 import { ActionButton } from './ui/ActionButton';
@@ -309,9 +304,7 @@ export function CreaturePage({
   // open picker replaces them with the card.
   const rest = (
     <>
-      {loadGames !== undefined && (
-        <CreatureGamesRow creatureId={creature.id} load={loadGames} />
-      )}
+      {loadGames !== undefined && <CreatureGamesRow creatureId={creature.id} load={loadGames} />}
 
       <Accordion title="About" headingLevel={3} defaultOpen class="cp-block">
         {about !== null && (

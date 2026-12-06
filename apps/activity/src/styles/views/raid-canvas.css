@@ -551,7 +551,7 @@
 }
 
 /*
-  The raid scene's seats wear few cues (RC13). The element is a small icon beside the role icon, not the outline; only
+  The raid scene's seats wear few cues. The element is a small icon beside the role icon, not the outline; only
   your own seats have an outline (the bone one); the owner's initial is a neutral badge; selected, hit and the partner ring (which stays
   as `partner.css` and `slot-cue.css` have it: the ring and the dimmed rest) are one mark each and none adds a fill.
 */
