@@ -149,8 +149,6 @@ export interface HousePlaceProps {
   creatureState?: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'>;
   /** The shelf of the valley's keepsakes (null or absent when the player holds none). */
   keepsakes?: ComponentChildren;
-  /** Dev only (the workbench): the cutaway is drawn at scale 1 whatever the size (the `overview` pick). */
-  overview?: boolean;
 }
 
 const NO_TAGS: Pick<GameState, 'loungerId' | 'loungeXp' | 'serverFirsts'> = {
@@ -198,7 +196,6 @@ export function HousePlace({
   keepsakes,
   trayInput,
   creatureState = NO_TAGS,
-  overview = false,
 }: HousePlaceProps) {
   const house = useHouse(true, onSpent);
   const wide = useWide();
@@ -1023,7 +1020,6 @@ export function HousePlace({
           <HouseScene
             house={view_}
             mode="own"
-            {...(overview ? { overview: true } : {})}
             mailboxLabel={mailLabel}
             mailWaiting={own.mailbox.gifts > 0}
             memory={memory}

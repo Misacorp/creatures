@@ -1797,29 +1797,8 @@ export function partPreview(
   };
 }
 
-/** The scale a phone draws the overview at, and the most a wide window does. */
+/** The scale a phone draws the cutaway at (a wide window goes up to 4, `HouseScene`). */
 export const PHONE_SCALE = 2;
-export const WIDE_SCALE = 3;
-
-/**
- * The scale of the overview for a box `boxWidth` CSS px wide: the largest whole scale of 1 or more, at most 2 on a phone
- * (under 700 px) and 3 on a wide window, at which a house `houseWidth` scene px wide fits. `fits` says the whole house is on
- * show: it fits by width and (when `houseHeight` and `boxHeight` are given) by height. A house that fits at no scale draws at
- * the phone scale with `fits` false: the scene then centres on the building (`overviewScroll`) and the caller shows the
- * postcard so the player still sees the whole of it.
- */
-export function overviewScale(
-  boxWidth: number,
-  houseWidth: number,
-  houseHeight = 0,
-  boxHeight = Number.POSITIVE_INFINITY,
-): { scale: number; fits: boolean } {
-  const cap = boxWidth < 700 ? PHONE_SCALE : WIDE_SCALE;
-  for (let scale = cap; scale >= 1; scale--) {
-    if (houseWidth * scale <= boxWidth) return { scale, fits: houseHeight * scale <= boxHeight };
-  }
-  return { scale: PHONE_SCALE, fits: false };
-}
 
 /** The scene's width is rounded up to a multiple of this (scene px), so a small change of the box's width draws nothing new. */
 export const WIDTH_STEP = 32;
