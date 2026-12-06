@@ -2,6 +2,7 @@
   "audit": "2026-11-30",
   "gallery": "pnpm ux:walk on main b5061ff (label base)",
   "summary": "What a walk through every screen of the game found, before the fixes.",
+  "note": "The record of the audit as it was found. Screen and state names are those of the walker catalogue on 2026-11-30; a few flows changed since (signpost/send-seat and send-kit became one send step), so those states no longer exist. Most findings were fixed in #156 to #165; `status` is set only where a re-run confirmed it.",
   "findings": [
     {
       "id": "VL07",

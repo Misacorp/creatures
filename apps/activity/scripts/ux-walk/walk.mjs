@@ -169,19 +169,22 @@ export async function walk(game) {
         rules: [],
       };
       // The game's answers for this state: every store as the script made it, the shipping switches, then the state's own changes.
-      for (const [name, store] of Object.entries(pristine)) {
-        for (const key of Object.keys(game.stores[name])) delete game.stores[name][key];
-        Object.assign(game.stores[name], structuredClone(store));
-      }
-      game.setState({});
-      game.setAway(true);
-      game.answerOverride.clear();
-      game.delays.clear();
-      pageErrors.length = 0;
       const flags = { ...SHIP_FLAGS, ...(entry.flags ?? {}) };
-      game.answerOverride.set('/api/config', () => ({ ...baseConfig(), ...flags }));
-      // A slow machine can miss a 10 s wait: a state gets a second go before it counts as lost.
+      const reset = () => {
+        for (const [name, store] of Object.entries(pristine)) {
+          for (const key of Object.keys(game.stores[name])) delete game.stores[name][key];
+          Object.assign(game.stores[name], structuredClone(store));
+        }
+        game.setState({});
+        game.setAway(true);
+        game.answerOverride.clear();
+        game.delays.clear();
+        pageErrors.length = 0;
+        game.answerOverride.set('/api/config', () => ({ ...baseConfig(), ...flags }));
+      };
+      // A slow machine can miss a 10 s wait: a state gets a second go, from the same clean answers, before it counts as lost.
       for (let attempt = 0; attempt < 2; attempt += 1) {
+        reset();
         row.reached = true;
         row.error = null;
         try {
@@ -218,7 +221,8 @@ export async function walk(game) {
             return text.replace(/\s+/g, ' ').trim().slice(0, 400);
           })
           .catch(() => null);
-        await openWindow();
+        // A fresh window for the second go; after the last one the page stays, so the picture is of what was reached.
+        if (attempt === 0) await openWindow();
       }
       if (!row.reached) broken += 1;
       try {

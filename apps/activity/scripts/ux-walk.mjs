@@ -61,8 +61,26 @@ const commit = (() => {
 const label = argOf('--label', branch);
 const gallery = resolve(argOf('--gallery', join(here, '../screenshots/ux-walk', label)));
 const sizes = (argOf('--size', null) ?? Object.keys(SIZES).join(',')).split(',');
-const partial = args.includes('--screen') || args.includes('--state') || args.includes('--size');
-if (!partial) rmSync(gallery, { recursive: true, force: true });
+if (!/^[A-Za-z0-9._-]+$/.test(label) || label === '.' || label === '..') {
+  console.log(
+    `ux-walk: "${label}" is not a label (letters, digits, dot, dash and underscore only)`,
+  );
+  process.exit(2);
+}
+/** A run of some screens, states or sizes, or a join, adds to the gallery that is there; only a full run starts it afresh. */
+const partial =
+  args.includes('--screen') ||
+  args.includes('--state') ||
+  args.includes('--size') ||
+  args.includes('--join');
+// A full run empties its gallery first, and only a folder that is a gallery (or is not there yet): never another folder by mistake.
+if (!partial && existsSync(gallery)) {
+  if (!existsSync(join(gallery, 'parts')) && !existsSync(join(gallery, 'index.json'))) {
+    console.log(`ux-walk: ${gallery} is not a gallery of the walker; not emptying it`);
+    process.exit(2);
+  }
+  rmSync(gallery, { recursive: true, force: true });
+}
 mkdirSync(join(gallery, 'parts'), { recursive: true });
 
 const pass = ['--screen', '--state'].flatMap((flag) =>
