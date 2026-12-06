@@ -24,7 +24,7 @@ import { paintPlacements } from './house-paint';
 import type { Lighting } from './house-light';
 import {
   composeHouse,
-  GROUND_MARGIN,
+  groundRoom,
   PHONE_SCALE,
   overviewScroll,
   sceneMinWidth,
@@ -99,8 +99,6 @@ export interface HouseSceneProps {
   focusRoom?: string | null;
   /** Rooms that open with a short stepped reveal (the new part); with reduced motion they simply appear. */
   reveal?: readonly string[];
-  /** Dev only (the workbench): the canvas is drawn at scale 1 whatever the size (the other pick for a phone). */
-  overview?: boolean;
   /** The thing in the scene the open drawer belongs to: the scene scrolls just far enough to show it clear of the drawers. */
   bring?: HTMLElement | null;
   /** The yard's fixture whose drawer is open (it may be opened from a tool button, which is not in the scene): that one is brought. */
@@ -131,7 +129,6 @@ export function HouseScene({
   memory,
   focusRoom = null,
   reveal = [],
-  overview = false,
   bring = null,
   bringFixture = null,
 }: HouseSceneProps) {
@@ -150,22 +147,20 @@ export function HouseScene({
   // building that fits both ways does not pan, the rest pan sideways only, opened on the Hearth (`overviewScroll`). A building that
   // fits BOTH ways may go one step past that cap (phone 3, wide 6: the hut on a phone, a mid-size house on a 1920 px window) so the
   // sky above it is not a third of the stage. A building taller than the stage even at 2 (the estate with its tower) pans up and down as
-  // well, opening with the ground floor in view. `overview` (dev only, the workbench) is the other pick: scale 1, the whole house.
+  // well, opening with the ground floor in view.
   const buildingW = natural.box.w + 2 * SIDE;
-  const buildingH = natural.box.h + GROUND_MARGIN;
-  const floor = overview ? 1 : CANVAS_MIN_SCALE;
   const phone = boxWidth < 700;
-  const cap = overview ? 1 : phone ? PHONE_SCALE : CANVAS_WIDE_SCALE;
-  const reach = overview ? 1 : phone ? CANVAS_PHONE_REACH : CANVAS_WIDE_REACH;
-  let canvasScale = floor;
-  for (let s = reach; s >= floor; s--) {
-    const heightFits = buildingH * s <= boxHeight;
+  const cap = phone ? PHONE_SCALE : CANVAS_WIDE_SCALE;
+  const reach = phone ? CANVAS_PHONE_REACH : CANVAS_WIDE_REACH;
+  let canvasScale = CANVAS_MIN_SCALE;
+  for (let s = reach; s >= CANVAS_MIN_SCALE; s--) {
+    const heightFits = natural.box.h * s + groundRoom(s) <= boxHeight;
     if (s <= cap ? heightFits : heightFits && buildingW * s <= boxWidth) {
       canvasScale = s;
       break;
     }
   }
-  const scale = Math.max(1, Math.floor(canvasScale));
+  const scale = canvasScale;
   // Stepped, so a resize tick of a few pixels (a scrollbar, a phone's toolbar) neither re-composes the house nor resizes the canvas.
   const minWidth = sceneMinWidth(boxWidth, scale);
   // A canvas taller than the house: the sky goes on above it (stepped like the width, so a small resize draws nothing new).
@@ -289,7 +284,7 @@ export function HouseScene({
       data-mode={mode}
       data-scale={scale}
       data-canvas="yes"
-      data-fit={buildingH * scale <= boxHeight ? 'height' : undefined}
+      data-fit={natural.box.h * scale + groundRoom(scale) <= boxHeight ? 'height' : undefined}
       ref={rootRef}
     >
       <div class="house-view" ref={viewRef} role="group" aria-label={label} data-audit-clip>

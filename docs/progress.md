@@ -79,6 +79,7 @@ The lead agent owns art direction (`decisions/direction.md`, 2026-10-31). To pic
 - **Not applied from the retro:** proposals 5 (no commit after a pipe; `git diff --check` before committing a merge) and 6 (publish an artifact only after its review).
 
 - **House name plates (2026-12-03):** a plate is never cut by a drawer or the scene's edge, and a room's plate that the mailbox's or workbench's lies on goes up clear of it (the Kitchen on a phone had none). The cutaway no longer pans under a drawer: it scrolls itself to the mailbox, workbench or spot, so no dark band sits beside the scene. `housing.md` 4.5.
+- **House final round (2026-12-06):** the House's looks are fixed as shipped (release coordinator's pick, delegated by Misa): a readable cutaway that pans on a phone, rooms that zoom, two drawers on a laptop; the dev-only scale-1 `overview` switch is removed; twilight walls keep today's look (A0) and the other three variants and their `twilightLook` switch are removed (the same pick). Plates are never cut by the window, a drawer or a pan arrow, a workbench plate at the scene's foot stays whole, and the mailbox stays beside the workbench drawer when both fit.
 - **House beds (2026-12-03):** the House's beds are seats of the shared creature tray (drop, or pick then tap); the sleeper is a `figureLook` figure with shut eyes; the spot picker has one head per step; the catalogue's popover path is gone.
 
 ## Notes for future agents

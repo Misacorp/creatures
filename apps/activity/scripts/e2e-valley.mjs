@@ -15,7 +15,7 @@
  * It prints one line per checklist item and exits 1 on the first failure (with a screenshot of it in `--out`).
  * With `--out` it also writes a shot of the map at the end (not with `--only`: that run may end inside a place). A passing run exits 0. About 30 s; not part of `check:changed`.
  */
-/* global console, document, getComputedStyle, requestAnimationFrame, setTimeout, URL, window */
+/* global console, document, getComputedStyle, performance, requestAnimationFrame, setTimeout, URL, window */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -3994,6 +3994,9 @@ try {
         await waitFor(heading('House'));
         const shelf = page.locator('section[aria-label="Keepsakes"]');
         await waitFor(shelf);
+        // The page scrolls: in a short window (a pop-out) the shelf is under the fold, and a point outside the window hits nothing. Bring it
+        // into view the way a player does, then check that nothing is drawn over it.
+        await shelf.scrollIntoViewIfNeeded();
         await expectTopmost(shelf, 'the keepsake shelf');
         await page.waitForTimeout(300);
         await shot('commons-keepsakes');
@@ -5171,7 +5174,34 @@ try {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
       await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
-      await page.waitForTimeout(400);
+      // The scene slides (smooth scroll) and its plates settle a frame later (the nudge and the lift of a plate cut by the box): wait until
+      // the scroll position and the first plate hold still for several frames, not a fixed time. Returns the scrollLeft it settled at.
+      const scrollSettled = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) => {
+              const view = document.querySelector('.house-scene .house-view');
+              const started = performance.now();
+              let last = '';
+              let still = 0;
+              const tick = () => {
+                if (!view) {
+                  still += 1;
+                } else {
+                  const plate = view.querySelector('.house-fixture .cv-plate');
+                  const r = plate ? plate.getBoundingClientRect() : null;
+                  const now = `${view.scrollLeft}|${view.scrollTop}|${r ? `${r.left}|${r.top}|${r.width}` : 'none'}`;
+                  still = now === last && (r || performance.now() - started > 3000) ? still + 1 : 0;
+                  last = now;
+                }
+                if (still >= 8) done(view ? view.scrollLeft : 0);
+                else requestAnimationFrame(tick);
+              };
+              tick();
+            }),
+        );
+      await waitFor(page.locator('.house-scene .house-fixture .cv-plate'), 'attached');
+      await scrollSettled();
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
       if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
@@ -5180,6 +5210,8 @@ try {
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // The keyboard focus above scrolls the scene to the room it reached: the plates are placed again a frame after it stops.
+      await scrollSettled();
       // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
       {
         const overlaps = await page.evaluate(() => {
@@ -5226,6 +5258,14 @@ try {
             from = Math.max(from, d.getBoundingClientRect().right);
           for (const d of document.querySelectorAll('.pc-stage > .pc-right'))
             to = Math.min(to, d.getBoundingClientRect().left);
+          // A pan arrow can stand at either end the scene has more to show towards (`ui/pan-hint-logic`, whether or not it is drawn yet) and
+          // covers 24 px of it: a plate under it is as cut as one at the scene's edge.
+          const scroller = document.querySelector('.house-scene .house-view');
+          if (scroller && scroller.scrollWidth - scroller.clientWidth >= 16) {
+            if (scroller.scrollLeft > 2) from = Math.max(from, view.left + 24);
+            if (scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2)
+              to = Math.min(to, view.right - 24);
+          }
           const top = Math.max(view.top, stage.top);
           const bottom = Math.min(view.bottom, stage.bottom);
           const shown = (el) => {
@@ -5264,6 +5304,7 @@ try {
         const found = await plateProblems();
         if (found.length > 0) throw new Error(`name plates: ${found.join(' | ')}`);
       }
+      await shot('house-rest');
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -5281,23 +5322,6 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A right drawer (the mailbox's, the workbench's) covers the scene's right: no plate is cut by it or by the pan's edge.
       if (width >= 960) {
-        // The scene slides (smooth scroll) when a drawer needs the room: wait until it stops, not a fixed time.
-        const scrollSettled = () =>
-          page.evaluate(
-            () =>
-              new Promise((done) => {
-                const view = document.querySelector('.house-scene .house-view');
-                let last = -1;
-                let still = 0;
-                const tick = () => {
-                  still = view.scrollLeft === last ? still + 1 : 0;
-                  last = view.scrollLeft;
-                  if (still >= 8) done(last);
-                  else requestAnimationFrame(tick);
-                };
-                tick();
-              }),
-          );
         for (const kind of ['mailbox', 'workbench']) {
           const startedAt = await scrollSettled();
           await page
@@ -5325,6 +5349,29 @@ try {
             return '';
           }, kind);
           if (seen !== '') throw new Error(`with the ${kind}'s drawer open: ${seen}`);
+          // The mailbox and the workbench stand next to each other: when both fit beside the drawer, neither drawer hides the other.
+          const hidden = await page.evaluate(() => {
+            const view = document
+              .querySelector('.house-scene .house-view')
+              ?.getBoundingClientRect();
+            const side = document.querySelector('.pc-stage > .pc-right')?.getBoundingClientRect();
+            const bench = document
+              .querySelector('.house-fixture[data-kind="workbench"]')
+              ?.getBoundingClientRect();
+            const mail = document
+              .querySelector('.house-fixture[data-kind="mailbox"]')
+              ?.getBoundingClientRect();
+            if (!view || !side || !bench || !mail) return '';
+            const left = document.querySelector('.pc-stage > .pc-left')?.getBoundingClientRect();
+            const from = left ? left.right : view.left;
+            if (mail.right - bench.left + 48 > side.left - from) return '';
+            return mail.right > side.left + 1 ||
+              bench.right > side.left + 1 ||
+              bench.left < from - 1
+              ? `the workbench and the mailbox both fit beside the drawer but one is under it (workbench ${String(Math.round(bench.left))}..${String(Math.round(bench.right))}, mailbox ${String(Math.round(mail.left))}..${String(Math.round(mail.right))}, drawer from ${String(Math.round(side.left))})`
+              : '';
+          });
+          if (hidden !== '') throw new Error(`with the ${kind}'s drawer open: ${hidden}`);
           await shot(`house-${kind}-drawer`);
           await drawer
             .locator('button.side-panel-close:visible, button.drill-back:visible')
@@ -5472,7 +5519,7 @@ try {
         if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
         await page.locator('.house-focus button.house-spot').nth(index).click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         if (width >= 960) {
           // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
           const pan = await page.evaluate(
@@ -5507,7 +5554,7 @@ try {
         await waitFor(leftPanel);
         await leftPanel.locator('.vy-rows button').first().click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         const l = await leftPanel.first().boundingBox();
         const r = await rightPanel.first().boundingBox();
         const room = await page.locator('.house-focus .house-stage').first().boundingBox();
@@ -5571,6 +5618,9 @@ try {
           const el = document.querySelector('.house-view');
           // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
           if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          // A short window (a pop-out) is lower than the house even at the least scale, 2: it pans up and down by design.
+          const scene = el.closest('.house-scene');
+          if (scene?.getAttribute('data-scale') === '2' && el.clientHeight < 500) return 0;
           return el.scrollHeight - el.clientHeight;
         });
         if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);
@@ -5857,7 +5907,13 @@ try {
       });
       if (box.height < 300)
         throw new Error(`the House's box is only ${String(box.height)} px high`);
-      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+      // The box has a floor of 24 rem (`canvas.css`, so the House's tools fit): in a window with less room than that left above the dock
+      // (a short pop-out) the page flows and scrolls, and the box rightly runs under the dock. Only that case is excused: the box is at its
+      // floor and the room really is less than the floor.
+      const floor = 24 * 16;
+      const excused =
+        Math.abs(box.height - floor) < 1 && Math.min(box.dockTop, box.inner) - box.top < floor;
+      if (!excused && (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1))
         throw new Error(
           `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
         );

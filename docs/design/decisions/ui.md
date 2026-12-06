@@ -4,6 +4,14 @@ Navigation and the frame, Home and the notice board, type scale, shared componen
 
 <!-- Maintained with `pnpm decisions`; see README.md. Newest first. -->
 
+## 2026-12-06: House looks: readable cutaway that pans, rooms zoom, two drawers on a laptop
+
+ID: `2026-12-06-house-looks-readable-cutaway-that-pans` · Status: current · Amends: `2026-12-01-the-house-room-is-filled-by`
+
+**Decision.** The release coordinator's pick, delegated by Misa on 2026-12-06 (not a call Misa made himself). Three House looks are fixed as shipped: (1) a big house on a phone is drawn readable (the cutaway at the largest whole scale at which its height fits, never under 2) and the player pans it sideways; there is no whole-house overview at scale 1; (2) opening a room zooms into it (the focused room fills the stage, the house going on dimmed around it); (3) a laptop shows two drawers at once (a left and a right). The dev-only `overview` switch (the scale-1 cutaway, with its workbench picks "a few weeks in, overview" and "estate, overview") and the old page's `overviewScale` are removed; the twilight wall looks (A0 to A3) were settled the same day by the same pick: twilight walls keep today's look (A0, the one that shipped, so no picture changes), and the other three variants and their dev switch (`house-light-looks.ts`, the workbench's `twilightLook` prop) are removed. The Catalogue keeps both its "new" dot and its count, and Books stays one tool.
+
+**Reasoning.** A scale-1 cutaway made a phone house too small to tap and read; panning a readable house is the shipped behaviour and the estate already needs it. Zooming into a room is how the rest of the canvas works (a room is a place of its own). Two drawers on a laptop keep the thing being edited and the collection in view at once. Keeping the unused variant would leave a switch nobody could judge and a test surface for a look the game does not ship.
+
 ## 2026-12-03: Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
 
 ID: `2026-12-03-combat-audit-leftovers-one-anvil-line` · Status: current
@@ -146,7 +154,7 @@ ID: `2026-12-01-the-ux-walker-photographs-every-state` · Status: current
 
 ## 2026-12-01: The House room is filled by the house around it; the cutaway fits by height, never under scale 2
 
-ID: `2026-12-01-the-house-room-is-filled-by` · Status: current
+ID: `2026-12-01-the-house-room-is-filled-by` · Status: current, amended by `2026-12-06-house-looks-readable-cutaway-that-pans`
 
 **Decision.** In the House canvas a focused room is drawn at the largest whole scale that fits the stage beside a drawer (never under 1), centred in what the drawer leaves clear, with the real house drawn dimmed around it (neighbouring rooms, sky above, lawn below) so the stage is always full. The cutaway takes the largest whole scale (phone 2, wide 4 at most) at which the building's height fits the stage, never under 2, and opens centred on the Hearth: a building that fits both ways does not pan, the rest pan sideways, and one taller than the stage even at 2 (the estate) pans up and down as well. Scale 1, the whole house, is the dev-only `overview` alternative. A catalogue tile's card is a step of the drawer, not a popover.
 
