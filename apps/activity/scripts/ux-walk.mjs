@@ -94,7 +94,8 @@ const runSize = (size) =>
   });
 
 const started = Date.now();
-const ran = await Promise.all(sizes.map(runSize));
+// `--join` walks nothing: it builds the index again from the parts already in the gallery (after a run that was cut short).
+const ran = args.includes('--join') ? [] : await Promise.all(sizes.map(runSize));
 for (const r of ran)
   if (r.code !== 0) console.log(`ux-walk: the ${r.size} run stopped with code ${String(r.code)}`);
 
