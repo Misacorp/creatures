@@ -61,6 +61,9 @@ export interface ForgeMode {
   orderStart?: { anvilId: string; baseId?: string; orderId?: string };
   /** The viewer: the Forge remembers what it showed them in this browser (VW07, `valley/forge-home`). */
   viewerId?: string;
+  /** When the bag on screen was asked for, and the way to ask again (the Forge looks at a bag asked for after it opened). */
+  gearLoadedAt?: number;
+  reloadBag?: () => void;
   /** The door: back to the valley. */
   onLeave: () => void;
 }
@@ -563,6 +566,8 @@ export function Workshop({
         onLeave={forge.onLeave}
         homeItems={gear.items}
         viewerId={forge.viewerId}
+        homeLoadedAt={forge.gearLoadedAt}
+        reloadBag={forge.reloadBag}
         blueprints={blueprintViews(gear.blueprints, gear.skills, true)}
         bag={
           <>

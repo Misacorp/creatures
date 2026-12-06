@@ -12,6 +12,7 @@ import {
   homeAnswer,
   homeKey,
   lookAtForge,
+  seenInCrate,
   newestHome,
   type HomeStorage,
 } from './forge-home';
@@ -56,6 +57,15 @@ describe('the pieces that came home', () => {
     expect(cameHome(items, 0).map((i) => i.id)).toEqual(['f']);
     expect(newestHome(items)).toBe(500);
     expect(newestHome([items[0] as GearItem, items[1] as GearItem])).toBe(0);
+  });
+
+  it('keep both pieces that share the newest time, and none of them again after a look', () => {
+    const items = [item('a', 100), item('b', 300), item('c', 300)];
+    expect(cameHome(items, 100).map((i) => i.id)).toEqual(['b', 'c']);
+    const s = fake();
+    lookAtForge([item('z', 100)], s, 'u1');
+    expect(lookAtForge(items, s, 'u1')).toHaveLength(2);
+    expect(lookAtForge(items, s, 'u1')).toHaveLength(0);
   });
 
   it('show at most the newest few', () => {
@@ -122,6 +132,26 @@ describe('looking at the Forge', () => {
       },
     };
     expect(lookAtForge([item('a', 100)], full, 'u1')).toEqual([]);
+  });
+});
+
+describe('pieces seen in the sealed crate', () => {
+  it('move the mark up so they do not come back as home', () => {
+    const s = fake();
+    lookAtForge([item('a', 100)], s, 'u1');
+    seenInCrate([{ item: { createdAt: 400 } }, { item: { createdAt: 350 } }], s, 'u1');
+    expect(lookAtForge([item('a', 100), item('x', 350), item('y', 400)], s, 'u1')).toEqual([]);
+    expect(lookAtForge([item('n', 450)], s, 'u1')).toHaveLength(1);
+  });
+
+  it('do nothing before a first look, without storage, or for an older piece', () => {
+    const s = fake();
+    seenInCrate([{ item: { createdAt: 400 } }], s, 'u1');
+    expect(s.data).toEqual({});
+    seenInCrate([{ item: { createdAt: 400 } }], null, 'u1');
+    lookAtForge([item('a', 500)], s, 'u1');
+    seenInCrate([{ item: { createdAt: 400 } }], s, 'u1');
+    expect(JSON.parse(s.data[homeKey('u1')] ?? '{}')).toEqual({ mark: 500 });
   });
 });
 

@@ -470,10 +470,10 @@ ROUTES.set('/api/valley/kit', (request) => {
   return { ...syncValley() };
 });
 
-/** What the Forge's routes were asked, in order (the route and the body of each). */
 /** The Forge's finished pieces in the bag, for the pieces-home scenario (VW07). */
 const homeBag = [];
 const homeLater = [];
+/** What the Forge's routes were asked, in order (the route and the body of each). */
 const forgeCalls = [];
 ROUTES.set('/api/valley/anvil/buy', (request) => {
   forgeCalls.push(['anvil/buy', bodyOf(request)]);

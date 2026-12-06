@@ -11,17 +11,21 @@ export function useGearState(enabled: boolean) {
   // Gear, parts, blueprints and jobs; null until the first load (or when it failed).
   const [gear, setGear] = useState<GearState | null>(null);
   const [failed, setFailed] = useState(false);
+  // When the view on screen was asked for (client clock, ms): 0 until the first one. A view an action answered counts as asked now.
+  const [loadedAt, setLoadedAt] = useState(0);
   // Counts gear views that came from an action, so a slower load that started before one is dropped.
   const version = useRef(0);
 
   /** Loads the gear view (inventory, parts, jobs). */
   function load(): void {
     const startedAt = version.current;
+    const asked = Date.now();
     fetchGear().then(
       (next) => {
         // An action answered while this was on its way: its view is newer.
         if (version.current !== startedAt) return;
         setGear(next);
+        setLoadedAt(asked);
         setFailed(false);
       },
       () => {
@@ -39,8 +43,9 @@ export function useGearState(enabled: boolean) {
   function replace(next: GearState): void {
     version.current += 1;
     setGear(next);
+    setLoadedAt(Date.now());
     setFailed(false);
   }
 
-  return { gear, failed, load, replace };
+  return { gear, failed, load, replace, loadedAt };
 }

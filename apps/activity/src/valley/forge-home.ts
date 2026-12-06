@@ -98,6 +98,22 @@ export function lookAtForge<T extends Looked>(
   return home;
 }
 
+/**
+ * Pieces the player has just seen in the sealed crate's reveal are seen: the number moves up to the newest of them (when a mark exists;
+ * the first look sets it from the whole bag), so opening the crate never comes back as "the smiths sent pieces home".
+ */
+export function seenInCrate(
+  pieces: readonly { item: Pick<GearItem, 'createdAt'> }[],
+  storage: HomeStorage | null,
+  viewerId: string,
+): void {
+  if (storage === null) return;
+  const mark = readMark(storage, viewerId);
+  if (mark === null) return;
+  const newest = pieces.reduce((n, p) => Math.max(n, p.item.createdAt), 0);
+  if (newest > mark) writeMark(storage, viewerId, newest);
+}
+
 /** The pieces as the crate's reveal takes them: a worn one carries the creature that wears it; the smith is not known here. */
 export function homeAnswer(items: readonly GearItem[]): CrateOpened {
   const pieces: CratePiece[] = items.map((item) => ({

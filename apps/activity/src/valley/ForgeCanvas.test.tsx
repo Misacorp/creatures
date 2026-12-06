@@ -67,13 +67,15 @@ interface Calls {
   /** What opening the sealed crate answers (null: the server did not open it). */
   crate?: CrateOpened | null;
   /** The bag's items and the viewer, for the pieces home since the last look (VW07). */
-  home?: { items: readonly GearItem[] | null; viewerId: string };
+  home?: { items: readonly GearItem[] | null; viewerId: string; loadedAt?: number };
+  reloads?: number;
 }
 
 function draw(
   visit: ReturnType<typeof withAnvils>,
   acorns = 500,
   calls: Calls = { actions: [], orders: [], market: [], posts: [] },
+  into?: Page,
 ): Page {
   const ok = (name: string) => () => {
     calls.actions.push(name);
@@ -96,7 +98,7 @@ function draw(
       return Promise.resolve(true);
     },
   };
-  const p = createPage();
+  const p = into ?? createPage();
   page = p;
   p.draw(
     <PopoverHost onOpenHowTo={() => undefined}>
@@ -126,6 +128,10 @@ function draw(
         bagAttention={false}
         homeItems={calls.home?.items}
         viewerId={calls.home?.viewerId}
+        homeLoadedAt={calls.home?.loadedAt}
+        reloadBag={() => {
+          calls.reloads = (calls.reloads ?? 0) + 1;
+        }}
         onLeave={() => {
           calls.actions.push('leave');
         }}
@@ -610,6 +616,38 @@ describe('the Forge canvas: the pieces home since the last look (VW07)', () => {
     expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
     // Opening the Forge again with the same bag: nothing new, no reveal.
     expect(byClass(open(items).root, 'cr-reveal')).toHaveLength(0);
+  });
+
+  it('waits for a bag asked for after the Forge opened: a stale bag marks nothing, the fresh one reveals once and marks once', () => {
+    store[homeKey('u1')] = JSON.stringify({ mark: 100 });
+    const opened = Date.now();
+    const stale = [made('a', 90)];
+    const fresh = [made('a', 90), made('b', 150)];
+    const calls: Calls = {
+      actions: [],
+      orders: [],
+      market: [],
+      posts: [],
+      home: { items: stale, viewerId: 'u1', loadedAt: opened - 60_000 },
+    };
+    const p = draw(plain, 500, calls);
+    // The Forge asked for the bag again, and drew nothing from the old one.
+    expect(calls.reloads).toBe(1);
+    expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 100 });
+    // The fresh bag arrives with a newer piece: one reveal of one piece.
+    calls.home = { items: fresh, viewerId: 'u1', loadedAt: opened + 5 };
+    draw(plain, 500, calls, p);
+    expect(byClass(p.root, 'cr-reveal')).toHaveLength(1);
+    expect(byClass(p.root, 'cr-count')[0]?.textContent.trim()).toBe('1 / 1');
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 150 });
+    // A later bag with yet another piece does not replay it (the Forge is open: it is looked at).
+    p.click(byName(p.root, 'button', /^(Next|Show everything)$/)[0] as FakeElement);
+    p.click(byName(p.root, 'button', 'Done')[0] as FakeElement);
+    calls.home = { items: [...fresh, made('c', 200)], viewerId: 'u1', loadedAt: opened + 9 };
+    draw(plain, 500, calls, p);
+    expect(byClass(p.root, 'cr-reveal')).toHaveLength(0);
+    expect(JSON.parse(store[homeKey('u1')] ?? '{}')).toEqual({ mark: 200 });
   });
 
   it('shows nothing on the first look, with no storage, or while the bag has not loaded', () => {

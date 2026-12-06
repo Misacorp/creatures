@@ -190,6 +190,7 @@ export function Game({
     failed: gearFailed,
     load: loadGear,
     replace: replaceGear,
+    loadedAt: gearLoadedAt,
   } = useGearState(game.starterChosen);
   // The valley's sky for today and tomorrow (Boons and Omens); null until the first load (or when it failed).
   const { forecast, load: loadForecast } = useForecast(game.starterChosen, offset);
@@ -1113,6 +1114,8 @@ export function Game({
                   actions: forgeActions,
                   commons: commonsActions,
                   viewerId: user.id,
+                  gearLoadedAt,
+                  reloadBag: loadGear,
                   onOpenPaddock: () => {
                     openPlace('paddock');
                   },
