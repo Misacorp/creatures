@@ -6,7 +6,6 @@ import { SlotButton, type SlotModel, type SlotStripProps } from './SlotButton';
 import { CueRail, type CueRailProps } from './CueRail';
 import { useMediaQuery } from '../hooks';
 import { slotState } from './slot-state';
-import { cssVars } from '../css-vars';
 
 /** One row of the board: its zone, its name (for assistive technology), its label and its slots. */
 export interface BoardRowModel {
@@ -47,11 +46,6 @@ interface RaidBoardProps extends SlotStripProps {
    * the dungeon's row of v2 tiles (the stage of a dungeon room).
    */
   v2?: boolean;
-  /**
-   * Whole steps the seats are drawn bigger than their size (`FIGHT_SCALE` B and C, `raid-canvas/fit.ts`): each is one more screen pixel per
-   * sprite pixel, and the seat's box grows by the sprite's 16 px (`--grow`, raid-board.css). 0 or absent: the size it has.
-   */
-  grow?: number;
 }
 
 /** The sprite scale of a tile: small, so about four lanes fit on a 360 px phone. The raid's, and the default. */
@@ -120,8 +114,6 @@ function showLanes(
  */
 export function RaidBoard(props: RaidBoardProps) {
   const { rows, stripRef } = props;
-  const grow = props.grow ?? 0;
-  const growVars = props.grow === undefined ? undefined : cssVars({ '--grow': grow });
   const desktop = useMediaQuery(DESKTOP);
   const occupants = new Map(
     rows.flatMap((r) => r.slots.map((s) => [s.index, s.occupant] as const)),
@@ -169,7 +161,7 @@ export function RaidBoard(props: RaidBoardProps) {
     if (large) classes.push('large');
     if (large && withHp) classes.push('with-hp');
     return (
-      <div class={classes.join(' ')} {...(growVars === undefined ? {} : { ref: growVars })}>
+      <div class={classes.join(' ')}>
         <div
           ref={stripRef}
           class={dragging === null ? 'party-strip' : 'party-strip dragging'}
@@ -181,7 +173,7 @@ export function RaidBoard(props: RaidBoardProps) {
               <SlotButton
                 key={slot.index}
                 slot={slot}
-                scale={(large ? LARGE_TILE_SCALE : TILE_SCALE) + grow}
+                scale={large ? LARGE_TILE_SCALE : TILE_SCALE}
                 {...slotState(props, slot)}
               />
             ))}
@@ -200,7 +192,6 @@ export function RaidBoard(props: RaidBoardProps) {
       class={['raid-board', desktop ? 'large' : '', props.v2 === true ? 'v2' : '']
         .filter(Boolean)
         .join(' ')}
-      {...(growVars === undefined ? {} : { ref: growVars })}
     >
       <div class="board-grid">
         <div class="board-labels">
@@ -242,7 +233,7 @@ export function RaidBoard(props: RaidBoardProps) {
                 <SlotButton
                   key={slot.index}
                   slot={slot}
-                  scale={(desktop ? LARGE_TILE_SCALE : TILE_SCALE) + grow}
+                  scale={desktop ? LARGE_TILE_SCALE : TILE_SCALE}
                   {...slotState(props, slot)}
                 />
               ))}

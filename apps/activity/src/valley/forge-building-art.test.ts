@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FORGE_BUILDING,
-  FORGE_BUILDING_SIZE,
-  forgeBuildingSprite,
-  type ForgeBuildingLook,
-} from './forge-building-art';
+import { FORGE_BUILDING_SIZE, forgeBuildingSprite } from './forge-building-art';
 import { artBox, glowSprite, placePlacements, DEFAULT_LOOK } from './valley-places';
 
 describe('the Forge under construction', () => {
-  it('draws the art session’s pick, the hearth rising, unless the switch says otherwise', () => {
-    expect(FORGE_BUILDING).toBe('A');
-  });
-
-  it('has the three looks at the art’s canvas, each drawn by day', () => {
-    for (const look of ['A', 'B', 'C'] as ForgeBuildingLook[]) {
-      const sprite = forgeBuildingSprite(look);
-      expect(sprite.rows).toHaveLength(FORGE_BUILDING_SIZE.height);
-      expect(sprite.rows[0]).toHaveLength(FORGE_BUILDING_SIZE.width);
-    }
-    expect(forgeBuildingSprite('B')).not.toBe(forgeBuildingSprite('C'));
+  it('has the art’s canvas, drawn by day', () => {
+    const sprite = forgeBuildingSprite();
+    expect(sprite.rows).toHaveLength(FORGE_BUILDING_SIZE.height);
+    expect(sprite.rows[0]).toHaveLength(FORGE_BUILDING_SIZE.width);
   });
 
   it('stands in the Forge’s place on the map only while its project builds, on the same ground row', () => {

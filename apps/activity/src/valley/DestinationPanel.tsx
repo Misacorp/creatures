@@ -26,7 +26,7 @@ import { WizardFooter, WizardView } from '../ui/Wizard';
 import { PanelBody } from './PlaceCanvas';
 import { SlotText, SpendConfirm } from './seat-parts';
 import { SeatNumbers, type SignpostActions } from './SignpostSeats';
-import { CLOSED_RULE, seatsAt } from './signpost-map';
+import { seatsAt } from './signpost-map';
 import {
   KIT_INFO,
   KIT_ORDER,
@@ -112,7 +112,8 @@ export function DestinationPanel({
     id === null ? undefined : creatures.find((c) => c.id === id);
 
   const steps: readonly WizardStep<DestinationStep>[] = [
-    { id: 'hub', title: name, backLabel: 'to the map' },
+    // No title of its own: the drawer's title is the place's name already (UX audit VW10, "Ember Caves / Ember Caves").
+    { id: 'hub', title: '', backLabel: 'to the map' },
     { id: 'seat-view', title: 'A scout here', backLabel: 'to the place', back: 'hub' },
     {
       id: 'who',
@@ -172,7 +173,6 @@ export function DestinationPanel({
   const hub = (
     <div class="dr-stack">
       <p class="sp-note">{destinationLine(place)}</p>
-      {closed && <Alert level="info">{CLOSED_RULE}</Alert>}
       <ul class="sg-scouts" aria-label={`Scouts at ${name}`}>
         {here.map((seat) => {
           const scout = creatureOf(seat.creatureId);
@@ -202,7 +202,7 @@ export function DestinationPanel({
           );
         })}
       </ul>
-      {/* A closed place has said so once (the note above); the empty line is for an open one. */}
+      {/* A closed place says so in the footer's `blocked` text; the empty line is for an open one. */}
       {here.length === 0 && !closed && <p class="sp-line muted">Nobody scouts here.</p>}
     </div>
   );

@@ -90,7 +90,7 @@ export function RaidTimeline({
               {mark !== undefined && (
                 <button
                   type="button"
-                  class={mark.cleared ? 'step-mark cleared' : 'step-mark missed'}
+                  class={mark.cleared ? 'step-mark cleared tap-44' : 'step-mark missed tap-44'}
                   aria-label={mark.label}
                   aria-expanded={open === mark.phase}
                   onClick={() => {

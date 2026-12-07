@@ -1,0 +1,1298 @@
+[
+  {
+    "id": "U01",
+    "title": "A creature's gear, talent and Knack pickers open as bottom sheets over a canvas drawer",
+    "kind": "sheet-in-drawer",
+    "copies": [
+      {
+        "file": "src/CreaturePage.tsx",
+        "lines": "567-625",
+        "what": "ItemPickerDrawer, TalentBookV2Drawer, TalentBookDrawer (all ui/Drawer bottom sheets) opened by the page; the page sits in the Paddock's right drawer (valley/PaddockPanels.tsx 74-146, CreatureStep)"
+      },
+      {
+        "file": "src/CreatureConfigurator.tsx",
+        "lines": "236-300",
+        "what": "the same three drawers, copied; the configurator sits in the raid's right drawer and the Cave's right drawer"
+      },
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "131-185",
+        "what": "MinePanel: CreatureConfigurator inside PanelBody (call site)"
+      },
+      {
+        "file": "src/cave-canvas/panels.tsx",
+        "lines": "358-440",
+        "what": "MinePanel: CreatureConfigurator inside PanelBody (call site)"
+      },
+      {
+        "file": "src/creature-page/ItemPicker.tsx",
+        "lines": "205-270",
+        "what": "ItemPickerDrawer is a ui/Drawer with its own pinned detail panel and its own X (ip-close)"
+      },
+      {
+        "file": "src/creature-page/KnackPicker.tsx",
+        "lines": "58",
+        "what": "Knack picker is a ui/Drawer, opened by KnackSection from the page and the configurator"
+      },
+      {
+        "file": "src/creature-page/TalentBookV2Drawer.tsx",
+        "lines": "66",
+        "what": "Talent Book is a ui/Drawer"
+      }
+    ],
+    "problem": "Tapping a gear slot, a talent slot or the Knack on a creature in the Paddock, the raid or the Cave slides a bottom sheet over the side drawer, which the rule forbids, and the wiring for it exists twice.",
+    "unify_into": "One `useCreatureSlots` hook (which slot is open, equip, learn, slot) plus the three pickers as bodies without a frame (`ItemPickerBody`, `TalentBookBody`, `KnackBody`); the host says where they go: a `valley/PanelStep` `StepBody` step inside a canvas drawer (as Evolve already is in PaddockPanels), a ui/Drawer only on a plain page. CreaturePage and CreatureConfigurator take `openSlot(slot) => void` instead of rendering drawers.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "large",
+    "risk": "The item picker's pinned compare panel and focus return need care when it becomes a step; many tests target the drawers."
+  },
+  {
+    "id": "U02",
+    "title": "The creature page opens three different ways",
+    "kind": "drawer",
+    "copies": [
+      {
+        "file": "src/valley/PaddockPanels.tsx",
+        "lines": "74-146",
+        "what": "CreatureStep: the page as a step of the Paddock's right drawer, Evolve as a further step (EvolveContent in StepBody)"
+      },
+      {
+        "file": "src/Collection.tsx",
+        "lines": "244-283",
+        "what": "the Paddock's left drawer 'Creatures' (valley/PaddockCanvas.tsx 345-359) opens the page in place of the list, and Evolve as an EvolveDrawer bottom sheet over that drawer"
+      },
+      {
+        "file": "src/TeamCreaturePage.tsx",
+        "lines": "60-95",
+        "what": "Cave and raid 'Creature page' button: the page replaces the whole canvas, Evolve as an EvolveDrawer sheet (cave-canvas/CaveCanvas.tsx 451-473, Raid.tsx 341)"
+      },
+      {
+        "file": "src/EvolveDrawer.tsx",
+        "lines": "170-202",
+        "what": "the sheet wrapper kept beside the frameless EvolveContent"
+      }
+    ],
+    "problem": "The same creature page is a drawer step in the Paddock's right drawer, a takeover of the left drawer from the Creatures list, and a full screen from the Cave and the raid, and Evolve is a step in one and a sheet in two.",
+    "unify_into": "One `CreaturePageStep` (the PaddockPanels CreatureStep, moved to shared): props `creature`, `actions`, `onBack`, optional `flip` (prev/next within a team) and `teamAction`. The Paddock's Creatures list opens it in the right drawer (a left list may open a right step), the Cave and raid Mine panels open it as the next step of their drawer. Delete EvolveDrawer and TeamCreaturePage's page takeover.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "medium",
+    "risk": "The page is long; in a 22rem drawer the talents and stats sections must be checked at desktop width."
+  },
+  {
+    "id": "U03",
+    "title": "A tap on a tray creature does three different things, and every canvas wires the tray by hand",
+    "kind": "scene",
+    "copies": [
+      {
+        "file": "src/valley/BonfireCanvas.tsx",
+        "lines": "402-408",
+        "what": "Tray onPick=onOpenPaddock: leaves the place for the Paddock"
+      },
+      {
+        "file": "src/valley/ForgeCanvas.tsx",
+        "lines": "525-531",
+        "what": "same: leaves for the Paddock"
+      },
+      {
+        "file": "src/valley/SignpostCanvas.tsx",
+        "lines": "338-344",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/MarketCanvas.tsx",
+        "lines": "371-377",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/SchoolCanvas.tsx",
+        "lines": "425-431",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/VisitorCanvas.tsx",
+        "lines": "229",
+        "what": "same, no drag"
+      },
+      {
+        "file": "src/valley/FairgroundCanvas.tsx",
+        "lines": "599-620",
+        "what": "same, own marks, oneRow"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "436-445",
+        "what": "opens the creature's hub in the right drawer"
+      },
+      {
+        "file": "src/cave-canvas/CaveCanvas.tsx",
+        "lines": "415-429",
+        "what": "opens the creature's configurator in the right drawer; wrapped in .rc-tray, querySelector for the opener"
+      },
+      {
+        "file": "src/raid-canvas/RaidCanvas.tsx",
+        "lines": "629-642",
+        "what": "same as the Cave, copied (querySelector for the opener)"
+      }
+    ],
+    "problem": "Tapping a creature in the tray throws the player out to the Paddock in seven places, opens a small card in the Paddock and opens the loadout in the Cave and raid; the list of who is shown also differs (some hide busy creatures, some do not).",
+    "unify_into": "`PlaceCanvas` takes a `tray` config instead of `below={<Tray…/>}`: `{ creatures, input, drag, marks?, show: 'free'|'all', onPick: 'card' }` where a tap always opens that creature in the right drawer (the shared creature step of U02, with the place's own action button on it: Post here, Add to team, Remove). Leaving for the Paddock becomes a button on that card, not the tap.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "medium",
+    "risk": "Changes what a tap does in seven places Misa has already tested; ask him before changing the default."
+  },
+  {
+    "id": "U04",
+    "title": "The Cave's drawers still open bottom sheets (camp swap, keepsake, Equip from a found item)",
+    "kind": "sheet-in-drawer",
+    "copies": [
+      {
+        "file": "src/DungeonCamp.tsx",
+        "lines": "324-343",
+        "what": "RosterPicker sheet 'Choose who comes in'; DungeonCamp is the Cave's right drawer body (cave-canvas/panels.tsx 185-200)"
+      },
+      {
+        "file": "src/DungeonRunStrip.tsx",
+        "lines": "200-210",
+        "what": "ui/Drawer for a keepsake's description; DungeonRunStrip is the Cave's left 'Pack' drawer (cave-canvas/panels.tsx 443-453)"
+      },
+      {
+        "file": "src/equip-from-card.tsx",
+        "lines": "46-66",
+        "what": "EquipHost: 'Equip' on any found item's popover opens a RosterPicker sheet; FindItem is drawn in the Cave's result and way-down drawers (LootList, DungeonDescend, DungeonTreasure) and in the Gazette paper, itself a ui/Drawer (valley/gazette/WelcomeBack.tsx 219)"
+      },
+      {
+        "file": "src/ItemDetail.tsx",
+        "lines": "88-110",
+        "what": "the same 'Equip on' list done right, as a drill-in of its own panel"
+      }
+    ],
+    "problem": "Three choices made inside the Cave's side drawers pop a second layer up from the bottom of the screen instead of being the drawer's next step.",
+    "unify_into": "Camp: 'who comes in' becomes a step of the camp wizard with `ui/CreatureList` pick/flat (the wizard already exists in DungeonCamp). Keepsake: an inline expansion or `StepBody` step. Equip from a found item: `EquipHost` takes an optional `asStep(render)` from the nearest canvas panel (a context set by `PanelBody`), falling back to RosterPicker only on a plain page.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "medium",
+    "risk": "The camp picker is mid-run; the step must keep the wizard's Back and the frozen-run state right."
+  },
+  {
+    "id": "U05",
+    "title": "A creature's picture is drawn by hand in about 35 places and most forget Shiny colours",
+    "kind": "card",
+    "copies": [
+      {
+        "file": "src/CreatureIcon.tsx",
+        "lines": "7-17",
+        "what": "does it right: shiny palette"
+      },
+      {
+        "file": "src/valley/parts.tsx",
+        "lines": "108-122",
+        "what": "Creature: shiny palette, bob"
+      },
+      {
+        "file": "src/ui/SlotButton.tsx",
+        "lines": "299-306",
+        "what": "shiny palette, inline"
+      },
+      {
+        "file": "src/CreatureFinder.tsx",
+        "lines": "148-168",
+        "what": "shiny palette, inline"
+      },
+      {
+        "file": "src/housing/RoomFocus.tsx",
+        "lines": "200-226",
+        "what": "shiny palette plus night tint, inline"
+      },
+      {
+        "file": "src/PopoverHost.tsx",
+        "lines": "235-241",
+        "what": "shiny palette, inline"
+      },
+      {
+        "file": "src/valley/Tray.tsx",
+        "lines": "134-176",
+        "what": "no shiny: a shiny creature is plain in every tray"
+      },
+      {
+        "file": "src/ui/CreatureList.tsx",
+        "lines": "134-139",
+        "what": "worn outfit but no shiny: plain in every pick list"
+      },
+      {
+        "file": "src/ui/DragGhost.tsx",
+        "lines": "19",
+        "what": "no shiny while dragged"
+      },
+      {
+        "file": "src/cave-canvas/CaveScene.tsx",
+        "lines": "111",
+        "what": "no shiny on the Cave map"
+      },
+      {
+        "file": "src/DungeonRunStrip.tsx",
+        "lines": "53",
+        "what": "no shiny in the run strip"
+      },
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "266, 594",
+        "what": "no shiny in the raid's drawers"
+      },
+      {
+        "file": "src/DismantleDrawer.tsx",
+        "lines": "255",
+        "what": "no shiny"
+      },
+      {
+        "file": "src/housing/SpotPicker.tsx",
+        "lines": "201",
+        "what": "no shiny"
+      },
+      {
+        "file": "src/ItemDetail.tsx",
+        "lines": "50",
+        "what": "no shiny"
+      }
+    ],
+    "problem": "The same Shiny creature shows its special colours on its card and on the raid board but ordinary colours in the tray, in every pick list, while dragged and on the Cave map.",
+    "unify_into": "One `sprites/CreatureSprite` (`creature: {species, shiny?, outfit?}`, `scale`, `tint?: night`, `silhouette?`, `bob?`) that always applies shiny and outfit; replace every direct `creatureSpriteOrFallback` in UI code and add a guard test like select-grid-guard that fails on a direct call outside it. `PickerOption` gains `shiny`.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "medium",
+    "risk": "Other players' creatures need the shiny flag in the data the server already sends; where it is missing the picture stays plain."
+  },
+  {
+    "id": "U06",
+    "title": "'Recommended' is drawn three ways",
+    "kind": "highlight",
+    "copies": [
+      {
+        "file": "src/ui/CreatureList.tsx",
+        "lines": "150",
+        "what": "outlined word tag 'Recommended' (.ro-recommended, roster-picker.css 147-153): raid seat picker, dungeon team"
+      },
+      {
+        "file": "src/games/GamesParts.tsx",
+        "lines": "198-214",
+        "what": "GoodFitMark: green tick and 'Good fit' (the Fairground's entry list, games/EntryPicker.tsx 99)"
+      },
+      {
+        "file": "src/FindCard.tsx",
+        "lines": "73-77",
+        "what": "gold star '★' with a title (the Paddock gate's catch choices)"
+      }
+    ],
+    "problem": "A suggestion from the game is a grey outlined word in the raid, a green tick at the Fairground and a gold star at the Paddock gate, so the player cannot learn one sign for it.",
+    "unify_into": "One `ui/SuggestMark` (`label`: 'Good fit' | 'Recommended', `entry?` glossary id) with the Good fit tick look, which ux-patterns already names as the one binary badge; CreatureList's `recommended` and FindCard's star use it.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "Wording differs per place on purpose (fit versus strongest); keep the word configurable, unify only the look."
+  },
+  {
+    "id": "U07",
+    "title": "'Drop it here' is shown five ways",
+    "kind": "highlight",
+    "copies": [
+      {
+        "file": "src/styles/views/canvas.css",
+        "lines": "291-293",
+        "what": "button.cv-target.cv-over: 2px inset gold ring (valley place seats)"
+      },
+      {
+        "file": "src/styles/views/signpost.css",
+        "lines": "36-40",
+        "what": ".sp-seat.over: frame plus 1px inset gold ring (project board, seats)"
+      },
+      {
+        "file": "src/styles/views/raid-canvas.css",
+        "lines": "193-195",
+        "what": ".rc-tray[data-over]: 1px inset gold ring (tray as a drop place)"
+      },
+      {
+        "file": "src/styles/views/cave-canvas.css",
+        "lines": "316-318",
+        "what": ".cave-mouth[data-over]: gold drop-shadow glow"
+      },
+      {
+        "file": "src/styles/views/cave-canvas.css",
+        "lines": "348-350",
+        "what": ".cave-place[data-over]: 1px gold outline"
+      },
+      {
+        "file": "src/styles/components/slot-cue.css",
+        "lines": "1-20",
+        "what": "raid board: valid and refused outlines of its own"
+      }
+    ],
+    "problem": "A creature carried over a place that would take it lights that place with a ring, a glow or an outline depending on the screen.",
+    "unify_into": "One class `.drop-over` (and `.drop-refused`) in a shared stylesheet, set by one helper `dropProps(over, id)` that also writes `data-seat`; CanvasTarget's `over`, the tray, the cave mouth and the board all use it. The raid board's valid and refused outline is the model to keep.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "The cave mouth is art, not a box; a ring round its box may look worse than the glow, so check it in a browser."
+  },
+  {
+    "id": "U08",
+    "title": "'Selected' is a gold ring in most places but each list redeclares it, and five lists differ",
+    "kind": "highlight",
+    "copies": [
+      {
+        "file": "src/styles/components/roster-picker.css",
+        "lines": "230-232",
+        "what": ".roster-option.on: inset 1px gold ring (the reference)"
+      },
+      {
+        "file": "src/styles/components/picker.css",
+        "lines": "35-38",
+        "what": ".pick.on: same rule, copied"
+      },
+      {
+        "file": "src/styles/components/evolve.css",
+        "lines": "36-39",
+        "what": ".evolve-form.on: same rule, copied"
+      },
+      {
+        "file": "src/styles/components/talents.css",
+        "lines": "202-204",
+        "what": ".find-option.on label: same rule, copied"
+      },
+      {
+        "file": "src/styles/views/dungeon-run.css",
+        "lines": "258-262",
+        "what": ".choice.selected: gold ring plus an outer ink ring"
+      },
+      {
+        "file": "src/styles/components/creature-finder.css",
+        "lines": "97-99",
+        "what": ".finder-option.active: 2px ring, not the pixel unit"
+      },
+      {
+        "file": "src/styles/components/move-tile.css",
+        "lines": "21-23",
+        "what": ".move-tile.selected: gold border, no ring"
+      },
+      {
+        "file": "src/styles/components/raid-board.css",
+        "lines": "170-174",
+        "what": ".party-slot.selected: gold outline inset"
+      },
+      {
+        "file": "src/styles/views/housing.css",
+        "lines": "209-212",
+        "what": ".house-spot[data-selected]: 2px gold outline"
+      },
+      {
+        "file": "src/styles/components/item-tile.css",
+        "lines": "66-70, 142-150",
+        "what": "item tile: 'selected' is a purple fill with a light edge, 'chosen' a 3px outer gold ring"
+      }
+    ],
+    "problem": "The picked row or tile is ringed in gold with four different thicknesses and placements, and the classes that say it are `on`, `selected`, `active`, `chosen` and `data-selected`.",
+    "unify_into": "One token and class in tokens.css: `--ring-picked: inset 0 0 0 var(--px) var(--gold)` and `.is-picked`; every list uses the class (or the token inside its own rule). Keep the item tile's two meanings (shown versus ticked) but name them in the same file.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "Purely visual, but ten places change by a pixel; screenshot each at 390px."
+  },
+  {
+    "id": "U09",
+    "title": "'Who is posted here?' is rebuilt for every seat, with different words",
+    "kind": "picker",
+    "copies": [
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "98-125",
+        "what": "seatOptions: 'Back to resting' row, everyone by level, busy reasons, 'Posted here'"
+      },
+      {
+        "file": "src/valley/ForgeAnvils.tsx",
+        "lines": "137-163",
+        "what": "pickerOptions: the same function with 'Smithing here'"
+      },
+      {
+        "file": "src/valley/DestinationPanel.tsx",
+        "lines": "313-343",
+        "what": "whoOptions: the same again, inline"
+      },
+      {
+        "file": "src/housing/spot-view.ts",
+        "lines": "184-218",
+        "what": "sleeperOptions: the same idea with 'Nobody sleeps here' and a different sort"
+      },
+      {
+        "file": "src/valley/BonfirePanels.tsx",
+        "lines": "108-131",
+        "what": "HelperPanel step: note line + CreatureList pick flat reasonSide, placedNote 'Posted · swaps here'"
+      },
+      {
+        "file": "src/valley/MarketPanels.tsx",
+        "lines": "88-110",
+        "what": "broker step: same, 'Trading · swaps here'"
+      },
+      {
+        "file": "src/valley/ForgeAnvilPanel.tsx",
+        "lines": "362-391",
+        "what": "SmithStep: same, 'Posted · swaps here'"
+      },
+      {
+        "file": "src/valley/DestinationPanel.tsx",
+        "lines": "345-375",
+        "what": "whoStep: same, 'Scouting · moves here'"
+      },
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "440-455",
+        "what": "seatList: same"
+      },
+      {
+        "file": "src/valley/SchoolPanels.tsx",
+        "lines": "187-201",
+        "what": "seat step: bare list, no 'remove' row, no note"
+      },
+      {
+        "file": "src/housing/SpotPicker.tsx",
+        "lines": "106-130",
+        "what": "sleeper drill-in: 'In another bed · moves here'"
+      }
+    ],
+    "problem": "Choosing which creature sits at an anvil, a scout seat, the broker's stall, a builders' table, a school seat or a bed is the same step built seven times, so the take-it-off row, the note and the order of the list are not the same everywhere.",
+    "unify_into": "One `ui/PostPicker` step: `creatures`, `seatId`, `postedId`, `seatOf(creatureId)` (where each creature stands now), `words: { here, elsewhere, remove }`, `onPick(id | null)`; it builds the options (one `postOptions` in roster-picker.ts) and draws the CreatureList. Each place passes only its words.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "The School and the bed have extra refusal rules (full, already a student); keep an `extraReason(creature)` hook."
+  },
+  {
+    "id": "U10",
+    "title": "The builders' corner is wired by hand in four places, and the Paddock's helper spot takes no drop",
+    "kind": "scene",
+    "copies": [
+      {
+        "file": "src/valley/BonfireCanvas.tsx",
+        "lines": "152-183",
+        "what": "corner state: helper, post, building, corner, pile material and size"
+      },
+      {
+        "file": "src/valley/MarketCanvas.tsx",
+        "lines": "140-168",
+        "what": "same block, copied"
+      },
+      {
+        "file": "src/valley/SchoolCanvas.tsx",
+        "lines": "168-195",
+        "what": "same block, copied"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "170-196",
+        "what": "same block, copied"
+      },
+      {
+        "file": "src/valley/BonfireCanvas.tsx",
+        "lines": "566-580, 660-685",
+        "what": "Project table target and Helper seat target (drop id 'communal:bonfire')"
+      },
+      {
+        "file": "src/valley/MarketCanvas.tsx",
+        "lines": "482-545",
+        "what": "same two targets (drop id COMMUNAL_DROP), plus the broker seat built the same way"
+      },
+      {
+        "file": "src/valley/SchoolCanvas.tsx",
+        "lines": "593-632",
+        "what": "same two targets (drop id 'school-helper')"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "580-616",
+        "what": "same two targets, but the helper seat has no `seat` id: a creature cannot be dropped on it (its drag only handles the yard, 201-214)"
+      }
+    ],
+    "problem": "The builders' table and helper spot look the same in four places but are four copies, and in the Paddock you cannot drag a creature onto the helper spot as you can at the Bonfire, Market and School.",
+    "unify_into": "`valley/BuildersCorner`: a hook `useBuildersCorner(place, visit, creatures, commons)` returning `{ shown, pile, helper, post, dropId }` and a component `<BuildersCorner g at open onBoard onHelper over />` that draws both targets; plus `<SeatTarget g at creature emptyName dropId over …>` for any creature seat (helper, broker, smith, student) so empty and filled seats read the same.",
+    "player_visible": true,
+    "owner": "valley",
+    "effort": "medium",
+    "risk": "Each place words the spoken label differently; pass the place name, keep the sentence in one place."
+  },
+  {
+    "id": "U11",
+    "title": "Every canvas place re-implements the same shell wiring",
+    "kind": "scene",
+    "copies": [
+      {
+        "file": "src/valley/BonfireCanvas.tsx",
+        "lines": "124-132, 185-210, 322-334, 390-425",
+        "what": "left/right panel state with opener, drag hook, closeTop, measured-or-phone geometry fallback, root div + PlaceCanvas + Tray + DragGhost"
+      },
+      {
+        "file": "src/valley/MarketCanvas.tsx",
+        "lines": "126-139, 171-200, 314-322, 358-390",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/SchoolCanvas.tsx",
+        "lines": "139-152, 198-236, 362-370, 414-440",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "134-153, 200-227, 372-380, 424-455",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/ForgeCanvas.tsx",
+        "lines": "142-143, 173-230, 466, 510-545",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/SignpostCanvas.tsx",
+        "lines": "95-100, 109-137, 326-363",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/FairgroundCanvas.tsx",
+        "lines": "195-206, 263-290, 475-483, 578-630",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/VisitorCanvas.tsx",
+        "lines": "88-110, 206",
+        "what": "same, without drag"
+      },
+      {
+        "file": "src/cave-canvas/CaveCanvas.tsx",
+        "lines": "130-155, 405-440",
+        "what": "own {panel, from} state shape, DragGhost inside the tray strip"
+      },
+      {
+        "file": "src/raid-canvas/RaidCanvas.tsx",
+        "lines": "186-190, 296-302, 629-642, 767",
+        "what": "same shape as the Cave, copied"
+      },
+      {
+        "file": "src/styles/views/canvas.css",
+        "lines": "295-302",
+        "what": ".fc-root: position/flex column block"
+      },
+      {
+        "file": "src/styles/views/bonfire-canvas.css",
+        "lines": "5-12",
+        "what": ".bc-root: identical block"
+      },
+      {
+        "file": "src/styles/views/market-canvas.css",
+        "lines": "6-13",
+        "what": ".mc-root: identical"
+      },
+      {
+        "file": "src/styles/views/school-canvas.css",
+        "lines": "5-12",
+        "what": ".sc-root: identical"
+      },
+      {
+        "file": "src/styles/views/paddock-canvas.css",
+        "lines": "5-12",
+        "what": ".pk-root: identical"
+      },
+      {
+        "file": "src/styles/views/signpost-canvas.css",
+        "lines": "6-13",
+        "what": ".sg-root: identical"
+      },
+      {
+        "file": "src/styles/views/fairground-canvas.css",
+        "lines": "6-13",
+        "what": ".fg-root: identical"
+      },
+      {
+        "file": "src/styles/views/house-canvas.css",
+        "lines": "16-23",
+        "what": ".hc-root: identical"
+      }
+    ],
+    "problem": "Ten screens each hold their own copy of 'which drawer is open, who opened it, close the top one, carry a creature, show the tray and the ghost', about 80 lines apiece, so a fix to drawer or drag behaviour has to be made ten times.",
+    "unify_into": "`valley/useCanvasPanels<L, R>(start)` (state, `openLeft(kind, opener)`, `openRight`, `closeTop`, `panelBase(side)` giving `returnFocusTo` and `onClose`) and `PlaceCanvas` owning the root element, the drag ghost and the tray (`drag`, `tray` props) plus a `useSceneGeometry(scaleFor)` that hides the 390x640 fallback. The eight `.xx-root` rules become `.pc-root`'s.",
+    "player_visible": false,
+    "owner": "shared",
+    "effort": "large",
+    "risk": "Touches every place at once; do it one place per commit behind the same tests (valley e2e, expectNoScroll)."
+  },
+  {
+    "id": "U12",
+    "title": "The 'Project board' left drawer is assembled six times",
+    "kind": "drawer",
+    "copies": [
+      {
+        "file": "src/valley/BonfireCanvas.tsx",
+        "lines": "270-300",
+        "what": "title 'Project board', PanelBody, hearth line, CommonsBoard host=panel with the start props"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "316-343",
+        "what": "same, copied"
+      },
+      {
+        "file": "src/valley/MarketCanvas.tsx",
+        "lines": "272-300",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/SchoolCanvas.tsx",
+        "lines": "321-348",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/SignpostCanvas.tsx",
+        "lines": "273-295",
+        "what": "same"
+      },
+      {
+        "file": "src/valley/ForgeCanvas.tsx",
+        "lines": "401-428",
+        "what": "same, with the fire step held under it"
+      }
+    ],
+    "problem": "Six places each write the same 25 lines to put the project board in the left drawer.",
+    "unify_into": "`projectBoardPanel({ place, visit, creatures, acorns, busy, commons, start, note? }) => CanvasPanel` next to CommonsBoard; each canvas calls it.",
+    "player_visible": false,
+    "owner": "valley",
+    "effort": "small",
+    "risk": "Low; the Forge's extra step (the fire's numbers) needs the `hold` wrapper passed in."
+  },
+  {
+    "id": "U13",
+    "title": "Scene layout and scale maths are copied per place",
+    "kind": "scene",
+    "copies": [
+      {
+        "file": "src/valley/bonfire-canvas.ts",
+        "lines": "73-110, 127-200",
+        "what": "modeFor, needed, bonfireScale, bonfireLayout (corner beside or below, centring, extent)"
+      },
+      {
+        "file": "src/valley/market-canvas.ts",
+        "lines": "56-86, 103-133",
+        "what": "same four functions"
+      },
+      {
+        "file": "src/valley/school-canvas.ts",
+        "lines": "75-105, 121-153",
+        "what": "same four functions"
+      },
+      {
+        "file": "src/valley/paddock-canvas.ts",
+        "lines": "108-137, 150-200",
+        "what": "same four functions"
+      },
+      {
+        "file": "src/valley/visitor-canvas.ts",
+        "lines": "64-73",
+        "what": "the same 'largest whole scale that fits' loop"
+      },
+      {
+        "file": "src/valley/fairground-canvas.ts",
+        "lines": "343-348",
+        "what": "the same loop"
+      },
+      {
+        "file": "src/valley/forge-interior.ts",
+        "lines": "152-159",
+        "what": "its own min/floor version"
+      },
+      {
+        "file": "src/housing/HouseScene.tsx",
+        "lines": "150-175",
+        "what": "its own fit maths (does not use SceneFrame or valley/scale.ts)"
+      },
+      {
+        "file": "src/housing/RoomFocus.tsx",
+        "lines": "279-300",
+        "what": "its own 'largest whole scale' for a room"
+      }
+    ],
+    "problem": "Four places each carry about 70 lines that answer the same two questions (which whole pixel scale fits, and does the builders' corner go beside or below), and the House works its scale out a third way.",
+    "unify_into": "`valley/scene-fit.ts`: `fitScale(width, height, need(s) => {w,h}, {min,max})` and `cornerLayout({ g, main: {w,h,feet,underFront}, corner })` returning `{ mode, box, corner, extent }`; each place keeps only its art sizes. Housing calls `fitScale` too.",
+    "player_visible": false,
+    "owner": "valley",
+    "effort": "medium",
+    "risk": "Pixel-exact layouts are tested per place; move one at a time and compare screenshots."
+  },
+  {
+    "id": "U14",
+    "title": "Corner tool buttons on a scene are hand-built in five files",
+    "kind": "scene",
+    "copies": [
+      {
+        "file": "src/housing/HousePlace.tsx",
+        "lines": "717-734",
+        "what": "div.pc-tools with button.vy-hatch.pc-tool + Glyph + ToolCue (Build, Catalogue, Visit, Journal, Stats, Keepsakes)"
+      },
+      {
+        "file": "src/housing/VisitHouse.tsx",
+        "lines": "246-259",
+        "what": "same markup for Guestbook"
+      },
+      {
+        "file": "src/valley/FairgroundCanvas.tsx",
+        "lines": "510-571",
+        "what": "same markup four times (Standings, Back, Last show, Medals), row variant"
+      },
+      {
+        "file": "src/valley/SignpostMap.tsx",
+        "lines": "103-134",
+        "what": "same idea with its own classes sg-map-tool / sg-map-tool-2 and a count bubble"
+      },
+      {
+        "file": "src/valley/ValleyFrame.tsx",
+        "lines": "273-290",
+        "what": "the Places flag: vy-hatch with a count"
+      }
+    ],
+    "problem": "The small square buttons in a scene's corner (Packs, Board, Build, Standings…) are the same button written out in five files, with two sets of class names and two ways of stacking them.",
+    "unify_into": "`valley/CanvasTools` (`tools: { id, name, glyph, count?, expanded, onOpen(opener) }[]`, `direction: 'column'|'row'`), drawn by PlaceCanvas from a `tools` prop instead of a free `overlay`; it sets `data-no-pan` itself.",
+    "player_visible": true,
+    "owner": "valley",
+    "effort": "small",
+    "risk": "The Signpost's buttons sit over a map that scrolls; keep them outside the scrolling box."
+  },
+  {
+    "id": "U15",
+    "title": "Two bottom-sheet primitives and four close buttons",
+    "kind": "css",
+    "copies": [
+      {
+        "file": "src/ui/PickSheet.tsx",
+        "lines": "34-113",
+        "what": "own dialog: backdrop, Escape, Tab trap, focus return, a text 'Close' button, no handle"
+      },
+      {
+        "file": "src/ui/Drawer.tsx",
+        "lines": "1-275",
+        "what": "the drawer: handle, drag down, hidden X for keyboards, footer slot"
+      },
+      {
+        "file": "src/styles/components/roster-picker.css",
+        "lines": "7-60",
+        "what": ".sheet-layer, .sheet-backdrop, .sheet, .sheet-head, .sheet-title, .sheet-close"
+      },
+      {
+        "file": "src/styles/components/drawer.css",
+        "lines": "10-216",
+        "what": ".drawer-layer, .drawer-backdrop, .drawer-panel, .drawer-head, button.drawer-close"
+      },
+      {
+        "file": "src/styles/components/side-panel.css",
+        "lines": "50-71",
+        "what": "button.side-panel-close: the drawer-close rule copied (44px, haze, hover bone)"
+      },
+      {
+        "file": "src/styles/components/creature-page.css",
+        "lines": "135-155",
+        "what": "button.ip-close: a third copy for the item picker's detail panel"
+      },
+      {
+        "file": "src/styles/components/alert.css",
+        "lines": "51-110",
+        "what": "button.alert-close: a fourth close button, smaller"
+      }
+    ],
+    "problem": "A creature list that slides up from the bottom has a word 'Close' and no handle, while every other bottom drawer has a handle and no visible X, and the X itself is styled in four stylesheets.",
+    "unify_into": "`RosterPicker` renders `ui/Drawer` (title, `meta` for the status line) and PickSheet is deleted; one `ui/CloseButton` (`size: 'panel'|'inline'`, `label`) used by Drawer, SidePanel, Alert and the item picker's panel.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "PickSheet's Tab trap between Close and the list is tested; Drawer's focus handling must cover the listbox."
+  },
+  {
+    "id": "U16",
+    "title": "A creature's tags are built twice and the popover leaves some out",
+    "kind": "card",
+    "copies": [
+      {
+        "file": "src/CreatureHead.tsx",
+        "lines": "41-116",
+        "what": "NameTags: species, element, role, Festival, Shiny, First on server, honour, activity badges, via ui/Tag"
+      },
+      {
+        "file": "src/PopoverHost.tsx",
+        "lines": "244-300",
+        "what": "the creature popover: rarity, element, Shiny, First on server, Lounging as raw `gtag gtag-chip chip badge …` buttons; no Festival tag, no honour"
+      }
+    ],
+    "problem": "The tags under a creature's name on its card and in its popover come from two separate lists, so the popover shows rarity (the card does not) and misses Festival and the honour badge.",
+    "unify_into": "`NameTags` takes `open(entryId)` (how a tag explains itself: glossary popover on the page, in-popover navigation in a popover) and an `include` list; PopoverHost uses it.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "The popover works from `CreatureInfo` (other players' creatures too), not a full `Creature`; NameTags must accept the smaller shape."
+  },
+  {
+    "id": "U17",
+    "title": "Another player's creature and small 'who' rows are drawn by hand instead of with the creature head",
+    "kind": "card",
+    "copies": [
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "263-297",
+        "what": "TheirsPanel: Sprite + a Nameplate used as a heading inside a drawer + ElementChip + raw chips for Knack and talents"
+      },
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "588-598",
+        "what": "players overview: Sprite + level Nameplate buttons"
+      },
+      {
+        "file": "src/DismantleDrawer.tsx",
+        "lines": "253-260",
+        "what": "'pick on' box: Sprite + pick-name + 'Crafting level N'"
+      },
+      {
+        "file": "src/JobWizard.tsx",
+        "lines": "204-220",
+        "what": "JobReadyStep: the same box again"
+      },
+      {
+        "file": "src/housing/SpotPicker.tsx",
+        "lines": "199-204",
+        "what": "bed's sleeper: Sprite + pixel name inside a Slot"
+      },
+      {
+        "file": "src/valley/CreatureSummary.tsx",
+        "lines": "22-48",
+        "what": "the shared summary these could use (CreatureHead nameless + experience row + lines)"
+      }
+    ],
+    "problem": "Your own creature opens with its portrait, name in its rarity colour and tags, but a team-mate's creature in the raid drawer is a small sprite with a name plate, and the 'who does it' boxes are built separately in three flows.",
+    "unify_into": "`CreatureSummary` accepts the small shape (`species, name, level, shiny, owner?`) so the raid's Theirs panel uses it; the one-creature confirmation box becomes `ui/CreatureList` in `show` mode with a single option (as SchoolPanels 203-208 already does).",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "small",
+    "risk": "Other players' creatures carry less data (no XP bar); the summary must hide what it does not have."
+  },
+  {
+    "id": "U18",
+    "title": "The Cave and the raid each have their own 'my creature' drawer",
+    "kind": "drawer",
+    "copies": [
+      {
+        "file": "src/cave-canvas/panels.tsx",
+        "lines": "358-440",
+        "what": "MinePanel: configurator, 'Creature page', 'Add to team' / 'Remove from team', not-available fallback"
+      },
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "131-185",
+        "what": "MinePanel: configurator, 'Creature page', 'Remove from board', not-available fallback"
+      },
+      {
+        "file": "src/cave-canvas/panels.tsx",
+        "lines": "40-58",
+        "what": "SETUP_PARTS / RUN_PARTS"
+      },
+      {
+        "file": "src/raid-canvas/panels.tsx",
+        "lines": "40-70",
+        "what": "OPEN_PARTS / LOCKED_PARTS (same idea)"
+      }
+    ],
+    "problem": "The drawer for one of your creatures is written twice, so the raid has no 'Add to board' button on a tray creature while the Cave has 'Add to team'.",
+    "unify_into": "`TeamCreaturePanel` (`creature`, `configure`, `locked`, `status?: string`, `actions: { label, danger?, onAct }[]`, `onPage`), shared by both canvases and by the tray card of U03.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "small",
+    "risk": "The Cave shows run HP above the configurator; keep a `before` slot."
+  },
+  {
+    "id": "U19",
+    "title": "CommonsBoard still carries its page and sheet hosts",
+    "kind": "props",
+    "copies": [
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "86, 134",
+        "what": "prop `host?: 'page' | 'sheet' | 'panel'`, default 'page'"
+      },
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "478-503",
+        "what": "host 'sheet': the board in a ui/Drawer"
+      },
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "530-577",
+        "what": "host 'page': RosterPicker sheet for the helper and a ui/Drawer for give, plaque, collection"
+      },
+      {
+        "file": "src/valley/CommonsBoard.tsx",
+        "lines": "505-528",
+        "what": "host 'panel': the only one the shipping canvases use (all six call sites pass host=\"panel\")"
+      }
+    ],
+    "problem": "The project board is told what it is sitting in and keeps two older layouts that only the old Forge and Signpost pages used.",
+    "unify_into": "Delete `host`; CommonsBoard is always the panel body with drill-in steps. Its default must stop being 'page'.",
+    "player_visible": false,
+    "owner": "valley",
+    "effort": "small",
+    "risk": "Workbench samples and tests that mount the page or sheet host must move to the panel."
+  },
+  {
+    "id": "U20",
+    "title": "Housing components are told 'you are in a canvas' and keep a second, non-canvas shell",
+    "kind": "props",
+    "copies": [
+      {
+        "file": "src/housing/HousePlace.tsx",
+        "lines": "111-121, 534-815",
+        "what": "`canvas?: {...}`: the PlaceCanvas branch that ships"
+      },
+      {
+        "file": "src/housing/HousePlace.tsx",
+        "lines": "817-894",
+        "what": "the old shell: WideLayout + ui/SidePanel on desktop, a ui/Drawer for a spot's choices on a phone"
+      },
+      {
+        "file": "src/Game.tsx",
+        "lines": "981-990",
+        "what": "`tab === 'house' && housing`: HouseHost without `canvas`"
+      },
+      {
+        "file": "src/housing/HouseScene.tsx",
+        "lines": "119-123, 150-210, 324, 353",
+        "what": "`canvas?: boolean`: fills the stage, shows plates"
+      },
+      {
+        "file": "src/housing/RoomFocus.tsx",
+        "lines": "261-262, 279-300, 339-401",
+        "what": "`canvas?: boolean`: scale, plates, where the chips go"
+      },
+      {
+        "file": "src/housing/VisitHouse.tsx",
+        "lines": "50-53, 225-310",
+        "what": "`canvas?: boolean`: PlaceCanvas, else WideLayout + SidePanel"
+      }
+    ],
+    "problem": "The House has two complete layouts chosen by a `canvas` switch passed down four components; once the valley ships only one is ever shown.",
+    "unify_into": "Remove the non-canvas branches and the `canvas` props; what the switch changed becomes plain options where still needed (`plates: boolean`, `fill: boolean`). The house scene should take `CanvasTarget`-style targets so rooms and spots use the shared plate and focus cue.",
+    "player_visible": false,
+    "owner": "housing",
+    "effort": "medium",
+    "risk": "Confirm with the flags on that nothing still reaches the House as a tab page (Game.tsx 981) before deleting."
+  },
+  {
+    "id": "U21",
+    "title": "Name plates sit under things through five different wrappers, and the Signpost map has its own plate",
+    "kind": "plate",
+    "copies": [
+      {
+        "file": "src/styles/views/canvas.css",
+        "lines": "275-288",
+        "what": ".cv-plate: under a CanvasTarget"
+      },
+      {
+        "file": "src/styles/views/house-canvas.css",
+        "lines": "92-110",
+        "what": ".cv-plate-in: inside a room, three overrides"
+      },
+      {
+        "file": "src/styles/views/cave-canvas.css",
+        "lines": "207-224",
+        "what": ".dmap-plate: under a Cave room (DungeonMap.tsx 298, cave-canvas/CaveScene.tsx 163)"
+      },
+      {
+        "file": "src/styles/views/valley.css",
+        "lines": "263-270",
+        "what": ".vy-place-plate: under a place on the valley map"
+      },
+      {
+        "file": "src/styles/views/valley.css",
+        "lines": "889-896",
+        "what": ".vy-feet-plate: under a creature's feet"
+      },
+      {
+        "file": "src/styles/views/raid-canvas.css",
+        "lines": "70-78",
+        "what": ".rc-plate: the raid's overview plates"
+      },
+      {
+        "file": "src/WorldMap.tsx",
+        "lines": "228-231",
+        "what": "span.wm-plate with plain text, not ui/Nameplate"
+      },
+      {
+        "file": "src/styles/views/expeditions/world-map.css",
+        "lines": "361-380",
+        "what": ".wm-plate: its own ink box with a bevel, gold fill when selected"
+      }
+    ],
+    "problem": "The label itself is shared (ui/Nameplate), but where it sits is written five times with different gaps, and a destination on the Signpost map wears a different-looking plate that turns solid gold when picked.",
+    "unify_into": "`ui/PlateUnder` (`at: 'under'|'inside'|'feet'`, `dx?`, `dy?`, `maxWidth?`) wrapping Nameplate, used by CanvasTarget, ToolCue, DungeonMap, ValleyMap and the scenes; WorldMap's name uses `Nameplate tone='gold'` for the picked place like a reachable Cave room.",
+    "player_visible": true,
+    "owner": "shared",
+    "effort": "small",
+    "risk": "Plate gaps feed layout maths (`PLATE_ROW_PX`, place-plates.ts); keep the numbers the same."
+  },
+  {
+    "id": "U22",
+    "title": "Everyone-at-this-place lists differ between the Bonfire and the Paddock",
+    "kind": "picker",
+    "copies": [
+      {
+        "file": "src/valley/BonfirePanels.tsx",
+        "lines": "134-155",
+        "what": "RestingList: '+N more' opens ui/CreatureList rows in the left drawer; a tap opens the creature in the right drawer"
+      },
+      {
+        "file": "src/valley/PaddockCanvas.tsx",
+        "lines": "345-359",
+        "what": "'Creatures' / '+N more' opens the whole old Creatures page (CreatureFinder search, filter chips, big CreatureCards) in the left drawer"
+      },
+      {
+        "file": "src/Collection.tsx",
+        "lines": "285-325",
+        "what": "the card list and finder that the drawer shows"
+      },
+      {
+        "file": "src/CreatureFinder.tsx",
+        "lines": "1-243",
+        "what": "search-and-filter combo used only here"
+      }
+    ],
+    "problem": "'+N more' at the Bonfire gives a compact list of creatures; the same sign at the Paddock gives a full page of large cards squeezed into a drawer, with its own search.",
+    "unify_into": "The Paddock's left drawer becomes `ui/CreatureList` (pick, flat) with the finder as an optional `search` / `filters` option of the list, so any long creature list can use it; a pick opens the creature in the right drawer (U02). CreatureCard stays for a full page only.",
+    "player_visible": true,
+    "owner": "valley",
+    "effort": "medium",
+    "risk": "The cards show gear and needs at a glance; Misa may want those as the list's `side` detail. Ask before removing."
+  },
+  {
+    "id": "U23",
+    "title": "A blueprint is drawn as two different rows",
+    "kind": "tile",
+    "copies": [
+      {
+        "file": "src/Blueprints.tsx",
+        "lines": "66-124",
+        "what": "the Forge's Plans list: li.blueprint.card-item with ItemFrame, bp-name, raw span.slot-tag, bp-meta, an Order button"
+      },
+      {
+        "file": "src/ui/FindBlueprint.tsx",
+        "lines": "29-84",
+        "what": "the shared blueprint row (FindRow): the Visitor's stall, loot lists, the Gazette"
+      },
+      {
+        "file": "src/housing/PickCard.tsx",
+        "lines": "30-48",
+        "what": "hp-pick-head: picture + pixel name + tag, the same head again for furniture"
+      },
+      {
+        "file": "src/ui/RecipeCard.tsx",
+        "lines": "1-102",
+        "what": "the shared recipe card the order step already uses"
+      }
+    ],
+    "problem": "A blueprint in the Forge's Plans drawer looks different from the same blueprint on the Visitor's counter or in a loot list.",
+    "unify_into": "Blueprints renders `FindBlueprint` rows (`action: { label, disabledReason, onAct }` and `meta` for the cost line); the raw `slot-tag` span becomes `SlotTag`. PickCard's head uses `FindRow` too.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "small",
+    "risk": "The Plans row is denser (cost icons, quality marks); FindRow needs a `meta` slot."
+  },
+  {
+    "id": "U24",
+    "title": "Three item grids mark 'worn' differently; the item card with actions exists twice",
+    "kind": "tile",
+    "copies": [
+      {
+        "file": "src/InventoryGrid.tsx",
+        "lines": "68-108",
+        "what": "the bag: ItemTile with the wearer's picture, select-many"
+      },
+      {
+        "file": "src/creature-page/ItemPicker.tsx",
+        "lines": "241-266",
+        "what": "the slot picker: 'Worn' flag for this creature, picture for others, blocked dimming"
+      },
+      {
+        "file": "src/valley/VisitorPanels.tsx",
+        "lines": "237-252",
+        "what": "the Visitor's reroll: 'Worn' flag for a piece worn by anyone, no wearer picture"
+      },
+      {
+        "file": "src/ItemDetail.tsx",
+        "lines": "1-240",
+        "what": "item card + Equip on drill-in + Dismantle (the bag)"
+      },
+      {
+        "file": "src/creature-page/ItemPicker.tsx",
+        "lines": "54-150",
+        "what": "DetailPanel: item card + Equip / Take off + compare, with its own X"
+      }
+    ],
+    "problem": "The same gear piece worn by another creature shows that creature's face in the bag but only the word 'Worn' at the Visitor, and its card has different buttons depending on where it was opened.",
+    "unify_into": "`ItemGrid` (`items`, `wornBy(item) => creature|null`, `self?: creatureId`, `selection?`, `blocked?(item)`, `onOpen`) owning the label and the worn marker; one `ItemActions` under `ItemCard` configured by `actions: ('equip'|'takeOff'|'equipOn'|'dismantle'|'compare')[]`.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "medium",
+    "risk": "The bag's select-many wiring is guarded by tests; ItemGrid must wrap use-select-grid, not copy it."
+  },
+  {
+    "id": "U25",
+    "title": "Old page components live on inside the new drawers, with frameless twins beside them",
+    "kind": "drawer",
+    "copies": [
+      {
+        "file": "src/DismantleDrawer.tsx",
+        "lines": "325-360 vs 361-371",
+        "what": "DismantleDrawer (ui/Drawer frame) beside DismantlePanelStep (the canvas step)"
+      },
+      {
+        "file": "src/EvolveDrawer.tsx",
+        "lines": "170-202 vs 88-169",
+        "what": "EvolveDrawer beside EvolveContent"
+      },
+      {
+        "file": "src/valley/OrderEditor.tsx",
+        "lines": "136-152",
+        "what": "drawerShell: the default bottom-drawer frame, beside the `shell` prop the Forge canvas passes"
+      },
+      {
+        "file": "src/games/EntryPicker.tsx",
+        "lines": "20-60 vs 62-110",
+        "what": "EntryPicker (ui/Drawer) beside PickList (the Fairground step)"
+      },
+      {
+        "file": "src/DungeonNodeDrawer.tsx",
+        "lines": "97-126 vs 130-368",
+        "what": "DungeonNodeDrawer beside nodeSheet (what the Cave drawer shows)"
+      },
+      {
+        "file": "src/valley/ForgeAnvils.tsx",
+        "lines": "1-188",
+        "what": "the old Forge page: the canvas still imports Shelf, OrderRow, AnvilNumbers, pickerOptions, COMMUNAL_DROP and the ForgeActions type from it"
+      },
+      {
+        "file": "src/valley/SignpostSeats.tsx",
+        "lines": "1-606",
+        "what": "the old Signpost page: DestinationPanel imports SeatNumbers and SignpostActions from it"
+      },
+      {
+        "file": "src/valley/PlaceScene.tsx",
+        "lines": "1-438",
+        "what": "the old scene band: canvases import Draggable and PLATES_Z from it"
+      },
+      {
+        "file": "src/games/GamesTab.tsx",
+        "lines": "-",
+        "what": "the old Games tab: the Fairground imports GAMES_ERRORS, GamesApi and Ticking from it"
+      },
+      {
+        "file": "src/CreaturePicker.tsx",
+        "lines": "1-72",
+        "what": "old job picker: JobWizard's JobWhoStep (used by the dismantle step) imports workerRow and workerSide from it"
+      },
+      {
+        "file": "src/Workshop.tsx",
+        "lines": "49-66, 297-380",
+        "what": "`forge?: ForgeMode`: every `forge === undefined` branch is the old Workshop"
+      }
+    ],
+    "problem": "The shipping screens reach into about ten old page files for a helper or a body, so those files cannot be deleted with the old screens until the shared parts are moved out.",
+    "unify_into": "Before deleting the old screens: move the reused parts to neutral files (`valley/forge-parts.tsx`, `valley/signpost-parts.tsx`, `valley/scene-parts.tsx`, `games/games-api.ts`, `job-who.tsx`), keep only the frameless bodies (DismantleFlow, EvolveContent, OrderEditor with a required frame, PickList, nodeSheet) and delete the Drawer wrappers.",
+    "player_visible": false,
+    "owner": "shared",
+    "effort": "medium",
+    "risk": "Pure moves, but wide; do it as the first commit of the deletion so the diff is only renames."
+  },
+  {
+    "id": "U26",
+    "title": "Components that are told where they are instead of what to show",
+    "kind": "props",
+    "copies": [
+      {
+        "file": "src/Dungeon.tsx",
+        "lines": "120-124",
+        "what": "`canvas?: boolean`"
+      },
+      {
+        "file": "src/StageV2.tsx",
+        "lines": "279-285, 548-681",
+        "what": "`canvas?: boolean` (no head, no turn strip, next-move line, meter rule) and `bareOthers`"
+      },
+      {
+        "file": "src/DungeonMap.tsx",
+        "lines": "56-76",
+        "what": "`canvas?: CanvasMap` with `dense`"
+      },
+      {
+        "file": "src/valley/VisitorPanels.tsx",
+        "lines": "117-118",
+        "what": "`beside: boolean` (the item card is in the other drawer)"
+      },
+      {
+        "file": "src/home/HomeBook.tsx",
+        "lines": "34-36",
+        "what": "`bare?: boolean` (the Back is drawn elsewhere); same on home/JournalPage.tsx 21 and home/StatsPage.tsx 33"
+      },
+      {
+        "file": "src/games/GamesResults.tsx",
+        "lines": "154-155",
+        "what": "`bare?: boolean`; same on games/MedalCabinet.tsx 84 and RaidTimeline.tsx 37"
+      },
+      {
+        "file": "src/Collection.tsx",
+        "lines": "50",
+        "what": "`catchesElsewhere`: the catches are shown somewhere else"
+      },
+      {
+        "file": "src/valley/Tray.tsx",
+        "lines": "231",
+        "what": "`oneRow`: set by the Cave and Fairground for 'a phone that keeps its scene tall'"
+      },
+      {
+        "file": "src/valley/forge-steps.tsx",
+        "lines": "30-41",
+        "what": "CardChrome { showHeader, showPager }: the good pattern, plain switches set by the caller"
+      }
+    ],
+    "problem": "About a dozen components take a flag that means 'you are inside the canvas / a drawer / beside something' and change several things at once, which is how a second look for one context starts.",
+    "unify_into": "Replace each with what it turns on, as forge-steps' CardChrome does: StageV2 `{ head, turnStrip, moveLine: 'next'|'last', meter: 'always'|'changed' }`; `bare` becomes `heading: boolean` / `frame: boolean`; VisitorPanels `showCard: boolean`; Collection `catches: 'inline'|'none'`; Tray `rows: 1|'auto'`. Dungeon's and DungeonMap's `canvas` go when the old page is deleted.",
+    "player_visible": false,
+    "owner": "shared",
+    "effort": "medium",
+    "risk": "Mechanical, but each flag hides two to four behaviours; list them per component before renaming."
+  },
+  {
+    "id": "U27",
+    "title": "A pile of item thumbnails is three small copies",
+    "kind": "tile",
+    "copies": [
+      {
+        "file": "src/DismantleDrawer.tsx",
+        "lines": "246-252",
+        "what": "ul.dismantle-items: ItemThumb per item, scale 3 above 12 items else 4"
+      },
+      {
+        "file": "src/JobReveal.tsx",
+        "lines": "55-61",
+        "what": "ul.jr-items: the same list and the same scale rule"
+      },
+      {
+        "file": "src/valley/CrateReveal.tsx",
+        "lines": "217-230",
+        "what": "ul.cr-thumbs: the same thumbs as buttons that open a popover"
+      }
+    ],
+    "problem": "The row of small item pictures shown before and after dismantling and in a crate's summary is written three times, and only the crate's can be tapped.",
+    "unify_into": "`ui/ItemPile` (`items`, `label`, `onOpen?(item, el)`); with `onOpen` each thumb is a button, as `FindItems` rows already are.",
+    "player_visible": true,
+    "owner": "combat",
+    "effort": "small",
+    "risk": "Low."
+  }
+]

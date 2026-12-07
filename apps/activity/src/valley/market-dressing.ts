@@ -5,9 +5,6 @@
  * and cart stood over it), and a piece that would touch something that must stay clear (the broker, its plate, the stall's target and
  * plate, the builders' corner and its plate) or leave the scene (more than a third of it past a side edge) is left out, so a phone shows fewer pieces than a wide window and
  * nothing is ever covered. Drawn back to front by base row. Pure; scene pixels.
- *
- * The handcart has three drawings (A the plain cart, B a fruit barrow, C a small second stall): one constant, `MARKET_CART`, says which
- * is drawn, for Misa to pick from pictures (the art session's pick is A).
  */
 import { VALLEY_MARKET_DRESSING_CONCEPTS } from '../sprites/concepts/valley-market-dressing';
 import { swapPalette, type SpriteDef } from '../sprites/sprite-data';
@@ -16,10 +13,6 @@ import type { PlaceLayout } from './place-layout';
 import { PLATE_ROW_PX } from './place-plates';
 import type { SceneGeometry } from './SceneFrame';
 import type { Placement } from './valley-art';
-
-/** Which handcart is drawn: `A` the plain handcart (the art session's pick), `B` the fruit barrow, `C` the little second stall. */
-export type MarketCart = 'A' | 'B' | 'C';
-export const MARKET_CART: MarketCart = 'A';
 
 /** The pieces, by the set's sprite id. */
 type Piece =
@@ -36,29 +29,15 @@ const SET = VALLEY_MARKET_DRESSING_CONCEPTS.sprites;
 
 const cache = new Map<string, SpriteDef>();
 
-/** The day colours of the keys only the cart's variants draw. */
-export const VARIANT_DAY: Readonly<Record<string, string>> = { p: '#e0608c', R: '#d8bc80' };
-
-/** A piece's sprite by day (the set's main palette is night; its `alts.day` recolours the same pixels). The handcart is the `cart` variant. */
-export function dressingSprite(piece: Piece, cart: MarketCart = MARKET_CART): SpriteDef {
-  const key = piece === 'handcart' ? `handcart-${cart}` : piece;
-  const hit = cache.get(key);
+/** A piece's sprite by day (the set's main palette is night; its `alts.day` recolours the same pixels). */
+export function dressingSprite(piece: Piece): SpriteDef {
+  const hit = cache.get(piece);
   if (hit !== undefined) return hit;
   const c = SET[piece];
   if (c === undefined) throw new Error(`valley-market-dressing has no ${piece}`);
-  const variant =
-    piece === 'handcart' && cart !== 'A'
-      ? c.variants?.[cart === 'B' ? 'B-barrow' : 'C-stall']
-      : c.sprite;
-  if (variant === undefined) throw new Error(`the handcart has no variant ${cart}`);
-  // The cart's day recolour covers the plain cart's keys; the barrow and the little stall also draw pink (`p`) and rope (`R`), whose day
-  // colours are the set's own (its `COLOURS` table, `valley-market-dressing.ts`), so they are added here for the two variants.
   const day = c.alts?.['day'];
-  const out =
-    day === undefined
-      ? variant
-      : swapPalette(variant, piece === 'handcart' ? { ...VARIANT_DAY, ...day } : day);
-  cache.set(key, out);
+  const out = day === undefined ? c.sprite : swapPalette(c.sprite, day);
+  cache.set(piece, out);
   return out;
 }
 

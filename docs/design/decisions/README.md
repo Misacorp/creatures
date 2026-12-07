@@ -264,7 +264,7 @@ Superseded: 1 entry (see the topic file).
 
 [raids.md](raids.md): Raid schedule, parties and joining, bosses and the raid curve, the live finale, raid board and summaries, raid Discord posts.
 
-- 2026-12-02 Taste RC04: the fight grows to fill the window (FIGHT_SCALE A, B or C), Misa's choice
+- 2026-12-06 The fight keeps its phone size; the grow-to-fill switch is gone
 - 2026-12-02 The finale reveal is a moment on the Arena, and the Log is in player words
 - 2026-12-01 The wide raid layout is centred as a pair; a cut seat drops its Knack line
 - 2026-12-01 The raid canvas tightens its gaps, then puts the boss beside the board in a landscape window (amended)
@@ -343,14 +343,15 @@ Superseded: 1 entry (see the topic file).
 - 2026-10-10 Live finale time and length (amended)
 - 2026-10-10 No raid sign-up; parties of up to 15 (amended)
 
-Superseded: 1 entry (see the topic file).
+Superseded: 2 entries (see the topic file).
 
 ## Daily dungeon
 
 [dungeon.md](dungeon.md): The daily dungeon: paths, rooms and rare rooms, the camp, the Undercroft, foes, its screens and payouts.
 
+- 2026-12-06 The Cave tray folds to a handle where the map does not fit; the switch is gone
 - 2026-12-03 The cave mouth stands above the map box so Enter keeps its 44 px tap
-- 2026-12-02 The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones
+- 2026-12-02 The Cave map never scrolls: it turns across in short landscape windows; a taste switch folds the tray on phones (amended)
 - 2026-12-01 The Cave holds still under a drawer; its walls stand at the map; no second camp fire
 - 2026-12-01 The Cave's camp, pack and depth open as drawer steps
 - 2026-11-20 The Cave canvas: native drag for the Undercroft, a held answer, art taken from the library set (amended)
@@ -521,23 +522,21 @@ Superseded: 1 entry (see the topic file).
 
 [ui.md](ui.md): Navigation and the frame, Home and the notice board, type scale, shared components, look and feel rules that apply across screens.
 
+- 2026-12-06 House looks: readable cutaway that pans, rooms zoom, two drawers on a laptop
+- 2026-12-06 The creature page, slot, equip, seat and result taste picks are settled; the switches are gone
 - 2026-12-03 Combat audit leftovers: one anvil line, no picker rule sentences, no count over the gear tiles, item step has no title
 - 2026-12-03 Scene plates get a 32 px tap box on any pointer; Close replay is the replay's own X
 - 2026-12-03 A panel's close-only flag, the picked ring on tray creatures and a bounded place root
-- 2026-12-03 CG08 equip beat and New mark are a taste switch: EQUIP_BEAT, default A
-- 2026-12-03 CG03 slot shape is a taste switch: SLOT_SHAPE, default A
-- 2026-12-03 CG02 creature page layout is a taste switch: PAGE_LAYOUT, default A
 - 2026-12-03 House drawers: WizardFooter footers, the valley's creature drawer and sleeper
 - 2026-12-03 House beds are seats of the creature tray
 - 2026-12-03 One House: the canvas everywhere, one pinned action per step (amended)
-- 2026-12-02 Taste RC08: one shared result layout for raid and Cave (RESULT_LAYOUT A or B), Misa's choice
-- 2026-12-02 Taste RC13: fewer cues on a raid seat (SEAT_CUES A or B), Misa's choice
 - 2026-12-02 One head per step, the item card's gold Equip and a red Dismantle, 44 px on phones
 - 2026-12-02 Creature pickers work one way: a tap picks, one right-hand badge, one in-use tick, one picked ring
 - 2026-12-02 Canvas drawers in the raid and the Cave show the X, not Back, on a phone's first step
 - 2026-12-02 Cave and raid drawers are built one way: actions at the foot, X on a phone, closed states drawn
 - 2026-12-02 Fight side elements: centred, pips, overlays above the head
-- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2
+- 2026-12-01 The UX walker photographs every state and checks Misa's layout rules
+- 2026-12-01 The House room is filled by the house around it; the cutaway fits by height, never under scale 2 (amended)
 - 2026-12-01 Walker leftovers in the raid and Cave: 44 px moves and now line, seats and chips without outlines, wrapped chips apart
 - 2026-12-01 One bottom sheet, one close button, one creature tag row
 - 2026-12-01 The creature page is one drawer step; its pickers are steps inside it
@@ -643,10 +642,15 @@ Superseded: 1 entry (see the topic file).
 - 2026-10-14 Stylesheet split and colour tokens (cleanup pass 1, slices 10–11)
 - 2026-10-11 M6 visual foundation choices
 
+Superseded: 5 entries (see the topic file).
+
 ## The valley rework
 
 [valley.md](valley.md): The valley and peaceful systems overhaul planned in docs/design/valley/: job posts, the bonfire, the commons, the Forge loop, gear, trials, the School, the visitor, the economy lab, and Misa's question rounds.
 
+- 2026-12-06 Valley UX audit rule findings, re-checked on current code
+- 2026-12-06 The Forge's collect moment: pieces home since the last look, client only (coordinator's pick, Misa delegated 2026-12-06)
+- 2026-12-06 Market cart and the Forge being built: A (coordinator's pick, Misa delegated 2026-12-06)
 - 2026-12-03 Valley clusters centre on what is drawn; a small tile's select square scales with it
 - 2026-12-02 A place's drop rule is one pure table, and the project board has one host
 - 2026-12-02 Market dressing and the Forge under construction are drawn, each variant behind one constant

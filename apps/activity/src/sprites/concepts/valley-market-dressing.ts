@@ -236,87 +236,6 @@ function handcart(): Built {
   return finish(g);
 }
 
-// variant B: a fruit barrow: one front wheel, a deep tub of fruit, two legs behind
-function fruitBarrow(): Built {
-  const g = blank(32, 20);
-  // fruit heap
-  for (let x = 9; x < 24; x++) {
-    const top = 3 + Math.round(Math.abs(x - 16) / 3);
-    for (let y = top; y < 8; y++) {
-      const h = hash(x, y, 4);
-      px(g, x, y, h < 0.3 ? 'r' : h < 0.6 ? 'g' : h < 0.8 ? 'p' : 'L');
-    }
-  }
-  for (let x = 8; x < 25; x++) px(g, x, 2 + Math.round(Math.abs(x - 16) / 3), 'k');
-  // the tub: a tapered box
-  for (let j = 0; j < 7; j++) {
-    const x0 = 7 + Math.floor(j / 3);
-    const x1 = 26 - Math.floor(j / 3);
-    rect(g, x0, 8 + j, x1 - x0 + 1, 1, 'v');
-    px(g, x0, 8 + j, 'k');
-    px(g, x1, 8 + j, 'k');
-  }
-  rect(g, 8, 8, 18, 1, 'k');
-  rect(g, 9, 14, 15, 1, 'k');
-  for (const x of [12, 16, 20]) rect(g, x, 9, 1, 5, 'w');
-  rect(g, 8, 11, 18, 1, 'w');
-  // two handles to the right, back legs, a wheel at the left
-  for (let i = 0; i < 6; i++) {
-    px(g, 26 + i, 12 - Math.floor(i / 2), 'k');
-    px(g, 26 + i, 13 - Math.floor(i / 2), 'v');
-  }
-  rect(g, 22, 14, 3, 5, 'k');
-  rect(g, 23, 14, 1, 4, 'w');
-  stamp(g, 1, 10, WHEEL);
-  rect(g, 8, 14, 1, 1, 'k');
-  shadow(g, 1, 29, 19);
-  return finish(g);
-}
-
-// variant C: a small second stall without an awning: a counter, two posts, a slanted shelf of goods
-function littleStall(): Built {
-  const g = blank(32, 20);
-  // posts and a bare cross pole
-  for (const x of [4, 25]) {
-    rect(g, x, 1, 3, 18, 'k');
-    rect(g, x + 1, 2, 1, 16, 'v');
-  }
-  rect(g, 4, 1, 24, 1, 'k');
-  rect(g, 5, 2, 22, 1, 'w');
-  rect(g, 4, 3, 24, 1, 'k');
-  // hanging dried herbs and a cord
-  for (const x of [9, 13, 20]) {
-    px(g, x, 4, 'R');
-    stamp(g, x - 1, 5, ['.L.', 'LlL', '.l.']);
-  }
-  // the counter and the goods
-  box(g, 3, 11, 26, 8, 'v');
-  rect(g, 4, 13, 24, 1, 'w');
-  rect(g, 4, 16, 24, 1, 'w');
-  for (const x of [10, 16, 22]) rect(g, x, 14, 1, 2, 'w');
-  rect(g, 3, 11, 26, 1, 'k');
-  rect(g, 4, 12, 24, 1, 'u');
-  for (const [x, c] of [
-    [6, 'r'],
-    [7, 'r'],
-    [9, 'g'],
-    [10, 'g'],
-    [12, 'p'],
-    [13, 'p'],
-    [16, 'L'],
-    [17, 'L'],
-    [20, 'r'],
-    [21, 'r'],
-    [24, 'g'],
-    [25, 'g'],
-  ] as const) {
-    px(g, x, 9, c);
-    px(g, x, 10, c);
-  }
-  shadow(g, 2, 29, 19);
-  return finish(g);
-}
-
 // ------------------------------------------------------------------ bunting-posts, 64x24, base row 22, tiles sideways
 function buntingPosts(): { built: Built; seam: Built } {
   const g = blank(64, 24);
@@ -588,8 +507,6 @@ const prop = (note: string, b: Built): ConceptSet['sprites'][string] => ({
 });
 
 const BUNTING = buntingPosts();
-const CART_B = fruitBarrow();
-const CART_C = littleStall();
 
 export const VALLEY_MARKET_DRESSING_CONCEPTS: ConceptSet = {
   id: 'valley-market-dressing',
@@ -602,7 +519,7 @@ export const VALLEY_MARKET_DRESSING_CONCEPTS: ConceptSet = {
     "Each prop has a one-row contact shadow (key x, the glow's shadow colour) under its base row; the dressing draws no ground of its own except market-ground and the lamp's light.",
     'Suggested layout (layout-preview, 128x64, top-left x,y of each piece): market-ground 16,33 (under the stall, centred on its base row 41 + 6); stall 34,6; lamp-post 102,6; crate-stack 4,26; sack-pile 8,46; handcart 18,44; barrel-pair 108,30; flower-tub 97,36; bunting-posts 62,40 (one span). Front props sit lower and later in draw order: draw by base row.',
     'Sizes and base rows (art stands on the base row, the shadow row is one below): crate-stack 24x20 base 18; barrel-pair 20x18 base 16; sack-pile 20x12 base 10; handcart 32x20 base 18; bunting-posts 64x24 base 22 (tiles sideways, posts every 32 px, the `seam` row shows the join); lamp-post 24x32 base 27 (the post is 8 wide; the rest of the canvas is the light on the grass, rows 26 to 31); flower-tub 12x12 base 10; market-ground 96x28 (lies flat, centre it on the stall).',
-    "Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart's variant is the one constant `MARKET_CART` (A, B or C; Misa picks from pictures). The bunting hangs beyond the broker instead of in front of it.",
+    "Used in the game (2026-12-02): the Market's scene draws it by day (`valley/market-dressing.ts`), pieces left out where they would cover the broker, the stall's target, the plates or the builders' corner, so a phone shows fewer. The handcart is the plain cart (settled 2026-12-06; the fruit barrow and the little stall were removed). The bunting hangs beyond the broker instead of in front of it.",
     'By day the lamp is unlit (a plain glass head), its light on the grass becomes slightly lighter grass patches, and the ground is trodden earth like worksite-ground.',
   ],
   ...(VALLEY_GLOW_CONCEPTS.backdrop === undefined
@@ -624,10 +541,9 @@ export const VALLEY_MARKET_DRESSING_CONCEPTS: ConceptSet = {
     handcart: {
       kind: 'free',
       status: 'draft',
-      note: 'Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right. Variations: B is a fruit barrow (one front wheel, a deep tub of mixed fruit, handles to the right); C is a small second stall with no awning (two posts, a bare pole with hanging herbs, a counter of goods). Pick: A, the plain handcart, because it is a moving thing that suggests traders passing through, and its heap of produce gives the field a colour spot without competing with the stall; B reads the same but smaller, C looks too much like a second shop to stay non-clickable.',
+      note: 'Handcart, 32x20, base row 18: a plank cart with a heap of apples, pears and greens, two handles down at the left, a prop leg at the right.',
       sprite: handcart().sprite,
       alts: { day: handcart().day },
-      variants: { 'B-barrow': CART_B.sprite, 'C-stall': CART_C.sprite },
     },
     'bunting-posts': {
       kind: 'free',

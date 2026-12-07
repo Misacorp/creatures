@@ -236,7 +236,7 @@ export function Rewards({
   rewards: SummaryRewards;
   /** The moment's size (the finale's reveal): count badges with a large icon and the finds' pictures larger. */
   big?: boolean;
-  /** Leave out the Essence count when it is 0 (the shared result card, `RESULT_LAYOUT` B): no zero rewards. */
+  /** Leave out the Essence count when it is 0 (the shared result card): no zero rewards. */
   noZero?: boolean;
 }) {
   const loot = rewardLoot(rewards);
@@ -448,7 +448,7 @@ export function SummaryActions({
     <div class="rs-actions">
       {onReplay !== undefined && <ActionButton label={watchLabel} large onClick={onReplay} />}
       {onDismiss !== undefined && (
-        <button type="button" disabled={busy} onClick={onDismiss}>
+        <button type="button" class="tap-44" disabled={busy} onClick={onDismiss}>
           Got it
         </button>
       )}

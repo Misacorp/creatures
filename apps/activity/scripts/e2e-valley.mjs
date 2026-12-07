@@ -15,7 +15,7 @@
  * It prints one line per checklist item and exits 1 on the first failure (with a screenshot of it in `--out`).
  * With `--out` it also writes a shot of the map at the end (not with `--only`: that run may end inside a place). A passing run exits 0. About 30 s; not part of `check:changed`.
  */
-/* global console, document, getComputedStyle, requestAnimationFrame, setTimeout, URL, window */
+/* global console, document, getComputedStyle, performance, requestAnimationFrame, setTimeout, URL, window */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -470,6 +470,9 @@ ROUTES.set('/api/valley/kit', (request) => {
   return { ...syncValley() };
 });
 
+/** The Forge's finished pieces in the bag, for the pieces-home scenario (VW07). */
+const homeBag = [];
+const homeLater = [];
 /** What the Forge's routes were asked, in order (the route and the body of each). */
 const forgeCalls = [];
 ROUTES.set('/api/valley/anvil/buy', (request) => {
@@ -1311,6 +1314,55 @@ const backToValley = async () => {
   await hudBack().click();
   await waitFor(page.locator(VALLEY), 'attached');
 };
+
+// The UX walker (`scripts/ux-walk.mjs`, `docs/design/dev-tools.md`) borrows this script's game instead of the checklist: the same
+// server, answers and scenario state, driven by its own catalogue of screens and states.
+if (process.env.UX_WALK !== undefined) {
+  const { walk } = await import('./ux-walk/walk.mjs');
+  let code;
+  try {
+    code = await walk({
+      browser,
+      port,
+      answer,
+      fixture,
+      baseState,
+      ROUTES,
+      answerOverride,
+      delays,
+      /** Test-only changes to `/api/state` for one state of the catalogue. */
+      setState: (change) => {
+        stateOverride = change;
+      },
+      setAway: (dismissed) => {
+        awayDismissed = dismissed;
+      },
+      valleyBlock,
+      syncValley,
+      paperOf,
+      houseSamples,
+      /** The scenario state the valley's routes answer from; the walker puts each back before a state. */
+      stores: {
+        scouts,
+        bonfire,
+        gazette,
+        forgeState,
+        marketState,
+        commonsState,
+        visitorState,
+        schoolState,
+        trialsState,
+      },
+    });
+  } catch (error) {
+    console.log(error instanceof Error ? error.message : String(error));
+    code = 1;
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  process.exit(code);
+}
 
 try {
   await page.goto(`http://localhost:${String(port)}/?frame_id=e2e${extraQuery}`);
@@ -2874,6 +2926,95 @@ try {
     },
   );
 
+  // The pieces the smiths sent home (VW07, option A, client only): the bag holds the Forge's finished pieces (source `craft`, no maker); the
+  // first look at the Forge only remembers them, and the next look after more came home plays the crate's reveal once.
+  await scenario(
+    'the Forge: pieces home since the last look get a reveal, once',
+    () => {
+      const config = ROUTES.get('/api/config');
+      answerOverride.set('/api/config', () => ({ ...config(), valleySystems: true }));
+      const creatures = baseState.creatures.map((c) => ({ ...c, busy: null, away: false }));
+      scouts.seats = [];
+      scouts.owned = [];
+      scouts.ids = creatures.map((c) => c.id);
+      forgeState.anvils = [
+        { id: 'anvil-1', creatureId: creatures[0].id, kit: null, orders: [] },
+        { id: 'anvil-2', creatureId: creatures[1].id, kit: null, orders: [] },
+      ];
+      forgeState.crate = [];
+      gazette.paper = null;
+      stateOverride = { creatures, valley: valleyBlock() };
+      const made = (id, baseId, rarity, createdAt) => ({
+        ...fixture('gear-state').items[0],
+        id,
+        baseId,
+        rarity,
+        createdAt,
+        source: 'craft',
+        madeBy: null,
+        equippedOn: null,
+      });
+      homeBag.length = 0;
+      homeBag.push(made('home-0', 'trail-cap', 'common', 1799000000000));
+      homeLater.length = 0;
+      homeLater.push(
+        made('home-1', 'trail-cap', 'common', 1799500000000),
+        made('home-2', 'trail-cap', 'common', 1799500001000),
+        made('home-3', 'trail-cap', 'common', 1799500002000),
+      );
+      answerOverride.set('/api/gear', () => {
+        const gear = fixture('gear-state');
+        return { ...gear, items: [...gear.items, ...homeBag] };
+      });
+    },
+    async () => {
+      const reveal = page.getByRole('dialog', { name: 'The smiths’ pieces are home' });
+      const openForge = async () => {
+        await waitFor(page.locator(VALLEY), 'attached');
+        await place('forge').evaluate((el) => el.click());
+        await waitFor(heading('Forge'));
+        await goInside();
+      };
+      // The first look: nothing is new, only remembered (an earlier scenario may have left a mark: start clean).
+      await page.evaluate(() => {
+        for (const k of Object.keys(window.localStorage))
+          if (k.startsWith('lc.forge-home')) window.localStorage.removeItem(k);
+      });
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await page.waitForTimeout(600);
+      if ((await reveal.count()) > 0) throw new Error('the first look shows a reveal');
+      // Three pieces come home while the player is away; the Forge is opened again.
+      homeBag.push(...homeLater);
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await waitFor(reveal);
+      await waitFor(reveal.locator('button.cr-piece'));
+      await page.waitForTimeout(900);
+      await shot('forge-home-first');
+      if (!/1 \/ 3/.test(await reveal.locator('.cr-count').innerText()))
+        throw new Error('the reveal does not count three pieces');
+      await reveal.getByRole('button', { name: 'Skip' }).click();
+      await waitFor(reveal.locator('.cr-summary'));
+      if (!/3 pieces home/.test(await reveal.locator('.cr-summary').innerText()))
+        throw new Error('the summary does not say three pieces came home');
+      await page.waitForTimeout(500);
+      await shot('forge-home-summary');
+      await reveal.getByRole('button', { name: 'Done' }).click();
+      await reveal.waitFor({ state: 'detached', timeout: 10000 });
+      await waitFor(sceneTarget('The furnace'));
+      await expectNoScroll();
+      // Once: a reload and a new look show nothing.
+      await page.reload();
+      await page.evaluate(() => document.fonts.ready);
+      await openForge();
+      await page.waitForTimeout(600);
+      if ((await reveal.count()) > 0) throw new Error('the reveal shows twice');
+    },
+  );
+
   // Taste shots (VL05, audit 2026-11-30): the valley map on a phone, at its start and after each pan, once the map has settled. A map that
   // pans pulls a place the edge or the tray would cut fully into view where the pan stops. Pictures only: `--only taste`.
   await scenario(
@@ -3945,6 +4086,9 @@ try {
         await waitFor(heading('House'));
         const shelf = page.locator('section[aria-label="Keepsakes"]');
         await waitFor(shelf);
+        // The page scrolls: in a short window (a pop-out) the shelf is under the fold, and a point outside the window hits nothing. Bring it
+        // into view the way a player does, then check that nothing is drawn over it.
+        await shelf.scrollIntoViewIfNeeded();
         await expectTopmost(shelf, 'the keepsake shelf');
         await page.waitForTimeout(300);
         await shot('commons-keepsakes');
@@ -5122,7 +5266,34 @@ try {
       await waitFor(page.locator(VALLEY), 'attached');
       await place('house').evaluate((el) => el.click());
       await waitFor(page.locator('.pc-host .house-scene[data-canvas]'));
-      await page.waitForTimeout(400);
+      // The scene slides (smooth scroll) and its plates settle a frame later (the nudge and the lift of a plate cut by the box): wait until
+      // the scroll position and the first plate hold still for several frames, not a fixed time. Returns the scrollLeft it settled at.
+      const scrollSettled = () =>
+        page.evaluate(
+          () =>
+            new Promise((done) => {
+              const view = document.querySelector('.house-scene .house-view');
+              const started = performance.now();
+              let last = '';
+              let still = 0;
+              const tick = () => {
+                if (!view) {
+                  still += 1;
+                } else {
+                  const plate = view.querySelector('.house-fixture .cv-plate');
+                  const r = plate ? plate.getBoundingClientRect() : null;
+                  const now = `${view.scrollLeft}|${view.scrollTop}|${r ? `${r.left}|${r.top}|${r.width}` : 'none'}`;
+                  still = now === last && (r || performance.now() - started > 3000) ? still + 1 : 0;
+                  last = now;
+                }
+                if (still >= 8) done(view ? view.scrollLeft : 0);
+                else requestAnimationFrame(tick);
+              };
+              tick();
+            }),
+        );
+      await waitFor(page.locator('.house-scene .house-fixture .cv-plate'), 'attached');
+      await scrollSettled();
       await expectNoScroll();
       // The house is the scene: no rows, no outside picture.
       if ((await page.locator('.pc-host .vy-row, .vy-house').count()) > 0)
@@ -5131,6 +5302,8 @@ try {
       const room = page.locator('.house-scene button.house-room').locator('visible=true');
       await expectFocusCue(room.first(), 'a room of the house');
       await expectFocusCue(page.locator('.pc-tools button.pc-tool').first(), 'a collection button');
+      // The keyboard focus above scrolls the scene to the room it reached: the plates are placed again a frame after it stops.
+      await scrollSettled();
       // No two plates of the cutaway overlap (the workbench's and the mailbox's stand side by side).
       {
         const overlaps = await page.evaluate(() => {
@@ -5177,6 +5350,14 @@ try {
             from = Math.max(from, d.getBoundingClientRect().right);
           for (const d of document.querySelectorAll('.pc-stage > .pc-right'))
             to = Math.min(to, d.getBoundingClientRect().left);
+          // A pan arrow can stand at either end the scene has more to show towards (`ui/pan-hint-logic`, whether or not it is drawn yet) and
+          // covers 24 px of it: a plate under it is as cut as one at the scene's edge.
+          const scroller = document.querySelector('.house-scene .house-view');
+          if (scroller && scroller.scrollWidth - scroller.clientWidth >= 16) {
+            if (scroller.scrollLeft > 2) from = Math.max(from, view.left + 24);
+            if (scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 2)
+              to = Math.min(to, view.right - 24);
+          }
           const top = Math.max(view.top, stage.top);
           const bottom = Math.min(view.bottom, stage.bottom);
           const shown = (el) => {
@@ -5215,6 +5396,7 @@ try {
         const found = await plateProblems();
         if (found.length > 0) throw new Error(`name plates: ${found.join(' | ')}`);
       }
+      await shot('house-rest');
       // A drawer opens from a corner button and closes with its X (a phone: its Back); the house does not move.
       const before = await page.locator('.house-plane').first().boundingBox();
       await page.locator('.pc-tools button.pc-tool[aria-label^="Build"]').click();
@@ -5232,23 +5414,6 @@ try {
       await leftPanel.first().waitFor({ state: 'detached', timeout: 10000 });
       // A right drawer (the mailbox's, the workbench's) covers the scene's right: no plate is cut by it or by the pan's edge.
       if (width >= 960) {
-        // The scene slides (smooth scroll) when a drawer needs the room: wait until it stops, not a fixed time.
-        const scrollSettled = () =>
-          page.evaluate(
-            () =>
-              new Promise((done) => {
-                const view = document.querySelector('.house-scene .house-view');
-                let last = -1;
-                let still = 0;
-                const tick = () => {
-                  still = view.scrollLeft === last ? still + 1 : 0;
-                  last = view.scrollLeft;
-                  if (still >= 8) done(last);
-                  else requestAnimationFrame(tick);
-                };
-                tick();
-              }),
-          );
         for (const kind of ['mailbox', 'workbench']) {
           const startedAt = await scrollSettled();
           await page
@@ -5276,6 +5441,29 @@ try {
             return '';
           }, kind);
           if (seen !== '') throw new Error(`with the ${kind}'s drawer open: ${seen}`);
+          // The mailbox and the workbench stand next to each other: when both fit beside the drawer, neither drawer hides the other.
+          const hidden = await page.evaluate(() => {
+            const view = document
+              .querySelector('.house-scene .house-view')
+              ?.getBoundingClientRect();
+            const side = document.querySelector('.pc-stage > .pc-right')?.getBoundingClientRect();
+            const bench = document
+              .querySelector('.house-fixture[data-kind="workbench"]')
+              ?.getBoundingClientRect();
+            const mail = document
+              .querySelector('.house-fixture[data-kind="mailbox"]')
+              ?.getBoundingClientRect();
+            if (!view || !side || !bench || !mail) return '';
+            const left = document.querySelector('.pc-stage > .pc-left')?.getBoundingClientRect();
+            const from = left ? left.right : view.left;
+            if (mail.right - bench.left + 48 > side.left - from) return '';
+            return mail.right > side.left + 1 ||
+              bench.right > side.left + 1 ||
+              bench.left < from - 1
+              ? `the workbench and the mailbox both fit beside the drawer but one is under it (workbench ${String(Math.round(bench.left))}..${String(Math.round(bench.right))}, mailbox ${String(Math.round(mail.left))}..${String(Math.round(mail.right))}, drawer from ${String(Math.round(side.left))})`
+              : '';
+          });
+          if (hidden !== '') throw new Error(`with the ${kind}'s drawer open: ${hidden}`);
           await shot(`house-${kind}-drawer`);
           await drawer
             .locator('button.side-panel-close:visible, button.drill-back:visible')
@@ -5423,7 +5611,7 @@ try {
         if (index < 0) throw new Error('no spot of the room can be tapped at its centre');
         await page.locator('.house-focus button.house-spot').nth(index).click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         if (width >= 960) {
           // The scene holds still: the room is beside the drawer, so nothing covers the tapped spot and nothing pans.
           const pan = await page.evaluate(
@@ -5458,7 +5646,7 @@ try {
         await waitFor(leftPanel);
         await leftPanel.locator('.vy-rows button').first().click();
         await waitFor(rightPanel);
-        await page.waitForTimeout(400);
+        await scrollSettled();
         const l = await leftPanel.first().boundingBox();
         const r = await rightPanel.first().boundingBox();
         const room = await page.locator('.house-focus .house-stage').first().boundingBox();
@@ -5522,6 +5710,9 @@ try {
           const el = document.querySelector('.house-view');
           // The whole height is on show (the scale was picked for it): the extra step of sky is clipped, not a pan.
           if (el === null || getComputedStyle(el).overflowY === 'hidden') return 0;
+          // A short window (a pop-out) is lower than the house even at the least scale, 2: it pans up and down by design.
+          const scene = el.closest('.house-scene');
+          if (scene?.getAttribute('data-scale') === '2' && el.clientHeight < 500) return 0;
           return el.scrollHeight - el.clientHeight;
         });
         if (tall > 1) throw new Error(`the cutaway pans up and down by ${String(tall)} px`);
@@ -5808,7 +5999,13 @@ try {
       });
       if (box.height < 300)
         throw new Error(`the House's box is only ${String(box.height)} px high`);
-      if (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1)
+      // The box has a floor of 24 rem (`canvas.css`, so the House's tools fit): in a window with less room than that left above the dock
+      // (a short pop-out) the page flows and scrolls, and the box rightly runs under the dock. Only that case is excused: the box is at its
+      // floor and the room really is less than the floor.
+      const floor = 24 * 16;
+      const excused =
+        Math.abs(box.height - floor) < 1 && Math.min(box.dockTop, box.inner) - box.top < floor;
+      if (!excused && (box.bottom > box.dockTop + 1 || box.bottom > box.inner + 1))
         throw new Error(
           `the House's box runs under the dock or off the window: ${JSON.stringify(box)}`,
         );

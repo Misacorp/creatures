@@ -43,6 +43,9 @@ import { ForgeInside, type CrateRun, type InsideOpen } from './ForgeScenes';
 import { RATTLE, RATTLE_LOOPS, RATTLE_STEP_MS } from './crate-view';
 import { usePrefersReducedMotion } from '../hooks';
 import { anvilName, floorLine } from './forge-view';
+import { browserHomeStorage, homeAnswer, lookAtForge, seenInCrate } from './forge-home';
+import type { CrateOpened } from './crate-view';
+import type { GearItem } from '../gear-types';
 
 /** The right drawer: the one thing that was clicked. */
 type Right =
@@ -88,6 +91,18 @@ export interface ForgeCanvasProps {
   bagFull: boolean;
   /** Something in the bag needs a look (a dismantle result, a gear notice): the bag opens, and its chest says so. */
   bagAttention: boolean;
+  /**
+   * The bag's items and the viewer (VW07): on opening the Forge, the pieces the smiths sent home since the last look get a reveal.
+   * Absent or null: no reveal.
+   */
+  homeItems?: readonly GearItem[] | null | undefined;
+  viewerId?: string | undefined;
+  /**
+   * When `homeItems` was asked for (ms, the client's clock) and how to ask again. The Forge decides what came home only from a bag asked
+   * for after it opened: an older one may predate the pieces the settle pass brought home, which would then count as seen.
+   */
+  homeLoadedAt?: number | undefined;
+  reloadBag?: (() => void) | undefined;
   /** The door: back to the valley. */
   onLeave: () => void;
 }
@@ -140,6 +155,13 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
   // The sealed crate being opened (V-FORGE-5): it rattles while the server is asked, then the reveal plays from the answer.
   const [run, setRun] = useState<CrateRun | null>(null);
   const [crateFailed, setCrateFailed] = useState<string | null>(null);
+  // The pieces home since the last look (VW07): decided once, when the bag is first known, then the number just follows the bag.
+  const [home, setHome] = useState<CrateOpened | null>(null);
+  const looked = useRef(false);
+  // Pieces the crate's reveal showed before that first look: they are seen, so the look leaves them out.
+  const crateSeen = useRef(new Set<string>());
+  const openedAt = useRef(Date.now());
+  const storage = useRef(browserHomeStorage());
   const alive = useRef(true);
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
@@ -148,6 +170,26 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    props.reloadBag?.();
+  }, []);
+
+  useEffect(() => {
+    const items = props.homeItems;
+    if (items === null || items === undefined || props.viewerId === undefined) return;
+    // A bag asked for before the Forge opened may be stale: wait for the one the reload brings (no `homeLoadedAt`: take it as it is).
+    if (props.homeLoadedAt !== undefined && props.homeLoadedAt < openedAt.current) return;
+    // While the crate is being opened its pieces may already be in the bag: the first look waits for the crate's answer.
+    if (!looked.current && run !== null && run.answer === null) return;
+    const found = lookAtForge(items, storage.current, props.viewerId).filter(
+      (item) => !crateSeen.current.has(item.id),
+    );
+    if (!looked.current) {
+      looked.current = true;
+      if (found.length > 0) setHome(homeAnswer(found));
+    }
+  }, [props.homeItems, props.homeLoadedAt, props.viewerId, run]);
 
   // A result waiting in the bag (a dismantle's pieces, a notice of changed gear): the bag opens on it.
   useEffect(() => {
@@ -212,9 +254,16 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
     setRun({ best, count, answer: null });
     const rattle = reduced ? 0 : RATTLE.length * RATTLE_LOOPS * RATTLE_STEP_MS;
     void Promise.all([
-      actions.openCrate(),
+      // A call that throws is a crate that did not open (the first look waits on the answer, so it must come).
+      actions.openCrate().catch(() => null),
       new Promise<void>((done) => setTimeout(done, rattle)),
     ]).then(([answer]) => {
+      // What the player sees in the crate's reveal is seen, wherever the Forge is later opened.
+      // Before the first look the mark must not move (it would skip pieces home that are older than the crate's): the look leaves these out.
+      if (answer !== null && props.viewerId !== undefined) {
+        if (looked.current) seenInCrate(answer.pieces, storage.current, props.viewerId);
+        else for (const piece of answer.pieces) crateSeen.current.add(piece.item.id);
+      }
       if (!alive.current) return;
       if (answer === null) setCrateFailed('The crate would not open. Try again.');
       setRun(answer === null ? null : { best, count, answer });
@@ -477,6 +526,10 @@ export function ForgeCanvas(props: ForgeCanvasProps) {
           onCrate={openCrate}
           onCrateDone={() => {
             setRun(null);
+          }}
+          home={home}
+          onHomeDone={() => {
+            setHome(null);
           }}
           onAnvil={(anvilId, hasSmith, opener) => {
             openRight({

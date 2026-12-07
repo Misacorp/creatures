@@ -9,6 +9,7 @@ import type { GearRarity } from '../gear-types';
 import {
   advance,
   crateAlt,
+  crateHitBox,
   crateBubbleLine,
   crateLabel,
   crateLine,
@@ -184,5 +185,31 @@ describe('the crate on the map and in the room', () => {
   it("is the Forge's line in the Places list while it holds pieces", () => {
     expect(forgeSystemsLine(withCrate(2, 'rare'))).toBe('something rare waits');
     expect(forgeSystemsLine(withCrate(0, null))).toBe('a free anvil waits');
+  });
+});
+
+describe('the crate’s tap box', () => {
+  const box = { x: 40, y: 30, w: 16, h: 14 };
+
+  it('at scale 2 grows evenly round the crate to ceil(44 / s) each way, the plate staying under the crate', () => {
+    const hit = crateHitBox(box, 2);
+    expect(hit).toEqual({ x: 37, y: 26, w: 22, h: 22, plateAt: 14 + 4 });
+    // centred on the crate
+    expect(hit.x + hit.w / 2).toBe(box.x + box.w / 2);
+    expect(hit.y + hit.h / 2).toBe(box.y + box.h / 2);
+  });
+
+  it('from scale 3 up a box that is big enough stays the crate’s own', () => {
+    for (const s of [3, 4, 6]) {
+      const hit = crateHitBox({ x: 40, y: 30, w: 16, h: 15 }, s);
+      expect(hit).toEqual({ x: 40, y: 30, w: 16, h: 15, plateAt: 15 });
+    }
+  });
+
+  it('grows only the side that is short', () => {
+    const hit = crateHitBox(box, 3);
+    expect(hit.w).toBe(16);
+    expect(hit.h).toBe(15);
+    expect(hit.y).toBe(29.5);
   });
 });

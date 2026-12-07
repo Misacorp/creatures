@@ -358,20 +358,8 @@ export function pickHighlights(
 
 // --- The one big moment ---
 
-/** The headline of the summary: "Tidal Colossus falls!", "Cinder Wyrm holds.", and "The boss falls!" when the boss is not known. */
-export function heroHeadline(input: Pick<SummaryInput, 'boss' | 'stats'>): string {
-  const { stats } = input;
-  const name = input.boss?.name ?? 'The boss';
-  if (stats.outcome === 'cleared') {
-    return stats.retreated === true && stats.phase !== 'finale'
-      ? `${name} retreats!`
-      : `${name} falls!`;
-  }
-  return stats.enraged === true ? `${name} enrages.` : `${name} holds.`;
-}
-
 /**
- * The line under the hero headline: when it ended, in plain words. A cleared stage says the round the
+ * The line under the boss's name: when it ended, in plain words. A cleared stage says the round the
  * boss fell in; a failed one says how it ended and how much boss was left.
  */
 export function heroLine(stats: AfterActionStats): string {

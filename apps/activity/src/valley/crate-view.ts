@@ -171,3 +171,21 @@ export const RATTLE_STEP_MS = 90;
 export const RATTLE_LOOPS = 2;
 /** How long a card waits before it moves on by itself (never the last one, never under reduced motion). */
 export const CARD_AUTO_MS = 2600;
+
+/** The least a tap is, in CSS pixels. */
+export const TAP_MIN = 44;
+
+/**
+ * The crate's tap box (scene pixels): at least `TAP_MIN` CSS pixels each way at scene scale `s`, grown evenly round the crate's own
+ * box (a box already big enough stays as it is), and `plateAt`, the row of the plate: still just under the crate, not the grown box.
+ */
+export function crateHitBox(
+  box: { x: number; y: number; w: number; h: number },
+  s: number,
+): { x: number; y: number; w: number; h: number; plateAt: number } {
+  const w = Math.max(box.w, Math.ceil(TAP_MIN / s));
+  const h = Math.max(box.h, Math.ceil(TAP_MIN / s));
+  const padX = (w - box.w) / 2;
+  const padY = (h - box.h) / 2;
+  return { x: box.x - padX, y: box.y - padY, w, h, plateAt: box.h + padY };
+}

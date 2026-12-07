@@ -37,7 +37,11 @@
   .book-use,
   button.bulk-clear,
   .bulk-actions > button,
-  .creature-card button.cc-lounge {
+  .creature-card button.cc-lounge,
+  button.howto-close,
+  button.settings-howto,
+  button.sch-send,
+  .bag-tools-actions > button {
     position: relative;
   }
 
@@ -48,7 +52,11 @@
   .book-use::before,
   button.bulk-clear::before,
   .bulk-actions > button::before,
-  .creature-card button.cc-lounge::before {
+  .creature-card button.cc-lounge::before,
+  button.howto-close::before,
+  button.settings-howto::before,
+  button.sch-send::before,
+  .bag-tools-actions > button::before {
     content: '';
     position: absolute;
     inset: auto;
