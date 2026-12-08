@@ -8,6 +8,7 @@ import { MIGRATIONS } from '../src/migrations';
 import { valleyForgeCrowdMigration } from '../src/valley-forge-crowd-migration';
 import { valleyCrateMigration } from '../src/valley-crate-migration';
 import { raidStagePayMigration } from '../src/raid-pay-migration';
+import { resetMigration } from '../src/reset/reset-migration';
 import { valleyTrialsMigration } from '../src/valley-trials-migration';
 import { GuildCore, type GuildCoreOptions } from '../src/guild-core';
 import { DiscordError, type DiscordApi, type GuildApi } from '../src/discord';
@@ -343,8 +344,17 @@ export function undoValleySchoolMigration(sql: SqlStorage): void {
   sql.exec('DELETE FROM schema_version WHERE version = 65');
 }
 
-/** Puts a database back to before migration 70 (stage rewards held until the replay ends, the last one): its table goes. */
+/** Puts a database back to before migration 71 (the reset's state, the last one): its three tables go. */
+export function undoResetMigration(sql: SqlStorage): void {
+  for (const table of ['reset_state', 'reset_dm', 'new_valley_seen']) {
+    sql.exec(`DROP TABLE IF EXISTS ${table}`);
+  }
+  sql.exec('DELETE FROM schema_version WHERE version = ?', MIGRATIONS.indexOf(resetMigration) + 1);
+}
+
+/** Puts a database back to before migration 70 (stage rewards held until the replay ends): its table goes. */
 export function undoRaidStagePayMigration(sql: SqlStorage): void {
+  undoResetMigration(sql);
   sql.exec('DROP TABLE IF EXISTS raid_stage_pay');
   sql.exec(
     'DELETE FROM schema_version WHERE version = ?',

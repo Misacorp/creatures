@@ -9,6 +9,7 @@ import {
   chooseStarter,
   dismissAway,
   dismissLevelReset,
+  dismissNewValley,
   exchangeShards,
   fetchSchool,
   fetchState,
@@ -101,6 +102,7 @@ import { useTabPips } from './use-tab-pips';
 import { sceneOf, type LivingRoom } from './LivingRoom';
 import { LevelResetCard } from './LevelResetCard';
 import { WipeNotice } from './WipeNotice';
+import { NewValleyCard } from './reset/NewValleyCard';
 import { Workshop, type ForgeMode } from './Workshop';
 import type { TeamConfigure } from './TeamCreaturePage';
 import { Alert } from './ui/Alert';
@@ -876,6 +878,14 @@ export function Game({
           busy={busy}
           onDismiss={() => {
             void run(() => dismissLevelReset()).then(showState);
+          }}
+        />
+      )}
+      {game.newValley && (
+        <NewValleyCard
+          busy={busy}
+          onDismiss={() => {
+            void run(() => dismissNewValley()).then(showState);
           }}
         />
       )}

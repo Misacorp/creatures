@@ -356,6 +356,8 @@ export interface GuildCoreOptions {
    * other features keep exact trip times, loot and experience; the weather tests leave it on.
    */
   weather?: boolean;
+  /** The one-time "A new valley" card after the reset (`reset/new-valley.ts`); absent: none. */
+  newValley?: { pending(userId: string): boolean; dismiss(userId: string): void };
   /** Fallback guild id (the Durable Object's name), used only until one is stored. */
   guildId?: () => string | undefined;
   /** Builds the leet source. Returning null disables syncing (fail closed). */
@@ -594,6 +596,7 @@ export class GuildCore {
       gearRng,
       branchesOf: options.branchesOf,
       ...(options.combatV2 === true ? { combatV2: true } : {}),
+      newValley: options.newValley,
       ...(this.valleySystems ? { valleySystems: true } : {}),
       tripRng: options.tripRng ?? liveRng(),
       ...(this.housingHook === null ? {} : { housing: this.housingHook }),

@@ -63,6 +63,9 @@ Superseded: 1 entry (see the topic file).
 
 [platform.md](platform.md): Hosting, Durable Objects, scheduling, CI and deploys, staging, dependencies, security, database reads, data cleanup, analytics, dev tools, the workbench, player feedback, sockets.
 
+- 2026-12-08 The reset's DMs and archive are crash-safe: the record is stored before the first put and the DM target is found by its hash
+- 2026-12-08 The reset's marker and closed state: one kept table, the marker written inside the wipe
+- 2026-12-08 The reset is wired: SETTLERS_RESET arms it, staging runs it first, production gets combat v2 and the valley
 - 2026-11-15 The migration runner reads one row at object start
 - 2026-11-15 The reset is built inert: a dry run on staging, a wipe nothing calls, an archive that is not bound
 - 2026-11-15 Housing's migration is 68: the valley merged first with 64 to 67

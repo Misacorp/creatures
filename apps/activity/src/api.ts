@@ -131,6 +131,25 @@ export interface LedgerEntry {
   meta: Record<string, unknown> | null;
 }
 
+/** The code a server answers while it is closed for the reset (503): the client shows the "back soon" card. */
+export const CLOSED_FOR_RESET = 'closed_for_reset';
+
+let closedForReset = false;
+const closedListeners = new Set<() => void>();
+
+/** True once the server has said it is closed for the reset (until the page is loaded again). */
+export function isClosedForReset(): boolean {
+  return closedForReset;
+}
+
+/** Calls `listener` when the server says it is closed for the reset; answers the way to stop listening. */
+export function onClosedForReset(listener: () => void): () => void {
+  closedListeners.add(listener);
+  return () => {
+    closedListeners.delete(listener);
+  };
+}
+
 /** An API error carrying the server's machine-readable code (for example `guild_required`). */
 export class ApiError extends Error {
   constructor(
@@ -180,6 +199,10 @@ async function request(path: string, init: RequestInit = {}): Promise<unknown> {
   if (!res.ok) {
     const code = isRecord(body) && typeof body['error'] === 'string' ? body['error'] : null;
     const reason = isRecord(body) && typeof body['reason'] === 'string' ? body['reason'] : null;
+    if (res.status === 503 && code === CLOSED_FOR_RESET) {
+      closedForReset = true;
+      for (const listener of closedListeners) listener();
+    }
     throw new ApiError(res.status, code, reason);
   }
   return body;
@@ -521,6 +544,8 @@ export interface GameState {
   cancelled: CancelledTrip[];
   /** The level reset card until the player dismisses it, else null. */
   levelReset: LevelResetNotice | null;
+  /** The one-time "A new valley" card, on a server that was reset, until the player dismisses it. */
+  newValley: boolean;
   /** What was paid while the player was away until they dismiss it, else null. */
   awayRewards: AwaySummary | null;
   slots: Slots;
@@ -734,6 +759,7 @@ export function parseGameState(data: unknown): GameState {
       data['levelReset'] === null ||
       isLevelResetNotice(data['levelReset'])
     ) ||
+    !(data['newValley'] === undefined || typeof data['newValley'] === 'boolean') ||
     !isSlots(data['slots']) ||
     !isSupplyStock(data['supplies']) ||
     !Array.isArray(data['serverFirsts']) ||
@@ -762,6 +788,7 @@ export function parseGameState(data: unknown): GameState {
     expeditions: data['expeditions'],
     cancelled: data['cancelled'],
     levelReset: data['levelReset'] ?? null,
+    newValley: data['newValley'] === true,
     awayRewards: parseAway(data['awayRewards']),
     slots: data['slots'],
     supplies: data['supplies'],
@@ -980,6 +1007,11 @@ export async function fetchState(): Promise<GameState> {
 /** Dismisses the one-time level reset card for good; answers with the new state. */
 export async function dismissLevelReset(): Promise<GameState> {
   return stateFrom(await apiFetch('/api/level-reset/dismiss', jsonRequest('POST', {})));
+}
+
+/** Dismisses the one-time "A new valley" card for good; answers with the new state. */
+export async function dismissNewValley(): Promise<GameState> {
+  return stateFrom(await apiFetch('/api/new-valley/dismiss', jsonRequest('POST', {})));
 }
 
 /** Clears the while-away card the player was shown (`until` is the summary's last payout); answers with the new state. */

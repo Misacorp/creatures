@@ -1,7 +1,7 @@
 /**
  * The wipe (`docs/design/reset.md`, section 3): deletes a guild's whole store and runs the migrations from zero, then sets the leet
- * sync so payouts start from the switch day. **Nothing calls this function.** It is exported for the release PR's trigger; no route, alarm
- * or dev tool reaches it (`test/reset/inert.test.ts` scans the source for that).
+ * sync so payouts start from the switch day. **Only the trigger (`trigger.ts`) calls this function**, from the object's alarm, once a
+ * guild's record is archived (`test/reset/inert.test.ts` scans the source for that).
  *
  * It refuses unless it is given the archive's receipt for this guild's archive key, and the receipt's counts still match the live
  * database (a record taken before more play is stale), so a failed or missing archive write never wipes. All of it runs in one
@@ -37,6 +37,11 @@ export interface WipeOptions {
   switchDay: string;
   /** The configured leet source's kind: the sync forgets its start day when this differs from the stored one. */
   leetSource: 'http' | 'mock';
+  /**
+   * Runs as the last statement of the wipe's transaction (the trigger writes its "done" marker here), so the marker and the wipe
+   * commit together or not at all. A throw rolls the whole wipe back.
+   */
+  finish?: (sql: SqlStorage) => void;
 }
 
 export interface WipeResult {
@@ -108,6 +113,7 @@ export function wipeGuild(storage: WipeStorage, options: WipeOptions): WipeResul
       options.switchDay,
       options.leetSource,
     );
+    options.finish?.(sql);
     return { tablesDeleted: tables.length, rowsDeleted };
   });
 }

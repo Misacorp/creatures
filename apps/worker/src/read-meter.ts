@@ -34,6 +34,7 @@ export const READ_AREAS: ReadonlySet<string> = new Set([
   'starter',
   'profile',
   'level-reset',
+  'new-valley',
   'away',
   'ledger',
   'lounge',

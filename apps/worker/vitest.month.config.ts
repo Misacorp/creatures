@@ -7,6 +7,7 @@ declare const process: { env: Record<string, string | undefined> };
 // Placeholders so wrangler does not warn about missing required secrets (see vitest.config.ts).
 process.env['DISCORD_CLIENT_SECRET'] ??= 'test-only-client-secret';
 process.env['DISCORD_BOT_TOKEN'] ??= 'test-only-bot-token';
+process.env['SETTLER_HMAC_KEY'] ??= 'test-only-settler-hmac-key-0123456789';
 
 /**
  * The config of `pnpm --filter @creatures/worker month:local`: only the simulated month's local dry run (`test/valley-month.local.test.ts`),

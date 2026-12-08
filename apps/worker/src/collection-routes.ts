@@ -7,6 +7,7 @@ import {
   ClaimBodySchema,
   DismissAwayBodySchema,
   DismissLevelResetBodySchema,
+  DismissNewValleyBodySchema,
   EvolveBodySchema,
   KnackBodySchema,
   LoungerBodySchema,
@@ -92,6 +93,14 @@ export const collectionRoutes: Routes<CollectionRouteContext> = {
       const body = await parseBody(request, DismissLevelResetBodySchema);
       if (body === undefined) return invalidBody();
       core.collection.dismissLevelReset(user.id);
+      return json({ state: core.collection.state(user.id) });
+    },
+  },
+  '/api/new-valley/dismiss': {
+    POST: async (request, { user, core }) => {
+      const body = await parseBody(request, DismissNewValleyBodySchema);
+      if (body === undefined) return invalidBody();
+      core.collection.dismissNewValley(user.id);
       return json({ state: core.collection.state(user.id) });
     },
   },

@@ -56,16 +56,16 @@ function parseWrangler(): {
 }
 
 describe('the COMBAT_V2 flag: configuration', () => {
-  it('is off at the top level and in production, and on only in staging', () => {
+  it('is off at the top level and on in staging and production (the release)', () => {
     const config = parseWrangler();
     expect(config.vars['COMBAT_V2']).toBe('off');
-    expect(config.env['production']?.vars['COMBAT_V2']).toBe('off');
+    expect(config.env['production']?.vars['COMBAT_V2']).toBe('on');
     expect(config.env['staging']?.vars['COMBAT_V2']).toBe('on');
-    // Whatever environments exist, the only one that has it on is staging.
+    // The two deployed environments have it on; nothing else does.
     const on = Object.entries(config.env)
       .filter(([, e]) => e.vars['COMBAT_V2'] === 'on')
       .map(([name]) => name);
-    expect(on).toEqual(['staging']);
+    expect(on).toEqual(['staging', 'production']);
   });
 
   it('is off in the environment the tests run in (the top level)', () => {
@@ -87,15 +87,15 @@ describe('the COMBAT_V2 flag: configuration', () => {
 });
 
 describe('the VALLEY flag: configuration', () => {
-  it('is off at the top level and in production, and on only in staging', () => {
+  it('is off at the top level and on in staging and production (the release)', () => {
     const config = parseWrangler();
     expect(config.vars['VALLEY']).toBe('off');
-    expect(config.env['production']?.vars['VALLEY']).toBe('off');
+    expect(config.env['production']?.vars['VALLEY']).toBe('on');
     expect(config.env['staging']?.vars['VALLEY']).toBe('on');
     const on = Object.entries(config.env)
       .filter(([, e]) => e.vars['VALLEY'] === 'on')
       .map(([name]) => name);
-    expect(on).toEqual(['staging']);
+    expect(on).toEqual(['staging', 'production']);
   });
 
   it('is off in the environment the tests run in (the top level)', () => {
@@ -117,18 +117,20 @@ describe('the VALLEY flag: configuration', () => {
 });
 
 describe('the VALLEY_SYSTEMS flag: configuration', () => {
-  it('is off at the top level and in production, and on only in staging', () => {
+  it('is off at the top level and on in staging and production (the release)', () => {
     const config = parseWrangler();
     expect(config.vars['VALLEY_SYSTEMS']).toBe('off');
-    expect(config.env['production']?.vars['VALLEY_SYSTEMS']).toBe('off');
+    expect(config.env['production']?.vars['VALLEY_SYSTEMS']).toBe('on');
     expect(config.env['staging']?.vars['VALLEY_SYSTEMS']).toBe('on');
     const on = Object.entries(config.env)
       .filter(([, e]) => e.vars['VALLEY_SYSTEMS'] === 'on')
       .map(([name]) => name);
-    expect(on).toEqual(['staging']);
+    expect(on).toEqual(['staging', 'production']);
     // Where it is on, the flags it needs are on too.
-    expect(config.env['staging']?.vars['VALLEY']).toBe('on');
-    expect(config.env['staging']?.vars['COMBAT_V2']).toBe('on');
+    for (const name of on) {
+      expect(config.env[name]?.vars['VALLEY']).toBe('on');
+      expect(config.env[name]?.vars['COMBAT_V2']).toBe('on');
+    }
   });
 
   it('is off in the environment the tests run in (the top level)', () => {

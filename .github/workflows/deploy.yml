@@ -86,6 +86,8 @@ jobs:
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           LEET_API_KEY: ${{ secrets.LEET_API_KEY }}
+          # The key of the settlers' record's Discord id hashes (docs/design/reset-build.md). Never rotate it.
+          SETTLER_HMAC_KEY: ${{ secrets.SETTLER_HMAC_KEY }}
           # Optional: the ops report endpoint answers 404 until this is set.
           OPS_TOKEN: ${{ secrets.OPS_TOKEN }}
           # Optional: the read-only feedback routes (report text, screenshots) answer 404 until this is set.
@@ -95,7 +97,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           missing=""
-          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN LEET_API_KEY; do
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_SECRET DISCORD_BOT_TOKEN LEET_API_KEY SETTLER_HMAC_KEY; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
@@ -106,8 +108,8 @@ jobs:
           trap 'rm -f "$secrets_file"' EXIT
           # OPS_TOKEN and FEEDBACK_READ_TOKEN are optional: an empty value is left out, so no empty
           # secret is uploaded.
-          jq -n --arg cs "$DISCORD_CLIENT_SECRET" --arg bt "$DISCORD_BOT_TOKEN" --arg lk "$LEET_API_KEY" --arg ot "$OPS_TOKEN" --arg fr "$FEEDBACK_READ_TOKEN" \
-            '{DISCORD_CLIENT_SECRET: $cs, DISCORD_BOT_TOKEN: $bt, LEET_API_KEY: $lk} + (if $ot == "" then {} else {OPS_TOKEN: $ot} end) + (if $fr == "" then {} else {FEEDBACK_READ_TOKEN: $fr} end)' > "$secrets_file"
+          jq -n --arg cs "$DISCORD_CLIENT_SECRET" --arg bt "$DISCORD_BOT_TOKEN" --arg lk "$LEET_API_KEY" --arg sk "$SETTLER_HMAC_KEY" --arg ot "$OPS_TOKEN" --arg fr "$FEEDBACK_READ_TOKEN" \
+            '{DISCORD_CLIENT_SECRET: $cs, DISCORD_BOT_TOKEN: $bt, LEET_API_KEY: $lk, SETTLER_HMAC_KEY: $sk} + (if $ot == "" then {} else {OPS_TOKEN: $ot} end) + (if $fr == "" then {} else {FEEDBACK_READ_TOKEN: $fr} end)' > "$secrets_file"
           # The branch shows in the game's footer, so Misa can see what is on staging. Git ref names have
           # no spaces or colons; anything outside this plain set is shown as "unknown".
           if ! [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]{1,100}$ ]]; then BRANCH="unknown"; fi
