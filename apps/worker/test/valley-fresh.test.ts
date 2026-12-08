@@ -30,14 +30,14 @@ describe('valley-fresh: the guard', () => {
     );
   });
 
-  it('is never available in production: the dev tools and the valley systems are off there', async () => {
+  it('is never available in production: the dev tools are off there (the valley systems are on since the release)', async () => {
     const json = wranglerText
       .split('\n')
       .filter((line) => !line.trim().startsWith('//'))
       .join('\n');
     const config = JSON.parse(json) as { env: Record<string, { vars: Record<string, string> }> };
     expect(config.env['production']?.vars['DEV_TOOLS']).toBe('off');
-    expect(config.env['production']?.vars['VALLEY_SYSTEMS']).toBe('off');
+    expect(config.env['production']?.vars['VALLEY_SYSTEMS']).toBe('on');
     // Even with every valley flag mistakenly on, the dev gate answers first: a plain 404, no session needed.
     const production = {
       ...env,

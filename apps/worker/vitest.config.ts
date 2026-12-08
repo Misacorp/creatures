@@ -8,6 +8,7 @@ declare const process: { env: Record<string, string | undefined> };
 // Discord client and never use these values.
 process.env['DISCORD_CLIENT_SECRET'] ??= 'test-only-client-secret';
 process.env['DISCORD_BOT_TOKEN'] ??= 'test-only-bot-token';
+process.env['SETTLER_HMAC_KEY'] ??= 'test-only-settler-hmac-key-0123456789';
 
 export default defineConfig({
   plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })],

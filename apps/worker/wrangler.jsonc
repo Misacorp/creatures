@@ -14,14 +14,16 @@
     "bindings": [
       { "name": "GUILD_WORLD", "class_name": "GuildWorld" },
       { "name": "GUILD_DIRECTORY", "class_name": "GuildDirectory" },
-      { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" }
+      { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" },
+      { "name": "SETTLER_ARCHIVE", "class_name": "SettlerArchive" }
     ]
   },
-  // Environments inherit migrations (wrangler treats the key as inheritable), so v3 applies to all three.
+  // Environments inherit migrations (wrangler treats the key as inheritable), so v4 applies to all three.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["GuildWorld"] },
     { "tag": "v2", "new_sqlite_classes": ["GuildDirectory"] },
-    { "tag": "v3", "new_sqlite_classes": ["FeedbackInbox"] }
+    { "tag": "v3", "new_sqlite_classes": ["FeedbackInbox"] },
+    { "tag": "v4", "new_sqlite_classes": ["SettlerArchive"] }
   ],
   // Secrets are set by CI (Cloudflare Worker secrets) or in .dev.vars locally; never committed.
   // OPS_TOKEN (the ops report's bearer token) is optional on purpose: without it the report route 404s.
@@ -51,19 +53,23 @@
   // COMBAT_V2: "on" plays combat v2 (docs/design/combat/integration.md): /api/config tells the client
   // (combatV2), a creature can save a Knack and use the v2 Talent Book, and the combat-v2-convert dev
   // tool exists. A raid week or dungeon run keeps the rules it started under. Any other value turns all
-  // of it off. On in staging only; a test pins the top level and production to "off".
+  // of it off. On in staging and production since the release; a test pins the top level to "off".
   // VALLEY: "on" shows the valley shell (docs/design/valley/phase4-plan.md): /api/config tells the client
   // (valley), and the game opens on a map of places (each opens today's page) instead of the dock and tabs.
-  // Nothing else changes on the server. Any other value turns it off. On in staging only until phase 6; a
-  // test pins the top level and production to "off".
+  // Nothing else changes on the server. Any other value turns it off. On in staging and production since the
+  // release; a test pins the top level to "off".
   // VALLEY_SYSTEMS: "on" turns on the valley's base systems (docs/design/valley/phase5-plan.md): /api/config tells the
   // client (valleySystems). It only counts with VALLEY and COMBAT_V2 both "on"; "on" without them is treated as off
-  // and logs a config error once. Any other value turns it off. On in staging only until phase 6; a test pins the top
-  // level and production to "off".
+  // and logs a config error once. Any other value turns it off. On in staging and production since the release; a test pins the
+  // top level to "off".
   // HOUSING: "on" turns on player housing (docs/design/housing.md): the /api/house and /api/houses routes exist and
   // /api/config tells the client (housing). Any other value makes every housing route answer 404 and passes no
   // drop hook to the reward paths. It does not depend on VALLEY or COMBAT_V2. On locally and in staging; OFF in
   // production until Misa turns it on (a test pins all three).
+  // SETTLERS_RESET: "on" arms the one-time reset (docs/design/reset-build.md): each guild's first wake archives the settlers' record,
+  // sends the goodbye DMs and wipes the guild (closed behind the "back soon" card while it works), then marks itself done for good.
+  // Any other value means the reset code does nothing at all. On in staging (it runs first, where the data is test data) and in
+  // production; "off" at the top level (local dev). A test pins all three. Needs the SETTLER_HMAC_KEY secret and the SETTLER_ARCHIVE object.
   // DISCORD_PUBLIC_KEY: the Discord app's public key (hex, not a secret). The deploy job fills it from
   // Discord's verify_key; empty (or not 64 hex characters) turns POST /api/discord/interactions off (404),
   // which also turns off /feedback (docs/design/feedback.md).
@@ -83,7 +89,8 @@
     "COMBAT_V2": "off",
     "VALLEY": "off",
     "VALLEY_SYSTEMS": "off",
-    "HOUSING": "on"
+    "HOUSING": "on",
+    "SETTLERS_RESET": "off"
   },
   "env": {
     "staging": {
@@ -92,10 +99,13 @@
         "bindings": [
           { "name": "GUILD_WORLD", "class_name": "GuildWorld" },
           { "name": "GUILD_DIRECTORY", "class_name": "GuildDirectory" },
-          { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" }
+          { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" },
+          { "name": "SETTLER_ARCHIVE", "class_name": "SettlerArchive" }
         ]
       },
-      "secrets": { "required": ["DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN"] },
+      "secrets": {
+        "required": ["DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN", "SETTLER_HMAC_KEY"]
+      },
       "routes": [{ "pattern": "creatures-staging.misacorp.dev", "custom_domain": true }],
       "vars": {
         "DISCORD_PUBLIC_KEY": "",
@@ -113,7 +123,8 @@
         "COMBAT_V2": "on",
         "VALLEY": "on",
         "VALLEY_SYSTEMS": "on",
-        "HOUSING": "on"
+        "HOUSING": "on",
+        "SETTLERS_RESET": "on"
       }
     },
     "production": {
@@ -122,10 +133,13 @@
         "bindings": [
           { "name": "GUILD_WORLD", "class_name": "GuildWorld" },
           { "name": "GUILD_DIRECTORY", "class_name": "GuildDirectory" },
-          { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" }
+          { "name": "FEEDBACK_INBOX", "class_name": "FeedbackInbox" },
+          { "name": "SETTLER_ARCHIVE", "class_name": "SettlerArchive" }
         ]
       },
-      "secrets": { "required": ["DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN"] },
+      "secrets": {
+        "required": ["DISCORD_CLIENT_SECRET", "DISCORD_BOT_TOKEN", "SETTLER_HMAC_KEY"]
+      },
       "routes": [{ "pattern": "creatures.misacorp.dev", "custom_domain": true }],
       "vars": {
         "DISCORD_PUBLIC_KEY": "",
@@ -140,10 +154,11 @@
         "LOUNGE_LIVE": "on",
         "FINALE_LIVE": "off",
         "RAID_LIVE": "on",
-        "COMBAT_V2": "off",
-        "VALLEY": "off",
-        "VALLEY_SYSTEMS": "off",
-        "HOUSING": "off"
+        "COMBAT_V2": "on",
+        "VALLEY": "on",
+        "VALLEY_SYSTEMS": "on",
+        "HOUSING": "off",
+        "SETTLERS_RESET": "on"
       }
     }
   }
