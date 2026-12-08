@@ -3,7 +3,8 @@
  * drift from what the wipe does. Read-only helpers.
  *
  * Kept: `guild_meta` (this server's own setup: its Discord id for the leet source, its timezone and announce channel; the object cannot
- * run without them), and the analytics' hashed daily counts (`analytics_daily`, `db_reads`; no names), so before and after can be compared.
+ * run without them), the analytics' hashed daily counts (`analytics_daily`, `db_reads`; no names), so before and after can be compared, and
+ * `reset_state`, the reset's own "done" marker.
  * Everything else, including the raw analytics events (they carry actor hashes), sessions and the dev tools' state, goes.
  */
 
@@ -12,6 +13,8 @@ export const KEPT_TABLES: ReadonlySet<string> = new Set([
   'guild_meta',
   'analytics_daily',
   'db_reads',
+  // The reset's own marker: it must outlive the wipe it records (`reset-migration.ts`).
+  'reset_state',
 ]);
 
 /** Every table of the guild's database that the wipe would delete, by name. Internal tables (`sqlite_*`, `_cf_*`) are never listed. */

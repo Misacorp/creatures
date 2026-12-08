@@ -1,4 +1,4 @@
-import { handleAuthSession } from './auth';
+import { GuildClosedError, handleAuthSession } from './auth';
 import { shownBranch } from './branch';
 import { createDiscordApi, type DiscordApi } from './discord';
 import { INTERACTIONS_PATH, handleInteraction } from './discord-interactions';
@@ -24,6 +24,7 @@ import { valleySystemsOn } from './valley-flag';
 export { GuildDirectory } from './guild-directory';
 export { GuildWorld } from './guild-world';
 export { FeedbackInbox } from './feedback-inbox';
+export { SettlerArchive } from './reset/settler-archive';
 
 export interface HandlerDeps {
   /** Builds the Discord client from the Worker's env. Tests inject a fake. */
@@ -92,11 +93,11 @@ export function createHandler(overrides: Partial<HandlerDeps> = {}): ExportedHan
           ...(env.LOUNGE_LIVE === 'on' ? { loungeLive: true } : {}),
           ...(env.FINALE_LIVE === 'on' ? { finaleLive: true } : {}),
           ...(env.RAID_LIVE === 'on' ? { raidLive: true } : {}),
-          // Combat v2 (staging only for now): the creature page offers the Knack and the v2 talents. Absent, not false.
+          // Combat v2 (on in staging and production since the release): the creature page offers the Knack and the v2 talents. Absent, not false.
           ...(env.COMBAT_V2 === 'on' ? { combatV2: true } : {}),
-          // The valley shell (staging only until phase 6): the map of places instead of the dock. Absent, not false.
+          // The valley shell (on in staging and production since the release): the map of places instead of the dock. Absent, not false.
           ...(env.VALLEY === 'on' ? { valley: true } : {}),
-          // The valley's base systems (staging only until phase 6): only with VALLEY and COMBAT_V2 on too. Absent, not false.
+          // The valley's base systems (on in staging and production since the release): only with VALLEY and COMBAT_V2 on too. Absent, not false.
           ...(valleySystemsOn(env) ? { valleySystems: true } : {}),
           // Player housing (staging only until Misa turns it on): the House place. Absent, not false.
           ...(env.HOUSING === 'on' ? { housing: true } : {}),
@@ -108,13 +109,12 @@ export function createHandler(overrides: Partial<HandlerDeps> = {}): ExportedHan
         handleAuthSession(request, {
           discord: deps.createDiscord(env),
           limiter: authLimiter,
-          createSession: (guildId, user, channelId, instanceId) =>
-            env.GUILD_WORLD.get(env.GUILD_WORLD.idFromName(guildId)).createSession(
-              guildId,
-              user,
-              channelId,
-              instanceId,
-            ),
+          createSession: async (guildId, user, channelId, instanceId) => {
+            const guild = env.GUILD_WORLD.get(env.GUILD_WORLD.idFromName(guildId));
+            // A guild closed for the reset makes no session: the client shows the "back soon" card (an in-memory flag, no read).
+            if (await guild.closedForReset()) throw new GuildClosedError();
+            return guild.createSession(guildId, user, channelId, instanceId);
+          },
           formatToken: async (guildId, secret) =>
             formatSessionToken(await getSessionKey(env.DISCORD_CLIENT_SECRET), guildId, secret),
         }),

@@ -27,6 +27,14 @@ export interface AuthDeps {
   limiter: TokenBucketLimiter;
 }
 
+/** The guild is closed for the reset (`reset/trigger.ts`): no session is made, and the client shows the "back soon" card. */
+export class GuildClosedError extends Error {
+  constructor() {
+    super('closed_for_reset');
+    this.name = 'GuildClosedError';
+  }
+}
+
 export async function handleAuthSession(request: Request, deps: AuthDeps): Promise<Response> {
   const raw = await readJsonBody(request, MAX_BODY_BYTES);
   if (raw === undefined) return errorResponse('invalid_body', 400);
@@ -80,6 +88,13 @@ export async function handleAuthSession(request: Request, deps: AuthDeps): Promi
       guildId,
     });
   } catch (err) {
+    // An error from the guild's object keeps its message over RPC, not its class.
+    if (
+      err instanceof GuildClosedError ||
+      (err instanceof Error && err.message.includes('closed_for_reset'))
+    ) {
+      return errorResponse('closed_for_reset', 503, { 'Retry-After': '60' });
+    }
     if (err instanceof DiscordError) {
       return err.kind === 'auth_failed'
         ? errorResponse('discord_auth_failed', 401)

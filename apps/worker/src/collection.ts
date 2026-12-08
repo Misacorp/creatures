@@ -270,6 +270,8 @@ export interface PlayerState {
   cancelled: CancelledView[];
   /** The one-time level reset card (levels halved, Bait refunded) until the player dismisses it, else null. */
   levelReset: LevelResetNotice | null;
+  /** The one-time "A new valley" card, on a server that was reset, until the player dismisses it. Absent otherwise. */
+  newValley?: true;
   /** What was paid while the player was away, until they dismiss it (while-away.ts), else null. */
   awayRewards: AwaySummary | null;
   /** Expedition slots: how many there are, how many are used and what opens the next one. */
@@ -337,6 +339,8 @@ export interface CollectionDeps {
   combatV2?: boolean;
   /** `VALLEY_SYSTEMS` is on: V-GEAR-3, an evolution or a level change takes no worn item off for its level. */
   valleySystems?: boolean;
+  /** The one-time "A new valley" card after the reset (`reset/new-valley.ts`). Absent: no card, and no read. */
+  newValley?: { pending(userId: string): boolean; dismiss(userId: string): void } | undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -624,6 +628,7 @@ export class Collection {
       expeditions: trips.expeditions,
       cancelled: trips.cancelled,
       levelReset: pendingLevelReset(this.sql, userId),
+      ...(this.deps.newValley?.pending(userId) === true ? { newValley: true as const } : {}),
       awayRewards: awaySummary(this.sql, userId, this.deps.now()),
       slots: trips.slots,
       supplies: trips.supplies,
@@ -640,6 +645,11 @@ export class Collection {
   /** Dismisses the one-time level reset card (repeats change nothing). */
   dismissLevelReset(userId: string): void {
     dismissLevelReset(this.sql, userId, this.deps.now());
+  }
+
+  /** Dismisses the one-time "A new valley" card (repeats change nothing; without the card, nothing happens). */
+  dismissNewValley(userId: string): void {
+    this.deps.newValley?.dismiss(userId);
   }
 
   /** Clears the while-away card the player was shown (`until` is its last payout; repeats change nothing). */

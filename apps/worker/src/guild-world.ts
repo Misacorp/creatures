@@ -10,6 +10,11 @@ import { GuildCore, type SessionUser } from './guild-core';
 import { DIRECTORY_NAME } from './guild-directory';
 import { LEET_BACKFILL_DAYS, createLeetSourceFromEnv } from './leet';
 import { valleySystemsOn } from './valley-flag';
+import { errorResponse } from './http';
+import { DEFAULT_GUILD_TIMEZONE, isValidTimeZone } from './time';
+import { NewValleyNotice } from './reset/new-valley';
+import { SETTLER_ARCHIVE_NAME } from './reset/settler-archive';
+import { CLOSED_ERROR, ResetTrigger } from './reset/trigger';
 
 /**
  * One Durable Object per Discord guild (`idFromName(guildId)`). Holds that guild's state in its
@@ -17,7 +22,10 @@ import { valleySystemsOn } from './valley-flag';
  * creation is an RPC method, callable only from Worker code with the binding, never over HTTP.
  */
 export class GuildWorld extends DurableObject<Env> {
-  private readonly core: GuildCore;
+  private core: GuildCore;
+  /** The one-time reset (`SETTLERS_RESET` on): while it works the guild is closed. Null with the switch off: the reset does nothing at all. */
+  private reset: ResetTrigger | null = null;
+  private readonly newValley: NewValleyNotice;
   /** The live sockets (Hibernation API) and their three pushes; `LOUNGE_LIVE`, `FINALE_LIVE` and `RAID_LIVE` turn them on. */
   readonly live: LiveHub;
   /** The UTC day this object last told the directory about its guild. */
@@ -41,48 +49,113 @@ export class GuildWorld extends DurableObject<Env> {
       snapshotFor: (userId, week, party) => this.core.finaleSnapshotFor(userId, week, party),
       nextChangeAt: (week, party) => this.core.finaleNextChangeAt(week, party),
     });
-    this.core = new GuildCore(ctx.storage, Date.now, {
-      guildId: () => ctx.id.name,
-      raidPractice: env.RAID_PRACTICE === 'on',
-      devTools: env.DEV_TOOLS === 'on',
-      combatV2: env.COMBAT_V2 === 'on',
-      valleySystems: valleySystemsOn(env),
-      housing: env.HOUSING === 'on',
+    this.newValley = new NewValleyNotice(
+      ctx.storage.sql,
+      () => this.reset?.wipedAt ?? null,
+      Date.now,
+    );
+    this.core = this.makeCore();
+    void ctx.blockConcurrencyWhile(async () => {
+      this.core.migrate();
+      await this.startReset();
+    });
+  }
+
+  /** Builds the game core. The reset builds a fresh one after a wipe, so nothing cached survives it. */
+  private makeCore(): GuildCore {
+    return new GuildCore(this.ctx.storage, Date.now, {
+      guildId: () => this.ctx.id.name,
+      raidPractice: this.env.RAID_PRACTICE === 'on',
+      devTools: this.env.DEV_TOOLS === 'on',
+      combatV2: this.env.COMBAT_V2 === 'on',
+      valleySystems: valleySystemsOn(this.env),
+      newValley: this.newValley,
+      housing: this.env.HOUSING === 'on',
       // CI sets VERSION to the commit; "dev" (local) keeps the start-up passes on every start.
-      ...(env.VERSION !== 'dev' && env.VERSION !== '' ? { build: env.VERSION } : {}),
+      ...(this.env.VERSION !== 'dev' && this.env.VERSION !== '' ? { build: this.env.VERSION } : {}),
       live: this.live,
-      analyticsSecret: env.DISCORD_CLIENT_SECRET,
+      analyticsSecret: this.env.DISCORD_CLIENT_SECRET,
       guildApi: createGuildApi({
-        botToken: env.DISCORD_BOT_TOKEN,
+        botToken: this.env.DISCORD_BOT_TOKEN,
         fetch: (input, init) => fetch(input, init),
       }),
       postSender: createPostSender({
-        botToken: env.DISCORD_BOT_TOKEN,
-        origin: publicOrigin(env.ENVIRONMENT),
+        botToken: this.env.DISCORD_BOT_TOKEN,
+        origin: publicOrigin(this.env.ENVIRONMENT),
         fetch: (input, init) => fetch(input, init),
       }),
       dmSender: createDmSender({
-        botToken: env.DISCORD_BOT_TOKEN,
+        botToken: this.env.DISCORD_BOT_TOKEN,
         fetch: (input, init) => fetch(input, init),
       }),
       lounge: createLoungeClient({
-        botToken: env.DISCORD_BOT_TOKEN,
-        clientId: env.DISCORD_CLIENT_ID,
-        clientSecret: env.DISCORD_CLIENT_SECRET,
+        botToken: this.env.DISCORD_BOT_TOKEN,
+        clientId: this.env.DISCORD_CLIENT_ID,
+        clientSecret: this.env.DISCORD_CLIENT_SECRET,
         fetch: (input, init) => fetch(input, init),
       }),
       createLeetSource: (knownPlayers) =>
-        createLeetSourceFromEnv(env, {
+        createLeetSourceFromEnv(this.env, {
           now: Date.now,
           knownPlayers,
           backfillDays: LEET_BACKFILL_DAYS,
           fetch: (input, init) => fetch(input, init),
         }),
     });
-    void ctx.blockConcurrencyWhile(() => {
-      this.core.migrate();
-      return Promise.resolve();
+  }
+
+  /**
+   * Starts the one-time reset when `SETTLERS_RESET` is "on" (any other value: nothing here runs, nothing is read). The state is loaded
+   * once, here; while the guild is closed the alarm is armed for the next step.
+   */
+  private async startReset(): Promise<void> {
+    if (this.env.SETTLERS_RESET !== 'on') return;
+    const trigger = new ResetTrigger({
+      storage: this.ctx.storage,
+      archive: {
+        put: (key, record) =>
+          this.env.SETTLER_ARCHIVE.get(
+            this.env.SETTLER_ARCHIVE.idFromName(SETTLER_ARCHIVE_NAME),
+          ).put(key, record),
+      },
+      dmSender: createDmSender({
+        botToken: this.env.DISCORD_BOT_TOKEN,
+        fetch: (input, init) => fetch(input, init),
+      }),
+      hmacKey: this.env.SETTLER_HMAC_KEY,
+      // What `createLeetSourceFromEnv` stores as the source's kind: "http" for the http source, else "mock".
+      leetSource: this.env.LEET_SOURCE === 'http' ? 'http' : 'mock',
+      timezone: () => this.storedTimezone(),
+      now: Date.now,
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      setAlarm: (at) => this.ctx.storage.setAlarm(at),
+      afterWipe: () => {
+        // Nothing the old core cached survives: a new one starts on the rebuilt store, like a fresh object.
+        this.core = this.makeCore();
+        this.core.migrate();
+      },
+      logBlocked: (kind) => {
+        console.error('settlers reset blocked', kind);
+      },
     });
+    trigger.init();
+    this.reset = trigger;
+    await trigger.arm();
+  }
+
+  /** The guild's timezone for the record's days (the same default and check as the core's). */
+  private storedTimezone(): string {
+    const row = this.ctx.storage.sql
+      .exec<{ timezone: string }>('SELECT timezone FROM guild_meta WHERE id = 1')
+      .toArray()[0];
+    return row !== undefined && isValidTimeZone(row.timezone)
+      ? row.timezone
+      : DEFAULT_GUILD_TIMEZONE;
+  }
+
+  /** True while the guild is closed for the reset (in memory: no read). The Worker asks before it makes a session. */
+  closedForReset(): boolean {
+    return this.reset?.closed === true;
   }
 
   async createSession(
@@ -91,6 +164,8 @@ export class GuildWorld extends DurableObject<Env> {
     channelId: string | null,
     instanceId: string | null = null,
   ): Promise<string> {
+    // A closed guild takes no new player: the record and the wipe must agree on who the settlers are.
+    if (this.reset?.closed === true) throw new Error(CLOSED_ERROR);
     const secret = await this.core.createSession(guildId, user, channelId, instanceId);
     this.noteInDirectory(guildId);
     return secret;
@@ -134,6 +209,10 @@ export class GuildWorld extends DurableObject<Env> {
   }
 
   override async fetch(request: Request): Promise<Response> {
+    // Closed for the reset: no game read or write runs, not even the sockets. The client shows the "back soon" card.
+    if (this.reset?.closed === true) {
+      return errorResponse(CLOSED_ERROR, 503, { 'Retry-After': '60' });
+    }
     // The socket upgrades have no Authorization header: they carry a one-time ticket (live-ticket.ts).
     const { pathname } = new URL(request.url);
     if (pathname === LIVE_PATH || pathname === RAID_LIVE_PATH) {
@@ -169,6 +248,7 @@ export class GuildWorld extends DurableObject<Env> {
 
   // The Hibernation API's handlers: the runtime calls them even after the object slept.
   override webSocketMessage(ws: WebSocket): void {
+    if (this.reset?.closed === true) return;
     this.counted(() => {
       this.live.webSocketMessage(ws);
     });
@@ -186,7 +266,12 @@ export class GuildWorld extends DurableObject<Env> {
     });
   }
 
-  override alarm(): Promise<void> {
+  override async alarm(): Promise<void> {
+    if (this.reset?.closed === true) {
+      // Only the reset's step runs while the guild is closed (it arms its own next alarm). After the wipe the new core arms the game's.
+      if ((await this.reset.step()) === 'done') await this.core.ensureAlarm();
+      return;
+    }
     return this.core.alarm();
   }
 }

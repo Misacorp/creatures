@@ -70,6 +70,9 @@ export const DismissAwayBodySchema = v.strictObject({
 /** Dismissing the one-time level reset card carries nothing. */
 export const DismissLevelResetBodySchema = v.strictObject({});
 
+/** Dismissing the one-time "A new valley" card carries nothing. */
+export const DismissNewValleyBodySchema = v.strictObject({});
+
 /**
  * Settling a pending duplicate (the card is in the path, the player is the session's). Teach and Fuse name
  * the creature of the line that gets it (Teach puts the talent into its Talent Book; a `slot` an old

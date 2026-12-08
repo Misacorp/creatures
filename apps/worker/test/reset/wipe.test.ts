@@ -210,4 +210,37 @@ describe('the wipe', () => {
       expect(kept(ctx, 'creatures')).toBeGreaterThan(6);
     });
   });
+  it('runs `finish` as the last statement of its transaction: the marker and the wipe commit together or not at all', async () => {
+    await runCore(nextGuild(), async (ctx) => {
+      populate(ctx);
+      const { wipe } = await options(ctx);
+      ctx.sql.exec("INSERT INTO reset_state (id, phase, started_at) VALUES (1, 'archived', 1)");
+      const before = counts(ctx);
+      // A finish that fails rolls the whole wipe back: nothing is deleted, the marker is not written.
+      expect(() =>
+        wipeGuild(ctx.storage, {
+          ...wipe,
+          finish: (sql) => {
+            sql.exec("UPDATE reset_state SET phase = 'done' WHERE id = 1");
+            throw new Error('the object stopped');
+          },
+        }),
+      ).toThrow('the object stopped');
+      expect(counts(ctx)).toEqual(before);
+      expect(ctx.sql.exec<{ phase: string }>('SELECT phase FROM reset_state').one().phase).toBe(
+        'archived',
+      );
+      // A finish that works lands with the wipe, on the rebuilt table (the kept row came through the rebuild).
+      wipeGuild(ctx.storage, {
+        ...wipe,
+        finish: (sql) => {
+          sql.exec("UPDATE reset_state SET phase = 'done' WHERE id = 1");
+        },
+      });
+      expect(counts(ctx)['creatures']).toBe(0);
+      expect(ctx.sql.exec<{ phase: string }>('SELECT phase FROM reset_state').one().phase).toBe(
+        'done',
+      );
+    });
+  });
 });

@@ -1,7 +1,7 @@
 /**
  * The settlers' archive (`docs/design/reset.md`, section 2): one Durable Object that holds every server's record, written by each
- * server just before its wipe. **Inert for now:** the class is not exported from the Worker's entry, not bound in `wrangler.jsonc` and has
- * no Durable Object migration, so it does not exist in production. The release PR adds those three (`docs/design/reset-build.md`).
+ * server just before its wipe. It is exported from the Worker's entry, bound as `SETTLER_ARCHIVE` and has its own Durable Object
+ * migration (`v4`) in `wrangler.jsonc`; only the reset's trigger writes to it (`docs/design/reset-build.md`).
  *
  * `ArchiveStore` holds the logic over a `SqlStorage`; `SettlerArchive` is the thin Durable Object around it. The record is stored as the
  * JSON text it was validated as, next to a SHA-256 digest of that text; the digest is the receipt's proof.
@@ -133,7 +133,7 @@ export class ArchiveStore {
   }
 }
 
-/** The Durable Object. Not bound anywhere yet. */
+/** The Durable Object (bound as `SETTLER_ARCHIVE`). */
 export class SettlerArchive extends DurableObject<Env> {
   private readonly store: ArchiveStore;
 
