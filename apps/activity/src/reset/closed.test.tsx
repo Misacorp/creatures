@@ -72,7 +72,7 @@ describe('the "A new valley" card', () => {
   it('reads newValley from the state: only a real true counts, and it is absent for most servers', () => {
     expect(parseGameState(stateOffer).newValley).toBe(false);
     expect(parseGameState({ ...stateOffer, newValley: true }).newValley).toBe(true);
-    expect(() => parseGameState({ ...stateOffer, newValley: false })).toThrow();
+    expect(parseGameState({ ...stateOffer, newValley: false }).newValley).toBe(false);
     expect(() => parseGameState({ ...stateOffer, newValley: 'yes' })).toThrow();
   });
 

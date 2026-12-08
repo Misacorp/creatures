@@ -759,7 +759,7 @@ export function parseGameState(data: unknown): GameState {
       data['levelReset'] === null ||
       isLevelResetNotice(data['levelReset'])
     ) ||
-    !(data['newValley'] === undefined || data['newValley'] === true) ||
+    !(data['newValley'] === undefined || typeof data['newValley'] === 'boolean') ||
     !isSlots(data['slots']) ||
     !isSupplyStock(data['supplies']) ||
     !Array.isArray(data['serverFirsts']) ||
