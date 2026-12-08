@@ -13,6 +13,8 @@ import {
   fetchConfig,
   fetchMe,
   fetchState,
+  isClosedForReset,
+  onClosedForReset,
   setReauthenticator,
   type AppConfig,
   type GameState,
@@ -22,6 +24,7 @@ import { AppHead } from './AppHead';
 import { Game } from './Game';
 import { aloneParticipants, discordParticipants, type ParticipantSource } from './participants';
 import { PopoverHost } from './PopoverHost';
+import { BackSoonCard } from './reset/BackSoonCard';
 import { HowToPlay } from './HowToPlay';
 import { useHowTo } from './use-how-to';
 import { publishBuildInfo } from './build-info';
@@ -113,6 +116,14 @@ function useAsync<T>(load: () => Promise<T>): Status<T> {
 
 export function App() {
   const bootStatus = useAsync(boot);
+  // The server says it is closed for the reset (at sign-in, or while the game is open): nothing else shows but the "back soon" card.
+  const [closed, setClosed] = useState(isClosedForReset());
+  useEffect(() => {
+    setClosed(isClosedForReset());
+    return onClosedForReset(() => {
+      setClosed(true);
+    });
+  }, []);
   const mainRef = useRef<HTMLElement>(null);
   const helpButton = useRef<HTMLButtonElement>(null);
   // The How to play page: closed (null), or open at a section (null section: the top).
@@ -127,11 +138,20 @@ export function App() {
   return (
     <PopoverHost onOpenHowTo={open}>
       <main class="card" ref={mainRef} tabIndex={-1}>
-        {!gameLoaded && <AppHead helpRef={helpButton} onHelp={openHowTo} />}
+        {(!gameLoaded || closed) && <AppHead helpRef={helpButton} onHelp={openHowTo} />}
 
-        {bootStatus.state === 'loading' && <p>Loading...</p>}
-        {bootStatus.state === 'error' && <p class="error">Failed to start: {bootStatus.message}</p>}
-        {bootStatus.state === 'ok' && (
+        {closed && (
+          <BackSoonCard
+            onRetry={() => {
+              window.location.reload();
+            }}
+          />
+        )}
+        {!closed && bootStatus.state === 'loading' && <p>Loading...</p>}
+        {!closed && bootStatus.state === 'error' && (
+          <p class="error">Failed to start: {bootStatus.message}</p>
+        )}
+        {!closed && bootStatus.state === 'ok' && (
           <>
             {bootStatus.value.me === null || bootStatus.value.game === null ? (
               <p>This is a Discord Activity. Launch it from Discord to play.</p>
