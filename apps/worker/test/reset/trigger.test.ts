@@ -39,7 +39,7 @@ function harness(
     sent: Sent[];
     logs: BlockedKind[];
     alarm: { at: number | null };
-    wipes: { n: number };
+    wipes: { n: number; crash?: boolean };
   },
 ) {
   const shared = state ?? {
@@ -104,6 +104,7 @@ function harness(
     },
     afterWipe: () => {
       shared.wipes.n += 1;
+      if (shared.wipes.crash === true) throw new Error('the object stopped');
       // What the object does: a new core starts on the rebuilt store.
       ctx.core.migrate();
     },
@@ -295,6 +296,32 @@ describe('the archive comes first', () => {
       ctx.clock.t += 3 * HOUR;
       expect(await runToEnd(ctx, h)).toBe('done');
       expect(h.shared.stored.size).toBe(1);
+      // The outage was longer than the cap, and still every goodbye went: the 24 hours run from the archive, not from the start.
+      expect(h.shared.sent.map((s) => s.userId).sort()).toEqual([ANN, BOB, CY].sort());
+    });
+  });
+
+  it('crash after the wipe committed and before the object started again: the next wake is done, wipes nothing, sends nothing', async () => {
+    await runCore(nextGuild(), async (ctx) => {
+      seedWorld(ctx);
+      const h = harness(ctx);
+      h.shared.wipes.crash = true;
+      await runToEnd(ctx, h, 6);
+      // The wipe committed with its marker (one transaction).
+      expect(h.shared.wipes.n).toBe(1);
+      expect(n(ctx, 'players')).toBe(0);
+      expect(phase(ctx)).toBe('done');
+      const sent = h.shared.sent.length;
+      expect(sent).toBe(3);
+      // The next wake: done, open, nothing again. (A fresh object runs migrate() at start, which is all afterWipe does.)
+      h.shared.wipes.crash = false;
+      const next = h.again();
+      expect(next.trigger.closed).toBe(false);
+      expect(await next.trigger.step()).toBe('done');
+      ctx.core.migrate();
+      expect(h.shared.wipes.n).toBe(1);
+      expect(h.shared.sent).toHaveLength(sent);
+      expect(h.shared.puts).toHaveLength(1);
     });
   });
 
@@ -399,7 +426,7 @@ describe('a crash and a restart', () => {
 });
 
 describe('the 24 hour cap', () => {
-  it('wipes with DMs still unsent once 24 hours have passed since the reset started', async () => {
+  it('wipes with DMs still unsent once 24 hours have passed since the archive stored the record', async () => {
     await runCore(nextGuild(), async (ctx) => {
       seedWorld(ctx);
       const h = harness(ctx);

@@ -49,6 +49,8 @@ Everything lives in `apps/worker/src/reset/`, wired by `guild-world.ts` (see "Wi
 5. **Wipe**: when every settler is sent or skipped, or 24 h after the reset started. `wipeGuild` with the stored receipt; `finish` writes `done` in the same transaction. Then `GuildCore.migrate()` on a new core and the game's alarm.
 6. **`done`**: for ever. One row read at object start, nothing per request.
 
+**Known manual case.** A refused wipe (`WipeRefused`, for example `stale_receipt`) keeps the guild closed, retrying with backoff and logging `wipe` once, until a person intervenes. No automatic rebuild was added: the DM marks are keyed by the per-record settler id, so a rebuilt record (new ids) would send the goodbyes again. The 24 hour cap runs from the moment the archive stored the record (`storedAt` in the receipt), so an archive or secret outage before it never costs the DMs.
+
 Not proved by a test (needs a real Discord and a real deploy): the real DM channel limits, the production archive object's first start, and the deploy's secret hand-over.
 
 ## Undecided

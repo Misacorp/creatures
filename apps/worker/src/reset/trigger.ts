@@ -19,7 +19,7 @@
  *    settler is found again by the keyed hash of each player's id (the record has no ids), so nothing but the record is stored. A closed
  *    DM is skipped. Each handled settler leaves a `reset_dm` mark, so a restart never sends to the same settler twice (the only window is
  *    a crash between Discord's answer and the mark).
- * 4. When every settler is sent or skipped, or 24 hours have passed since the reset started, `wipeGuild` with the receipt. The "done"
+ * 4. When every settler is sent or skipped, or 24 hours have passed since the archive stored the record, `wipeGuild` with the receipt. The "done"
  *    marker is written in the wipe's own transaction (`finish`), so "wiped but not marked" and "marked but not wiped" cannot happen.
  *    Then `afterWipe` (the object builds a fresh `GuildCore` and runs `migrate()`).
  */
@@ -260,7 +260,11 @@ export class ResetTrigger {
   private async deliver(row: StateRow): Promise<void> {
     if (row.record_json === null || row.receipt_json === null) throw new Blocked('internal');
     const record = parseRecord(row.record_json);
-    const capped = this.d.now() - row.started_at >= RESET_CAP_MS;
+    // The 24 hours run from the moment the archive stored the record, not from the start: an outage before it must not cost the goodbyes.
+    const stored = v.safeParse(ArchiveReceiptSchema, JSON.parse(row.receipt_json));
+    if (!stored.success) throw new Blocked('internal');
+    const capAt = stored.output.storedAt + RESET_CAP_MS;
+    const capped = this.d.now() >= capAt;
     if (!capped) {
       const users = await this.userByHash();
       let marks = this.marks();
@@ -282,7 +286,7 @@ export class ResetTrigger {
       if (open.length > 0) {
         // Back soon for the next batch or the earliest retry, and never later than the cap.
         const waiting = open.map((s) => marks.get(s.id)?.next_at ?? 0);
-        const at = Math.min(Math.min(...waiting), row.started_at + RESET_CAP_MS);
+        const at = Math.min(Math.min(...waiting), capAt);
         await this.d.setAlarm(Math.max(at, this.d.now() + DM_PACE_MS));
         return;
       }
