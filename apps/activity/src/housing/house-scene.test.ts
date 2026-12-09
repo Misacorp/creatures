@@ -19,7 +19,7 @@ import {
   sceneMinWidth,
   solidCacheSize,
   WIDTH_STEP,
-  overviewScale,
+  groundRoom,
   overviewScroll,
   partPreview,
   roofShape,
@@ -259,24 +259,7 @@ describe('the walls skin', () => {
   });
 });
 
-describe('where the overview starts', () => {
-  it('uses the largest whole scale that fits the house: at most 3 wide, 2 on a phone, down to 1', () => {
-    expect(overviewScale(924, 260)).toEqual({ scale: 3, fits: true });
-    // It goes smaller, never bigger, when the house does not fit at 2.
-    expect(overviewScale(924, 400)).toEqual({ scale: 2, fits: true });
-    expect(overviewScale(924, 600)).toEqual({ scale: 1, fits: true });
-    expect(overviewScale(340, 160)).toEqual({ scale: 2, fits: true });
-    expect(overviewScale(390, 300)).toEqual({ scale: 1, fits: true });
-    expect(overviewScale(700, 232)).toEqual({ scale: 3, fits: true });
-  });
-
-  it('draws at the phone scale, not whole, when nothing fits; a tall house is not whole in a short box', () => {
-    expect(overviewScale(924, 1428)).toEqual({ scale: 2, fits: false });
-    expect(overviewScale(390, 900)).toEqual({ scale: 2, fits: false });
-    expect(overviewScale(924, 260, 400, 300)).toEqual({ scale: 3, fits: false });
-    expect(overviewScale(924, 260, 90, 300)).toEqual({ scale: 3, fits: true });
-  });
-
+describe('where the cutaway starts', () => {
   it('shows a house that fits whole, and centres one that does not on the Hearth with the grass near the bottom', () => {
     const small = composeHouse(sceneHouse({ parts: ['hut'] }), { minWidth: 195 });
     expect(overviewScroll(small, 2, 390, small.height * 2)).toEqual({ left: 0, top: 0 });
@@ -291,6 +274,12 @@ describe('where the overview starts', () => {
     const grass = model.groundY * scale - at.top;
     expect(grass).toBeLessThanOrEqual(400);
     expect(grass).toBeGreaterThan(400 - 40);
+    // The earth under the grass is never less than the workbench's plate needs, at scale 2 or 4.
+    expect(groundRoom(2)).toBe(36);
+    expect(groundRoom(4)).toBe(48);
+    expect(overviewScroll(model, 4, 390, 400).top).toBe(
+      Math.min(Math.max(0, model.groundY * 4 + 48 - 400), model.height * 4 - 400),
+    );
     // A box taller than the picture does not scroll.
     expect(overviewScroll(model, scale, 390, model.height * scale + 50).top).toBe(0);
   });

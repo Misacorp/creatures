@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CaveCanvas } from '../../cave-canvas/CaveCanvas';
 import { CaveLoading } from '../../cave-canvas/CaveScene';
 import type { CaveView } from '../../cave-canvas/hold';
-import { isFightScale } from '../../raid-canvas/config';
-import { FIGHT_SCALE } from '../../raid-canvas/fit';
 import { CAVE_STATES, caveSample, type CaveState } from '../cave-canvas-sample';
 import { str } from '../props';
 import type { Entry, Props } from '../types';
@@ -65,12 +63,7 @@ function CaveDemo({ p }: { p: Props }) {
       <div class="vy-page">
         <div>
           <CaveCanvas
-            key={`${state}-${String(p['drawers'])}-${touch}-${String(shiny)}-${str(p, 'fightScale')}`}
-            fightScale={
-              isFightScale(str(p, 'fightScale'))
-                ? (str(p, 'fightScale') as 'A' | 'B' | 'C')
-                : FIGHT_SCALE
-            }
+            key={`${state}-${String(p['drawers'])}-${touch}-${String(shiny)}`}
             today={sample.today}
             offset={0}
             view={view}
@@ -116,22 +109,16 @@ const caveCanvas: Entry = {
     drawers: { kind: 'select', options: ['as the state opens them', 'closed'] },
     touch: { kind: 'select', options: TOUCH },
     shiny: { kind: 'toggle' },
-    fightScale: { kind: 'select', options: ['A', 'B', 'C'] },
   },
   defaults: {
     state: 'before a run',
     drawers: 'as the state opens them',
     touch: 'none',
     shiny: false,
-    fightScale: FIGHT_SCALE,
   },
   presets: [
     ...[...CAVE_STATES, 'loading' as const].map((s) => ({ name: s, props: { state: s } })),
     { name: 'A fight with a shiny creature (the first)', props: { state: 'a fight', shiny: true } },
-    {
-      name: 'Taste RC04 B: the fight grows to fill the scene',
-      props: { state: 'a fight', fightScale: 'B' },
-    },
     ...TOUCH.slice(1).map((touch) => ({
       name: `Partners: ${touch} touched`,
       props: { state: 'before a run', drawers: 'closed', touch },

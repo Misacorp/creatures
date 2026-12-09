@@ -230,7 +230,7 @@ export function PopoverCard(props: PopoverCardProps) {
       {props.note != null && <p class="pop-general muted">{props.note}</p>}
       {props.children}
       {props.more !== undefined && (
-        <button type="button" class="pop-more" onClick={props.more.onMore}>
+        <button type="button" class="pop-more tap-44" onClick={props.more.onMore}>
           {props.more.label}
         </button>
       )}

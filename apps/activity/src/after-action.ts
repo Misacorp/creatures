@@ -66,13 +66,6 @@ export function percentText(bp: number, hpLeft: number): string {
   return `${num(Math.min(99, Math.round(bp / 100)))}%`;
 }
 
-/** "Boss HP left: 449 / 5000 (9%)". */
-export function hpLeftText(
-  boss: Pick<AfterActionStats['boss'], 'hpEnd' | 'hpMax' | 'leftBp'>,
-): string {
-  return `Boss HP left: ${num(boss.hpEnd)} / ${num(boss.hpMax)} (${percentText(boss.leftBp, boss.hpEnd)})`;
-}
-
 /**
  * How far the pool went against what the stage needed. A phase has a threshold under the full pool;
  * the finale needs the whole pool, so there is nothing more to say than the HP left.

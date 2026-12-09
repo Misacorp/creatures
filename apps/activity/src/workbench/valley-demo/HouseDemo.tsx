@@ -101,8 +101,6 @@ export function HouseDemo({ house }: { house: string }) {
                   creatures={SAMPLE_STATE.creatures}
                   now={HOME_NOW}
                   {...BOOKS}
-                  // A dev-only switch for the phone's cutaway scale (the taste choice in the House round): the scale-1 overview.
-                  overview={house.includes('overview')}
                 />
               )}
             </ValleyFrame>

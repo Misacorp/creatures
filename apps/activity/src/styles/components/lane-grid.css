@@ -8,8 +8,8 @@
 */
 .raid-board,
 .stage-grid {
-  --tile-w: calc(3.25rem + var(--grow, 0) * 1rem);
-  --tile-h: calc(6rem + var(--grow, 0) * 1rem);
+  --tile-w: 3.25rem;
+  --tile-h: 6rem;
   --lane-h: 1.25rem;
   --board-gap: 0.5rem;
   --board-pad: 6px; /* room for the gold ring of a selected tile, which the scroller would clip */

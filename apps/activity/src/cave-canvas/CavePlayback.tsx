@@ -5,16 +5,7 @@
  * room of a finished run ("Watch again"), one after the other, then calls `onDone`. The fight is already decided and stored; this only
  * shows it. The room's place and foe go to the now line (`onRoom`) and the fight's text so far to the Log drawer (`onLog`).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { bossArt } from '../art';
-import {
-  FIGHT_SCALE,
-  grownBossScale,
-  seatGrow,
-  stageFits,
-  useGrow,
-  type FightScale,
-} from '../raid-canvas/fit';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useRoomRhythm } from '../DungeonPlayback';
 import {
   nextRoom,
@@ -37,7 +28,6 @@ export function CavePlayback({
   onDone,
   onRoom,
   onLog,
-  fightScale,
 }: {
   input: PlaybackInput;
   /** The last room has played and rested. */
@@ -46,8 +36,6 @@ export function CavePlayback({
   onRoom: (room: PlayingRoom | null) => void;
   /** The fight's text so far. */
   onLog: (lines: string[]) => void;
-  /** How big the fight is drawn (`FIGHT_SCALE` when absent). */
-  fightScale?: FightScale | undefined;
 }) {
   const [room, setRoom] = useState(0);
   const current = input.rooms[room];
@@ -86,7 +74,6 @@ export function CavePlayback({
       row={row}
       onFinished={finishRoom}
       onLog={onLog}
-      fightScale={fightScale ?? FIGHT_SCALE}
     />
   );
 }
@@ -98,7 +85,6 @@ function CaveRoom({
   row,
   onFinished,
   onLog,
-  fightScale,
 }: {
   room: DungeonReplayRoomV2;
   total: number;
@@ -106,7 +92,6 @@ function CaveRoom({
   row: ReturnType<typeof roomStageRow>;
   onFinished: () => void;
   onLog: (lines: string[]) => void;
-  fightScale: FightScale;
 }) {
   const fight = useMemo(() => roomFightV2(room, row), [room, row]);
   const { model, playback, shown } = useStagePlayback({
@@ -137,14 +122,6 @@ function CaveRoom({
     onLog(room.events.slice(0, shown).flatMap((event) => (event.text === '' ? [] : [event.text])));
   }, [shown, room.events]);
   const view = roomIntroView(room, total, landmark);
-  // RC04 B and C: the room's foe and row grow in whole-pixel steps while the stage has room (`useGrow`).
-  const stage = useRef<HTMLElement | null>(null);
-  const [grow, setGrow] = useState(0);
-  useLayoutEffect(() => {
-    stage.current = arena.current?.closest<HTMLElement>('.rc-stage') ?? null;
-  });
-  useGrow(stage, fightScale !== 'A', stageFits, String(room.index), grow, setGrow);
-  const bossScale = grownBossScale(bossArt(fight.boss.id).scale, grow);
   return (
     <div ref={arena} class="dungeon-arena cave-arena">
       <StageV2
@@ -162,7 +139,6 @@ function CaveRoom({
         rounds={fight.rounds}
         ticks={[]}
         overlay={overlay}
-        {...(fightScale === 'A' ? {} : { grow: seatGrow(grow), bossScale })}
       />
       <LiveRegion>{banner ? view.spoken : ''}</LiveRegion>
       <p class="muted dungeon-room-result" role="status">

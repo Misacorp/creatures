@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { LandmarkChip, Tag } from './ui/Tag';
-import { RESULT_LAYOUT, ResultCard, type ResultLayout } from './ui/ResultCard';
+import { ResultCard } from './ui/ResultCard';
 import { LootList } from './LootList';
 import { DungeonTreasure } from './DungeonTreasure';
 import { glyphOrUnknown } from './glyphs';
@@ -60,8 +60,6 @@ interface Props {
    * rooms only, with no Map/Rooms toggle.
    */
   showMap?: boolean | undefined;
-  /** `RESULT_LAYOUT`: A, the gold card as it was; B, the shared `ResultCard`. */
-  layout?: ResultLayout | undefined;
 }
 
 /**
@@ -118,7 +116,6 @@ export function DungeonResultBody({
   error,
   initialView,
   showMap = true,
-  layout = RESULT_LAYOUT,
 }: Props) {
   const { rewards } = run;
   const empty = noRewards(rewards);
@@ -127,13 +124,13 @@ export function DungeonResultBody({
   const bonus = streakBonus(rewards);
   const counts: CountItem[] = [
     ...(rewards.bait > 0 ? [baitCount(rewards.bait, { entry: true })] : []),
-    ...(rewards.essence > 0 && (layout === 'A' || done || frame.count > 0)
+    ...(rewards.essence > 0 && (done || frame.count > 0)
       ? [essenceCount(done ? rewards.essence : frame.count, { entry: true })]
       : []),
     ...partCountItems(rewards.parts),
     ...supplyCounts(droppedSupplies(rewards)),
   ];
-  const rewardBlocks = (big: boolean) => (
+  const rewardBlocks = (
     <>
       {empty ? (
         <div class="no-rewards">
@@ -150,11 +147,11 @@ export function DungeonResultBody({
           source={rewards}
           prefix="Rewards"
           countsLabel={`${resourceName('bait')}, ${resourceName('essence')}, parts and supplies`}
-          counts={big ? counts.map((item) => ({ ...item, size: 'big' as const })) : counts}
+          counts={counts.map((item) => ({ ...item, size: 'big' as const }))}
           pile={false}
         >
           <RevealLater done={done}>
-            <LootList loot={loot} counted scale={big ? 6 : 4} label="Loot from the dungeon" />
+            <LootList loot={loot} counted scale={6} label="Loot from the dungeon" />
           </RevealLater>
         </RewardSummary>
       )}
@@ -186,72 +183,45 @@ export function DungeonResultBody({
       )}
     </>
   );
-  if (layout === 'B') {
-    // The room the run ended in: the last one fought (the floor boss when it fell).
-    const last = [...run.rooms].reverse().find((r) => r.played) ?? run.rooms[run.rooms.length - 1];
-    return (
-      <>
-        <ResultCard
-          hero={{
-            name: last?.foe.name ?? 'The Cave',
-            sprite: last === undefined ? undefined : bossArt(last.foe.id).sprite,
-            fell: last?.cleared ?? false,
-          }}
-          outcome={
-            <>
-              <Tag kind="badge" tone={resultTone(run)}>
-                {resultTitle(run)}
-              </Tag>
-              {run.landmark && (
-                <>
-                  {' '}
-                  <LandmarkChip />
-                </>
-              )}
-            </>
-          }
-          line={resultSummary(run)}
-          rewards={
-            empty && bonus === null && rewards.treasureLost === undefined
-              ? null
-              : rewardBlocks(true)
-          }
-          fold={{
-            title: 'Route',
-            children: (
-              <>
-                <RouteSection run={run} initialView={initialView ?? 'map'} showMap={showMap} />
-                <TeamBreakdown team={teamBreakdown(run)} recap={experienceRecap(run)} />
-                {run.keepsakes !== undefined && <RunKeepsakes keepsakes={run.keepsakes} />}
-              </>
-            ),
-          }}
-        />
-        <DungeonNext today={today} offset={offset} />
-        {error !== null && <Alert level="alert">{error}</Alert>}
-      </>
-    );
-  }
+  // The room the run ended in: the last one fought (the floor boss when it fell).
+  const last = [...run.rooms].reverse().find((r) => r.played) ?? run.rooms[run.rooms.length - 1];
   return (
     <>
-      <p role="status" class="result-summary">
-        {resultSummary(run)}
-        {run.landmark && (
+      <ResultCard
+        hero={{
+          name: last?.foe.name ?? 'The Cave',
+          sprite: last === undefined ? undefined : bossArt(last.foe.id).sprite,
+          fell: last?.cleared ?? false,
+        }}
+        outcome={
           <>
-            {' '}
-            <LandmarkChip />
+            <Tag kind="badge" tone={resultTone(run)}>
+              {resultTitle(run)}
+            </Tag>
+            {run.landmark && (
+              <>
+                {' '}
+                <LandmarkChip />
+              </>
+            )}
           </>
-        )}
-      </p>
-
-      <h4>Rewards</h4>
-      {rewardBlocks(false)}
-
-      <RouteSection run={run} initialView={initialView ?? 'map'} showMap={showMap} />
-      <TeamBreakdown team={teamBreakdown(run)} recap={experienceRecap(run)} />
-      {run.keepsakes !== undefined && <RunKeepsakes keepsakes={run.keepsakes} />}
+        }
+        line={resultSummary(run)}
+        rewards={
+          empty && bonus === null && rewards.treasureLost === undefined ? null : rewardBlocks
+        }
+        fold={{
+          title: 'Route',
+          children: (
+            <>
+              <RouteSection run={run} initialView={initialView ?? 'map'} showMap={showMap} />
+              <TeamBreakdown team={teamBreakdown(run)} recap={experienceRecap(run)} />
+              {run.keepsakes !== undefined && <RunKeepsakes keepsakes={run.keepsakes} />}
+            </>
+          ),
+        }}
+      />
       <DungeonNext today={today} offset={offset} />
-
       {error !== null && <Alert level="alert">{error}</Alert>}
     </>
   );

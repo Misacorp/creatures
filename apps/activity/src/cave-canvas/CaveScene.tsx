@@ -33,9 +33,8 @@ import { cssVars } from '../css-vars';
 import { PlaceCanvas } from '../valley/PlaceCanvas';
 import { NowText, SceneTop, type ScenePlate } from '../raid-canvas/RaidScene';
 import { dropClass, dropProps } from '../ui/drop-props';
-import type { FightScale } from '../raid-canvas/fit';
 import { caveSize, caveSprite, caveVars } from './cave-art';
-import { needsFold, type TrayFold } from './tray-fold';
+import { needsFold } from './tray-fold';
 import { PLATE_ROOM, SHEET_TOP, mapSize, startOffset, type MapSize } from './map-size';
 import {
   optionsFor,
@@ -100,14 +99,12 @@ export interface CaveSceneProps {
   partner?: TrayPartner | undefined;
   /** A room's fight takes the place of the map. */
   stage?: ComponentChildren;
-  /** How big the fight is drawn (RC04); the fight stands in the middle with B and C. */
-  fightScale?: FightScale | undefined;
   hint?: string | null;
   /**
    * The creature tray under the scene may fold (`tray-fold.ts`): `give` is what it has given the scene so far (0 while open), and the scene
    * says whether the map needs the room (`onNeed`).
    */
-  trayFold?: { variant: TrayFold; give: number; onNeed: (need: boolean) => void } | undefined;
+  trayFold?: { give: number; onNeed: (need: boolean) => void } | undefined;
 }
 
 /** A creature standing in the scene: its sprite, with a thin HP bar under it when it has any. */
@@ -548,7 +545,7 @@ function CaveField(p: CaveSceneProps) {
       // The room as it is with the tray open: what a folded tray gave is taken off, so folding does not unfold itself again.
       if (trayFold !== undefined) {
         trayFold.onNeed(
-          needsFold(trayFold.variant, {
+          needsFold({
             field: { width: field.width, height: field.height - trayFold.give },
             ...plan,
           }),
@@ -565,7 +562,7 @@ function CaveField(p: CaveSceneProps) {
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [map, undercroft, wide, hasMouth, trayFold?.variant, trayFold?.give, runKey(p.run)]);
+  }, [map, undercroft, wide, hasMouth, trayFold?.give, runKey(p.run)]);
   return (
     <div class="cave-field" data-layout={way} ref={field}>
       {p.mouth !== null && <Mouth mouth={p.mouth} scale={mouthScaleOf(way)} partner={p.partner} />}
@@ -595,7 +592,6 @@ export function CaveScene(p: CaveSceneProps) {
     <div
       class="rc-scene cave-scene cave-rock"
       data-state={p.state}
-      {...(p.fightScale === undefined || p.fightScale === 'A' ? {} : { 'data-fill': p.fightScale })}
       ref={cssVars(caveVars(ART_SCALE))}
     >
       <span class="cave-wall cave-wall-top" aria-hidden="true" />

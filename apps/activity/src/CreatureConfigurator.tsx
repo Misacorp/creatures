@@ -1,39 +1,24 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Creature, GameState } from './api';
-import { creatureV2, savedKnack } from './combat-v2-view';
+import { creatureV2 } from './combat-v2-view';
 import type { KnackWhere } from './combat-v2-api';
 import { CreatureIcon } from './CreatureIcon';
-import { CreatureLoadout } from './CreatureLoadout';
 import { cardDomId } from './creature-card-view';
 import type { CardActions } from './CreaturePage';
 import { itemPickerSlot } from './creature-page/ItemPicker';
 import { KnackSection, knackSlot, type KnackSaved } from './creature-page/KnackPicker';
-import { beatChanges, beatStats, type BeatStat } from './creature-page/equip-beat';
-import { EquipBeat } from './creature-page/EquipBeat';
 import { PageHeader } from './creature-page/PageHeader';
-import { GearTiles, KnackTile, TalentTiles } from './creature-page/slot-tiles';
-import {
-  EQUIP_BEAT,
-  PAGE_LAYOUT,
-  SLOT_SHAPE,
-  type EquipBeatLook,
-  type PageLayout,
-  type SlotShape,
-} from './creature-page/taste';
 import { TalentSlots } from './creature-page/PageSlots';
 import { statRows } from './creature-page/stats-rows';
 import { SHEET_FRAME, type PickerFrame, type PickerSlot } from './creature-page/picker-frame';
 import { talentBookSlot } from './creature-page/TalentBookDrawer';
 import { talentBookV2Slot } from './creature-page/TalentBookV2Drawer';
-import { fallbackSlotOpens } from './live-flags';
 import { GearList } from './GearList';
 import { wornItemOf } from './gear-view';
 import type { GearItem, GearSlot, GearState } from './gear-types';
 import { GlossaryTag } from './Glossary';
 import { abilityDef } from './live';
-import { scrollAndFocus } from './scroll-to';
-import { Accordion } from './ui/Accordion';
 import { DataTable, type DataRow } from './ui/DataTable';
 
 /**
@@ -113,9 +98,6 @@ export function CreatureConfigurator({
   focusFallback = null,
   headExtra,
   statsExtra = [],
-  layout = PAGE_LAYOUT,
-  slotShape = SLOT_SHAPE,
-  equipBeat = EQUIP_BEAT,
 }: {
   creature: Creature;
   state: Pick<
@@ -153,16 +135,8 @@ export function CreatureConfigurator({
   headExtra?: ComponentChildren;
   /** More rows at the end of the Stats table (the page's Expeditions). */
   statsExtra?: readonly DataRow[];
-  /** Taste CG02 (`PAGE_LAYOUT`): `B` gives a `bare` page the creature's big picture, one loadout strip and a folded Stats. */
-  layout?: PageLayout;
-  /** Taste CG03 (`SLOT_SHAPE`): `B` draws the Knack, gear and talents as one tile with an icon. */
-  slotShape?: SlotShape;
-  /** Taste CG08 (`EQUIP_BEAT`): `B` ends putting a piece on with a short beat. */
-  equipBeat?: EquipBeatLook;
 }) {
   const [open, setOpen] = useState<PageOpen>(initialOpen);
-  // The beat after a piece goes on (taste CG08 B): the piece and the stats from before it went on.
-  const [beat, setBeat] = useState<{ gearId: string; before: readonly BeatStat[] } | null>(null);
   // The slot that was tapped gets the focus back when its picker closes.
   const opener = useRef<HTMLElement | null>(null);
   const id = idBase ?? `${cardDomId(creature.id)}-configure`;
@@ -177,24 +151,8 @@ export function CreatureConfigurator({
   const returnFocusTo = opener.current ?? focusFallback;
 
   async function equip(gearId: string, creatureId: string | null): Promise<void> {
-    const before = beatStats(creature);
-    setBeat(null);
-    if (await actions.onEquip(gearId, creatureId)) {
-      setOpen(null);
-      if (equipBeat === 'B' && creatureId !== null) setBeat({ gearId, before });
-    }
+    if (await actions.onEquip(gearId, creatureId)) setOpen(null);
   }
-
-  // A beat whose piece never reaches the creature (the view did not change) is dropped, so its "before" never goes stale.
-  useEffect(() => {
-    if (beat === null || creature.gear.some((worn) => worn.id === beat.gearId)) return undefined;
-    const timer = setTimeout(() => {
-      setBeat(null);
-    }, 5000);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [beat, creature]);
 
   const picker: PickerSlot | null =
     open?.kind === 'gear'
@@ -257,13 +215,6 @@ export function CreatureConfigurator({
               })
             : null;
 
-  const hero = chrome === 'bare' && layout === 'B';
-  const knackSaved = v2 === null ? null : savedKnack(v2);
-  const canPickKnack =
-    v2 !== null &&
-    parts.knackLocked !== true &&
-    actions.onKnack !== undefined &&
-    v2.knownKnacks.length > 0;
   const pickGear =
     parts.gearLocked === true
       ? undefined
@@ -275,13 +226,6 @@ export function CreatureConfigurator({
     opener.current = button;
     setOpen({ kind: 'talent', slot });
   };
-  const openKnack = (button: HTMLButtonElement): void => {
-    opener.current = button;
-    setOpen({ kind: 'knack' });
-  };
-  // The beat shows once the server's view has the piece on the creature (the numbers it changed come from the creature then).
-  const beatPiece =
-    beat === null ? undefined : creature.gear.find((worn) => worn.id === beat.gearId);
   const statsTable = <DataTable tabular rows={[...statRows(creature), ...statsExtra]} />;
 
   const blocks = (
@@ -294,7 +238,6 @@ export function CreatureConfigurator({
             nameId={`${id}-name`}
             skills={gear?.skills}
             parts={parts}
-            hero={hero}
           />
           {headExtra}
         </div>
@@ -308,76 +251,34 @@ export function CreatureConfigurator({
         />
       )}
 
-      {hero && parts.gear === true && (
-        <div class="cp-block cp-loadout">
-          <CreatureLoadout
-            creature={creature}
-            slotOpens={gear?.slotOpens ?? fallbackSlotOpens()}
-            onGear={(slot, button) => {
-              if (pickGear === undefined) scrollAndFocus(document.getElementById(`${id}-gear`));
-              else pickGear(slot, button);
-            }}
-            onTalents={() => {
-              scrollAndFocus(document.getElementById(`${id}-talents`));
-            }}
-            knack={
-              parts.knack === true && v2 !== null
-                ? {
-                    name: knackSaved?.name ?? null,
-                    onTap: (button) => {
-                      if (canPickKnack) openKnack(button);
-                      else scrollAndFocus(document.getElementById(`${id}-knack`));
-                    },
-                  }
-                : undefined
-            }
-          />
+      {parts.stats === true && (
+        <div class="cp-block">
+          <h3 class="cp-title">Stats</h3>
+          {statsTable}
         </div>
       )}
-
-      {parts.stats === true &&
-        (hero ? (
-          <Accordion title="Stats" headingLevel={3} class="cp-block">
-            {statsTable}
-          </Accordion>
-        ) : (
-          <div class="cp-block">
-            <h3 class="cp-title">Stats</h3>
-            {statsTable}
-          </div>
-        ))}
 
       {parts.knack === true && v2 !== null && (
         <div class="cp-block creature-knack">
           <h3 id={`${id}-knack`} class="cp-title">
             Knack
           </h3>
-          {slotShape === 'B' ? (
-            <KnackTile
-              creature={creature}
-              v2={v2}
-              open={open?.kind === 'knack'}
-              canPick={canPickKnack}
-              onOpen={openKnack}
-            />
-          ) : (
-            <KnackSection
-              creature={creature}
-              v2={v2}
-              busy={busy}
-              openNow={open?.kind === 'knack'}
-              onOpen={(button) => {
-                opener.current = button;
-                setOpen({ kind: 'knack' });
-              }}
-              onPick={
-                parts.knackLocked === true || actions.onKnack === undefined
-                  ? undefined
-                  : (knack) =>
-                      actions.onKnack?.(creature, knack, knackWhere) ?? Promise.resolve('failed')
-              }
-            />
-          )}
+          <KnackSection
+            creature={creature}
+            v2={v2}
+            busy={busy}
+            openNow={open?.kind === 'knack'}
+            onOpen={(button) => {
+              opener.current = button;
+              setOpen({ kind: 'knack' });
+            }}
+            onPick={
+              parts.knackLocked === true || actions.onKnack === undefined
+                ? undefined
+                : (knack) =>
+                    actions.onKnack?.(creature, knack, knackWhere) ?? Promise.resolve('failed')
+            }
+          />
         </div>
       )}
 
@@ -397,33 +298,13 @@ export function CreatureConfigurator({
               Gear
             </GlossaryTag>
           </h3>
-          {slotShape === 'B' ? (
-            <GearTiles
-              creature={creature}
-              worn={creature.gear.map((g) => wornItemOf(g, gear?.items, v2 !== null))}
-              slotOpens={gear?.slotOpens}
-              openSlot={open?.kind === 'gear' ? open.slot : null}
-              onPick={pickGear}
-            />
-          ) : (
-            <GearList
-              level={creature.level}
-              worn={creature.gear.map((g) => wornItemOf(g, gear?.items, v2 !== null))}
-              slotOpens={gear?.slotOpens}
-              openSlot={open?.kind === 'gear' ? open.slot : null}
-              onPick={pickGear}
-            />
-          )}
-          {beat !== null && beatPiece !== undefined && (
-            <EquipBeat
-              key={beat.gearId}
-              piece={wornItemOf(beatPiece, gear?.items, v2 !== null)}
-              changes={beatChanges(beat.before, beatStats(creature))}
-              onDone={() => {
-                setBeat(null);
-              }}
-            />
-          )}
+          <GearList
+            level={creature.level}
+            worn={creature.gear.map((g) => wornItemOf(g, gear?.items, v2 !== null))}
+            slotOpens={gear?.slotOpens}
+            openSlot={open?.kind === 'gear' ? open.slot : null}
+            onPick={pickGear}
+          />
         </div>
       )}
 
@@ -434,19 +315,11 @@ export function CreatureConfigurator({
               Talents
             </GlossaryTag>
           </h3>
-          {slotShape === 'B' ? (
-            <TalentTiles
-              creature={creature}
-              openSlot={open?.kind === 'talent' ? open.slot : null}
-              onOpen={openTalent}
-            />
-          ) : (
-            <TalentSlots
-              creature={creature}
-              openSlot={open?.kind === 'talent' ? open.slot : null}
-              onOpen={openTalent}
-            />
-          )}
+          <TalentSlots
+            creature={creature}
+            openSlot={open?.kind === 'talent' ? open.slot : null}
+            onOpen={openTalent}
+          />
         </div>
       )}
 

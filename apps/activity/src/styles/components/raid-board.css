@@ -210,8 +210,8 @@
   edge never cuts a tile in half. Lanes snap to the left edge as the board is swiped.
 */
 .raid-board.large:not(.single) {
-  --tile-w: calc(4.5rem + var(--grow, 0) * 1rem);
-  --tile-h: calc(7.5rem + var(--grow, 0) * 1rem);
+  --tile-w: 4.5rem;
+  --tile-h: 7.5rem;
   --lane-h: 1.5rem;
   --label-w: 3rem;
 }
@@ -257,14 +257,14 @@
   the level and the HP it carries between stages (a tiny bar at the foot). The tile is a little taller to hold them.
 */
 .raid-board.v2 {
-  --tile-h: calc(6.75rem + var(--grow, 0) * 1rem);
+  --tile-h: 6.75rem;
 }
 
 /* The dungeon room's row of v2 tiles: the single row's large tile, a little taller for the role, the Knack and the carried HP. */
 .raid-board.single.large.v2 {
   /* Three tiles with their gaps and rings always fit the width they are given (a 320 px phone in a padded card). */
-  --tile-w: min(calc(4.75rem + var(--grow, 0) * 1rem), calc((100cqw - 1.5rem) / 3));
-  --tile-h: calc(8rem + var(--grow, 0) * 1rem);
+  --tile-w: min(4.75rem, calc((100cqw - 1.5rem) / 3));
+  --tile-h: 8rem;
   container-type: inline-size;
 }
 

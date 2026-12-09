@@ -42,6 +42,13 @@
 .cave-scene > .rc-top {
   /* The canvas caption (the now line) lies over the top row of the scene: the plates start under it (`--rc-top-pad`, raid-canvas.css). */
   padding: var(--rc-top-pad) 0.5rem 0.25rem;
+  /* Over the map and the drawers, so the plates' tap boxes (`tap-32 tap-44`) are not cut off below; only the plates and the now line take taps. */
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cave-scene > .rc-top :is(.rc-plate, .rc-now-button) {
+  pointer-events: auto;
 }
 
 /* The walls: rock along the top and both sides, drawn at the art's scale and laid under everything. */
@@ -566,14 +573,4 @@
 .cave-scene .cave-enter:not(.cave-enter-still) {
   min-height: 2rem;
   min-width: 2rem;
-}
-
-/* RC04 B and C (`FIGHT_SCALE`): the fight stands in the middle of the scene on a phone too. */
-.cave-scene[data-fill] > .rc-stage {
-  justify-content: safe center;
-}
-
-/* The stage keeps its own height, so what does not fit overflows the box where `fit.ts` measures it (it would otherwise shrink and clip). */
-.cave-scene[data-fill] > .rc-stage > * {
-  flex: none;
 }

@@ -555,6 +555,13 @@ main.card:has(.vy-frame) > .hud.hud-float {
   flex: none;
 }
 
+/* The tab lies flush on the foot of the window, so its 44 px tap box cannot reach below it: it reaches up from the tab's foot instead. */
+.vy-tray-fold .vy-tray-handle.tap-44::before {
+  top: auto;
+  bottom: 0;
+  translate: -50% 0;
+}
+
 .vy-tray-over {
   position: absolute;
   left: 0;

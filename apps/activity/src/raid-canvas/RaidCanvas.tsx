@@ -685,15 +685,13 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
   const stage =
     play === null
       ? undefined
-      : (bossScale: number, grow: number) => (
+      : (bossScale: number) => (
           <ScenePlayer
             key={play.id}
             data={play}
             onLog={setLog}
             bareOthers={config.seatPlates === 'mine'}
             bossScale={bossScale}
-            grow={grow}
-            elementIcon={config.seatCues === 'B'}
           />
         );
   const board =
@@ -748,8 +746,6 @@ function Canvas(props: RaidCanvasProps & { v2: RaidV2View }) {
             armour: v2.card.armour,
           }}
           hp={party?.bossHp ?? null}
-          fightScale={config.fightScale}
-          seatCues={config.seatCues}
           fallen={fell}
           {...(wide ? {} : { bossScale: 3 })}
           onBoss={(b) => {
