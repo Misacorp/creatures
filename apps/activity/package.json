@@ -18,8 +18,8 @@
     "@creatures/game": "workspace:*",
     "@creatures/lab": "workspace:*",
     "@discord/embedded-app-sdk": "catalog:",
-    "@fontsource/atkinson-hyperlegible": "5.3.0",
-    "@fontsource/jersey-10": "5.3.0",
+    "@fontsource/atkinson-hyperlegible": "5.3.1",
+    "@fontsource/jersey-10": "5.3.1",
     "preact": "catalog:"
   },
   "devDependencies": {
